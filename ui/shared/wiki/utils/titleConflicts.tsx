@@ -50,7 +50,7 @@ export function conflictMessage(): FormMessage {
 }
 
 export function generateUrl(title: string, currentPageId?: string): string {
-  const origin = ENV.DEEP_LINKING_POST_MESSAGE_ORIGIN
+  const origin = window.location.origin
   if (!ENV.TITLE_AVAILABILITY_PATH) {
     throw new Error('Title availability path required')
   }

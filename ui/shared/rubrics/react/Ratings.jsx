@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {find, sortBy, findIndex, last, isNil} from 'es-toolkit/compat'
+import {findIndex, isNil} from 'es-toolkit/compat'
 import $ from 'jquery'
 import React from 'react'
 import classNames from 'classnames'
@@ -56,17 +56,11 @@ export const Rating = props => {
     points,
     onClick,
     shaderClass,
-    tierColor,
     hidePoints,
     isSummary,
     selected,
   } = props
 
-  const shaderStyle =
-    selected && tierColor
-      ? {borderBottom: `0.3em solid ${tierColor}`}
-      : {backgroundColor: tierColor}
-  const triangleStyle = {borderBottomColor: tierColor}
   const shaderClasses = classNames('shader', shaderClass)
 
   const ratingPoints = () => (
@@ -99,25 +93,12 @@ export const Rating = props => {
       <div className="rating-footer">{footer}</div>
       <div
         className={shaderClasses}
-        style={shaderStyle}
         aria-label={isSummary || !selected ? null : I18n.t('This rating is selected')}
       >
-        <div className="triangle" style={triangleStyle} />
+        <div className="triangle" />
       </div>
     </div>
   )
-}
-
-const getCustomColor = (points, pointsPossible, customRatings) => {
-  const sortedRatings = sortBy(customRatings, 'points').reverse()
-  const scaledPoints =
-    pointsPossible > 0 ? points * (sortedRatings[0].points / pointsPossible) : points
-  const selectedRating = find(sortedRatings, rating => scaledPoints >= rating.points)
-  if (selectedRating) {
-    return `#${selectedRating.color}`
-  } else {
-    return `#${last(sortedRatings).color}`
-  }
 }
 
 Rating.propTypes = {
@@ -141,8 +122,6 @@ const Ratings = props => {
   const {
     assessing,
     selectedRatingId,
-    customRatings,
-    defaultMasteryThreshold,
     footer,
     tiers,
     points,
@@ -183,29 +162,15 @@ const Ratings = props => {
     return null
   }
 
-  const getTierColor = selected => {
-    if (!selected) {
-      return 'transparent'
-    }
-    if (customRatings && customRatings.length > 0) {
-      return getCustomColor(points, pointsPossible, customRatings)
-    } else {
-      return null
-    }
-  }
-
   const getShaderClass = selected => {
     if (!selected) {
       return null
     }
-    if (customRatings && customRatings.length > 0) {
-      return null
-    }
-    if (points >= defaultMasteryThreshold * 1.5) {
+    if (points >= pointsPossible * 1.5) {
       return 'exceedsMasteryShader'
-    } else if (points >= defaultMasteryThreshold) {
+    } else if (points >= pointsPossible) {
       return 'meetsMasteryShader'
-    } else if (points >= defaultMasteryThreshold / 2) {
+    } else if (points >= pointsPossible / 2) {
       return 'nearMasteryShader'
     } else {
       return 'wellBelowMasteryShader'
@@ -246,7 +211,6 @@ const Ratings = props => {
             footer={isSummary ? footer : null}
             onClick={() => handleClick(tier, selected)}
             shaderClass={getShaderClass(selected)}
-            tierColor={getTierColor(selected)}
             long_description={tier.long_description}
             hidePoints={isSummary || hidePoints}
             isSummary={isSummary}

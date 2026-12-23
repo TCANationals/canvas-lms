@@ -18,7 +18,12 @@
 
 import sanitizeHtml from '../index'
 
-it('sanitizes html with tinymce', async () => {
-  await import('@instructure/canvas-rce-old/lib/async')
+it('sanitizes html with tinymce', () => {
   expect(sanitizeHtml('<img src=x onerror="alert(1)">')).toBe('<img src="x" />')
+})
+
+it('preserves rich text while stripping unsafe link targets', () => {
+  expect(sanitizeHtml('<p><em>Hello</em> <a href="javascript:alert(1)">world</a></p>')).toBe(
+    '<p><em>Hello</em> <a>world</a></p>',
+  )
 })

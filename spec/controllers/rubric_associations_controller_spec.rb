@@ -102,55 +102,12 @@ describe RubricAssociationsController do
       end
     end
 
-    describe "AnonymousOrModerationEvent creation for auditable assignments" do
-      let(:course) { Course.create! }
-      let(:teacher) { course.enroll_teacher(User.create!, active_all: true).user }
-      let(:assignment) { course.assignments.create!(anonymous_grading: true) }
-      let(:rubric) { Rubric.create!(title: "hi", context: course) }
-
-      let(:association_params) do
-        { association_id: assignment.id, association_type: "Assignment", rubric_id: rubric.id }
-      end
-      let(:request_params) do
-        { course_id: course.id, assignment_id: assignment.id, rubric_association: association_params }
-      end
-
-      let(:last_created_event) { AnonymousOrModerationEvent.where(event_type: "rubric_created").last }
-
-      before do
-        user_session(teacher)
-      end
-
-      it "records a rubric_created event for the assignment" do
-        expect do
-          post("create", params: request_params)
-        end.to change {
-          AnonymousOrModerationEvent.where(event_type: "rubric_created", assignment:).count
-        }.by(1)
-      end
-
-      it "includes the ID of the added rubric in the payload" do
-        post("create", params: request_params)
-        expect(last_created_event.payload["id"]).to eq rubric.id
-      end
-
-      it "includes the updating user on the event" do
-        post("create", params: request_params)
-        expect(last_created_event.user_id).to eq teacher.id
-      end
-
-      it "includes the associated assignment on the event" do
-        post("create", params: request_params)
-        expect(last_created_event.assignment_id).to eq assignment.id
-      end
-    end
-
     describe "rubrics associated in a different" do
       specs_require_sharding
       describe "course" do
         before do
           course_factory
-          outcome_with_rubric({ mastery_points: 3, context: @context })
+          mixed_rubric_model
           @course2 = course_factory
           course_with_teacher_logged_in(active_all: true, course: @course2)
         end
@@ -178,42 +135,12 @@ describe RubricAssociationsController do
           expect(assigns[:rubric].data).to eq @rubric.data
           expect(assigns[:rubric].shard).to eq @shard2
         end
-
-        describe "with the account_level_mastery_scales FF" do
-          describe "enabled" do
-            before do
-              @course2.root_account.enable_feature!(:account_level_mastery_scales)
-              @proficiency = outcome_proficiency_model(@course2)
-            end
-
-            it "uses the new course mastery scales for learning outcome criterion" do
-              post "create", params: { course_id: @course2.id, rubric_association: { rubric_id: @rubric.id } }
-              outcome_criterion = assigns[:rubric].data[0]
-              expect(outcome_criterion[:ratings].length).to eq 2
-              expect(outcome_criterion[:points]).to eq 10
-              expect(outcome_criterion[:mastery_points]).to eq 10
-              expect(outcome_criterion[:ratings].pluck(:description)).to eq ["best", "worst"]
-            end
-          end
-
-          describe "disabled" do
-            before do
-              @course2.root_account.disable_feature!(:account_level_mastery_scales)
-              @proficiency = outcome_proficiency_model(@course2)
-            end
-
-            it "does not change the existing criterions" do
-              post "create", params: { course_id: @course2.id, rubric_association: { rubric_id: @rubric.id } }
-              expect(assigns[:rubric].data).to eq @rubric.data
-            end
-          end
-        end
       end
 
       describe "account" do
         before do
           account_model
-          outcome_with_rubric({ mastery_points: 3, context: @account })
+          mixed_rubric_model(context: @account)
           course_with_teacher_logged_in(active_all: true, course: @course)
         end
 
@@ -268,66 +195,6 @@ describe RubricAssociationsController do
       expect(assigns[:association].title).to eql("some association")
       expect(response).to be_successful
     end
-
-    describe "AnonymousOrModerationEvent creation for auditable assignments" do
-      let(:course) { Course.create! }
-      let(:teacher) { course.enroll_teacher(User.create!, active_all: true).user }
-      let(:assignment) { course.assignments.create!(anonymous_grading: true) }
-      let(:rubric) { Rubric.create!(title: "hi", context: course) }
-
-      let(:association_params) do
-        { association_id: assignment.id, association_type: "Assignment", rubric_id: rubric.id }
-      end
-      let(:request_params) do
-        { course_id: course.id, assignment_id: assignment.id, rubric_association: association_params }
-      end
-
-      let(:old_rubric) { Rubric.create!(title: "zzz", context: course) }
-      let(:last_updated_event) { AnonymousOrModerationEvent.where(event_type: "rubric_updated").last }
-
-      before do
-        RubricAssociation.generate(
-          teacher,
-          old_rubric,
-          course,
-          association_object: assignment,
-          purpose: "grading"
-        )
-
-        user_session(teacher)
-      end
-
-      it "records a rubric_updated event for the assignment" do
-        expect do
-          put("update", params: request_params)
-        end.to change {
-          AnonymousOrModerationEvent.where(
-            event_type: "rubric_updated",
-            assignment:
-          ).count
-        }.by(1)
-      end
-
-      it "includes the ID of the removed rubric in the payload" do
-        put("update", params: request_params)
-        expect(last_updated_event.payload["id"].first).to eq old_rubric.id
-      end
-
-      it "includes the ID of the added rubric in the payload" do
-        put("update", params: request_params)
-        expect(last_updated_event.payload["id"].second).to eq rubric.id
-      end
-
-      it "includes the updating user on the event" do
-        put("update", params: request_params)
-        expect(last_updated_event.user_id).to eq teacher.id
-      end
-
-      it "includes the associated assignment on the event" do
-        put("update", params: request_params)
-        expect(last_updated_event.assignment_id).to eq assignment.id
-      end
-    end
   end
 
   describe "DELETE 'destroy'" do
@@ -377,48 +244,14 @@ describe RubricAssociationsController do
       expect(assigns[:association]).to be_deleted
     end
 
-    it "removes aligments links" do
+    it "deletes the rubric when its last association is removed" do
       course_with_teacher_logged_in(active_all: true)
-      outcome_with_rubric
+      mixed_rubric_model
       rubric_association_model(user: @user, context: @course, rubric: @rubric)
-
-      expect(@rubric_association_object.reload.learning_outcome_alignments.count).to eq 1
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 1
 
       delete "destroy", params: { course_id: @course.id, id: @rubric_association.id }
 
       expect(@rubric.reload.deleted?).to be_truthy
-      expect(@rubric_association_object.reload.learning_outcome_alignments.count).to eq 0
-      expect(@rubric.reload.learning_outcome_alignments.count).to eq 0
-    end
-
-    context "when associated with an auditable assignment" do
-      let(:course) { Course.create! }
-      let(:assignment) { course.assignments.create!(anonymous_grading: true) }
-      let(:teacher) { course.enroll_teacher(User.create!, active_all: true).user }
-      let(:rubric) { Rubric.create!(title: "aaa", context: course) }
-      let!(:rubric_association) do
-        RubricAssociation.generate(teacher, rubric, course, purpose: "grading", association_object: assignment)
-      end
-
-      before do
-        user_session(teacher)
-      end
-
-      it "creates an AnonymousOrModerationEvent capturing the deletion" do
-        expect do
-          delete("destroy", params: { course_id: course.id, id: rubric_association.id })
-        end.to change {
-          AnonymousOrModerationEvent.where(event_type: "rubric_deleted", assignment:, user: teacher).count
-        }.by(1)
-      end
-
-      it "includes the removed rubric in the event payload" do
-        delete("destroy", params: { course_id: course.id, id: rubric_association.id })
-
-        event = AnonymousOrModerationEvent.find_by(event_type: "rubric_deleted", assignment:, user: teacher)
-        expect(event.payload["id"]).to eq rubric.id
-      end
     end
   end
 end

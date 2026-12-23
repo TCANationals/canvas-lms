@@ -107,7 +107,6 @@ export const gradingPeriodRow = (
           )}
         </Text>
       </Table.Cell>
-      <Table.Cell>{/* Document processors */}</Table.Cell>
     </Table.Row>
   )
 }

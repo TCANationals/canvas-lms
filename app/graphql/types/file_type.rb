@@ -90,45 +90,6 @@ module Types
     def url(parent:)
       return if attachment_access_blocked?(parent)
 
-      # Check if this file belongs to a peer review submission
-      if parent.is_a?(Submission)
-        assignment = parent.assignment
-
-        # Check if current user is a peer reviewer (cached to prevent N+1
-        # when multiple files are loaded for the same submission)
-        is_peer_reviewer = assignment&.peer_reviews && parent.peer_reviewer_for?(current_user)
-
-        # Use anonymous route for anonymous peer reviews
-        # This follows the same pattern as SpeedGrader (speed_grader.html.erb line 177-180)
-        if is_peer_reviewer
-          if assignment.anonymous_peer_reviews
-            return GraphQLHelpers::UrlHelpers.url_for(
-              controller: "submissions/anonymous_downloads",
-              action: "show",
-              course_id: assignment.context_id,
-              assignment_id: assignment.id,
-              anonymous_id: parent.anonymous_id,
-              download: object.id,
-              host: context[:request].host_with_port,
-              protocol: context[:request].protocol,
-              only_path: false
-            )
-          else
-            return GraphQLHelpers::UrlHelpers.url_for(
-              controller: "submissions/downloads",
-              action: "show",
-              course_id: assignment.context_id,
-              assignment_id: assignment.id,
-              id: parent.user_id,
-              download: object.id,
-              host: context[:request].host_with_port,
-              protocol: context[:request].protocol,
-              only_path: false
-            )
-          end
-        end
-      end
-
       build_standard_file_url
     end
 
@@ -148,15 +109,11 @@ module Types
         # We are checking first to see if the attachment is associated with the given submission id
         # to potentially avoid needing to load submission histories which is expensive.
         if submission.attachment_ids_for_version.include?(object.id)
-          load_submission_associations(submission) do |course, assignment|
-            get_canvadoc_url(course, assignment, submission)
-          end
+          object.document_preview_url(submission_id: submission.id, attempt: submission.attempt)
         else
-          load_submission_history_associations(submission) do |course, assignment|
-            attachment_ids = submission.submission_history.map(&:attachment_ids_for_version).flatten
-            next unless attachment_ids.include?(object.id)
-
-            get_canvadoc_url(course, assignment, submission)
+          Loaders::AssociationLoader.for(Submission, :versions).load(submission).then do
+            version = submission.submission_history.find { |s| s.attachment_ids_for_version.include?(object.id) }
+            object.document_preview_url(submission_id: submission.id, attempt: version.attempt) if version
           end
         end
       end
@@ -169,10 +126,7 @@ module Types
     # the lock. (AttachmentHelper#access_allowed can't be called here —
     # it needs controller state.)
     def attachment_access_blocked?(parent)
-      if Account.site_admin.feature_enabled?(:peer_reviewer_locked_file_access) &&
-         parent.is_a?(Submission) && parent.grants_right?(current_user, session, :read)
-        return false
-      end
+      return false if parent.is_a?(Submission) && parent.grants_right?(current_user, session, :read)
 
       object.locked_for?(current_user, check_policies: true)
     end
@@ -183,7 +137,7 @@ module Types
         download_frd: "1",
         host: context[:request].host_with_port,
         protocol: context[:request].protocol,
-        location: (context[:asset_location] if context[:domain_root_account]&.feature_enabled?(:file_association_access_conversation) || context[:domain_root_account]&.feature_enabled?(:file_association_access))
+        location: (context[:asset_location] if context[:domain_root_account]&.feature_enabled?(:file_association_access))
       }
 
       unless context[:domain_root_account]&.feature_enabled?(:disable_adding_uuid_verifier_in_api)
@@ -193,30 +147,5 @@ module Types
       GraphQLHelpers::UrlHelpers.file_download_url(object, opts)
     end
 
-    def load_submission_associations(submission)
-      Loaders::AssociationLoader.for(Submission, :assignment).load(submission).then do |assignment|
-        Loaders::AssociationLoader.for(Assignment, :context).load(assignment).then do |course|
-          yield(course, assignment)
-        end
-      end
-    end
-
-    def load_submission_history_associations(submission)
-      load_submission_associations(submission) do |course, assignment|
-        Loaders::AssociationLoader.for(Submission, :versions).load(submission).then do
-          yield(course, assignment)
-        end
-      end
-    end
-
-    def get_canvadoc_url(course, assignment, submission)
-      opts = {
-        anonymous_instructor_annotations: assignment.anonymous_instructor_annotations && course.grants_right?(current_user, :manage_grades),
-        submission_id: submission.id,
-        enable_annotations: true,
-        enrollment_type: CoursesHelper.user_type(course, current_user)
-      }
-      object.canvadoc_url(current_user, opts)
-    end
   end
 end

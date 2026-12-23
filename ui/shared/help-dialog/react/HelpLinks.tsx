@@ -32,7 +32,7 @@ import type {HelpLink} from '../../../api.d'
 import helpLinksQuery from '../queries/helpLinksQuery'
 import FeaturedHelpLink from './FeaturedHelpLink'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('HelpLinks')
 
@@ -56,11 +56,7 @@ export default function HelpLinks({onClick}: Props) {
   const showSeparator = featuredLink && !!nonFeaturedLinks.length
 
   const handleClick = (link: HelpLink) => (event: React.MouseEvent<unknown, MouseEvent>) => {
-    if (
-      link.url === '#create_ticket' ||
-      link.url === '#teacher_feedback' ||
-      link.url === '#ada_chatbot'
-    ) {
+    if (link.url === '#create_ticket') {
       event.preventDefault()
       onClick(link.url)
     }

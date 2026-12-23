@@ -70,12 +70,6 @@ describe AssignmentOverride do
     expect(@override.set).to eq [@student]
   end
 
-  it "allows reading set_id when set_type is noop" do
-    @override = AssignmentOverride.new
-    @override.set_type = "Noop"
-    expect(@override.set_id).to be_nil
-    expect(@override.set).to be_nil
-  end
 
   it "doesn't crash when calling polymorphic getters on an adhoc override" do
     @override = assignment_override_model
@@ -117,6 +111,47 @@ describe AssignmentOverride do
     expect(@override2.set).to eq [@student]
   end
 
+  describe "common dates" do
+    let(:due_at) { 2.days.from_now.change(usec: 0) }
+    let(:assignment) { @course.assignments.create!(title: "Contest", due_at:, only_visible_to_overrides: true) }
+
+    it "keeps a visibility-only override tied to the common dates across edits" do
+      override = assignment.assignment_overrides.create!(set: @course.default_section, due_at:, due_at_overridden: true)
+      expect(override.reload).not_to be_due_at_overridden
+      expect(override.due_at).to be_nil
+
+      assignment.update!(due_at: due_at + 1.day, unlock_at: due_at - 1.day, lock_at: due_at + 2.days)
+      visible = assignment.reload.overridden_for(@active_student)
+      expect(visible.applied_overrides).to include(override)
+      expect(visible.due_at).to eq assignment.due_at
+      expect(visible.unlock_at).to eq assignment.unlock_at
+      expect(visible.lock_at).to eq assignment.lock_at
+      expect(assignment.all_due_dates).to contain_exactly(hash_including(base: true, due_at: assignment.due_at))
+    end
+
+    it "rejects removing a common due date for one student" do
+      override = create_adhoc_override_for_assignment(assignment, @active_student)
+      override.override_due_at(nil)
+      expect(override.save).to be false
+      expect(override.errors[:due_at].join).to include("common date")
+      expect(override.reload).not_to be_due_at_overridden
+    end
+
+    %w[assignment practice_quiz graded_survey survey].each do |quiz_type|
+      it "rejects custom schedules on #{quiz_type} without changing its common dates" do
+        quiz = quiz_model(course: @course, quiz_type:, due_at:)
+        override = quiz.assignment_overrides.build(set: @course.default_section)
+        override.override_due_at(due_at + 1.day)
+        override.override_unlock_at(due_at - 1.day)
+        override.override_lock_at(due_at + 2.days)
+        expect(override.save).to be false
+        expect(override.errors.attribute_names).to include(:due_at, :unlock_at, :lock_at)
+        expect(quiz.reload.due_at).to eq due_at
+        expect(quiz.assignment_overrides.active).to be_empty
+      end
+    end
+  end
+
   describe "validations for group set" do
     before do
       @now = Time.zone.now.change(sec: 0)
@@ -132,8 +167,6 @@ describe AssignmentOverride do
       @collaborative_group.add_user(@student_in_group)
 
       override = @group_assignment.assignment_overrides.create!(
-        due_at: 4.days.from_now(@now),
-        due_at_overridden: true,
         set: @collaborative_group
       )
 
@@ -146,8 +179,6 @@ describe AssignmentOverride do
 
       another_collab_group = another_group_category.groups.first
       override = @group_assignment.assignment_overrides.create(
-        due_at: 4.days.from_now(@now),
-        due_at_overridden: true,
         set: another_collab_group
       )
 
@@ -170,8 +201,6 @@ describe AssignmentOverride do
 
       it "allows non-collaborative group set" do
         override = @diff_tag_assignment.assignment_overrides.create!(
-          due_at: 4.days.from_now(@now),
-          due_at_overridden: true,
           set: @differentiation_tag_group
         )
         expect(override).to be_valid
@@ -180,8 +209,6 @@ describe AssignmentOverride do
       it "allows non collaborative group set when group assignment" do
         @diff_tag_assignment.update!(group_category: @group_category)
         override = @diff_tag_assignment.assignment_overrides.create(
-          due_at: 4.days.from_now(@now),
-          due_at_overridden: true,
           set: @differentiation_tag_group
         )
 
@@ -194,8 +221,6 @@ describe AssignmentOverride do
         @course.account.reload
 
         override = @diff_tag_assignment.assignment_overrides.create(
-          due_at: 4.days.from_now(@now),
-          due_at_overridden: true,
           set: @differentiation_tag_group
         )
 
@@ -256,12 +281,8 @@ describe AssignmentOverride do
     end
 
     it "does not notify of change for deleted assignment override due to enrollment removal" do
-      due_date_timestamp = Time.zone.now.iso8601
       assignment = assignment_model(course: @course)
-      override = assignment.assignment_overrides.create!(
-        due_at: due_date_timestamp,
-        due_at_overridden: true
-      )
+      override = assignment.assignment_overrides.create!
       override.assignment_override_students.create!(user: @student)
       assignment.update(due_at: nil, only_visible_to_overrides: true, created_at: 4.hours.ago)
       expect(override.notify_change?).to be true
@@ -270,12 +291,8 @@ describe AssignmentOverride do
     end
 
     it "does not notify of change for course that has concluded" do
-      due_date_timestamp = Time.zone.now.iso8601
       assignment = assignment_model(course: @course)
-      override = assignment.assignment_overrides.create!(
-        due_at: due_date_timestamp,
-        due_at_overridden: true
-      )
+      override = assignment.assignment_overrides.create!
       override.assignment_override_students.create!(user: @student)
       assignment.update(due_at: nil, only_visible_to_overrides: true, created_at: 4.hours.ago)
       expect(override.notify_change?).to be true
@@ -303,34 +320,10 @@ describe AssignmentOverride do
         expect(override).not_to be_adhoc
         override.set_type = "Group"
         expect(override).not_to be_adhoc
-        override.set_type = "Noop"
-        expect(override).not_to be_adhoc
       end
     end
   end
 
-  describe "#mastery_paths?" do
-    let(:override) do
-      described_class.new({
-                            set_type: AssignmentOverride::SET_TYPE_NOOP,
-                            set_id: AssignmentOverride::NOOP_MASTERY_PATHS
-                          })
-    end
-
-    it "returns true when it is a mastery_paths override" do
-      expect(override.mastery_paths?).to be true
-    end
-
-    it "returns false when it is not a mastery_paths noop" do
-      override.set_id = 999
-      expect(override.mastery_paths?).to be false
-    end
-
-    it "returns false when it is not a noop override" do
-      override.set_type = "EvilType"
-      expect(override.mastery_paths?).to be false
-    end
-  end
 
   describe "versioning" do
     before :once do
@@ -338,16 +331,14 @@ describe AssignmentOverride do
     end
 
     it "indicates when it has versions" do
-      @override.override_due_at(5.days.from_now)
-      @override.save!
+      @override.update!(title: "Contestants")
       expect(@override.versions.exists?).to be_truthy
     end
 
     it "is versioned" do
       expect(@override).to respond_to :version_number
       old_version = @override.version_number
-      @override.override_due_at(5.days.from_now)
-      @override.save!
+      @override.update!(title: "Contestants")
       expect(@override.version_number).not_to eq old_version
     end
 
@@ -449,12 +440,6 @@ describe AssignmentOverride do
       expect(@override).to be_valid
     end
 
-    it "accepts noop with arbitrary set_id" do
-      @override.set_type = "Noop"
-      @override.set_id = 9000
-      expect(@override).to be_valid
-      expect(@override.set_id).to eq 9000
-    end
 
     it "rejects an empty set_id with a non-adhoc set_type" do
       @override.set = nil
@@ -535,7 +520,7 @@ describe AssignmentOverride do
       expect(@override).to be_valid
     end
 
-    it "does not allow setting due dates with pages, discussions, or files" do
+    it "does not allow setting due dates with pages or files" do
       @override.due_at = 5.days.from_now
       @override.assignment = assignment_model
       expect(@override).to be_valid
@@ -543,9 +528,6 @@ describe AssignmentOverride do
       @override.wiki_page = wiki_page_model
       expect(@override).not_to be_valid
       @override.wiki_page = nil
-      @override.discussion_topic = discussion_topic_model
-      expect(@override).not_to be_valid
-      @override.discussion_topic = nil
       @override.attachment = attachment_model
       expect(@override).not_to be_valid
     end
@@ -570,62 +552,6 @@ describe AssignmentOverride do
 
       expect(@override).not_to be_valid
       expect(@override.errors[:base].first).to eq "cannot set dates for context module overrides"
-    end
-
-    context "sub-assignments" do
-      let(:parent_assignment) { @course.assignments.create! }
-      let(:sub_assignment) { parent_assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC) }
-      let(:parent_override) { parent_assignment.assignment_overrides.create! }
-
-      it "requires a parent_override for new overrides" do
-        override = AssignmentOverride.new(assignment: sub_assignment)
-        expect(override).not_to be_valid
-        expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-      end
-
-      it "is valid with a parent_override" do
-        override = AssignmentOverride.new(assignment: sub_assignment, parent_override:)
-        expect(override).to be_valid
-      end
-
-      it "does not allow removing parent_override from existing overrides" do
-        override = AssignmentOverride.create!(assignment: sub_assignment, parent_override:)
-        override.parent_override = nil
-        expect(override).not_to be_valid
-        expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-      end
-
-      it "marks the child_override as deleted when the parent_override is destroyed" do
-        child_override = AssignmentOverride.create!(assignment: sub_assignment, parent_override:)
-        expect(child_override.workflow_state).not_to eq "deleted"
-        parent_override.destroy
-        expect(child_override.reload.workflow_state).to eq "deleted"
-        expect(parent_override.reload.workflow_state).to eq "deleted"
-      end
-
-      describe "#sub_assignment_due_dates" do
-        before :once do
-          @parent_assignment = @course.assignments.create!
-          @parent_override = AssignmentOverride.create!(title: "Parent Override", set_type: "ADHOC", assignment: @parent_assignment)
-          @child_assignment1 = parent_assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-          @child_assignment2 = parent_assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-          @child_override1 = AssignmentOverride.create!(title: "Child Override 1", set_type: "ADHOC", assignment: @child_assignment1, due_at: 1.day.from_now, parent_override: @parent_override)
-          @child_override2 = AssignmentOverride.create!(title: "Child Override 2", set_type: "ADHOC", assignment: @child_assignment2, due_at: 2.days.from_now, parent_override: @parent_override)
-        end
-
-        it "returns the correct sub_assignment_due_dates" do
-          expected_result = [
-            { sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, due_at: @child_override1.due_at },
-            { sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, due_at: @child_override2.due_at }
-          ]
-          expect(@parent_override.sub_assignment_due_dates).to eq(expected_result)
-        end
-
-        it "returns an empty array when there are no child overrides" do
-          @parent_override.child_overrides.destroy_all
-          expect(@parent_override.sub_assignment_due_dates).to eq([])
-        end
-      end
     end
   end
 
@@ -659,12 +585,6 @@ describe AssignmentOverride do
       expect(@override.title).to eq "Other Value"
     end
 
-    it "is not changed for noop" do
-      @override.set_type = "Noop"
-      @override.title = "Literally Anything"
-      @override.valid? # trigger bookkeeping
-      expect(@override.title).to eq "Literally Anything"
-    end
 
     it "sets ADHOC's title to reflect students (with few)" do
       @override.title = nil
@@ -970,115 +890,9 @@ describe AssignmentOverride do
     end
   end
 
-  describe "#update_grading_period_grades with no grading periods" do
-    it "does not update grades when due_at changes" do
-      assignment_model
-      expect_any_instance_of(Course).not_to receive(:recompute_student_scores)
-      override = AssignmentOverride.new
-      override.assignment = @assignment
-      override.due_at = 6.months.ago
-      override.save!
-    end
-  end
-
-  describe "#update_grading_period_grades" do
-    before :once do
-      @override = AssignmentOverride.new(set_type: "ADHOC", due_at_overridden: true)
-      student_in_course
-      @assignment = assignment_model(course: @course)
-      @grading_period_group = @course.root_account.grading_period_groups.create!(title: "Example Group")
-      @grading_period_group.enrollment_terms << @course.enrollment_term
-      @grading_period_group.grading_periods.create!(
-        title: "GP1",
-        start_date: 9.months.ago,
-        end_date: 5.months.ago
-      )
-      @grading_period_group.grading_periods.create!(
-        title: "GP2",
-        start_date: 4.months.ago,
-        end_date: 2.months.from_now
-      )
-      @course.enrollment_term.save!
-      @assignment.reload
-      @override.assignment = @assignment
-      @override.save!
-      @override.assignment_override_students.create(user: @student)
-    end
-
-    it "does not update grades if there are no students on this override" do
-      @override.assignment_override_students.clear
-      expect_any_instance_of(Course).not_to receive(:recompute_student_scores)
-      @override.due_at = 6.months.ago
-      @override.save!
-    end
-
-    it "updates grades when due_at changes to a grading period" do
-      expect_any_instance_of(Course).to receive(:recompute_student_scores).twice
-      @override.due_at = 6.months.ago
-      @override.save!
-    end
-
-    it "updates grades twice when due_at changes to another grading period" do
-      @override.due_at = 1.month.ago
-      @override.save!
-      expect_any_instance_of(Course).to receive(:recompute_student_scores).twice
-      @override.due_at = 6.months.ago
-      @override.save!
-    end
-
-    it "does not update grades if grading period did not change" do
-      @override.due_at = 1.month.ago
-      @override.save!
-      expect_any_instance_of(Course).not_to receive(:recompute_student_scores)
-      @override.due_at = 2.months.ago
-      @override.save!
-    end
-  end
-
   describe "updating cached due dates" do
     before :once do
       @override = assignment_override_model
-      @override.override_due_at(3.days.from_now)
-      @override.save
-    end
-
-    it "triggers when applicable override is created" do
-      expect(SubmissionLifecycleManager).to receive(:recompute).with(@assignment)
-      new_override = @assignment.assignment_overrides.build
-      new_override.title = "New Override"
-      new_override.override_due_at(3.days.from_now)
-      new_override.save!
-    end
-
-    it "triggers when overridden due_at changes" do
-      expect(SubmissionLifecycleManager).to receive(:recompute).with(@assignment)
-      @override.override_due_at(5.days.from_now)
-      @override.save
-    end
-
-    it "triggers when overridden due_at changes to nil" do
-      expect(SubmissionLifecycleManager).to receive(:recompute).with(@assignment)
-      @override.override_due_at(nil)
-      @override.save
-    end
-
-    it "triggers when due_at_overridden changes" do
-      expect(SubmissionLifecycleManager).to receive(:recompute).with(@assignment)
-      @override.clear_due_at_override
-      @override.save
-    end
-
-    it "triggers when applicable override deleted" do
-      expect(SubmissionLifecycleManager).to receive(:recompute).with(@assignment)
-      @override.destroy
-    end
-
-    it "triggers when applicable override undeleted" do
-      @override.destroy
-
-      expect(SubmissionLifecycleManager).to receive(:recompute).with(@assignment)
-      @override.workflow_state = "active"
-      @override.save
     end
 
     it "triggers when override without a due_date is created" do
@@ -1087,15 +901,11 @@ describe AssignmentOverride do
     end
 
     it "triggers when override without a due_date deleted" do
-      @override.clear_due_at_override
-      @override.save
-
       expect(SubmissionLifecycleManager).to receive(:recompute)
       @override.destroy
     end
 
     it "triggers when override without a due_date undeleted" do
-      @override.clear_due_at_override
       @override.destroy
 
       expect(SubmissionLifecycleManager).to receive(:recompute)
@@ -1280,12 +1090,6 @@ describe AssignmentOverride do
       student_in_course
     end
 
-    it "returns empty set for noop" do
-      @override = assignment_override_model(course: @course)
-      @override.set_type = "Noop"
-
-      expect(@override.applies_to_students).to eq []
-    end
 
     it "returns the right students for ADHOC" do
       @override = assignment_override_model(course: @course)
@@ -1437,55 +1241,6 @@ describe AssignmentOverride do
     end
   end
 
-  describe "update_due_date_smart_alerts" do
-    it "creates a ScheduledSmartAlert on save with due date" do
-      override = assignment_override_model(course: @course)
-      expect(ScheduledSmartAlert).to receive(:upsert)
-
-      override.update!(due_at: 1.day.from_now, due_at_overridden: true)
-    end
-
-    it "does not create a ScheduledSmartAlert if course is not active" do
-      override = assignment_override_model(course: @course)
-      @course.enrollment_term.update!(start_at: 1.month.from_now, end_at: 3.months.from_now)
-      expect(ScheduledSmartAlert).not_to receive(:upsert)
-
-      override.update!(due_at: 2.months.from_now, due_at_overridden: true)
-    end
-
-    it "does not create a ScheduledSmartAlert if assignment is not published" do
-      override = assignment_override_model(course: @course)
-      override.assignment.workflow_state = "unpublished"
-      expect(ScheduledSmartAlert).not_to receive(:upsert)
-
-      override.update!(due_at: 1.day.from_now, due_at_overridden: true)
-    end
-
-    it "deletes the ScheduledSmartAlert if the due date is removed" do
-      override = assignment_override_model(course: @course)
-      override.update!(due_at: 1.day.from_now, due_at_overridden: true)
-      expect(ScheduledSmartAlert.all).to include(an_object_having_attributes(context_type: "AssignmentOverride", context_id: override.id))
-      override.update!(due_at: nil)
-      expect(ScheduledSmartAlert.all).not_to include(an_object_having_attributes(context_type: "AssignmentOverride", context_id: override.id))
-    end
-
-    it "deletes the ScheduledSmartAlert if the due date is changed to the past" do
-      override = assignment_override_model(course: @course)
-      override.update!(due_at: 1.day.from_now, due_at_overridden: true)
-      expect(ScheduledSmartAlert.all).to include(an_object_having_attributes(context_type: "AssignmentOverride", context_id: override.id))
-      override.update!(due_at: 1.day.ago)
-      expect(ScheduledSmartAlert.all).not_to include(an_object_having_attributes(context_type: "AssignmentOverride", context_id: override.id))
-    end
-
-    it "deletes associated ScheduledSmartAlerts when the override is deleted" do
-      override = assignment_override_model(course: @course)
-      override.update!(due_at: 1.day.from_now, due_at_overridden: true)
-      expect(ScheduledSmartAlert.all).to include(an_object_having_attributes(context_type: "AssignmentOverride", context_id: override.id))
-      override.destroy
-      expect(ScheduledSmartAlert.all).not_to include(an_object_having_attributes(context_type: "AssignmentOverride", context_id: override.id))
-    end
-  end
-
   describe "create" do
     it "sets the root_account_id using assignment" do
       override = assignment_override_model(course: @course)
@@ -1493,146 +1248,4 @@ describe AssignmentOverride do
     end
   end
 
-  describe "discussion checkpoints" do
-    it "allows creating a group override for a checkpoint" do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      category = group_category
-      group = category.groups.create!(context: @course)
-      topic = DiscussionTopic.create_graded_topic!(course: @course, title: "graded_topic")
-      topic.update!(group_category: category)
-      topic.create_checkpoints(reply_to_topic_points: 4, reply_to_entry_points: 2)
-      checkpoint = topic.reply_to_topic_checkpoint
-      override = create_group_override_for_assignment(checkpoint, { group: })
-      expect(checkpoint.assignment_overrides).to include override
-    end
-  end
-
-  describe "peer review sub assignments" do
-    before :once do
-      course_model
-      @peer_review_sub_assignment = peer_review_model(course: @course)
-      @parent_assignment = @peer_review_sub_assignment.parent_assignment
-      @parent_override = @parent_assignment.assignment_overrides.create!
-    end
-
-    it "requires a parent override for new peer review sub assignment override" do
-      override = AssignmentOverride.new(assignment: @peer_review_sub_assignment)
-      expect(override).not_to be_valid
-      expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-    end
-
-    it "is valid with a parent override" do
-      override = AssignmentOverride.new(assignment: @peer_review_sub_assignment, parent_override: @parent_override)
-      expect(override).to be_valid
-    end
-
-    it "does not allow removing parent override from existing peer review sub assignment override" do
-      override = AssignmentOverride.create!(assignment: @peer_review_sub_assignment, parent_override: @parent_override)
-      override.parent_override = nil
-      expect(override).not_to be_valid
-      expect(override.errors[:parent_override_id]).to include("must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-    end
-
-    it "allows setting parent_override_id to another valid override" do
-      another_parent_override = @parent_assignment.assignment_overrides.create!
-      override = AssignmentOverride.create!(assignment: @peer_review_sub_assignment, parent_override: @parent_override)
-      override.parent_override = another_parent_override
-      expect(override).to be_valid
-    end
-
-    it "rejects parent_override_id on non-SubAssignment or non-PeerReviewSubAssignment overrides" do
-      regular_assignment = @course.assignments.create!
-      override = AssignmentOverride.new(assignment: regular_assignment, parent_override: @parent_override)
-      expect(override).not_to be_valid
-      expect(override.errors[:parent_override_id]).to include("can only be set for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-    end
-  end
-
-  describe "#peer_review_dates_for_override" do
-    before :once do
-      @course = course_factory(active_all: true)
-      @assignment = @course.assignments.create!(
-        title: "Peer Review Assignment",
-        peer_reviews: true
-      )
-      @section = @course.course_sections.create!(name: "Section 1")
-      @override = @assignment.assignment_overrides.create!(
-        set: @section,
-        due_at: 1.week.from_now
-      )
-    end
-
-    it "returns nil when assignment has no peer reviews" do
-      @assignment.update!(peer_reviews: false)
-      expect(@override.peer_review_dates_for_override).to be_nil
-    end
-
-    it "returns nil when feature flag is disabled" do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-      @course.disable_feature!(:peer_review_allocation_and_grading)
-      expect(@override.peer_review_dates_for_override).to be_nil
-    end
-
-    it "returns nil when peer review sub assignment does not exist" do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-      expect(@override.peer_review_dates_for_override).to be_nil
-    end
-
-    context "with peer review sub assignment" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        service = PeerReview::PeerReviewCreatorService.new(
-          parent_assignment: @assignment,
-          points_possible: 5
-        )
-        service.call
-        @peer_review_sub = @assignment.reload.peer_review_sub_assignment
-        @peer_review_sub.update!(
-          due_at: 2.weeks.from_now,
-          unlock_at: 1.5.weeks.from_now,
-          lock_at: 2.5.weeks.from_now
-        )
-      end
-
-      it "returns base peer review dates when no matching override exists" do
-        result = @override.peer_review_dates_for_override
-        expect(result).to be_a(Hash)
-        expect(result[:due_at]).to eq(@peer_review_sub.due_at)
-        expect(result[:unlock_at]).to eq(@peer_review_sub.unlock_at)
-        expect(result[:lock_at]).to eq(@peer_review_sub.lock_at)
-      end
-
-      it "returns override-specific dates when matching override exists" do
-        pr_override = @peer_review_sub.assignment_overrides.create!(
-          parent_override: @override,
-          set: @section,
-          due_at: 3.weeks.from_now,
-          unlock_at: 2.5.weeks.from_now,
-          lock_at: 3.5.weeks.from_now
-        )
-
-        result = @override.peer_review_dates_for_override
-        expect(result).to be_a(Hash)
-        expect(result[:due_at]).to eq(pr_override.due_at)
-        expect(result[:unlock_at]).to eq(pr_override.unlock_at)
-        expect(result[:lock_at]).to eq(pr_override.lock_at)
-      end
-
-      it "accepts preloaded peer review overrides hash" do
-        pr_override = @peer_review_sub.assignment_overrides.create!(
-          parent_override: @override,
-          set: @section,
-          due_at: 3.weeks.from_now
-        )
-
-        peer_review_overrides = {
-          overrides: { @override.id => pr_override },
-          peer_review_sub: @peer_review_sub
-        }
-
-        result = @override.peer_review_dates_for_override(peer_review_overrides)
-        expect(result[:due_at]).to eq(pr_override.due_at)
-      end
-    end
-  end
 end

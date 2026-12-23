@@ -21,7 +21,6 @@ import filters, {type FiltersState} from './filtersState'
 import modules, {type ModulesState} from './modulesState'
 import students, {type StudentsState} from './studentsState'
 import assignments, {type AssignmentsState} from './assignmentsState'
-import sisOverrides, {type SisOverrideState} from './sisOverridesState'
 import customColumns, {type CustomColumnsState} from './customColumnsState'
 import finalGradeOverrides, {type FinalGradeOverrideState} from './finalGradeOverrides'
 import {RequestDispatch} from '@canvas/network'
@@ -61,7 +60,6 @@ export type GradebookStore = State &
   StudentsState &
   AssignmentsState &
   FinalGradeOverrideState &
-  SisOverrideState &
   RubricAssessmentImportState &
   RubricAssessmentExportState
 
@@ -98,8 +96,6 @@ const store = create<GradebookStore>((set, get) => ({
   ...assignments(set, get),
 
   ...finalGradeOverrides(set, get),
-
-  ...sisOverrides(set, get),
 
   ...rubricAssessmentImport(set, get),
 

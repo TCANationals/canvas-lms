@@ -18,6 +18,7 @@
 
 import 'jquery-migrate'
 import $ from 'jquery'
+import {act} from '@testing-library/react'
 import {registerFixDialogButtonsPlugin} from '@canvas/enhanced-user-content/jquery'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import SpeedGrader from '../speed_grader'
@@ -27,11 +28,9 @@ describe('SpeedGrader Submission History', () => {
   const requiredDOMFixtures = `
     <div id="hide-assignment-grades-tray"></div>
     <div id="post-assignment-grades-tray"></div>
-    <div id="speed_grader_assessment_audit_tray_mount_point"></div>
     <span id="speed_grader_post_grades_menu_mount_point"></span>
     <span id="speed_grader_settings_mount_point"></span>
-    <div id="speed_grader_rubric_assessment_tray_wrapper"><div>
-    <div id="speed_grader_assessment_audit_button_mount_point"></div>
+    <div id="speed_grader_rubric_assessment_tray_wrapper"></div>
     <div id="speed_grader_submission_comments_download_mount_point"></div>
     <div id="speed_grader_hidden_submission_pill_mount_point"></div>
     <div id="grades-loading-spinner"></div>
@@ -48,10 +47,7 @@ describe('SpeedGrader Submission History', () => {
       <button type="submit" class="submit_button"></button>
     </div>
     <div id="submission_details">
-      <div id="speed_grader_submission_status_container">
-        <div class="submission-custom-grade-status-pill-1">Custom Status</div>
-      </div>
-      <select id="multiple_submissions"></select>
+      <div id="multiple_submissions"></div>
     </div>
   `
 
@@ -101,7 +97,7 @@ describe('SpeedGrader Submission History', () => {
       },
     }
 
-    SpeedGrader.setup()
+    act(() => SpeedGrader.setup())
 
     // Initialize currentStudent with submission history
     SpeedGrader.EG.currentStudent = {
@@ -145,7 +141,7 @@ describe('SpeedGrader Submission History', () => {
     ajaxJSONSpy?.mockRestore()
     ajaxJSONSpy = null
 
-    SpeedGrader.teardown()
+    act(() => SpeedGrader.teardown())
     fixtures.remove()
     fakeENV.teardown()
     delete window.jsonData
@@ -154,7 +150,7 @@ describe('SpeedGrader Submission History', () => {
   })
 
   it('handles non-nested submission history', () => {
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     const submissionDropdown = document.getElementById('multiple_submissions')
     expect(submissionDropdown.innerHTML).not.toContain('Jan 1, 2010')
   })
@@ -165,7 +161,7 @@ describe('SpeedGrader Submission History', () => {
       proxy_submitter: 'George Washington',
     }))
     SpeedGrader.EG.currentStudent.submission.submission_history = history_
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     const submissionDropdown = document.getElementById('multiple_submissions')
     expect(submissionDropdown.innerHTML).toContain('(George Washington)')
   })
@@ -174,15 +170,15 @@ describe('SpeedGrader Submission History', () => {
     const firstHistory = SpeedGrader.EG.currentStudent.submission.submission_history[0]
     firstHistory.proxy_submitter = 'Mike Tyson'
     SpeedGrader.EG.currentStudent.submission.submission_history = [firstHistory]
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     const submissionDropdown = document.getElementById('multiple_submissions')
     expect(submissionDropdown.innerHTML).toContain('by Mike Tyson')
   })
 
   it('sets submission history container to empty when history is blank', () => {
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     SpeedGrader.EG.currentStudent.submission.submission_history = []
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     const submissionDropdown = document.getElementById('multiple_submissions')
     expect(submissionDropdown.innerHTML).toBe('')
   })
@@ -196,16 +192,15 @@ describe('SpeedGrader Submission History', () => {
         attempt: null,
       },
     ]
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     const submissionPill = document.querySelector('.submission-custom-grade-status-pill-1')
-    expect(submissionPill).toBeTruthy()
-    expect(submissionPill.innerText).toBe('Custom Status')
+    expect(submissionPill).toHaveTextContent('Custom Status')
   })
 
   it('does not tag first non-late submission as late in dropdown', () => {
     SpeedGrader.EG.currentStudent.submission.late = true
     SpeedGrader.EG.currentStudent.submission.submission_history[1].late = true
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     const submissionDropdown = document.getElementById('multiple_submissions')
     const firstSubmission = submissionDropdown.getElementsByTagName('option')[0]
     expect(firstSubmission.innerHTML).not.toContain('LATE')
@@ -214,7 +209,7 @@ describe('SpeedGrader Submission History', () => {
   it('does not tag first non-missing submission as missing in dropdown', () => {
     SpeedGrader.EG.currentStudent.submission.missing = true
     SpeedGrader.EG.currentStudent.submission.submission_history[1].missing = true
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     const submissionDropdown = document.getElementById('multiple_submissions')
     const firstSubmission = submissionDropdown.getElementsByTagName('option')[0]
     expect(firstSubmission.innerHTML).not.toContain('MISSING')
@@ -229,14 +224,14 @@ describe('SpeedGrader Submission History', () => {
 
     it('hides the submission date when anonymous_participants is true', () => {
       window.jsonData.anonymous_participants = true
-      SpeedGrader.EG.refreshSubmissionsToView()
+      act(() => SpeedGrader.EG.refreshSubmissionsToView())
       const submissionDropdown = document.getElementById('multiple_submissions')
       expect(submissionDropdown.innerHTML).not.toContain('Submitted:')
     })
 
     it('shows the submission date when anonymous_participants is false', () => {
       window.jsonData.anonymous_participants = false
-      SpeedGrader.EG.refreshSubmissionsToView()
+      act(() => SpeedGrader.EG.refreshSubmissionsToView())
       const submissionDropdown = document.getElementById('multiple_submissions')
       expect(submissionDropdown.innerHTML).toContain('Submitted:')
     })
@@ -258,7 +253,7 @@ describe('SpeedGrader Submission History', () => {
       name: 'Custom Status',
     }
     SpeedGrader.EG.currentStudent.submission.submission_history[1].custom_grade_status_id = '1'
-    SpeedGrader.EG.refreshSubmissionsToView()
+    act(() => SpeedGrader.EG.refreshSubmissionsToView())
     const submissionDropdown = document.getElementById('multiple_submissions')
     const firstSubmission = submissionDropdown.getElementsByTagName('option')[0]
     expect(firstSubmission.innerHTML).toContain('CUSTOM STATUS')

@@ -28,10 +28,6 @@ export const RubricCriterion = {
       description
       ignore_for_scoring: ignoreForScoring
       long_description: longDescription
-      mastery_points: masteryPoints
-      outcome {
-        _id
-      }
       points
       ratings {
         ...RubricRating
@@ -45,9 +41,7 @@ export const RubricCriterion = {
     criterion_use_range: bool.isRequired,
     description: string.isRequired,
     ignore_for_scoring: bool,
-    learning_outcome_id: string,
     long_description: string,
-    mastery_points: number,
     points: number,
     ratings: arrayOf(RubricRating.shape),
   }),
@@ -57,10 +51,7 @@ export const RubricCriterion = {
     criterion_use_range = false,
     description = 'Criterion Description',
     ignore_for_scoring = false,
-    learning_outcome_id = '1',
     long_description = 'Criterion Long Description',
-    mastery_points = null,
-    outcome = null,
     points = 6,
     ratings = [RubricRating.mock()],
   } = {}) => ({
@@ -68,10 +59,7 @@ export const RubricCriterion = {
     criterion_use_range,
     description,
     ignore_for_scoring,
-    learning_outcome_id,
     long_description,
-    mastery_points,
-    outcome,
     points,
     ratings,
   }),
@@ -82,8 +70,6 @@ export const DefaultMocks = {
     _id: '1',
     criterionUseRange: false,
     ignoreForScoring: false,
-    masteryPoints: null,
-    outcome: null,
     points: 6,
     ratings: [{}],
   }),

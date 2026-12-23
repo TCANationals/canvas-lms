@@ -42,16 +42,10 @@ type LockInfo = {
   isLocked: boolean
 }
 
-type MediaSource = {
-  src?: string
-  type?: string
-}
-
 type MediaObject = {
   id?: string
   title?: string
   mediaType?: string
-  mediaSources?: MediaSource[]
 }
 
 type SubmissionFile = {
@@ -61,44 +55,14 @@ type SubmissionFile = {
   url?: string
 }
 
-type ExternalTool = {
-  _id?: string
-  name?: string
-}
-
 type SubmissionDraft = {
   activeSubmissionType?: string
   attachments?: SubmissionFile[]
   body?: string
   meetsAssignmentCriteria?: boolean
-  meetsBasicLtiLaunchCriteria?: boolean
   meetsTextEntryCriteria?: boolean
   meetsUploadCriteria?: boolean
   meetsUrlCriteria?: boolean
-  externalTool?: ExternalTool
-  ltiLaunchUrl?: string
-  resourceLinkLookupUuid?: string
-}
-
-type TurnitinData = {
-  status?: string
-  score?: number
-  reportUrl?: string
-}
-
-type User = {
-  _id?: string
-  name?: string
-  avatarUrl?: string
-}
-
-type AssessmentRequest = {
-  anonymousId?: string
-  anonymousUser?: boolean
-  workflowState?: string
-  assetId?: string
-  assetSubmissionType?: string
-  user?: User
 }
 
 export type Submission = {
@@ -107,11 +71,9 @@ export type Submission = {
   attachment?: SubmissionFile
   attachments?: SubmissionFile[]
   attempt: number
-  autoGradeResultPresent?: boolean
   body?: string
   deductedPoints?: number
   enteredGrade?: string
-  gradedAnonymously?: boolean
   hideGradeFromStudent?: boolean
   extraAttempts?: number
   grade?: string
@@ -120,9 +82,7 @@ export type Submission = {
   customGradeStatus?: string
   latePolicyStatus?: string
   mediaObject?: MediaObject
-  originalityData?: Record<string, any>
   proxySubmitter?: string
-  resourceLinkLookupUuid?: string
   score?: number
   state: string
   sticker?: string
@@ -130,11 +90,9 @@ export type Submission = {
   submissionStatus?: string
   submissionType?: string
   submittedAt?: string
-  turnitinData?: TurnitinData[]
   feedbackForCurrentAttempt: boolean
   unreadCommentCount: number
   url?: string
-  assignedAssessments?: AssessmentRequest[]
 }
 
 type SubmissionsConnection = {
@@ -158,7 +116,6 @@ export type Assignment = {
   modules?: Module[]
   name: string
   nonDigitalSubmission: boolean
-  originalityReportVisibility?: string
   pointsPossible: number
   submissionTypes: string[]
   unlockAt?: string

@@ -25,19 +25,19 @@
 #       "description": "",
 #       "properties": {
 #         "html_url": {
-#           "example": "/courses/1/external_tools/4",
+#           "example": "/courses/1/assignments",
 #           "type": "string"
 #         },
 #         "id": {
-#           "example": "context_external_tool_4",
+#           "example": "assignments",
 #           "type": "string"
 #         },
 #         "label": {
-#           "example": "WordPress",
+#           "example": "Assignments",
 #           "type": "string"
 #         },
 #         "type": {
-#           "example": "external",
+#           "example": "internal",
 #           "type": "string"
 #         },
 #         "hidden": {
@@ -85,15 +85,6 @@ class TabsController < ApplicationController
   #         "position": 1,
   #         "visibility": "public",
   #         "type": "internal"
-  #       },
-  #       {
-  #         "html_url": "/courses/1/external_tools/4",
-  #         "id": "context_external_tool_4",
-  #         "label": "WordPress",
-  #         "hidden": true,
-  #         "visibility": "public",
-  #         "position": 2,
-  #         "type": "external"
   #       },
   #       {
   #         "html_url": "https://example.com/resource",

@@ -22,16 +22,6 @@ module Services
   class SubmitHomeworkService
     CloneUrlError = Class.new(StandardError)
 
-    EmailWorker = Struct.new(:message) do
-      def perform
-        Mailer.deliver(Mailer.create_message(message))
-      end
-
-      def on_permanent_failure(error)
-        Canvas::Errors.capture_exception(self.class.name, error)
-      end
-    end
-
     CloneUrlExecutor = Struct.new(:url, :duplicate_handling, :check_quota, :opts) do
       def execute(attachment)
         attachment.clone_url(url, duplicate_handling, check_quota, opts)
@@ -72,7 +62,7 @@ module Services
       end
     end
 
-    SubmitWorker = Struct.new(:attachment_id, :progress_id, :eula_agreement_timestamp, :comment, :clone_url_executor) do
+    SubmitWorker = Struct.new(:attachment_id, :progress_id, :comment, :clone_url_executor) do
       def progress
         @progress ||= Progress.find(progress_id)
       end
@@ -93,7 +83,7 @@ module Services
 
         raise(CloneUrlError, attachment.upload_error_message) if attachment.file_state == "errored"
 
-        homework_service.submit(eula_agreement_timestamp, comment)
+        homework_service.submit(comment)
         homework_service.success!
       rescue => e
         mark_as_failure(e)
@@ -115,10 +105,10 @@ module Services
         CloneUrlExecutor.new(url, duplicate_handling, check_quota, opts)
       end
 
-      def submit_job(attachment, progress, eula_agreement_timestamp, comment, executor, submit_assignment)
+      def submit_job(attachment, progress, comment, executor, submit_assignment)
         if progress.context.is_a?(Assignment) && submit_assignment
           SubmitWorker
-            .new(attachment.id, progress.id, eula_agreement_timestamp, comment, executor)
+            .new(attachment.id, progress.id, comment, executor)
             .tap { |worker| enqueue_attachment_job(worker) }
         else
           CopyWorker
@@ -141,7 +131,7 @@ module Services
       @progress = progress
     end
 
-    def submit(eula_agreement_timestamp, comment)
+    def submit(comment)
       start!
 
       if @attachment
@@ -149,7 +139,6 @@ module Services
           submission_type: "online_upload",
           submitted_at: @progress.created_at,
           attachments: [@attachment],
-          eula_agreement_timestamp:,
           comment:
         }
 
@@ -170,24 +159,6 @@ module Services
     def failed!(error)
       progress_failed!(@progress, error)
       AttachmentUploadStatus.failed!(@attachment, error)
-      failure_email if @attachment
-    end
-
-    def failure_email
-      display_name = @attachment.display_name
-      assignment_name = @progress.context.name
-      body = "Your file, #{display_name}, failed to upload to your " \
-             "Canvas assignment, #{assignment_name}. Please re-submit to " \
-             "the assignment or contact your instructor if you are no " \
-             "longer able to do so."
-
-      message = OpenStruct.new(
-        from_name: "notifications@instructure.com",
-        subject: "Submission upload failed: #{assignment_name}",
-        to: @progress.user.email,
-        body:
-      )
-      queue_email(message)
     end
 
     private
@@ -212,8 +183,5 @@ module Services
       progress.fail
     end
 
-    def queue_email(message)
-      Delayed::Job.enqueue(EmailWorker.new(message))
-    end
   end
 end

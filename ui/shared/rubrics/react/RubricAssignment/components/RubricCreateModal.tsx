@@ -24,7 +24,7 @@ import {Heading} from '@instructure/ui-heading'
 import {View} from '@instructure/ui-view'
 import {RubricForm} from '@canvas/rubrics/react/RubricForm'
 import type {Rubric, RubricAssociation} from '../../types/rubric'
-import type {SaveRubricResponse} from '../../../../../features/rubrics/queries/RubricFormQueries'
+import type {SaveRubricResponse} from '../../RubricForm/queries/RubricFormQueries'
 import {Responsive} from '@instructure/ui-responsive'
 
 const I18n = createI18nScope('rubrics-form')
@@ -36,7 +36,6 @@ type RubricCreateModalProps = {
   isOpen: boolean
   rubric?: Rubric
   rubricAssociation?: RubricAssociation
-  aiRubricsEnabled: boolean
   onDismiss: () => void
   onSaveRubric: (savedRubricResponse: SaveRubricResponse) => void
 }
@@ -47,7 +46,6 @@ export const RubricCreateModal = ({
   isOpen,
   rubric,
   rubricAssociation,
-  aiRubricsEnabled,
   onDismiss,
   onSaveRubric,
 }: RubricCreateModalProps) => {
@@ -93,8 +91,6 @@ export const RubricCreateModal = ({
                   canUseForGrading={canUseForGrading}
                   criterionUseRangeEnabled={ENV.FEATURES.rubric_criterion_range ?? false}
                   hideHeader={true}
-                  aiRubricsEnabled={aiRubricsEnabled}
-                  rootOutcomeGroup={ENV.ROOT_OUTCOME_GROUP}
                   showAdditionalOptions={true}
                 />
               </View>

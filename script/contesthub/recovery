@@ -1,0 +1,59 @@
+#!/bin/bash
+# Supply libpq connection settings through a protected PGSERVICE/PGPASSFILE.
+# DATABASE is a name, never a URL. Use a PostgreSQL client matching the server.
+# Stop web, cron and workers first. FILES must be a frozen local file tree or a
+# consistent offline object-store snapshot. Keep encryption keys separately.
+set -euo pipefail
+umask 077
+fail() { echo "$*" >&2; exit 1; }
+check_tree() {
+  local special
+  [[ -d $1 ]] || fail 'Expected an attachment directory.'
+  special=$(find "$1" ! -type f ! -type d -print -quit) || fail 'Cannot inspect attachment tree.'
+  [[ -z $special ]] || fail 'Expected a plain snapshot of the attachment tree.'
+}
+[[ $# == 4 ]] || fail 'usage: recovery backup|restore DATABASE FILES SNAPSHOT'
+mode=$1
+database=$2
+[[ -n $3 && -n $4 ]] || fail 'Expected nonempty files and snapshot paths.'
+IFS= read -r -d '' files < <(realpath -zm -- "$3")
+IFS= read -r -d '' snapshot < <(realpath -zm -- "$4")
+[[ $database =~ ^[a-zA-Z_][a-zA-Z0-9_]{0,62}$ ]] || fail 'Expected a simple database name.'
+[[ $files != / && $snapshot != / && $files/ != "$snapshot/"* && $snapshot/ != "$files/"* ]] || fail 'Separate files and snapshot directories are required.'
+case $mode in
+  backup)
+    [[ ${CONTESTHUB_QUIESCED:-} == yes ]] || fail 'Stop all writers, then set CONTESTHUB_QUIESCED=yes.'
+    check_tree "$files"
+    mkdir -- "$snapshot"
+    cd "$snapshot"
+    pg_dump --format=custom --no-acl --file=canvas.dump --dbname="$database"
+    tar -C "$files" -cf files.tar .
+    sha256sum canvas.dump files.tar > SHA256SUMS.tmp
+    mv SHA256SUMS.tmp SHA256SUMS
+    ;;
+  restore)
+    [[ ! -e $files && ! -L $3 ]] || fail 'Restore requires a new file location.'
+    cd "$snapshot"
+    # Only restore trusted snapshots. The hashes detect corruption, not forgery.
+    for member in canvas.dump files.tar SHA256SUMS; do
+      [[ -f $member && ! -L $member && -s $member ]] || fail "Expected a nonempty regular file: $member"
+    done
+    sha256sum canvas.dump files.tar | cmp - SHA256SUMS || fail 'Snapshot checksum mismatch.'
+    # List literal paths (without stripping leading slashes) before extraction.
+    # Our tar always starts at ./; escape newlines so each name occupies one line.
+    LC_ALL=C tar --list --absolute-names --quoting-style=escape -f files.tar |
+      awk 'NR == 1 && $0 != "./" { exit 1 }
+           !/^\.\// || /\/\.\.(\/|$)/ { exit 1 }
+           END { if (!NR) exit 1 }' || fail 'Invalid attachment archive.'
+    pg_restore --list canvas.dump >/dev/null
+    staging=$(mktemp -d -- "${files}.XXXXXXXX")
+    trap 'rm -rf -- "$staging"' EXIT
+    tar --no-same-owner --no-same-permissions --no-overwrite-dir -xf files.tar -C "$staging"
+    check_tree "$staging"
+    createdb --template=template0 -- "$database"
+    pg_restore --exit-on-error --single-transaction --no-owner --no-acl --dbname="$database" canvas.dump
+    mv -Tn -- "$staging" "$files"
+    [[ ! -e $staging ]] || fail 'File destination appeared during restore; the database has been restored separately.'
+    ;;
+  *) fail 'Unknown mode.' ;;
+esac

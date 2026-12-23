@@ -41,15 +41,11 @@ describe "grades" do
                                            points_possible: 10,
                                            submission_types: "online_text_entry",
                                            assignment_group: @group,
-                                           peer_reviews: true,
-                                           anonymous_peer_reviews: true
                                          })
     rubric_model
     @rubric.criteria[0][:criterion_use_range] = true
     @rubric.save!
     @association = @rubric.associate_with(@first_assignment, @course, purpose: "grading")
-    @assignment.assign_peer_review(@student_2, @student_1)
-    @assignment.reload
 
     @submission = @first_assignment.submit_homework(@student_1, body: "student first submission")
     @first_assignment.grade_student(@student_1, grade: 10, grader: @teacher)
@@ -68,10 +64,6 @@ describe "grades" do
     @submission.reload
     @submission.score = 3
     @submission.add_comment(author: @teacher, comment: "submission comment")
-    @submission.add_comment({
-                              author: @student_2,
-                              comment: "Anonymous Peer Review"
-                            })
     @submission.save!
 
     # second student submission
@@ -110,27 +102,6 @@ describe "grades" do
     # third assignment data
     due_date += 1.day
     @third_assignment = assignment_model({ title: "third assignment", due_at: due_date, course: @course })
-  end
-
-  context "as a teacher" do
-    before do
-      user_session(@teacher)
-    end
-
-    it "shows the student outcomes report if enabled", priority: "1" do
-      @outcome_group ||= @course.root_outcome_group
-      @outcome = @course.created_learning_outcomes.create!(title: "outcome")
-      @outcome_group.add_outcome(@outcome)
-      Account.default.set_feature_flag!("student_outcome_gradebook", "on")
-      StudentGradesPage.visit_as_teacher(@course, @student_1)
-      expect(f("#navpills")).not_to be_nil
-      f('a[href="#outcomes"]').click
-      wait_for_ajaximations
-      expect(fj("span:contains('Toggle outcomes for Unnamed Course')")).to be_present
-      f(".icon-expand").click
-      wait_for_ajaximations
-      expect(ff("span[data-selenium='outcome']").count).to eq @course.learning_outcome_links.count
-    end
   end
 
   context "as a student" do
@@ -271,13 +242,6 @@ describe "grades" do
       expect(f("#content")).not_to contain_css("#grade_info_#{@first_assignment.id} .tooltip")
     end
 
-    it "does not display name of anonymous reviewer", priority: "1" do
-      StudentGradesPage.visit_as_student(@course)
-
-      f(".toggle_comments_link").click
-      expect(StudentGradesPage.submission_comments.second).to include_text("Anonymous User")
-    end
-
     it "shows rubric even if there are no comments", priority: "1" do
       @third_association = @rubric.associate_with(@third_assignment, @course, purpose: "grading")
       @third_submission = @third_assignment.submissions.find_by!(user: @student_1) # unsubmitted submission :/
@@ -304,41 +268,6 @@ describe "grades" do
 
       # check rubric comment
       expect(fj(".rubric-freeform:visible div")).to include_text "not bad, not bad"
-    end
-
-    context "with outcome gradebook enabled" do
-      before :once do
-        Account.default.set_feature_flag!("student_outcome_gradebook", "on")
-
-        @outcome_group ||= @course.root_outcome_group
-        @outcome = @course.created_learning_outcomes.create!(title: "outcome")
-        @outcome_group.add_outcome(@outcome)
-      end
-
-      it "shows the outcome gradebook", priority: "1" do
-        StudentGradesPage.visit_as_student(@course)
-        expect(f("#navpills")).not_to be_nil
-        f('a[href="#outcomes"]').click
-        wait_for_ajaximations
-        expect(fj("span:contains('Toggle outcomes for Unnamed Course')")).to be_present
-        f(".icon-expand").click
-        wait_for_ajaximations
-        expect(ff("span[data-selenium='outcome']").count).to eq @course.learning_outcome_links.count
-      end
-
-      it "shows the outcome gradebook if the student is in multiple sections", priority: "1" do
-        @other_section = @course.course_sections.create(name: "the other section")
-        @course.enroll_student(@student_1, section: @other_section, allow_multiple_enrollments: true)
-
-        StudentGradesPage.visit_as_student(@course)
-        expect(f("#navpills")).not_to be_nil
-        f('a[href="#outcomes"]').click
-        wait_for_ajaximations
-        expect(fj("span:contains('Toggle outcomes for Unnamed Course')")).to be_present
-        f(".icon-expand").click
-        wait_for_ajaximations
-        expect(ff("span[data-selenium='outcome']").count).to eq @course.learning_outcome_links.count
-      end
     end
   end
 end

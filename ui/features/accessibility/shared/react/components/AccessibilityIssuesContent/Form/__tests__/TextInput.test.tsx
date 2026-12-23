@@ -16,29 +16,14 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {render, screen, fireEvent, waitFor} from '@testing-library/react'
+import {render, screen, fireEvent} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {setupServer} from 'msw/node'
-import {http, HttpResponse} from 'msw'
 
 import {FormType, IssueWorkflowState} from '../../../../types'
 import TextInputForm from '../TextInputForm'
-import {useAccessibilityScansStore} from '../../../../stores/AccessibilityScansStore'
-
-const server = setupServer()
-
-vi.mock('../../../../stores/AccessibilityScansStore')
-
-beforeAll(() => server.listen())
-afterAll(() => server.close())
 
 beforeEach(() => {
-  server.resetHandlers()
   vi.resetAllMocks()
-  ;(useAccessibilityScansStore as unknown as any).mockImplementation((selector: any) => {
-    const state = {isAiTableCaptionGenerationEnabled: true, selectedScan: null}
-    return selector(state)
-  })
 })
 
 describe('TextInputForm', () => {
@@ -60,17 +45,6 @@ describe('TextInputForm', () => {
     value: '',
     onChangeValue: vi.fn(),
     onValidationChange: vi.fn(),
-  }
-
-  const propsWithGenerateOption = {
-    ...defaultProps,
-    issue: {
-      ...defaultProps.issue,
-      form: {
-        ...defaultProps.issue.form,
-        canGenerateFix: true,
-      },
-    },
   }
 
   it('renders without crashing', () => {
@@ -101,139 +75,11 @@ describe('TextInputForm', () => {
   })
 
   it('focuses the input when the form is refocused', () => {
-    const {container} = render(<TextInputForm {...propsWithGenerateOption} />)
+    const {container} = render(<TextInputForm {...defaultProps} />)
     const input = container.querySelector('input')
     expect(input).not.toHaveFocus()
     input?.focus()
     expect(input).toHaveFocus()
-  })
-
-  describe('generate button', () => {
-    it('shows initial generate caption label', () => {
-      render(<TextInputForm {...propsWithGenerateOption} />)
-      expect(screen.getByTestId('initial-label')).toHaveTextContent('Generate caption')
-    })
-
-    describe('during generation loading', () => {
-      beforeEach(() => {
-        server.use(
-          http.post('**/generate/table_caption', async () => {
-            await new Promise(resolve => setTimeout(resolve, 100))
-            return HttpResponse.json({value: 'Generated caption'})
-          }),
-        )
-      })
-
-      it('shows loading label and disables input during generation', async () => {
-        render(<TextInputForm {...propsWithGenerateOption} />)
-
-        const generateButton = screen.getByTestId('generate-button')
-        fireEvent.click(generateButton)
-
-        expect(screen.getByTestId('loading-label')).toHaveTextContent('Generating caption...')
-
-        const input = screen.getByTestId('text-input-form')
-        expect(input).toBeDisabled()
-
-        await waitFor(() => {
-          expect(screen.getByTestId('loaded-label')).toHaveTextContent('Regenerate caption')
-        })
-      })
-
-      it('uses aria-disabled on button during loading', async () => {
-        render(<TextInputForm {...propsWithGenerateOption} />)
-
-        const generateButton = screen.getByTestId('generate-button')
-        fireEvent.click(generateButton)
-
-        expect(generateButton).toHaveAttribute('aria-disabled', 'true')
-        expect(generateButton).toHaveAttribute('aria-busy', 'true')
-        expect(generateButton).not.toBeDisabled()
-
-        await waitFor(() => {
-          expect(screen.getByTestId('loaded-label')).toHaveTextContent('Regenerate caption')
-        })
-      })
-    })
-
-    it('handles errors when generate API call fails', async () => {
-      server.use(
-        http.post('**/generate/table_caption', () => {
-          return new HttpResponse(null, {status: 500})
-        }),
-      )
-
-      render(<TextInputForm {...propsWithGenerateOption} />)
-
-      const generateButton = screen.getByTestId('generate-button')
-      fireEvent.click(generateButton)
-
-      expect(screen.getByTestId('loading-label')).toHaveTextContent('Generating caption...')
-
-      await waitFor(() => {
-        expect(
-          screen.getByText(
-            'There was an error generating table caption. Please try again, or enter it manually.',
-          ),
-        ).toBeInTheDocument()
-      })
-
-      expect(defaultProps.onChangeValue).not.toHaveBeenCalled()
-    })
-
-    it('renders a screen reader announcement in the DOM after AI generation', async () => {
-      server.use(
-        http.post('**/generate/table_caption', () => {
-          return HttpResponse.json({value: 'Mushroom Harvesting Log'})
-        }),
-      )
-
-      render(<TextInputForm {...propsWithGenerateOption} />)
-
-      fireEvent.click(screen.getByTestId('generate-button'))
-
-      await waitFor(() => {
-        expect(screen.getByText('Caption generated: Mushroom Harvesting Log')).toBeInTheDocument()
-      })
-    })
-
-    it('does not render a screen reader announcement before generation', () => {
-      render(<TextInputForm {...propsWithGenerateOption} />)
-
-      expect(screen.queryByText(/Caption generated:/)).not.toBeInTheDocument()
-    })
-
-    it('renders data-pendo="AiTableCaptionButtonPushed" on the generate button', () => {
-      render(<TextInputForm {...propsWithGenerateOption} />)
-      expect(screen.getByTestId('generate-button')).toHaveAttribute(
-        'data-pendo',
-        'AiTableCaptionButtonPushed',
-      )
-    })
-
-    describe('AI generation feature flag', () => {
-      it('shows generate button when feature flag is enabled', () => {
-        ;(useAccessibilityScansStore as unknown as any).mockImplementation((selector: any) => {
-          const state = {isAiTableCaptionGenerationEnabled: true, selectedScan: null}
-          return selector(state)
-        })
-
-        render(<TextInputForm {...propsWithGenerateOption} />)
-
-        expect(screen.getByTestId('generate-button')).toBeInTheDocument()
-      })
-
-      it('hides generate button when feature flag is disabled', () => {
-        ;(useAccessibilityScansStore as unknown as any).mockImplementation((selector: any) => {
-          const state = {isAiTableCaptionGenerationEnabled: false, selectedScan: null}
-          return selector(state)
-        })
-
-        render(<TextInputForm {...propsWithGenerateOption} />)
-
-        expect(screen.queryByTestId('generate-button')).not.toBeInTheDocument()
-      })
-    })
   })
 
   describe('Error display', () => {

@@ -22,7 +22,6 @@ import '@canvas/context-modules'
 import WikiPage from '@canvas/wiki/backbone/models/WikiPage'
 import WikiPageView from './backbone/views/WikiPageView'
 import MarkAsDone from '@canvas/util/jquery/markAsDone'
-import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
 import '@canvas/module-sequence-footer'
 import type {GlobalEnv} from '@canvas/global/env/GlobalEnv.d'
 
@@ -43,8 +42,6 @@ declare const ENV: GlobalEnv & WikiPageShowEnv
 document.body.classList.add('show')
 
 ready(() => {
-  const lockManager = new LockManager()
-  lockManager.init({itemType: 'wiki_page', page: 'show'})
 
   const content = document.getElementById('content')
   if (content === null) throw new Error('Content element not found')

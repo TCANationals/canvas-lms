@@ -33,7 +33,7 @@ import type {
   StudentGrade,
   StudentGroupCategoryMap,
   StudentMap,
-} from '../api.d'
+} from '../../../../api.d'
 
 export type SortDirection = 'ascending' | 'descending'
 
@@ -107,7 +107,6 @@ export type GradebookOptions = {
   context_allows_gradebook_uploads: boolean
   context_code: string
   context_id: string
-  context_sis_id: null | string
   context_url: string
   course_is_concluded: boolean
   course_name: string
@@ -129,8 +128,6 @@ export type GradebookOptions = {
   enrollments_with_concluded_url: string
   export_gradebook_csv_url: string
   final_grade_override_enabled: boolean
-  grade_calc_ignore_unposted_anonymous_enabled: boolean
-  grade_calc_ignore_unposted_anonymous_enabled: boolean
   gradebook_column_order_settings_url: string
   gradebook_column_order_settings: ColumnOrderSettings
   gradebook_column_size_settings_url: string
@@ -150,17 +147,10 @@ export type GradebookOptions = {
   has_modules: boolean
   late_policy: LatePolicy | null
   login_handle_name: null | string
-  message_attachment_upload_folder_id: string
   multiselect_gradebook_filters_enabled: boolean
-  outcome_gradebook_enabled: boolean
   performance_controls: PerformanceControlValues
-  post_grades_enhanced_modal: boolean
-  post_grades_feature: boolean
-  post_grades_ltis: Lti[]
   post_manually: boolean
   proxy_submissions_allowed: boolean
-  publish_to_sis_enabled: boolean
-  publish_to_sis_url: string
   re_upload_submissions_url: string
   reorder_custom_columns_url: string
   rubric_assessment_imports_exports_enabled: boolean
@@ -169,13 +159,7 @@ export type GradebookOptions = {
   setting_update_url: string
   settings_update_url: string
   settings: GradebookSettings
-  show_message_students_with_observers_dialog: boolean
-  show_message_students_with_observers_dialog: boolean
-  show_similarity_score: boolean
   show_total_grade_as_points: boolean
-  sis_app_token: null | string
-  sis_app_url: null | string
-  sis_name: string
   speed_grader_enabled: boolean
   stickers_enabled: boolean
   student_groups: StudentGroupCategoryMap
@@ -280,9 +264,7 @@ export type PendingGradeInfo = {
   score: number | null
   userId?: string
   valid: boolean
-  subAssignmentTag?: string
 }
-
 export type InitialActionStates = {
   pendingGradeInfo: PendingGradeInfo[]
 }
@@ -381,12 +363,6 @@ export type GradebookFilterApiResponseFilter = {
 
 export type ColumnSizeSettings = {
   [key: string]: string
-}
-
-export type Lti = {
-  id: string
-  name: string
-  data_url: string
 }
 
 export type ColumnOrderSettings = {

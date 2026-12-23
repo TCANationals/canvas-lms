@@ -67,10 +67,7 @@
 }
 
 @supports (position: sticky) or (position: -webkit-sticky) {
-  // If the browser supports sticky positioning:
-  // 1) Give ALL dashboard headers sticky positioning per product design
-  .ic-Dashboard-header,
-  body.dashboard-is-planner .ic-Dashboard-header {
+  .ic-Dashboard-header {
     position: sticky;
     top: 0;
     z-index: 5;
@@ -79,25 +76,5 @@
   .ic-Dashboard-header__layout {
     height: auto;
     min-height: $ic-breadcrumbs-height;
-  }
-
-  // 2) Undo all the fixed positioning CSS rules we needed for IE for Planner
-  body.dashboard-is-planner {
-    .ic-dashboard-app {
-      padding-top: 0;
-    }
-
-    .ic-Dashboard-header {
-      #{direction(left)}: auto;
-      width: auto;
-      height: auto;
-    }
-
-    &.primary-nav-expanded {
-      .ic-Dashboard-header {
-        #{direction(left)}: auto;
-        width: auto;
-      }
-    }
   }
 }

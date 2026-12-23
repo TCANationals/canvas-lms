@@ -22,11 +22,7 @@ function transformRubricCriterionRatingData(rating) {
 }
 
 function transformRubricCriterionData(criterion) {
-  const {_id, outcome, ...criterionCopy} = {
-    ...criterion,
-    id: criterion._id,
-    learning_outcome_id: criterion.outcome?._id,
-  }
+  const {_id, ...criterionCopy} = {...criterion, id: criterion._id}
 
   if (criterionCopy.ratings) {
     criterionCopy.ratings = criterionCopy.ratings.map(rating =>
@@ -42,11 +38,10 @@ function transformRubricRatingData(rating) {
   // the query returns) to determine the selected rating, so add it in.
   // We don't want to change the component since it's also used by other
   // non-GraphQL pages.
-  const {criterion, outcome, ...ratingCopy} = {
+  const {criterion, ...ratingCopy} = {
     ...rating,
     id: rating._id,
     criterion_id: rating.criterion?._id || null,
-    learning_outcome_id: rating.outcome?._id || null,
   }
 
   return ratingCopy
@@ -86,24 +81,12 @@ export function shouldRenderSelfAssessment({assignment, submission, allowChanges
   }
 
   return (
-    !assignment.env.peerReviewModeEnabled &&
     ENV.enhanced_rubrics_enabled &&
     assignment.rubric &&
     assignment.rubricSelfAssessmentEnabled &&
     allowChangesToSubmission &&
     !assignment.lockInfo.isLocked &&
     submission.gradingStatus !== 'excused'
-  )
-}
-
-export function isRubricComplete(assessment) {
-  return (
-    assessment?.data.every(criterion => {
-      const points = criterion.points
-      const hasPoints = points?.value !== undefined
-      const hasComments = !!criterion.comments?.length
-      return (hasPoints || hasComments) && points?.valid
-    }) || false
   )
 }
 

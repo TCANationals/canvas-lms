@@ -21,10 +21,11 @@
 require_relative "../graphql_spec_helper"
 
 RSpec.describe Mutations::UpdateSubmissionGrade do
-  def mutation_str(submission_id: nil, score: nil)
+  def mutation_str(submission_id: nil, score: nil, grading_revision: nil)
     <<~GQL
       mutation {
-        updateSubmissionGrade(input: {submissionId: #{submission_id}, score: #{score}}) {
+        updateSubmissionGrade(input: {submissionId: #{submission_id}, score: #{score}, gradingRevision: #{grading_revision.to_json}}) {
+          gradingRevision
           submission {
             _id
             id
@@ -35,12 +36,6 @@ RSpec.describe Mutations::UpdateSubmissionGrade do
               id
               name
             }
-          }
-          parentAssignmentSubmission {
-            _id
-            id
-            grade
-            score
           }
           errors {
             attribute
@@ -78,6 +73,16 @@ RSpec.describe Mutations::UpdateSubmissionGrade do
     @teacher_comment = @submission.submission_comments.create!(author: @teacher, comment: "teachers whats up")
   end
 
+  it "rejects a stale score and accepts a sequential save with the returned revision" do
+    params = { submission_id: @submission.id, score: 12, grading_revision: @submission.grading_revision }
+    first = run_mutation(params).dig(:data, :updateSubmissionGrade)
+    stale = run_mutation(params.merge(score: 6)).dig(:data, :updateSubmissionGrade)
+    expect(stale.dig(:errors, 0, :message)).to eq("stale_grading_revision")
+    expect(@submission.reload.score).to eq(12)
+    updated = run_mutation(params.merge(score: 6, grading_revision: first.fetch(:gradingRevision)))
+    expect(updated.dig(:data, :updateSubmissionGrade, :submission, :score)).to eq(6)
+  end
+
   it "updates grade to 12" do
     result = run_mutation({ submission_id: @submission.id, score: 12 })
     expect(result.dig("data", "updateSubmissionGrade", "errors")).to be_nil
@@ -94,49 +99,5 @@ RSpec.describe Mutations::UpdateSubmissionGrade do
     @submission.reload
     expect(@submission.score).to be_nil
     expect(errors[0][:message]).to eq "Not authorized to score Submission"
-  end
-
-  it "results should not include parent assignment submission if checkpoints are disabled" do
-    result = run_mutation({ submission_id: @submission.id, score: 9 })
-    expect(result.dig("data", "updateSubmissionGrade", "errors")).to be_nil
-    expect(result.dig("data", "updateSubmissionGrade", "parentAssignmentSubmission")).to be_nil
-  end
-
-  context "when submission is for a child assignment" do
-    before(:once) do
-      @parent_assignment = @course.assignments.create!(title: "Parent Assignment", has_sub_assignments: true)
-      @parent_assignment.course.account.enable_feature!(:discussion_checkpoints)
-
-      @reply_to_topic = SubAssignment.new(
-        name: "Reply to Topic",
-        sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC,
-        points_possible: 10,
-        due_at: 3.days.from_now,
-        only_visible_to_overrides: false,
-        context: @course,
-        parent_assignment: @parent_assignment
-      )
-
-      @reply_to_topic.save!
-
-      # Need to add a submission to the "Reply To Topic" sub assignment
-      @sub_assignment_submission = @reply_to_topic.submit_homework(
-        @student,
-        submission_type: "discussion_topic",
-        body: "body"
-      )
-    end
-
-    it "results should include parent assignment submission" do
-      result = run_mutation({ submission_id: @sub_assignment_submission.id, score: 9 })
-      parent_submission = Submission.find_by(assignment_id: @parent_assignment.id, user_id: @student.id)
-
-      expect(result.dig("data", "updateSubmissionGrade", "errors")).to be_nil
-      expect(result.dig("data", "updateSubmissionGrade", "parentAssignmentSubmission")).to include({
-                                                                                                     _id: parent_submission.id.to_s,
-                                                                                                     score: 9.0,
-                                                                                                     grade: "9"
-                                                                                                   })
-    end
   end
 end

@@ -23,12 +23,15 @@ module Importers
 
     def self.process_migration(data, migration)
       AssignmentGroup.suspend_callbacks(:update_student_grades) do
-        add_groups_for_imported_assignments(data, migration)
+        archive = migration.for_common_cartridge? && migration.context.is_a?(Course)
+        add_groups_for_imported_assignments(data, migration) unless archive
         groups = data["assignment_groups"] || []
+        offset = migration.context.assignment_groups.maximum(:position).to_i if archive && groups.any?
         groups.each do |group|
           next unless migration.import_object?("assignment_groups", group["migration_id"])
 
           begin
+            group[:position] = offset + group[:position].to_i if offset&.positive? && group[:position].to_i.positive?
             import_from_migration(group, migration.context, migration)
           rescue
             migration.add_import_warning(t("#migration.assignment_group_type", "Assignment Group"), group[:title], $!)
@@ -51,21 +54,12 @@ module Importers
           migration.migration_settings[:migration_ids_to_import][:copy]["assignment_groups"][group_mig_id] = true
         end
       end
-      other_objects = {
-        "discussion_topics" => data["discussion_topics"],
-        "quizzes" => data.dig("assessments", "assessments")
-      }
-      other_objects.each do |key, objects|
-        objects&.each do |obj_hash|
-          obj_hash = obj_hash.with_indifferent_access
-          a_hash = obj_hash["assignment"]
-          next unless a_hash && migration.import_object?(key, obj_hash["migration_id"]) &&
-                      (group_mig_id = a_hash["assignment_group_migration_id"])
+      data.dig("assessments", "assessments")&.each do |quiz|
+        assignment = quiz.with_indifferent_access["assignment"]
+        next unless assignment && migration.import_object?("quizzes", quiz["migration_id"]) &&
+                    (group_id = assignment["assignment_group_migration_id"])
 
-          # auto import the assignment group even if it's not actually in the top-level assignments list
-          # and just nested inside the topic or quiz
-          migration.migration_settings[:migration_ids_to_import][:copy]["assignment_groups"][group_mig_id] = true
-        end
+        migration.migration_settings[:migration_ids_to_import][:copy]["assignment_groups"][group_id] = true
       end
     end
 
@@ -75,11 +69,10 @@ module Importers
 
       item ||= AssignmentGroup.where(context_id: context, context_type: context.class.to_s, id: hash[:id]).first
       item ||= AssignmentGroup.where(context_id: context, context_type: context.class.to_s, migration_id: hash[:migration_id]).first if hash[:migration_id]
-      item ||= match_assignment_group_by_name(context, migration, hash[:title])
+      item ||= context.assignment_groups.find_by(name: hash[:title], migration_id: nil)
       item ||= context.assignment_groups.temp_record
       migration.add_imported_item(item)
       item.saved_by = :migration
-      item.mark_as_importing!(migration)
       item.migration_id = hash[:migration_id]
       item.workflow_state = "available" if item.deleted?
       item.name = hash[:title]
@@ -106,22 +99,6 @@ module Importers
 
       item.save!
       item
-    end
-
-    def self.match_assignment_group_by_name(context, migration, name)
-      ag = context.assignment_groups.where(name:, migration_id: nil).first
-      if ag && migration.for_master_course_import?
-        # prevent overwriting assignment group settings in a pre-existing group that was matched by name
-        downstream_changes = []
-        downstream_changes << "group_weight" if ag.group_weight&.> 0
-        downstream_changes << "rules" if ag.rules.present?
-        if downstream_changes.any?
-          tag = migration.master_course_subscription&.content_tag_for(ag)
-          tag.downstream_changes |= downstream_changes
-          tag.save!
-        end
-      end
-      ag
     end
   end
 end

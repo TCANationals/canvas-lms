@@ -24,7 +24,7 @@ import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {NumberInput} from '@instructure/ui-number-input'
 import {IconButton} from '@instructure/ui-buttons'
 import {IconTrashLine} from '@instructure/ui-icons'
-import {CanvasSelect} from '@instructure/platform-instui-bindings'
+import {CanvasSelect} from '@canvas/instui-bindings'
 import type {Requirement, ModuleItem, PointsInputMessages} from './types'
 import {requirementTypesForResource} from '../utils/miscHelpers'
 import {groupBy} from 'es-toolkit/compat'
@@ -38,9 +38,7 @@ const resourceLabelMap: Record<NonNullable<ModuleItem['resource']>, string> = {
   quiz: I18n.t('Quizzes'),
   file: I18n.t('Files'),
   page: I18n.t('Pages'),
-  discussion: I18n.t('Discussions'),
   externalUrl: I18n.t('External URLs'),
-  externalTool: I18n.t('External Tools'),
 }
 
 const requirementTypeLabelMap: Record<Requirement['type'], string> = {

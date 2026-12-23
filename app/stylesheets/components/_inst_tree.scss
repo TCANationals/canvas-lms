@@ -45,9 +45,6 @@ ul.instTree {
     }
     &.node {
       background-image: url("/images/mimeClassIcons/folder.svg");
-      &.collaborations {
-        background-image: url("/images/collaboration_folder.png");
-      }
       &.groups {
         background-image: url("/images/groups_folder.png");
       }
@@ -154,12 +151,6 @@ ul.instTree {
     }
     &.html {
       background-image: url("/images/mimeClassIcons/html.svg");
-    }
-    &.google_docs {
-      background-image: url("/images/google_docs_icon.ico");
-    }
-    &.etherpad {
-      background-image: url("/images/etherpad_icon.ico");
     }
     &.loading {
       background-image: url("/images/ajax-loader-small.gif");

@@ -21,7 +21,7 @@ import {Tray} from '@instructure/ui-tray'
 import {FileDrop} from '@instructure/ui-file-drop'
 import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
-import {IconDownloadLine, IconExternalLinkLine, IconUploadLine} from '@instructure/ui-icons'
+import {IconDownloadLine, IconUploadLine} from '@instructure/ui-icons'
 import {Img} from '@instructure/ui-img'
 import {Text} from '@instructure/ui-text'
 import {Spinner} from '@instructure/ui-spinner'
@@ -37,7 +37,7 @@ import DifferentiationTagSearch from './DifferentiationTagSearch'
 import UploadFileSVG from '../images/UploadFile.svg'
 import {FormMessage} from '@instructure/ui-form-field'
 import doFetchApi, {DoFetchApiResults} from '@canvas/do-fetch-api-effect'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import {monitorProgress, type CanvasProgress} from '@canvas/progress/ProgressHelpers'
 
 const I18n = createI18nScope('differentiation_tags')
@@ -493,13 +493,6 @@ export default function DifferentiationTagTray(props: DifferentiationTagTrayProp
             href={`/api/v1/courses/${ENV.course?.id}/group_categories/export_tags`}
           >
             {I18n.t('Download Template File')}
-          </Link>
-          <Link
-            variant="standalone"
-            renderIcon={<IconExternalLinkLine />}
-            href="/doc/api/file.differentiation_tags_csv.html"
-          >
-            {I18n.t('Read Tag Import Instructions')}
           </Link>
         </Flex.Item>
         <Flex.Item padding="large small">

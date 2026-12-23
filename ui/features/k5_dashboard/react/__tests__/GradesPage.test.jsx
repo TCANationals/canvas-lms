@@ -23,10 +23,10 @@ import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import PropTypes from 'prop-types'
 
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn().mockReturnValue(vi.fn()),
@@ -35,7 +35,6 @@ vi.mock('@instructure/platform-alerts', async () => {
 vi.mock('@canvas/k5/react/utils', () => ({
   transformGrades: vi.fn(data => data),
   fetchGradesForGradingPeriod: vi.fn(),
-  fetchGradesForGradingPeriodAsObserver: vi.fn(),
   getCourseGrades: vi.fn(c => c),
   DEFAULT_COURSE_COLOR: '#334451',
   GradingPeriodShape: {
@@ -154,78 +153,6 @@ const defaultCourses = [
       },
     ],
   },
-  {
-    courseId: '5',
-    courseName: 'Mastering Canvas',
-    isHomeroom: false,
-    currentGradingPeriodId: '4',
-    enrollmentType: 'observer',
-    score: 75,
-    grade: 'A+',
-    showTotalsForAllGradingPeriods: true,
-    totalScoreForAllGradingPeriods: 85,
-    totalGradeForAllGradingPeriods: 'B',
-    gradingPeriods: [
-      {
-        id: '3',
-        title: 'A Third One!',
-        workflow_state: 'active',
-      },
-    ],
-    enrollments: [
-      {
-        type: 'observer',
-        role: 'ObserverEnrollment',
-        role_id: '23',
-        user_id: '1',
-        enrollment_state: 'active',
-        associated_user_id: '4',
-      },
-      {
-        type: 'student',
-        role: 'StudentEnrollment',
-        role_id: '19',
-        user_id: '4',
-        enrollment_state: 'active',
-      },
-    ],
-  },
-  {
-    courseId: '6',
-    courseName: 'Canvas from zero to hero',
-    isHomeroom: false,
-    currentGradingPeriodId: '4',
-    enrollmentType: 'observer',
-    score: 75,
-    grade: 'B+',
-    showTotalsForAllGradingPeriods: true,
-    totalScoreForAllGradingPeriods: 85,
-    totalGradeForAllGradingPeriods: 'B',
-    gradingPeriods: [
-      {
-        id: '3',
-        title: 'A Third One!',
-        workflow_state: 'active',
-      },
-    ],
-    enrollments: [
-      {
-        type: 'observer',
-        role: 'ObserverEnrollment',
-        role_id: '23',
-        user_id: '1',
-        enrollment_state: 'active',
-        associated_user_id: '4',
-      },
-      {
-        type: 'student',
-        role: 'StudentEnrollment',
-        role_id: '19',
-        user_id: '4',
-        enrollment_state: 'active',
-      },
-    ],
-  },
 ]
 
 const defaultSpecificPeriodGrades = [
@@ -257,7 +184,6 @@ const defaultProps = {
 const BASE_GRADES_URL =
   '/api/v1/users/self/courses?enrollment_state=active&per_page=100&include[]=total_scores&include[]=current_grading_period_scores&include[]=grading_periods&include[]=course_image&include[]=grading_scheme&include[]=restrict_quantitative_data'
 const GRADING_PERIODS_URL = BASE_GRADES_URL
-const OBSERVER_GRADING_PERIODS_URL = `${BASE_GRADES_URL}&include[]=observed_users`
 
 const server = setupServer()
 
@@ -411,74 +337,6 @@ describe('GradesPage', () => {
     expect(getByText('Totals are calculated based only on graded assignments.')).toBeInTheDocument()
   })
 
-  describe('Parent Support', () => {
-    beforeEach(() => {
-      server.use(
-        http.get('/api/v1/users/self/courses', ({request}) => {
-          const url = new URL(request.url)
-          const includesObservedUsers = url.searchParams
-            .getAll('include[]')
-            .includes('observed_users')
-          if (includesObservedUsers) {
-            return HttpResponse.json(defaultCourses)
-          }
-          return HttpResponse.json(defaultCourses)
-        }),
-      )
-      utils.getCourseGrades.mockImplementation(c => c)
-    })
-
-    it('only shows courses of the observed user if provided', async () => {
-      const {getByText, queryByText} = render(
-        <GradesPage
-          {...defaultProps}
-          currentUserRoles={['observer', 'user']}
-          observedUserId="4"
-          currentUser={{id: '1'}}
-        />,
-      )
-      await waitFor(() => {
-        expect(getByText('Mastering Canvas')).toBeInTheDocument()
-        expect(getByText('A+')).toBeInTheDocument()
-        expect(getByText('Canvas from zero to hero')).toBeInTheDocument()
-        expect(getByText('B+')).toBeInTheDocument()
-        expect(queryByText('Testing 4 Dummies')).not.toBeInTheDocument()
-        expect(queryByText('ECON 500')).not.toBeInTheDocument()
-        expect(queryByText('Mastering Grading Periods')).not.toBeInTheDocument()
-      })
-    })
-
-    it('filters out observer enrollments if the observed user is the current user', async () => {
-      const {getByText, queryByText} = render(
-        <GradesPage
-          {...defaultProps}
-          currentUserRoles={['observer', 'teacher', 'user']}
-          observedUserId="1"
-          currentUser={{id: '1'}}
-        />,
-      )
-      await waitFor(() => {
-        expect(getByText('Testing 4 Dummies')).toBeInTheDocument()
-        expect(getByText('ECON 500')).toBeInTheDocument()
-        expect(getByText('Mastering Grading Periods')).toBeInTheDocument()
-        expect(queryByText('Mastering Canvas')).not.toBeInTheDocument()
-        expect(queryByText('A+')).not.toBeInTheDocument()
-        expect(queryByText('Canvas from zero to hero')).not.toBeInTheDocument()
-        expect(queryByText('B+')).not.toBeInTheDocument()
-      })
-    })
-
-    it('does not filter any course if the observedUserId is null', async () => {
-      const {getByText} = render(<GradesPage {...defaultProps} currentUser={{id: '1'}} />)
-      await waitFor(() => {
-        expect(getByText('Testing 4 Dummies')).toBeInTheDocument()
-        expect(getByText('ECON 500')).toBeInTheDocument()
-        expect(getByText('Mastering Grading Periods')).toBeInTheDocument()
-        expect(getByText('Mastering Canvas')).toBeInTheDocument()
-        expect(getByText('Canvas from zero to hero')).toBeInTheDocument()
-      })
-    })
-  })
 })
 
 describe('getGradingPeriodsFromCourse', () => {

@@ -20,8 +20,6 @@
 module SectionTabHelper
   # This should contain all the permissions that are checked in Course#uncached_tabs_available
   PERMISSIONS_TO_PRECALCULATE = [
-    :create_conferences,
-    :create_forum,
     :manage_assignments_add,
     :manage_assignments_edit,
     :manage_assignments_delete,
@@ -30,21 +28,10 @@ module SectionTabHelper
     :manage_files_delete,
     :manage_grades,
     :manage_students,
-    :moderate_forum,
-    :post_to_forum,
-    :read_announcements,
     :read_course_content,
-    :read_forum,
     :read_roster,
     :view_all_grades,
     *RoleOverride::GRANULAR_MANAGE_USER_PERMISSIONS
-  ].freeze
-
-  # if a tab depends on a Course FF, it should be included here so that the cache is busted
-  FLAGS_FOR_CACHE_KEY = %i[
-    new_quizzes_native_experience
-    smart_search
-    youtube_migration
   ].freeze
 
   def available_section_tabs
@@ -87,8 +74,6 @@ module SectionTabHelper
   end
 
   class AvailableSectionTabs
-    include NewQuizzesFeaturesHelper
-
     def initialize(
       context, current_user, domain_root_account, session, precalculated_permissions = nil
     )
@@ -104,10 +89,6 @@ module SectionTabHelper
       return [] unless context.respond_to?(:tabs_available)
 
       Rails.cache.fetch(cache_key, expires_in: 1.hour) do
-        if context.respond_to?(:feature_enabled?)
-          new_collaborations_enabled = context.feature_enabled?(:new_collaborations)
-        end
-
         context.tabs_available(
           current_user,
           {
@@ -116,15 +97,7 @@ module SectionTabHelper
             precalculated_permissions: @precalculated_permissions
           }
         ).select { |tab| tab_has_required_attributes?(tab) }.reject do |tab|
-          if tab_is?(tab, "TAB_COLLABORATIONS")
-            new_collaborations_enabled || !Collaboration.any_collaborations_configured?(@context)
-          elsif tab_is?(tab, "TAB_COLLABORATIONS_NEW")
-            !new_collaborations_enabled
-          elsif tab_is?(tab, "TAB_CONFERENCES")
-            !WebConference.config(context: @context)
-          elsif Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
-            !new_quizzes_navigation_placements_enabled?(context)
-          elsif tab_is?(tab, "TAB_PEOPLE")
+          if tab_is?(tab, "TAB_PEOPLE")
             # can't manage people in template courses
             context.is_a?(Course) && context.template?
           elsif tab_is?(tab, "TAB_FILES")
@@ -141,15 +114,9 @@ module SectionTabHelper
         context,
         current_user,
         domain_root_account,
-        Lti::NavigationCache.new(domain_root_account),
-        "section_tabs_hash",
+        "section_tabs_native",
         I18n.locale
       ]
-      # need to include FF for courses and accounts in order to bust the cache
-      if context.is_a?(Course) || context.is_a?(Account)
-        flag_states = FLAGS_FOR_CACHE_KEY.map { |flag| context.feature_enabled?(flag) }
-        k.concat(flag_states)
-      end
       if context.is_a?(Course)
         if context.elementary_homeroom_course?
           k << "homeroom_course"
@@ -220,10 +187,6 @@ module SectionTabHelper
     def a_rel
       if @tab.nav_menu_link?
         "noopener noreferrer"
-      elsif @tab.target == "_blank" && @tab.path.include?("external_tools")
-        # For security reasons only add the rel attribute if the link is for an
-        # external tool and target is "_blank"
-        "opener"
       end
     end
 
@@ -246,7 +209,6 @@ module SectionTabHelper
 
     def a_tag
       content_tag(:a, a_attributes) do
-        concat(indicate_new)
         concat(@tab.label)
         concat(indicate_external_link)
         concat(indicate_hidden)
@@ -267,16 +229,6 @@ module SectionTabHelper
       return unless @tab.hide? || @tab.unused?
 
       tag.i class: %w[nav-icon icon-off], aria: { hidden: true }, role: "presentation"
-    end
-
-    # include the css_class of tabs here to show a "new" pill in the nav
-    # hide the "new" pill by adding the css_class to the :visited_tabs user preference
-    NEW_TABS = %w[account_calendars account_reports].freeze
-
-    def indicate_new
-      return unless NEW_TABS.include? @tab.css_class
-
-      tag.span class: "new-tab-indicator nav-icon", data: { tabname: @tab.css_class }
     end
 
     def to_html

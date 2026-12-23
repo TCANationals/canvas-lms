@@ -43,7 +43,6 @@ export const mockIssue1: AccessibilityIssue = {
     label: 'Merge links',
     value: 'false',
     undoText: 'Link merged',
-    canGenerateFix: false,
   },
 }
 
@@ -63,7 +62,6 @@ export const mockIssue2: AccessibilityIssue = {
     label: 'Merge links',
     value: 'false',
     undoText: 'Link merged',
-    canGenerateFix: false,
   },
 }
 
@@ -84,7 +82,6 @@ export const mockIssue3: AccessibilityIssue = {
     value: 'Fix heading hierarchy',
     options: ['Fix heading level', 'Turn into a paragraph'],
     undoText: 'Heading hierarchy is now correct',
-    canGenerateFix: false,
   },
 }
 
@@ -104,7 +101,6 @@ export const mockIssue4: AccessibilityIssue = {
     label: 'Merge links',
     value: 'false',
     undoText: 'Link merged',
-    canGenerateFix: false,
   },
 }
 
@@ -125,7 +121,6 @@ export const mockIssue5: AccessibilityIssue = {
     value: 'Fix heading hierarchy',
     options: ['Fix heading level', 'Turn into a paragraph'],
     undoText: 'Heading hierarchy is now correct',
-    canGenerateFix: false,
   },
 }
 

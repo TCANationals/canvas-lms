@@ -16,26 +16,23 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {NotFoundPage} from '@instructure/platform-generic-error-page'
+import {NotFoundPage} from '@canvas/generic-error-page'
 import {canvasNotFoundTranslations} from '@canvas/error-page-utils'
 import SVGWrapper from '@canvas/svg-wrapper'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import type {Rubric, RubricAssociation, RubricCriterion} from '@canvas/rubrics/react/types/rubric'
 import {View} from '@instructure/ui-view'
 import {TextInput} from '@instructure/ui-text-input'
 import {Flex} from '@instructure/ui-flex'
 import {Responsive} from '@instructure/ui-responsive'
 import {fetchRubric, type SaveRubricResponse} from './queries/RubricFormQueries'
-import type {RubricFormProps, GenerateCriteriaFormProps} from './types/RubricForm'
+import type {RubricFormProps} from './types/RubricForm'
 import {CriterionModal} from './components/CriterionModal/CriterionModal'
 import {WarningModal} from './components/WarningModal'
 import type {DropResult} from 'react-beautiful-dnd'
-import {OutcomeCriterionModal} from './components/OutcomeCriterionModal'
 import {RubricAssessmentTray} from '@canvas/rubrics/react/RubricAssessment'
-import type {GroupOutcome} from '@canvas/global/env/EnvCommon'
-import {stripHtmlTags} from '@canvas/outcomes/stripHtmlTags'
 import {
   calcPointsPossible,
   hasRubricChanged,
@@ -45,15 +42,8 @@ import {
   translateRubricQueryResponse,
 } from './utils'
 import {useQuery} from '@tanstack/react-query'
-import useOutcomeDialog from './hooks/useOutcomeDialog'
-import {
-  GeneratedCriteriaForm,
-  defaultGenerateCriteriaForm,
-} from './components/AIGeneratedCriteria/GeneratedCriteriaForm'
-import {GeneratedCriteriaHeader} from './components/AIGeneratedCriteria/GeneratedCriteriaHeader'
 import {RubricFormFooter} from './components/RubricFormFooter'
 import {useSaveRubricForm} from './hooks/useSaveRubricForm'
-import {useRegenerateCriteria} from './hooks/useRegenerateCriteria'
 import {RubricCriteriaContainer} from './components/RubricCriteriaContainer'
 import {RubricFormHeader} from './components/RubricFormHeader'
 import {CriteriaBuilderHeader} from './components/CriteriaBuilderHeader'
@@ -62,7 +52,6 @@ import {RubricFormSettings} from './components/RubricFormSettings'
 import {EditConfirmModal} from '../RubricAssignment/components/EditConfirmModal'
 import {SaveRubricConfirmationModal} from './components/SaveRubricConfirmationModal'
 import {AssignmentPointsDifferenceModal} from './components/AssignmentPointsDifferenceModal'
-import {useGenerateCriteria} from './hooks/useGenerateCriteria'
 import {RubricGenericErrorPage} from './components/RubricGenericErrorPage'
 
 const I18n = createI18nScope('rubrics-form')
@@ -80,10 +69,8 @@ export type RubricFormComponentProp = {
   assignmentPointsPossible?: number
   courseId?: string
   canManageRubrics: boolean
-  rootOutcomeGroup: GroupOutcome
   criterionUseRangeEnabled: boolean
   hideHeader?: boolean
-  aiRubricsEnabled: boolean
   rubric?: Rubric
   rubricAssociation?: RubricAssociation
   showAdditionalOptions?: boolean
@@ -101,9 +88,7 @@ export const RubricForm = ({
   courseId,
   canManageRubrics,
   criterionUseRangeEnabled,
-  rootOutcomeGroup,
   hideHeader = false,
-  aiRubricsEnabled,
   rubric,
   rubricAssociation,
   showAdditionalOptions = false,
@@ -123,24 +108,14 @@ export const RubricForm = ({
   const [selectedCriterion, setSelectedCriterion] = useState<RubricCriterion>()
   const [isCriterionModalOpen, setIsCriterionModalOpen] = useState(false)
   const [isEditConfirmModalOpen, setIsEditConfirmModalOpen] = useState(false)
-  const [isOutcomeCriterionModalOpen, setIsOutcomeCriterionModalOpen] = useState(false)
   const [isPreviewTrayOpen, setIsPreviewTrayOpen] = useState(false)
   const [savedRubricResponse, setSavedRubricResponse] = useState<SaveRubricResponse>()
   const [showWarningModal, setShowWarningModal] = useState(false)
-  const [generateCriteriaFormOptions, setGenerateCriteriaFormOptions] =
-    useState<GenerateCriteriaFormProps>({
-      ...defaultGenerateCriteriaForm,
-      totalPoints: assignmentPointsPossible
-        ? assignmentPointsPossible.toString()
-        : defaultGenerateCriteriaForm.totalPoints,
-    })
   const [isSaveConfirmModalOpen, setIsSaveConfirmModalOpen] = useState(false)
   const [isAssignmentPointsDifferenceModalOpen, setIsAssignmentPointsDifferenceModalOpen] =
     useState(false)
   const hasAssignment = !!assignmentId && assignmentId !== ''
   const isNewRubric = !rubricId && !rubric?.id
-
-  const criteriaRef = useRef(rubricForm.criteria)
 
   const validateField = useCallback(
     <K extends keyof RubricFormProps>(key: K, value: RubricFormProps[K]): boolean => {
@@ -180,36 +155,9 @@ export const RubricForm = ({
     [validateField],
   )
 
-  const isAIRubricsAvailable = aiRubricsEnabled && isNewRubric && hasAssignment
-  const canRegenerate = useMemo(() => {
-    return isAIRubricsAvailable && rubricForm.criteria.some(c => !c.learningOutcomeId)
-  }, [isAIRubricsAvailable, rubricForm.criteria])
-
-  const {generateCriteriaIsPending, generateCriteriaIsSuccess, generateCriteriaMutation} =
-    useGenerateCriteria({
-      assignmentId,
-      criteriaRef,
-      courseId: rubricForm.courseId,
-      generateOptions: generateCriteriaFormOptions,
-      setRubricFormField,
-    })
-
-  const showGenerateCriteriaForm = isAIRubricsAvailable && !generateCriteriaIsSuccess
-  const showGeneratedCriteriaHeader = isAIRubricsAvailable && generateCriteriaIsSuccess
-
-  const {regenerateAllCriteria, regenerateSingleCriterion, regenerateCriteriaIsPending} =
-    useRegenerateCriteria({
-      assignmentId,
-      courseId: rubricForm.courseId,
-      criteriaRef,
-      generateOptions: generateCriteriaFormOptions,
-      setRubricFormField,
-    })
-
   const header = isNewRubric ? I18n.t('Create New Rubric') : I18n.t('Edit Rubric')
   const queryKey = ['fetch-rubric', rubricId ?? '', accountId ?? '', courseId ?? '']
   const formValid = !validationErrors.title?.message && rubricForm.criteria.length > 0
-  const criteriaBeingGenerated = (generateCriteriaIsPending || regenerateCriteriaIsPending) ?? false
 
   const {data, isLoading, isError, error, isSuccess} = useQuery({
     queryKey,
@@ -227,36 +175,13 @@ export const RubricForm = ({
     handleSaveSuccess: setSavedRubricResponse,
   })
 
-  const {openOutcomeDialog} = useOutcomeDialog({
-    criteriaRef,
-    rootOutcomeGroup,
-    setRubricFormField,
-  })
-
   const openCriterionModal = (criterion?: RubricCriterion) => {
     setSelectedCriterion(criterion)
-    if (criterion?.learningOutcomeId) {
-      setIsOutcomeCriterionModalOpen(true)
-    } else {
-      setIsCriterionModalOpen(true)
-    }
+    setIsCriterionModalOpen(true)
   }
 
   const duplicateCriterion = (criterion: RubricCriterion) => {
-    const clonedCriterion = structuredClone(criterion)
-
-    const newCriterion: RubricCriterion = {
-      ...clonedCriterion,
-      id: Date.now().toString(),
-      outcome: undefined,
-      learningOutcomeId: undefined,
-      description: stripHtmlTags(clonedCriterion.description) ?? '',
-      longDescription: stripHtmlTags(clonedCriterion.longDescription) ?? '',
-      points: Math.max(...clonedCriterion.ratings.map(r => r.points), 0),
-    }
-
-    setSelectedCriterion(newCriterion)
-    setIsCriterionModalOpen(true)
+    openCriterionModal({...structuredClone(criterion), id: Date.now().toString()})
   }
 
   const deleteCriterion = (criterion: RubricCriterion) => {
@@ -266,7 +191,7 @@ export const RubricForm = ({
   }
 
   const handleSaveCriterion = (updatedCriteria: RubricCriterion) => {
-    const criteria = [...criteriaRef.current]
+    const criteria = [...rubricForm.criteria]
 
     const criterionIndexToUpdate = criteria.findIndex(c => c.id === updatedCriteria.id)
 
@@ -279,7 +204,6 @@ export const RubricForm = ({
     setRubricFormField('pointsPossible', calcPointsPossible(criteria))
     setRubricFormField('criteria', criteria)
     setIsCriterionModalOpen(false)
-    setIsOutcomeCriterionModalOpen(false)
   }
 
   const handleSaveAsDraft = () => {
@@ -309,7 +233,8 @@ export const RubricForm = ({
     rubricForm.pointsPossible != null &&
     !rubricForm.hidePoints &&
     rubricForm.useForGrading &&
-    rubricForm.pointsPossible !== assignmentPointsPossible
+    rubricForm.pointsPossible !== assignmentPointsPossible &&
+    rubricForm.criteria.some(criterion => !criterion.ignoreForScoring)
 
   const handleDragEnd = (result: DropResult) => {
     const {source, destination} = result
@@ -341,10 +266,6 @@ export const RubricForm = ({
       setShowWarningModal(true)
     }
   }
-
-  useEffect(() => {
-    criteriaRef.current = rubricForm.criteria
-  }, [rubricForm.criteria])
 
   useEffect(() => {
     if (!rubricId) {
@@ -398,7 +319,6 @@ export const RubricForm = ({
         compact: {maxWidth: '53.125rem'},
         compactTitle: {maxWidth: '37.5rem'},
         compactRatings: {maxWidth: '34.375rem'},
-        compactOutcome: {maxWidth: '28.125rem'},
         compactFooter: {maxWidth: '40rem'},
         fullWidthModal: {minWidth: '50rem'},
       }}
@@ -409,7 +329,6 @@ export const RubricForm = ({
         const isCompact = matches?.includes('compact') ?? false
         const isCompactFooter = matches?.includes('compactFooter') ?? false
         const isCompactRatings = matches?.includes('compactRatings') ?? false
-        const isCompactOutcome = matches?.includes('compactOutcome') ?? false
 
         return (
           <View
@@ -453,7 +372,6 @@ export const RubricForm = ({
 
                 {showAdditionalOptions && hasAssignment && (
                   <RubricAssignmentSettings
-                    hideOutcomeResults={rubricForm.hideOutcomeResults}
                     hidePoints={rubricForm.hidePoints}
                     useForGrading={rubricForm.useForGrading}
                     hideScoreTotal={rubricForm.hideScoreTotal}
@@ -465,36 +383,10 @@ export const RubricForm = ({
                 <CriteriaBuilderHeader
                   hidePoints={rubricForm.hidePoints}
                   hideScoreTotal={rubricForm.hideScoreTotal}
-                  isAIRubricsAvailable={isAIRubricsAvailable}
                   rubricId={rubricForm.id}
                   pointsPossible={rubricForm.pointsPossible}
                 />
-
-                {showGenerateCriteriaForm && (
-                  <GeneratedCriteriaForm
-                    formOptions={generateCriteriaFormOptions}
-                    criterionUseRangeEnabled={criterionUseRangeEnabled}
-                    criteriaBeingGenerated={!!criteriaBeingGenerated}
-                    generateCriteriaMutation={generateCriteriaMutation}
-                    onFormOptionsChange={setGenerateCriteriaFormOptions}
-                  />
-                )}
-
-                {showGeneratedCriteriaHeader && (
-                  <GeneratedCriteriaHeader
-                    aiFeedbackLink={window.ENV.AI_FEEDBACK_LINK}
-                    onRegenerateAll={regenerateAllCriteria}
-                    isGenerating={criteriaBeingGenerated}
-                    canRegenerate={canRegenerate}
-                  />
-                )}
               </Flex.Item>
-
-              {criteriaBeingGenerated && (
-                <Flex.Item shouldGrow={true}>
-                  <LoadingIndicator />
-                </Flex.Item>
-              )}
 
               <RubricCriteriaContainer
                 rubricForm={rubricForm}
@@ -502,14 +394,8 @@ export const RubricForm = ({
                 deleteCriterion={deleteCriterion}
                 duplicateCriterion={duplicateCriterion}
                 openCriterionModal={openCriterionModal}
-                openOutcomeDialog={openOutcomeDialog}
-                onRegenerateCriterion={regenerateSingleCriterion}
-                isAIRubricsAvailable={isAIRubricsAvailable}
                 isCompact={isCompact}
                 isCompactRatings={isCompactRatings}
-                isCompactOutcome={isCompactOutcome}
-                isGenerating={criteriaBeingGenerated}
-                showCriteriaRegeneration={isAIRubricsAvailable}
               />
             </Flex>
 
@@ -555,11 +441,6 @@ export const RubricForm = ({
               isOpen={isCriterionModalOpen}
               onDismiss={() => setIsCriterionModalOpen(false)}
               onSave={(updatedCriteria: RubricCriterion) => handleSaveCriterion(updatedCriteria)}
-            />
-            <OutcomeCriterionModal
-              criterion={selectedCriterion}
-              isOpen={isOutcomeCriterionModalOpen}
-              onDismiss={() => setIsOutcomeCriterionModalOpen(false)}
             />
             <RubricAssessmentTray
               currentUserId={ENV.current_user_id ?? ''}

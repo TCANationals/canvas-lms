@@ -22,7 +22,6 @@ import Layout from '../Layout'
 import {EVERYONE} from '../PostTypes'
 
 const ok = x => expect(x).toBeTruthy()
-const notOk = x => expect(x).toBeFalsy()
 
 describe('PostAssignmentGradesTray Layout', () => {
   let $container
@@ -33,30 +32,8 @@ describe('PostAssignmentGradesTray Layout', () => {
     )
   }
 
-  function getAnonymousText() {
-    const postText =
-      'When posting grades for this anonymous assignment, grades will be posted for everyone assigned this item. Anonymity will be removed.'
-    return [...$container.querySelectorAll('div')].find($el => $el.textContent === postText)
-  }
-
-  function getRefreshText() {
-    const refreshText = 'Posting grades will refresh your browser. This may take a moment.'
-    return [...$container.querySelectorAll('div')].find($el => $el.textContent === refreshText)
-  }
-
-  function getUnreleasedGradesAlertText() {
-    const postText =
-      'Posting grades is not allowed because grades have not been released for this assignment.'
-    return [...$container.querySelectorAll('div')].find($el => $el.textContent === postText)
-  }
-
-  function layoutProps({assignment, ...props} = {}) {
+  function layoutProps(props = {}) {
     return {
-      assignment: {
-        anonymousGrading: false,
-        gradesPublished: true,
-        ...assignment,
-      },
       dismiss() {},
       postBySections: true,
       postBySectionsChanged() {},
@@ -93,76 +70,4 @@ describe('PostAssignmentGradesTray Layout', () => {
     ok(getHeader())
   })
 
-  describe('"Unrelease grades" message behavior', () => {
-    test('when "gradesPublished" is false, unreleased grades message is present', () => {
-      mountComponent({assignment: {gradesPublished: false}})
-      ok(getUnreleasedGradesAlertText())
-    })
-
-    test('when "gradesPublished" is true, unreleased grades message is hidden', () => {
-      mountComponent({assignment: {gradesPublished: true}})
-      notOk(getUnreleasedGradesAlertText())
-    })
-  })
-
-  describe('"will refresh your browser" text behavior', () => {
-    let assignment
-    let containerName
-
-    beforeEach(() => {
-      assignment = {anonymousGrading: true, gradesPublished: true}
-      containerName = 'SPEED_GRADER'
-    })
-
-    test('when gradesPublished and anonymousGrading are true, and containerName is SPEED_GRADER, refresh text is present', () => {
-      mountComponent({assignment, containerName})
-      ok(getRefreshText())
-    })
-
-    test('when gradesPublished is false, refresh text is not present', () => {
-      assignment.gradesPublished = false
-      mountComponent({assignment, containerName})
-      notOk(getRefreshText())
-    })
-
-    test('when anonymousGrading is false, refresh text is not present', () => {
-      assignment.anonymousGrading = false
-      mountComponent({assignment, containerName})
-      notOk(getRefreshText())
-    })
-
-    test('when containerName is not SPEED_GRADER, refresh text is not present', () => {
-      containerName = 'NOT_SPEED_GRADER'
-      mountComponent({assignment, containerName})
-      notOk(getRefreshText())
-    })
-  })
-
-  describe('"Post for everyone when assignment is anonymous" text behavior', () => {
-    let assignment
-
-    beforeEach(() => {
-      assignment = {
-        gradesPublished: true,
-        anonymousGrading: true,
-      }
-    })
-
-    test('when "gradesPublished" and "anonymousGrading" are true, anonymous descriptive text is present', () => {
-      mountComponent({assignment})
-      ok(getAnonymousText())
-    })
-
-    test('when "gradesPublished" is false, anonymous descriptive text is hidden', () => {
-      assignment.gradesPublished = false
-      mountComponent({assignment})
-      notOk(getAnonymousText())
-    })
-
-    test('when "anonymousGrading" is false, anonymous descriptive text is hidden', () => {
-      assignment.anonymousGrading = false
-      mountComponent({assignment})
-      notOk(getAnonymousText())
-    })
-  })
 })

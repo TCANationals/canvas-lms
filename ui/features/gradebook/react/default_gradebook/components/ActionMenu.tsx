@@ -23,7 +23,6 @@ import {Link} from '@instructure/ui-link'
 import {Menu} from '@instructure/ui-menu'
 import {Text} from '@instructure/ui-text'
 import GradebookExportManager from '../../shared/GradebookExportManager'
-import PostGradesApp from '../../SISGradePassback/PostGradesApp'
 import * as tz from '@instructure/moment-utils'
 import DateHelper from '@canvas/datetime/dateHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -48,26 +47,11 @@ export type ActionMenuProps = {
   }
   currentUserId: string
   gradebookExportUrl: string
-  postGradesFeature: {
-    enabled: boolean
-    store: any
-    returnFocusTo: any
-    label: any
-  }
   attachment?: {
     id: string
     downloadUrl: string | null
     updatedAt: string
     createdAt: string
-  }
-  postGradesLtis: {
-    id: string
-    name: string
-    onSelect: any
-  }[]
-  publishGradesToSis: {
-    isEnabled: boolean
-    publishToSisUrl: string
   }
   updateExportState?: (name?: string, val?: number) => void
   setExportManager?: (val?: GradebookExportManager) => void
@@ -82,10 +66,6 @@ class ActionMenu extends React.Component<ActionMenuProps, ActionMenuState> {
   static defaultProps = {
     lastExport: undefined,
     attachment: undefined,
-    postGradesLtis: [],
-    publishGradesToSis: {
-      publishToSisUrl: undefined,
-    },
   }
 
   static gotoUrl(url: string) {
@@ -102,7 +82,6 @@ class ActionMenu extends React.Component<ActionMenuProps, ActionMenuState> {
       exportInProgress: false,
       previousExport: null,
     }
-    this.launchPostGrades = this.launchPostGrades.bind(this)
   }
 
   componentDidMount() {
@@ -220,10 +199,6 @@ class ActionMenu extends React.Component<ActionMenuProps, ActionMenuState> {
     ActionMenu.gotoUrl(this.props.gradebookImportUrl)
   }
 
-  handlePublishGradesToSis() {
-    ActionMenu.gotoUrl(this.props.publishGradesToSis.publishToSisUrl)
-  }
-
   disableImports() {
     return !(this.props.gradebookIsEditable && this.props.contextAllowsGradebookUploads)
   }
@@ -263,51 +238,6 @@ class ActionMenu extends React.Component<ActionMenuProps, ActionMenuState> {
     return this.state.exportInProgress
   }
 
-  launchPostGrades() {
-    const {store, returnFocusTo} = this.props.postGradesFeature
-    setTimeout(() => PostGradesApp.AppLaunch(store, returnFocusTo), 10)
-  }
-
-  renderPostGradesTools() {
-    const tools = this.renderPostGradesLtis()
-
-    if (this.props.postGradesFeature.enabled) {
-      tools.push(this.renderPostGradesFeature())
-    }
-
-    if (tools.length) {
-      tools.push(<MenuItemSeparator key="postGradesSeparator" />)
-    }
-
-    return tools
-  }
-
-  renderPostGradesLtis() {
-    return this.props.postGradesLtis.map(tool => {
-      const key = `post_grades_lti_${tool.id}`
-      return (
-        <MenuItem onSelect={tool.onSelect} key={key}>
-          <span data-menu-id={key}>{I18n.t('Sync to %{name}', {name: tool.name})}</span>
-        </MenuItem>
-      )
-    })
-  }
-
-  renderPostGradesFeature() {
-    const sisName = this.props.postGradesFeature.label || I18n.t('SIS')
-    return (
-      <MenuItem
-        onSelect={this.launchPostGrades}
-        key="post_grades_feature_tool"
-        data-testid="post_grades_feature_tool"
-      >
-        <span data-menu-id="post_grades_feature_tool">
-          {I18n.t('Sync to %{sisName}', {sisName})}
-        </span>
-      </MenuItem>
-    )
-  }
-
   renderPreviousExports() {
     const previousExport = this.previousExport()
 
@@ -330,24 +260,6 @@ class ActionMenu extends React.Component<ActionMenuProps, ActionMenuState> {
     return [<MenuItemSeparator key="previousExportSeparator" />, previousMenu]
   }
 
-  renderPublishGradesToSis() {
-    const {isEnabled, publishToSisUrl} = this.props.publishGradesToSis
-
-    if (!isEnabled || !publishToSisUrl) {
-      return null
-    }
-
-    return (
-      <MenuItem
-        onSelect={() => {
-          this.handlePublishGradesToSis()
-        }}
-      >
-        <span data-menu-id="publish-grades-to-sis">{I18n.t('Sync grades to SIS')}</span>
-      </MenuItem>
-    )
-  }
-
   render() {
     const buttonTypographyProps: any = {
       weight: 'normal',
@@ -355,7 +267,6 @@ class ActionMenu extends React.Component<ActionMenuProps, ActionMenuState> {
       size: 'medium',
       color: 'primary',
     }
-    const publishGradesToSis = this.renderPublishGradesToSis()
 
     return (
       <Menu
@@ -368,9 +279,6 @@ class ActionMenu extends React.Component<ActionMenuProps, ActionMenuState> {
           </Link>
         }
       >
-        {this.renderPostGradesTools()}
-        {publishGradesToSis}
-
         <MenuItem
           disabled={this.disableImports()}
           onSelect={() => {

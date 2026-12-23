@@ -25,23 +25,16 @@ import {Grid} from '@instructure/ui-grid'
 import {View} from '@instructure/ui-view'
 import {Checkbox} from '@instructure/ui-checkbox'
 import {Alert} from '@instructure/ui-alerts'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {Whitelist} from './Whitelist'
 
 const I18n = createI18nScope('security_panel')
 
-export interface AssociatedTool {
-  id: string
-  name: string
-  account_id: string
-}
-
 export interface WhitelistedDomains {
   account: string[]
   effective: string[]
   inherited: string[]
-  tools: Record<string, AssociatedTool[]>
 }
 
 interface CspSettingsResponse {
@@ -49,7 +42,6 @@ interface CspSettingsResponse {
   inherited: boolean
   effective_whitelist?: string[]
   current_account_whitelist?: string[]
-  tools_whitelist?: Record<string, AssociatedTool[]>
 }
 
 export interface SecurityPanelProps {
@@ -112,7 +104,6 @@ function cspReducer(state: CspState, action: CspAction): CspState {
         whitelistedDomains = {
           account: Array.from(new Set([...prev.account, ...action.domains.account])),
           effective: Array.from(new Set([...prev.effective, ...action.domains.effective])),
-          tools: {...prev.tools, ...action.domains.tools},
           inherited: action.domains.inherited,
         }
       }
@@ -139,14 +130,6 @@ function cspReducer(state: CspState, action: CspAction): CspState {
   }
 }
 
-function getInheritedList(
-  toolsWhitelist: Record<string, AssociatedTool[]>,
-  effectiveWhitelist: string[],
-): string[] {
-  const toolsKeys = Object.keys(toolsWhitelist)
-  return effectiveWhitelist.filter(domain => !toolsKeys.includes(domain))
-}
-
 export function SecurityPanel({
   context,
   contextId,
@@ -163,7 +146,6 @@ export function SecurityPanel({
       account: [],
       effective: [],
       inherited: [],
-      tools: {},
     },
   })
 
@@ -175,15 +157,13 @@ export function SecurityPanel({
         const {json} = await doFetchApi<CspSettingsResponse>({path})
         const effective = json?.effective_whitelist || []
         const account = json?.current_account_whitelist || []
-        const tools = json?.tools_whitelist || {}
-        const inherited = getInheritedList(tools, effective)
 
         dispatch({
           type: 'FETCH_SUCCESS',
           enabled: json!.enabled,
           inherited:
             isSubAccount && json?.inherited !== undefined ? json.inherited : state.cspInherited,
-          domains: {effective, account, tools, inherited},
+          domains: {effective, account, inherited: effective},
         })
       } catch {
         dispatch({type: 'FETCH_ERROR'})
@@ -225,15 +205,13 @@ export function SecurityPanel({
 
         const effective = json?.effective_whitelist || []
         const account = json?.current_account_whitelist || []
-        const tools = json?.tools_whitelist || {}
-        const inherited = getInheritedList(tools, effective)
         const shouldReset = !state.cspInherited && value
 
         dispatch({
           type: 'INHERIT_SUCCESS',
           enabled: json!.enabled,
           inherited: json!.inherited,
-          domains: {effective, account, tools, inherited},
+          domains: {effective, account, inherited: effective},
           shouldReset,
           markDirty: state.cspInherited && !value && account.length === 0,
         })

@@ -92,11 +92,9 @@ describe('convertModuleSettingsForApi', () => {
         minimumScore: '50',
         pointsPossible: '120',
       },
-      {type: 'contribute', id: '6', name: 'Mod 6', resource: 'discussion'},
     ] as Requirement[],
     requirementCount: 'all' as const,
     requireSequentialProgress: false,
-    publishFinalGrade: true,
   }
 
   it('produces correct API parm when name was not modified', () => {
@@ -114,7 +112,6 @@ describe('convertModuleSettingsForApi', () => {
         },
         requirement_count: '',
         require_sequential_progress: false,
-        publish_final_grade: true,
       },
     })
   })
@@ -136,7 +133,6 @@ describe('convertModuleSettingsForApi', () => {
         },
         requirement_count: '',
         require_sequential_progress: false,
-        publish_final_grade: true,
       },
     })
   })
@@ -223,44 +219,11 @@ describe('requirementTypesForResource', () => {
     ).toEqual(['view', 'mark', 'contribute'])
   })
 
-  it('returns types for graded discussion', () => {
-    expect(
-      requirementTypesForResource({
-        ...baseRequirement,
-        resource: 'discussion',
-        graded: true,
-        minimumScore: '0',
-        pointsPossible: '100',
-      }),
-    ).toEqual(['view', 'contribute', 'submit', 'score'])
-  })
-
-  it('returns types for ungraded discussion', () => {
-    expect(
-      requirementTypesForResource({
-        ...baseRequirement,
-        resource: 'discussion',
-        graded: false,
-        minimumScore: '0',
-        pointsPossible: '100',
-      }),
-    ).toEqual(['view', 'contribute'])
-  })
-
   it('returns types for externalUrl', () => {
     expect(
       requirementTypesForResource({
         ...baseRequirement,
         resource: 'externalUrl',
-      }),
-    ).toEqual(['view'])
-  })
-
-  it('returns types for externalTool', () => {
-    expect(
-      requirementTypesForResource({
-        ...baseRequirement,
-        resource: 'externalTool',
       }),
     ).toEqual(['view'])
   })

@@ -198,13 +198,13 @@ describe PseudonymsController, type: :request do
       end
 
       it "returns 400 when trying to set a password on a non-Canvas login" do
-        @account.authentication_providers.create!(auth_type: "cas")
+        @account.authentication_providers.create!(auth_type: "saml")
         raw_api_call(:post, @path, @path_options, {
                        user: { id: @student.id },
                        login: {
                          password: "abcd1234",
                          unique_id: "student@example.com",
-                         authentication_provider_id: "cas"
+                         authentication_provider_id: "saml"
                        }
                      })
         expect(response).to have_http_status :bad_request
@@ -371,9 +371,9 @@ describe PseudonymsController, type: :request do
       end
 
       it "does not allow updating an auth provider from another account by ID" do
-        unpermitted_account = account_with_cas
+        unpermitted_account = account_with_saml
         auth_provider =
-          unpermitted_account.authentication_providers.active.where(auth_type: "cas").first
+          unpermitted_account.authentication_providers.active.where(auth_type: "saml").first
 
         raw_api_call(:put, @path, @path_options, {
                        login: { authentication_provider_id: auth_provider.id.to_s }
@@ -382,9 +382,9 @@ describe PseudonymsController, type: :request do
       end
 
       it "does not allow updating an auth provider from another account by type" do
-        unpermitted_account = account_with_cas
+        unpermitted_account = account_with_saml
         auth_provider =
-          unpermitted_account.authentication_providers.active.where(auth_type: "cas").first
+          unpermitted_account.authentication_providers.active.where(auth_type: "saml").first
 
         raw_api_call(:put, @path, @path_options, {
                        login: { authentication_provider_id: auth_provider.auth_type.to_s }
@@ -448,15 +448,15 @@ describe PseudonymsController, type: :request do
           expect(@student.pseudonym.reload).not_to be_valid_password("new_password")
         end
 
-        it "succeeds with all required params" do
+        it "rejects local password changes by students even with the correct old password" do
           raw_api_call(:put, @path, @path_options, {
                          login: {
                            password: "new_password",
                            old_password: "password"
                          }
                        })
-          expect(response).to be_successful
-          expect(@student.pseudonym.reload).to be_valid_password("new_password")
+          assert_status(400)
+          expect(@student.pseudonym.reload).to be_valid_password("password")
         end
       end
     end
@@ -577,6 +577,12 @@ describe PseudonymsController, type: :request do
       @path_options = { controller: "pseudonyms",
                         action: "forgot_password",
                         format: "json" }
+    end
+
+    it "requires an authenticated API caller" do
+      @user = nil
+      raw_api_call(:post, @path, @path_options, { email: "student@example.com" })
+      assert_status(401)
     end
 
     context "an authorized user" do

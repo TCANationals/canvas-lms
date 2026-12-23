@@ -17,7 +17,7 @@
  */
 
 import {fireEvent, waitFor} from '@testing-library/react'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import {
   mockAssignment,
   findInputForLabel,
@@ -30,7 +30,7 @@ import {
   renderTeacherQueryAndWaitForResult,
 } from './integration/integration-utils'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 afterEach(() => {
   vi.clearAllMocks()

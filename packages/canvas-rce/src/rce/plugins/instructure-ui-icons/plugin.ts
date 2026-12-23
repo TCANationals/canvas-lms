@@ -33,7 +33,6 @@ import {
   IconIndentLine,
   IconItalicLine,
   IconLinkLine,
-  IconLtiLine,
   IconNumberedListLine,
   IconOutdentLine,
   IconRemoveLinkLine,
@@ -79,7 +78,6 @@ tinymce.PluginManager.add('instructure-ui-icons', function (editor) {
     'list-num-upper-roman': IconBulletListRomanLine,
 
     'ordered-list': IconNumberedListLine,
-    lti: IconLtiLine,
     outdent: IconOutdentLine,
     'remove-formatting': IconClearTextFormattingLine,
     'strike-through': IconStrikethroughLine,

@@ -16,14 +16,11 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {trackPendoEvent} from '@instructure/canvas-media'
 import React from 'react'
 import ReactDOM from 'react-dom'
 import Bridge from '../../../bridge'
 import formatMessage from '../../../format-message'
-import {headerFor, originFromHost} from '../../../rcs/api'
 import {instuiPopupMountNodeFn} from '../../../util/fullscreenHelpers'
-import RCEGlobals from '../../RCEGlobals'
 import {StoreProvider} from '../shared/StoreContext'
 
 export const handleUpload = (error, uploadData, onUploadComplete, uploadBookmark) => {
@@ -86,10 +83,8 @@ export default function (ed, document) {
           <UploadMedia
             data-mce-component={true}
             rcsConfig={{
-              contextType: ed.settings.canvas_rce_user_context.type,
-              contextId: ed.settings.canvas_rce_user_context.id,
-              origin: originFromHost(contentProps.host),
-              headers: headerFor(contentProps.jwt),
+              contextType: trayProps.contextType,
+              contextId: trayProps.contextId,
             }}
             userLocale={Bridge.userLocale}
             mountNode={instuiPopupMountNodeFn}
@@ -97,28 +92,11 @@ export default function (ed, document) {
             liveRegion={() => document.getElementById('flash_screenreader_holder')}
             onStartUpload={fileProps => handleStartUpload(fileProps)}
             onUploadComplete={(err, data) => {
-              if (!err && data) {
-                if (RCEGlobals.getFeatures()?.rce_asr_captioning_improvements) {
-                  const fileType = data?.uploadedFile?.type ?? ''
-                  trackPendoEvent('canvas_native_media_embedded', {
-                    insertion_method: 'insert_menu',
-                    media_id: data?.mediaObject?.media_object?.media_id,
-                    media_kind: fileType.startsWith('audio/')
-                      ? 'audio'
-                      : fileType.startsWith('video/')
-                        ? 'video'
-                        : undefined,
-                    resourceType: ed.settings.canvas_rce_user_context.type,
-                    resourceId: ed.settings.canvas_rce_user_context.id,
-                  })
-                }
-              }
               handleUpload(err, data, contentProps.mediaUploadComplete, uploadBookmark)
             }}
             onDismiss={handleDismiss}
             tabs={{record: true, upload: true}}
             uploadMediaTranslations={Bridge.uploadMediaTranslations}
-            media_links_use_attachment_id={RCEGlobals.getFeatures().media_links_use_attachment_id}
           />
         )}
       </StoreProvider>,

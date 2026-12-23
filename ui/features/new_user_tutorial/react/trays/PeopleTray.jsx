@@ -53,9 +53,8 @@ const PeopleTray = () => (
     {I18n.t(
       `What's a class without people to take and lead it? The People page
       shows the list of users in your course. Depending on your permissions,
-      you may be able to add students, teacher assistants, and observers to
-      your course. You can also create student groups to house group assignments,
-      discussions, and files.`,
+      you may be able to add students and teacher assistants to
+      your course. You can also create student groups to house group assignments and files.`,
     )}
   </TutorialTrayContent>
 )

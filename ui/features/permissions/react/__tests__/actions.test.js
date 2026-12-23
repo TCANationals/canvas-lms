@@ -30,8 +30,8 @@ import {PERMISSIONS, ROLES} from './examples'
 import '@canvas/rails-flash-notifications'
 
 // Mock FlashAlert to prevent UI transitions/timers from running after test teardown
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn().mockReturnValue(vi.fn()),

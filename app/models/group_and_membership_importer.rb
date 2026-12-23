@@ -53,7 +53,12 @@ class GroupAndMembershipImporter < ApplicationRecord
     return unless progress.reload.running?
 
     begin
-      csv_contents = CSV.read(csv[:fullpath], **SIS::CSV::CSVBaseImporter::PARSE_ARGS)
+      csv_contents = CSV.read(csv[:fullpath],
+                              headers: :first_row,
+                              encoding: "bom|utf-8",
+                              skip_blanks: true,
+                              header_converters: :downcase,
+                              converters: ->(field) { field&.strip&.presence })
     rescue CSV::MalformedCSVError
       fail_import(I18n.t("Malformed CSV"))
     end

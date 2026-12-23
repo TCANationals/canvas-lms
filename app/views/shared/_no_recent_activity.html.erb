@@ -21,7 +21,7 @@
   <div class="ic-notification__icon" role="presentation">
     <i class="icon-info"></i>
     <span class="screenreader-only">
-      <%= accessible_message_icon_text("information") %>
+      <%= t("Information") %>
     </span>
   </div>
   <div class="ic-notification__content">
@@ -33,8 +33,7 @@
       <%= t 'empty_stream_message', <<~BODY
       You don't have any messages to show in your stream yet.  Once you
       begin participating in your courses you'll see this stream fill up
-      with messages from discussions, grading updates, private messages between
-      you and other users, etc.
+      with assignment notifications and grading updates.
       BODY
       %>
       </span>

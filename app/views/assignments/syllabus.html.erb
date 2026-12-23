@@ -19,8 +19,6 @@
 <%
   if @context.elementary_enabled?
     page_title = t("Important Info for %{course}", :course => @context.name)
-  elsif @context.horizon_course?
-    page_title = t("Overview for %{course}", :course => @context.name)
   else
     page_title = t(:page_title, "Syllabus for %{course}", :course => @context.name)
   end
@@ -31,7 +29,7 @@
 <% end %>
 
 <% provide :right_side do %>
-  <% if @context.elementary_homeroom_course? && !@context.grants_right?(@current_user, session, :read_announcements) # Sylalbus is serving as course_home %>
+  <% if @context.elementary_homeroom_course? %>
     <%= render :partial => '/courses/course_show_secondary' %>
   <% end %>
 

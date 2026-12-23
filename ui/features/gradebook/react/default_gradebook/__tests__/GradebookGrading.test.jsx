@@ -23,10 +23,10 @@ import {createGradebook, setFixtureHtml} from './GradebookSpecHelper'
 import SubmissionStateMap from '@canvas/grading/SubmissionStateMap'
 import CourseGradeCalculator from '@canvas/grading/CourseGradeCalculator'
 import {createCourseGradesWithGradingPeriods as createGrades} from '@canvas/grading/GradeCalculatorSpecHelper'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashSuccess: vi.fn(),
@@ -361,7 +361,7 @@ describe('Gradebook#calculateStudentGrade', () => {
     expect(args[0]).toBe(gradebook.submissions)
     expect(args[1]).toBe(gradebook.assignmentGroups)
     expect(args[2]).toBe(gradebook.options.group_weighting_scheme)
-    expect(args[4]).toBe(gradebook.gradingPeriodSet)
+    expect(args[3]).toBe(gradebook.gradingPeriodSet)
   })
 
   test('scopes effective due dates to the user', () => {
@@ -372,7 +372,7 @@ describe('Gradebook#calculateStudentGrade', () => {
       loaded: true,
       initialized: true,
     })
-    const dueDates = CourseGradeCalculator.calculate.mock.calls[0][5]
+    const dueDates = CourseGradeCalculator.calculate.mock.calls[0][4]
     expect(dueDates).toEqual({
       201: {
         grading_period_id: '701',

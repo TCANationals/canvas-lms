@@ -28,7 +28,6 @@ export const Submission = {
       ...SubmissionInterface
       _id
       id
-      autoGradeResultPresent
     }
     ${SubmissionInterface.fragment}
   `,
@@ -56,27 +55,6 @@ export const SubmissionMocks = {
       meetsAssignmentCriteria: true,
       meetsUploadCriteria: true,
     },
-  },
-
-  basicLtiLaunchReadyToSubmit: {
-    submissionDraft: {
-      activeSubmissionType: 'basic_lti_launch',
-      externalTool: {
-        _id: '1',
-        name: 'some external tool',
-      },
-      ltiLaunchUrl: '/lti-launch',
-      meetsBasicLtiLaunchCriteria: true,
-      resourceLinkLookupUuid: 'some_uuid',
-    },
-  },
-
-  basicLtiLaunchSubmitted: {
-    attempt: 1,
-    resourceLinkLookupUuid: 'some_uuid',
-    state: 'submitted',
-    submissionType: 'basic_lti_launch',
-    url: '/submitted-lti-launch',
   },
 
   graded: {

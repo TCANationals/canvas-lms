@@ -31,7 +31,7 @@
       <%= render :partial => 'assignments/syllabus_right_side', :locals => {:course_home => true} %>
     <% elsif @context.elementary_homeroom_course? %>
     <% elsif !@context_enrollment&.student? %>
-      <% locals = {:title => t("Coming Up"), :contexts_to_link_to => @context, :upcoming => true, :period => :one_week} %>
+      <% locals = {:title => t("Coming Up"), :upcoming => true, :period => :one_week} %>
       <% if @current_user %>
         <% cache([@current_user, safe_cache_key(@contexts), 'course_upcoming_events' ].cache_key) do %>
           <%
@@ -46,7 +46,7 @@
       <% end %>
     <% end %>
     <% if @show_recent_feedback && !@context.elementary_homeroom_course? %>
-      <%= render :partial => "shared/event_list", :object => @recent_feedback, :locals => {:title => t('titles.recent_feedback', "Recent Feedback"), :contexts_to_link_to => @context, :is_recent_feedback => true} %>
+      <%= render :partial => "shared/event_list", :object => @recent_feedback, :locals => {:title => t('titles.recent_feedback', "Recent Feedback"), :is_recent_feedback => true} %>
     <% end %>
   <% end %>
 <% end %>
@@ -55,10 +55,6 @@
   <%= render :partial => 'shared/dashboard_invitation', :object => @pending_enrollment %>
 <% end %>
 
-<% if @context.show_announcements_on_home_page? && !@context.elementary_subject_course? %>
-  <div id="announcements_on_home_page"></div>
-  <% js_bundle :announcements_on_home_page %>
-<% end %>
 <div id="course_home_content">
   <% if @display_tag_converter_message %>
     <div id="differentiation-tag-converter-message-root"></div>

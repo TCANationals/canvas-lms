@@ -1332,10 +1332,6 @@ da-x-k12:
         bryan_engagement: 
           enrollment_term_ids: 
             field: Tilmeldingsskoleår-id
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Moderering af ePortfolio"
-      page_title: "Moderering af ePortfolio"
-      title: "Moderering af ePortfolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1712,7 +1708,6 @@ da-x-k12:
         enable_alerts: "Varslinger (beta)"
         enable_content_a11y_checker: "Kontrol af indholdstilgængelighed"
         enable_course_catalog: "Vis en liste over fag, som du kan søge efter i denne rodkonto med den aktiverede afmærkning \"Inkluder dette fag i offentligt fagindeks\"."
-        enable_eportfolios: ePortfolier
         enable_fullstory: "Tillad sporing med FullStory"
         enable_google_analytics: "Tillad sporing med Google Analytics"
         enable_inbox_auto_response: "Aktiver automatisk indbakkesvar"
@@ -2509,7 +2504,6 @@ da-x-k12:
   add_recipient_s_by_42f57d3a: "Tilføj modtager(e) efter"
   add_remove_in_courses_d65aaee3: "tilføj / fjern i fag"
   add_remove_in_courses_fa1c9081: "Tilføj / fjern i fag"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Tilføj, slet eller omorganiser sektioner til denne ePortfolio"
   add_requirement_357585bc: "Tilføj krav"
   add_review_2fb1590c: "Tilføj  evaluering"
   add_role_3dc4d273: "Tilføj rolle"
@@ -2688,8 +2682,6 @@ da-x-k12:
   administration_nickname_f45ea9a3: "Administration kaldenavn:"
   administrative_links_816228e2: "Administrative links"
   administrator_f325c186: Administrator
-  administrators_and_author_only_flagged_as_possible_42345cba: "Kun administratorer og forfatter (markeret som mulig spam)"
-  administrators_and_author_only_marked_as_spam_184becce: "Kun administratorer og forfatter (markeret som spam)"
   admins_3e1dce15: Administratorer
   admins_add_remove_26811ce5: "Admins - tilføj / fjern"
   advanced_36b35b8: Avanceret
@@ -3795,7 +3787,6 @@ da-x-k12:
       Gør det muligt for en bruger at få vist fagdiskussioner.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Gør det muligt for en bruger at få vist linket Diskussioner i Fagnavigation."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Gør det muligt for en bruger at få vist linket Diskussioner i Fagnavigation. Gør det muligt for en bruger at få vist fagdiskussioner."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Lader brugeren se ePortfolio-bedømmelsessiden og administrere ePortfolio-spamindhold."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Gør det muligt for brugeren at se undervisernotat-linket i Global navigation."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Gør det muligt for en bruger at få vist gruppehjemmesiderne for alle elevgrupperne. Gør det muligt for elever at få adgang til andre elevgrupper i et gruppesæt med et direkte link."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -3833,12 +3824,9 @@ da-x-k12:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Giver brugerne mulighed for at få adgang til, interagere med og bruge funktionen \"Spørg dine data\" i Intelligente indsigter."
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Giver brugere adgang til funktionen \"Spørg dine data\" i Intelligente indsigter."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Lader brugeren tilføje en brugervenlig beskrivelse til læringsudbytterne i elevers og forældres visning i Målopfyldelsesoversigten."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Tillader brugere at tilføje en midlertidig tilmelding med en startdato, slutdato og rolle"
   allows_users_to_add_conferences_from_the_calendar_f36c5008: "Lader brugere tilføje konferencer fra kalenderen"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Lader brugere tilføje LTI-værktøjer med conference_selection placeringstype"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Giver brugere mulighed for at arkivere læringsudbytter og læringsudbyttegrupper, der ikke længere er i brug."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Tillader brugere at slette en midlertidig tilmelding"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Tillader brugere at redigere en eksisterende midlertidig tilmelding"
   allows_users_to_edit_conferences_2d3c960c: "Gør det muligt for brugere at redigere konferencer."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Tillader brugere at aktivere \"Start SpeedGrader Filtreret efter studiegruppe\" i fag på siden med fagindstillinger. Når aktiveret, og en elevgruppe er valgt i Ny vurderingsoversigt, så vil SpeedGrader kun indlæse elever i den valgte gruppe."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Giver brugerne mulighed for at aktivere den rullende transskription for Canvas-medier og anmode om undertekster til medier, der er blevet tilføjet til RCE-indhold."
@@ -4749,13 +4737,6 @@ da-x-k12:
   assign_module_to_individuals_or_sections_bd638c03: "Tildel forløb til enkeltpersoner eller sektioner."
   assign_reviews_3fb2932a: "Tildel bedømmelser"
   assign_reviews_on_date_7e48ec50: "Tildel evalueringer på dato"
-  assign_temporary_enrollments_bdaaa58a: "Tildel midlertidige tilmeldinger"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Tildel midlertidige tilmeldinger til %{recipient}"
-    other: "Tildel midlertidige tilmeldinger til %{count} brugere"
-    zero: "Tildel midlertidige tilmeldinger til %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "Tildel midlertidige tilmeldinger til %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Tildel midlertidige tilmeldinger til %{recipient}"
   assign_this_assignment_ac3ca379: "Tildel denne opgave"
   assign_this_module_a4685e57: "Tildel dette forløb"
   assign_this_quiz_e7d789f: "Tildel denne quiz"
@@ -6193,12 +6174,9 @@ da-x-k12:
   bold_34b9d97e: Fed
   bolivia_591_9b8a7a5c: "Bolivia (+591)"
   bookmark_bank_46d729be: "Bogmærke %{bank}"
-  bookmark_id_4dbb3ed3: Bogmærke-ID
   bookmark_service: 
     default_title: "Ingen overskrift"
   bookmarking_for_enrollments_index_api_840be156: "Bogmærke til Tilmeldingsindeks-API"
-  bookmarks_5b5b81c9: Bogmærker
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Bogmærker gemt af brugeren i Canvas."
   boone_assignment_submission_87d53fc0: "Boone opgaveaflevering"
   border_5b08b06d: Kant
   bosnian_6603d3e6: Bosnisk
@@ -6992,7 +6970,6 @@ da-x-k12:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "Annullering af dette forsøg vil permanent slette alt arbejde, der er blevet udført i dette forsøg. Ønsker du at fortsætte og slette dit arbejde?"
   cancelled_move_of_item_6fc9a757: "Annulleret flytning af %{item}"
   cannot_access_group_in_concluded_course_90a8db52: "Kan ikke få adgang til gruppe i afsluttet fag"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Kan ikke tilføje en midlertidig tilmelding til et afsluttet fag"
   cannot_add_role_name_name_already_in_use_a523639c: "Kan ikke tilføje rollenavn %{name}: allerede i brug"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Kan ikke tilføje sektion til en ikke-sektionsspecifik diskussion"
   cannot_autograde_at_this_time_a146ad9d: "Kan ikke vurdere automatisk i øjeblikket"
@@ -7023,7 +7000,6 @@ da-x-k12:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Kan ikke ændre forfaldsdatoen på en tilsidesættelse i en lukket vurderingsperiode"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Kan ikke ændre forfaldsdatoen til en dato inden for en lukket vurderingsperiode"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Kan ikke ændre forfaldsdatoen, når den forfalder i en lukket vurderingsperiode"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Kan ikke oprette en midlertidig tilmelding med en inaktiv rolle"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "kan ikke oprette en aftalegruppe til et Canvas Career-fag"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "kan ikke oprette en aftalegruppe for et afsluttet fag"
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "kan ikke oprette en aftalegruppe til et horizon-fag"
@@ -7962,7 +7938,6 @@ da-x-k12:
   collapse_threads_ef7ca000: "Skjul tråde"
   collapse_tutorial_tray_66ee7dc1: "Skjul selvstudiumområde"
   collapsed_510aa02a: Skjult
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Indsamling af ePortfolio-ressourcer. Dette kan tage et stykke tid, hvis du har mange filer i din ePortfolio."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Samling af responsive forbedringer i Canvas"
   colombia_57_c6c75620: "Colombia (+57)"
   color_a363e1b0: Farve
@@ -8420,7 +8395,6 @@ da-x-k12:
   configure_tool_app_3b1bb50b: "Konfigurer %{tool} app?"
   configure_toolname_app_651371be: "Konfigurer %{toolName} app"
   confirm_6556b3a6: Bekræft
-  confirm_as_spam_2f8b7105: "Bekræft som spam"
   confirm_changes_fe60b7ff: "Bekræft ændringer"
   confirm_communication_channel_81c48d08: "Bekræft kommunikationskanal"
   confirm_contact_method_29d6fe4b: "Bekræft kontaktmetode"
@@ -9822,16 +9796,9 @@ da-x-k12:
     other: "%{count} ikke-gemte ændringer"
   count_unsynced_changes_1fc147e5: "%{count} Usynkroniserede ændringer"
   count_users_374d6e47: "(%{count} brugere)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "En bruger er klar til at blive tildelt midlertidige tilmeldinger"
-    other: "%{count} brugere er klar til at blive tildelt midlertidige tilmeldinger"
-    zero: "Ingen brugere er klar, vælg en bruger fra dubletterne nedenfor."
   count_users_available_e7f67e76: 
     one: "1 bruger tilgængelig"
     other: "%{count} brugere tilgængelige"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{enroll} vil modtage midlertidige tilmeldinger fra %{user}"
-    other: "%{count} brugere vil modtage midlertidige tilmeldinger fra %{user}"
   count_weeks_11fbd2dc: 
     one: "1 uge"
     other: "%{count} uger"
@@ -10856,16 +10823,12 @@ da-x-k12:
   create_a_parent_account_d2234b14: "Opret en konto for forældre"
   create_a_student_account_1d21a00: "Opret en konto for elev"
   create_a_teacher_account_212622b9: "Opret en konto for lærere"
-  create_a_temporary_enrollment_167f05f1: "Opret en midlertidig tilmelding"
-  create_a_temporary_enrollment_43de562a: "Opret en midlertidig tilmelding"
-  create_a_temporary_enrollment_for_name_2c9828f7: "Opret en midlertidig tilmelding for %{name}"
   create_account_263ec6: "Opret konto"
   create_ai_experience_940a7936: "Opret AI-oplevelse"
   create_ai_rubric_93a23236: "Opret AI-vurderingskriterier"
   create_allocation_rules_for_peer_reviews_821e718c: "Opret tildelingsregler for elev-elev vurderinger"
   create_an_account_b6439234: "opret en konto."
   create_an_ba36d171: "Opret en"
-  create_an_eportfolio_1841e34a: "Opret en ePortfolio"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Opret og administrer online quizzer og undersøgelser, både med og uden vurdering."
   create_and_edit_line_items_cacad0fa: "Opret og rediger linjeelementer"
   create_and_edit_scores_4177662c: "Opret og rediger resultater"
@@ -10957,10 +10920,6 @@ da-x-k12:
   create_subject_86de5618: "Opret emne"
   create_tag_b0b3d96f: "Opret tag"
   create_teacher_account_a7ea06e7: "Opret konto for lærere"
-  create_temporary_enrollment_3d4eaa33: "Opret midlertidig tilmelding"
-  create_temporary_enrollment_68eff9e8: "Opret midlertidig tilmelding"
-  create_temporary_enrollment_based_on_name_5291381e: "Opret midlertidig tilmelding baseret på %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Opret midlertidig tilmeldingsparring for %{name}"
   create_theme_based_on_40651ed3: "Opret tema baseret på"
   create_theme_based_on_name_7b1bd318: "Opret tema baseret på %{name}"
   create_update_delete_ab4ba2f4: "opret / opdater / slet"
@@ -11001,7 +10960,6 @@ da-x-k12:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Oprettelse af en gruppe anvendes endnu ikke i det nye opgave-flow. Gå til den ældre Opgave-side?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Oprettelse af en afleveringseksport giver dig mulighed for at downloade en fil med alle dine opgaveafleveringer i alle dine nuværende og tidligere fag. Dette kan være en stor fil, så det kan tage lidt tid. Du kan navigere væk fra siden og vende tilbage senere."
   creating_conference_95b59116: "Opretter en konference"
-  creating_eportfolio_1df183f3: "Opretter ePortfolio"
   creating_folder_fcac662b: "Opretter mappe"
   creating_group_17bd69ce: "Opretter gruppe"
   creating_key_8a026e61: "Opretter nøgle"
@@ -11057,7 +11015,6 @@ da-x-k12:
     copy_course: "Kopiér fag"
     developer_keys: "Udvikler nøgler"
     discussions: Diskussioner
-    eportfolio_welcome: "Velkommen til din ePortfolio"
     error_reports: Fejlrapporter
     files: Filer
     grades: Vurderinger
@@ -11741,7 +11698,6 @@ da-x-k12:
       Sletning af en afleveringsfil udføres typisk kun, når en elev slår upassende eller privat materiale op.
       
       Denne handling er irreversibel. Er du sikker på, at du vil slette %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Sletning af en bruger sletter alle deres ePortfolios. Alternativt kan ePortfolios markeres individuelt som 'spam' eller 'sikker' for at ændre deres synlighed."
   deleting_allocations_4a3b4f82: "Sletter allokeringer"
   deleting_app_9b50f706: "Sletter app"
   deleting_assignment_22d5851d: "sletter en opgave"
@@ -12567,7 +12523,6 @@ da-x-k12:
   displayname_loading_in_progress_2be325fd: "%{displayName} indlæsning i gang"
   displayname_loading_pending_3aa2723e: "%{displayName} indlæsning afventer"
   displayname_loading_success_8177d735: "%{displayName} blev indlæst"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Viser en knap til at starte læringsagenten i en separat fane."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Viser et link til undersøgelsen for Diskussionsoversættelse og Diskussionsindsigter"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Viser konfetti for lærere, der bruger linkvalideratoren på
@@ -13578,7 +13533,6 @@ da-x-k12:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: "Forbedrer læsbarheden af tekst for brugere med ordblindhed"
   enroll_in_a_course_301c4edd: "Meld dig til et fag"
   enroll_in_subject_9c1f1c18: "Tilmeld dig emnet"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} vil modtage midlertidige tilmeldinger fra %{user}"
   enrolled_a6a517cd: Tilmeldt
   enrolled_as_272da3b9: "Tilmeldt som"
   enrolled_as_enrollment_type_a008e44a: "Tilmeldt som: %{enrollment_type}"
@@ -13788,20 +13742,14 @@ da-x-k12:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Indtast de områder og emner, du vil fokusere på i oversigten"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Indtast den dato, du gerne vil navigere til"
   enter_the_description_91ececc1: "Indtast beskrivelsen"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Indtast e-mailadressen på den bruger, du vil tilmelde midlertidigt"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Indtast e-mailadressen på de brugere, du vil tilmelde midlertidigt"
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Indtast e-mail-adresserne på de brugere, du gerne vil tilføje, adskilt af kommaer eller linjeskift"
   enter_the_grade_41d5c97d: "Indtast vurderingen"
   enter_the_high_water_mark_value_optional_2308ae75: "Indtast værdien for højvandsmærket (valgfrit)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Indtast identifikatoren for hastighedsgrænsen (fx UTID, klient-ID)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Indtast login-ID'et for den bruger, du vil tilmelde midlertidigt"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Indtast login-ID'er på de brugere, du gerne vil tilføje, adskilt af kommaer eller linjeskift"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Indtast login-ID'er for de brugere, du vil tilmelde midlertidigt"
   enter_the_name_c86bd140: "Indtast navnet"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Indtast værdien for udløbshastigheden (valgfrit)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Indtast SIS-ID'et for den bruger, du vil tilmelde midlertidigt"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Indtast SIS-ID'er på de brugere, du gerne vil tilføje, adskilt af kommaer eller linjeskift"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Indtast SIS-ID'ee for de brugere, du vil tilmelde midlertidigt"
   enter_the_title_for_your_ai_experience_36d96509: "Indtast titlen for din AI-oplevelse"
   enter_url_e8bb8a33: "Indtast URL"
   enter_user_id_e36217a2: "Indtast bruger-ID"
@@ -13822,271 +13770,6 @@ da-x-k12:
   environment_68aed6d3: Miljø.
   environment_confirmation_2f5e2438: Miljøbekræftelse
   environment_confirmation_for_featureoption_839839c6: "Miljøbekræftelse for %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Redigering færdig"
-      manage_sections: "Administrering af sektioner"
-    confirm_delete_message: "Er du sikker på, at du vil slette denne besked?"
-    confirm_delete_page: "Slette denne side og hele dens indhold?"
-    confirm_delete_section: "Slette denne sektion og alle dens sider?"
-    default_description: "Dette er min aflevering af %{assignment} til %{course}."
-    eportfolio_settings: "Indstillinger til ePortfolio"
-    errors: 
-      compiling: "Det opstod en fejl under samlingen af din eportfolio. Prøv igen lidt senere."
-      missing_file: "Vælg en fil"
-      name_required: "Navn er påkrævet"
-      name_too_long: "Navn er for langt"
-      section_name_invalid: "Sektionsnavn er ikke gyldigt"
-      section_name_too_long: "Sektionsnavn er for langt"
-      upload_failed: "Upload mislykkedes."
-    first_category: Startside
-    first_entry: 
-      content: "Der er ikke indtastet nogen endnu"
-      title: Velkommen
-    titles: 
-      add_submission: "Føj side til afleveringen"
-      download_eportfolio: "Download ePortfolio"
-      section_list: "Træk for at omorganisere, klik for at redigere"
-  eportfolio_3c009f9c: ePortfolio
-  eportfolio_categories: 
-    default_name: "Ny side"
-    errors: 
-      missing_page: "Kunne ikke finde siden"
-  eportfolio_category: 
-    default_section: Sektionsnavn
-  eportfolio_deprecation_notice_be0d441e: "Meddelelse om udfasning af ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Ikke fundet"
-    notices: 
-      missing_page: "Kunne ikke finde siden"
-  eportfolio_entry: 
-    atom_author: "Indlæg til ePortfolio"
-    click_through: "Klik for at vise sideindholdet"
-    default_content: "Der er ikke tilføjet indhold endnu"
-    default_name: Sidenavn
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Moderering af ePortfolio"
-  eportfolio_moderation_feb0ffd3: "Moderering af ePortfolio"
-  eportfolio_moderation_legacy_8aba311: "ePortfolio-bedømmelse (Ældre version)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: Eportfolio-rapport
-  eportfolio_settings_75ba1f9a: "Indstillinger til ePortfolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: Billede-/filoverførsel
-        html: "HTML/integreret indhold"
-        rich_text: RTF-indhold
-        submission: Aflevering
-    crumb: ePortfolier
-    edit_link_text: "%{edit_icon} Rediger denne side"
-    eportfolio: 
-      entry_count: 
-        one: "*1* side"
-        other: "*%{count}* sider"
-      updated_at: "sidst opdateret %{updated_at}"
-    help_link_text: "%{help_icon} Hvordan kan jeg ...?"
-    manage_pages_link_text: "Organiser/administrering af sider"
-    manage_sections_link_text: "Organiser sektioner"
-    notices: 
-      created: "ePortfolio blev oprettet"
-      deleted: "ePortfolio blev slettet"
-      updated: "ePortfolio blev opdateret"
-      zipping: "Filkomprimering stadig i gang ..."
-    page_list: 
-      buttons: 
-        done_editing: "Redigering færdig"
-      headers: 
-        page_list: "Sider til denne sektion"
-      links: 
-        add_page: "Tilføj en ny side"
-      titles: 
-        manage_pages: "Opret, slet eller omorganiser sider til denne sektion"
-    page_section: 
-      links: 
-        download_attachment: "Klik her for at downloade *%{attachment}*"
-      rich_text: 
-        default_content: "Der er ikke indtastet nogen endnu"
-      section_types: 
-        attachment: Billede-/filoverførsel
-        html: "HTML/integreret indhold"
-        rich_text: RTF-indhold
-        submission: Aflevering
-      titles: 
-        delete_section: "Slet denne sektion"
-        move_section: "Træk for at omorganisere sektioner"
-    page_section_static: 
-      headers: 
-        submission: "Elevaflevering for %{assignment}, oprettet %{created_date}"
-      links: 
-        download_attachment: "Klik her for at downloade *%{attachment}*"
-        submission_url: "Vis den afleverede URL for denne opgave"
-      not_rendered: "Før var der en aflevering her, men vi kunne ikke finde den, eller den understøttede ikke afleveringstypen for eksport."
-      rich_text: 
-        default_content: "Der er ikke indtastet nogen endnu"
-    show: 
-      add_submission: "Vælg en sektion og indtast navnet på den nye side for at lave en ny side til afleveringen."
-      attachment_count: 
-        one: "1 vedhæftet fil"
-        other: "%{count} vedhæftede filer"
-      buttons: 
-        add_comment: "Tilføj kommentar"
-        add_page: "Tilføj side"
-        delete: "Slet ePortfolio"
-        keep_editing: "Gå videre med redigeringen"
-        preview: Eksempel
-        save_page: "Gem side"
-        select_submission: "Vælg aflevering"
-        update_eportfolio: "Opdater ePortfolio"
-        upload_file: "Vælg/upload fil"
-      current_pages: "Aktuelle sider"
-      delete_confirm: 
-        one: "Du har aktuelt 1 side i denne ePortfolio. Er du sikker på, at du vil slette hele ePorfolien?"
-        other: "Du har aktuelt %{count} sider i denne ePortfolio. Er du sikker på, at du vil slette hele ePorfolien?"
-      headers: 
-        add_content: "Tilføj indhold"
-        export_progress: "Samler ressourcer til ePortfolio. Der kan gå lidt tid, inden du har mange filer i din ePortfolio."
-        private_eportfolio: "Din ePortfolio er privat"
-        public_eportfolio: "Din ePortfolio er offentlig"
-        recent_submissions: "Nylige afleveringer"
-        welcome: "Velkommen til din ePortfolio"
-      headings: 
-        page_comments: Sidekommentarer
-      labels: 
-        add_comment: "Tilføj ny kommentar"
-        allow_comments: "Tillad kommentarer på denne side"
-        choose_submission: "Vælg en opgaveaflevering, som skal integreres i denne side"
-        eportfolio_name: ePortfolio-navn
-        file_select: "Vælg en fil som skal inkluderes på denne side"
-        file_upload: "Eller upload en ny fil"
-        html_content: "Kopiér og indsæt din HTML-kode i feltet nedenfor"
-        loading_submission: "Indlæser aflevering"
-        make_public: "Gør den offentlig"
-        page_name: Sidenavn
-        section: Sektion
-        show_comments: "Gør kommentarer offentlige"
-        uploading_file: Uploader
-      links: 
-        back: "Tilbage til Portfolio oversigt"
-        choose_submission: Aflevering
-        delete: "Slet denne ePortfolio"
-        download_eportfolio: "Download indholdet i denne ePortfolio som en zip-fil"
-        download_file: "Klik her for at downloade %{filename}"
-        file_uload: Billede-/filoverførsel
-        html_content: "HTML/integreret indhold"
-        portfolio: "Gå til den aktuelle ePortfolio"
-        rich_content: RTF-indhold
-        share: "Kopier og del dette link for at give andre adgang til din private ePortfolio:"
-        view_original: "Vis den originale fil"
-        wizard: "Guide til at komme i gang"
-      login_required: "Du skal være *logget på* for at kommentere på denne side."
-      new_section: "Ny sektion"
-      no_comments: "Ingen kommentarer"
-      no_files: "Ingen uploadede filer"
-      no_submissions: "Der er ikke fundet afleveringer"
-      private_comments: "Lige nu er det kun dig, som kan se kommentarerne til denne side. Hvis du har lyst, kan du gøre kommentarerne offentlige ved at *ændre indstillingerne til denne side*."
-      private_eportfolio: "Det betyder, at andre ikke kan finde den eller se den uden tilladelse. Du kan se den, fordi den befinder sig i din ePortfolio, men hvis du vil lade andre se den, skal du kopiere og dele det efterfølgende speciallink, så de kan få adgang til din ePortfolio:"
-      public_eportfolio: "Dette betyder, at enhver som kender adressen til din ePortfolio, kan se den. Du kan gøre din ePortfolio privat ved at *ændre dine indstillinger til ePortfolio*."
-      recent_submissions: "Klik på en vilkårlig aflevering for at føje den til en ny side i din ePortfolio."
-      titles: 
-        already_used: "Afleveringen er allerede inkluderet i din ePortfolio."
-        feed: "Eportfolio Atom Feed"
-        view_submission: "Vis afleveringen"
-      welcome: "Hvis dette er din første gang her, kan du benytte guiden til at se, hvordan du bedst kommer i gang. Ellers kan du hurtigt tilføje nylige afleveringer, eller blot gå direkte til ePortfolio."
-      write_only_comments: "Kommentarer på denne side er private. Du kan kommentere, men kun ejeren af den ePortfolie er i stand til at se dem."
-    show_me: "vis mig"
-    static_page: 
-      created_with_canvas: "Oprettet med Canvas"
-      headers: 
-        page_comments: Sidekommentarer
-      links: 
-        skip_navigation: "Spring navigation over"
-      logo: logo
-    title: "%{portfolio_name}-feed"
-    titles: 
-      feed: "Eportfolio Atom Feed"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Lav ePortfolio"
-      defaults: 
-        eportfolio_name: "Min ePortfolio"
-      headers: 
-        add_eportfolio: "Lav en ePortfolio"
-        eportfolios: ePortfolier
-        my_eportfolios: "Mine ePortfolier"
-        what: "Hvad er en ePortfolio?"
-      labels: 
-        eportfolio_name: ePortfolio-navn
-        make_public: "Gør den offentlig"
-      links: 
-        create: "Opret en ePortfolio"
-      page_title: "Mine ePortfolier"
-      what: 
-        details: |-
-            ePortfolios er et sted, hvor du kan fremvise og diskutere de vigtige
-            afleveringer og oplevelser i løbet af din lærings-
-            proces. Du kan bruge en ePortfolio til at: 
-            
-            * fremvise de afleveringer, du er stolt af, så andre end bare din instruktør kan se dem
-            * tale om alle de tanker og den indsats, du gav dine afleveringer
-            * få et overblik over din uddannelsesmæssige oplevelse som helhed
-            * dele dit arbejde med venner, fremtidige arbejdsgivere osv.
-            
-            ePortfolios kan være offentlige for alle at se, eller private, så kun de personer, du
-            giver tilladelse, kan se dem, og du kan ændre denne indstilling til enhver tid.
-            
-            Klar til at komme i gang?
-        details1: |-
-            ePortfolier er et sted, hvor du kan vise og diskutere de væsentlige
-            afleveringer og oplevelser, der sker under din læreproces.
-            Du kan bruge en ePortfolio til at: 
-            
-            * Dele de opgaver, du er stolt af, så flere end bare din instruktør kan få dem at se
-            * Fortælle om de tanker og arbejdet, der skulle til
-            * Skabe overblik over din uddannelsesmæssige erfaring som helhed
-            * Dele dit arbejde med venner og fremtidige arbejdsgivere osv.
-            
-            ePortfolier kan være tilgængelige for alle, eller de kan være private, så det
-            kræver din tilladelse at se dem. Indstillingerne kan til enhver tid ændres.
-            
-            Parat til at komme i gang? Klik på knappen.
-    wizard_box: 
-      finish: 
-        body: "Er du parat til at komme i gang? Du kan altid vende tilbage til denne guide fra enhver side ved at klikke på det viste link \"%{help_link_text}\"."
-      headers: 
-        finish: "Lad os komme i gang"
-        getting_started: "Sådan starter du"
-        instructions: "Sådan bruges en ePortfolio"
-        introduction: Introduktion
-        page_content: Sideindhold
-        pages: Sektionssider
-        sections: Portfoliosektioner
-        settings: "Indstillinger til ePortfolio"
-        submissions: "Tilføjelse af afleveringer"
-      introduction: 
-        body: "ePortfolioer er steder, hvor du kan fremvise dit arbejde. De består af sektioner og sider. Listen over sektioner er placeret langs vinduets venstre side (%{showme1}). Hver sektion kan have flere sider, som vises i vinduets højre side (%{showme2})."
-      links: 
-        portfolio: "Vis ePortfolio"
-      page_content: 
-        body1: "Indholdet, som du ser på en side, er det samme indhold, som enhver besøgende ser. Klik på \"%{edit_link_text}\" linket (%{showme}) for at redigere dette indhold, og så ændres siden til redigeringstilstand."
-        body2: "Nu redigerer du! Hvis du har lyst, kan du omdøbe siden eller ændre kommentar-indstillingerne (%{showme1}). Du kan til ethvert tidspunkt gemme, se eller annullere dine ændringer ved at klikke på knappen i højre side (%{showme2})."
-        body3: "Indholdet er inddelt i undersektioner, som hver har en prikket kant. Du kan slette eller redigere en undersektions kommentarer ved at klikke på ikonerne %{edit_icon} eller %{delete_icon} i undersektionens øverste hjørne til højre."
-        body4: "Opret nye undersektioner ved at klikke på den ønskede type indhold i listen til højre (%{showme})."
-      pages: 
-        body1: "Sektioner har flere sider. Du kan se listen over sider for den aktuelle sektion i højre side af vinduet (%{showme1}). Klik på %{manage_pages} for at organisere eller redigere en side."
-        body2: "Du kan omdøbe enhver sektion ved at klikke på \"Omdøb\", omarrangere sektioner ved at klikke på \"Flyt til ...\" eller slette sektioner ved at klikke på \"Slet\" i pop op-menuen."
-      sections: 
-        body1: "Sektioner er listet i venstre side af vinduet (%{showme1}). Hver sektion kan have flere sider inde i sig. For at organisere eller redigere en sektion skal du klikke på %{manage_sections}."
-        body2: "Du kan omdøbe enhver sektion ved at klikke på \"Omdøb\", omarrangere sektioner ved at klikke på \"Flyt til ...\" eller slette sektioner ved at klikke på \"Slet\" i pop op-menuen."
-      settings: 
-        body: "Klik på \"Indstillinger ePortfolio\" linket (%{showme}) for at ændre din ePortfolios indstillinger. Du kan omdøbe ePortfolio og også ændre, om den er offentlig eller privat. Private ePortfolier kan kun ses af personer med din tilladelse."
-      submissions: 
-        body1: "Du har muligvis lagt mærke til, at der vises en liste over nylige afleveringer fra dine klasser (%{showme}). Du kan hurtigt føje afleveringer til nye sider i din ePortfolio fra denne side. Du skal blot klikke på den aflevering, som du vil tilføje. Klik så på den aflevering, som du vil tilføje fra boksen."
-        body2: "Fantastisk! For at afslutte tilføjelsen af afleveringen, skal du nu vælge sektionen, som du vil føje den til, og give siden et navn. Når du har klikket på \"Tilføj side\", bringes du til en ny side, så du kan redigere den yderligere, hvis du har lyst."
-  eportfolios_f6dc4579: ePortfolier
-  eportfolios_legacy_38b70d54: "ePortfolios (Ældre version)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolio vil være udfaset"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "ePub eksporterer"
   epub_exports_3822c3f8: ePub-eksporter
@@ -14739,10 +14422,6 @@ da-x-k12:
   failed_to_create_page_76bba4d7: "Siden kunne ikke oprettes"
   failed_to_create_rate_limit_setting_f5edf2ec: "Kunne ikke oprette indstilling for hastighedsgrænse"
   failed_to_create_section_94e3dc58: "Kunne ikke oprette sektion"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Kunne ikke oprette midlertidig tilmeldingsparring"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Kunne ikke oprette midlertidig tilmeldingsparring på grund af en ukendt fejl"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Oprettelse af midlertidige tilmeldinger mislykkedes. Prøv igen senere"
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "Oprettelse af midlertidige tilmeldinger mislykkedes. Prøv igen."
   failed_to_create_to_do_item_please_try_again_38b4b19: "Kunne ikke oprette en opgave. Prøv igen."
   failed_to_create_webhook_b766cf5c: "Det mislykkedes at oprette webhook."
   failed_to_cross_list_section_4162b0b3: "Kunne ikke krydsliste sektionen"
@@ -14772,8 +14451,6 @@ da-x-k12:
   failed_to_delete_role_label_27959de3: "Kunne ikke slette rolle %{label}"
   failed_to_delete_section_152a9f09: "Sektionen kunne ikke slettes"
   failed_to_delete_selected_pages_26fa87db: "Kunne ikke slette valgte sider"
-  failed_to_delete_temporary_enrollment_a448a32a: "Kunne ikke slette midlertidig tilmelding"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Kunne ikke slette den midlertidige tilmelding på grund af en ukendt fejl"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "Det valgte element kunne ikke slettes. Prøv igen."
   failed_to_delete_to_do_64edff49: "Kunne ikke slette opgave"
   failed_to_download_jwks_from_url_7401e843: "Kunne ikke downloade JWKS fra %{url}"
@@ -14797,14 +14474,11 @@ da-x-k12:
   failed_to_fetch_matching_products_2c135237: "Kunne ikke hente matchende produkter"
   failed_to_fetch_migration_issues_data_a896da98: "Kunne ikke hente data om problemer ved overførsel."
   failed_to_fetch_quizzes_6a469b90: "Kunne ikke hente quizzer"
-  failed_to_fetch_temporary_enrollment_data_9422003: "Kunne ikke hente midlertidige tilmeldingsdata"
   failed_to_gather_and_compress_files_7fab00aa: "Kunne ikke samle og komprimere filer."
   failed_to_generate_alt_text_a7d0e8ef: "Kunne ikke generere alt-tekst."
   failed_to_generate_criteria_2cc9e8a7: "Kunne ikke generere kriterier"
   failed_to_get_image_4129d48c: "Kunne ikke hente billede"
   failed_to_get_new_activity_17e7ec7c: "Kunne ikke hente ny aktivitet"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Det lykkedes ikke at få midlertidige tilmeldinger for udbyder"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Kunne ikke hente midlertidige tilmeldinger for modtager"
   failed_to_ignore_assignment_46565fa3: "Kunne ikke ignorere opgaven"
   failed_to_import_media_objects_4c1fcb4f: "Det mislykkedes at importere objekter"
   failed_to_import_some_lti_resource_links_ab124c3f: "Kunne ikke importere nogle LTI-ressource-links"
@@ -14844,8 +14518,6 @@ da-x-k12:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Det lykkedes ikke at indlæse CSP-oplysninger, prøv at opdatere siden."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Konfigurationen af opdagelsessiden kunne ikke indlæses. Luk, og prøv igen."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Kunne ikke indlæse apps til dokumentbehandling: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "ePortfolio-sider kunne ikke indlæses"
-  failed_to_load_eportfolio_sections_45b98e4: "Kunne ikke indlæse ePortfolio-sektioner"
   failed_to_load_events_in_important_dates_2195b227: "Kunne ikke indlæse begivenheder på vigtige datoer."
   failed_to_load_external_feeds_7ac8411d: "Kunne ikke indlæse eksterne feeds"
   failed_to_load_folder_data_6008cdcc: "Kunne ikke indlæse mappedata."
@@ -14915,8 +14587,6 @@ da-x-k12:
   failed_to_retrieve_folder_information_7eebdc0c: "Kunne ikke hente mappeoplysninger"
   failed_to_retrieve_history_67e65267: "Historik kunne ikke hentes"
   failed_to_retrieve_page_list_a425e67e: "Kunne ikke hente sideliste."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Kunne ikke hente midlertidig tilmeldingsparring på grund af en ukendt fejl"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Kunne ikke hente midlertidig tilmeldingsparring"
   failed_to_revert_account_please_try_again_6ef1f42c: "Kontoen kunne ikke gendannes. Prøv igen."
   failed_to_revert_sub_account_please_try_again_5451d2ef: "Kunne ikke gendanne underkontoen. Prøv igen."
   failed_to_save_ai_experience_error_ae7e1de2: "Kunne ikke gemme AI-oplevelsen: %{error}"
@@ -14971,7 +14641,6 @@ da-x-k12:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Kunne ikke opdatere manglende indstillinger for politik for manglende afleveringer."
   failed_to_update_page_23766e21: "Siden kunne ikke opdateres"
   failed_to_update_permission_33c493f: "Kunne ikke opdatere tilladelse"
-  failed_to_update_portfolio_be886af7: "Kunne ikke opdatere porteføljen"
   failed_to_update_publication_date_83c5b171: "Kunne ikke opdatere offentliggørelsesdatoen"
   failed_to_update_rate_limit_setting_84699fff: "Kunne ikke opdatere indstillingen for hastighedsgrænse"
   failed_to_update_remediation_status_4f55598f: "Kunne ikke opdatere status for afhjælpning"
@@ -15320,9 +14989,6 @@ da-x-k12:
       bookmark_search: "Bogmærkesøgning: %{service_name}"
   find_8d605019: Find
   find_a_course_94301b4d: "Find et fag"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Find en modtager af midlertidige tilmeldinger"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "Find en modtager af midlertidige tilmeldinger fra %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "Find en modtager af midlertidige tilmeldinger fra %{name}"
   find_an_existing_grading_scheme_d836ea: "Find en eksisterende vurderingsordning"
   find_an_outcome_919328e6: "Find et læringsudbytte"
   find_and_replace_rce_plugin_23b67e6c: "Find og erstat RCE-plugin"
@@ -15347,8 +15013,6 @@ da-x-k12:
       find_outcome: "Find resultat"
   find_outcome_746cc57e: "Find resultat"
   find_questions_4930b38f: "Find spørgsmål"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "Find modtager(e) af midlertidige tilmeldinger fra %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Find modtagere af midlertidige tilmeldinger"
   find_role_7a6fb821: "Find rolle"
   find_rubric_98ba2ce: "Find vurderingskriterium"
   find_training_resources_and_more_help_f148612c: "finder uddannelsesressourcer og mere hjælp"
@@ -15394,9 +15058,7 @@ da-x-k12:
       når proxyflowet afkoder SAMLRequest-parametre. Uden denne rettelse, fortolkes plustegn
       i base64-kodede data som mellemrum, hvilket forårsager SAML2::CorruptMessage-fejl.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Retter Manglende politik-regler for at indsætte poster i vurderingsoversigtens historik for hver indsendelse, der er markeret som manglende."
-  flagged_as_possible_spam_ebbc4683: "Markeret som mulig spam"
   flags_ce30e8e3: Flag
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Markerer nyt ePortfolio-indhold, der matcher specifikke søgeord, som mulig spam og giver administratorer mulighed for enten at bekræfte markerede ePortfolios som spam eller markere dem som sikre."
   flags_tab_updates_c4c209f1: "Opdateringer af fanen Flag"
   flash_6afbf65a: Flash
   flash_ab3ad95e: flash
@@ -19138,7 +18800,6 @@ da-x-k12:
   learner_passport_prototype_1c3446b3: "Studenterpas prototype"
   learner_passport_prototype_r2_98517178: "Studenterpas prototype R2"
   learner_preview_562438f0: "Forhåndsvisning af studerende"
-  learning_agent_button_5b3f09c8: Læringsagent-knap
   learning_analytics_beta_view_46deb4c8: "Learning Analytics (Beta) - vis"
   learning_design_7a7cac04: Læringsdesign
   learning_design_7dd0a932: Læringsdesign
@@ -19445,7 +19106,6 @@ da-x-k12:
   list_of_observers_for_student_name_807daf97: "Liste over observatører for %{student_name}"
   list_of_pages_9ff8fb4c: "Liste over sider"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Liste over pseudonymer at få rapport for"
-  list_of_sections_for_eportfolio_32b7de2e: "Liste over sektioner for %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Liste over elever og observatører"
   list_of_the_currently_attainable_trophies_959b2518: "Liste over de aktuelt opnåelige trofæer"
   list_structure_c06aa051: Listestruktur
@@ -19558,8 +19218,6 @@ da-x-k12:
   loading_document_processing_apps_9baa554e: "Indlæser dokumentbehandlingsapps ..."
   loading_enrollment_form_2af5d9d3: "Indlæser tilmeldingsformular"
   loading_enrollments_4fe0d951: "Indlæser tilmeldinger"
-  loading_eportfolio_pages_2d306be2: "Indlæser ePortfolio-sider"
-  loading_eportfolio_sections_a273b6c0: "Indlæser ePortfolio-sektioner"
   loading_external_tool_d839042c: "Indlæser eksternt værktøj"
   loading_f99d93d4: "... indlæser"
   loading_feature_options_82e07ee4: "Indlæser funktionsindstillinger"
@@ -20078,8 +19736,6 @@ da-x-k12:
   manage_lti_8fcdc6ba: "Administrer LTI"
   manage_module_name_dfe16816: "Administrering af %{module_name}"
   manage_name_7f55f792: "Administrering af %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "Administrer %{name}s midlertidige tilmeldingsudbydere"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "Administrer %{name}s midlertidige tilmeldingsmodtagere"
   manage_options_for_name_83278ad0: "Administrer indstillinger for %{name}"
   manage_pages_4d2adeb6: "Administrering af sider"
   manage_profile_pictures_40c958ce: "Administrering af profilbilleder"
@@ -20096,9 +19752,6 @@ da-x-k12:
   manage_subject_coursecontext_2328e1ff: "Administrer emne: %{courseContext}"
   manage_subject_f9835769: "Administrer emne"
   manage_tags_51a9d0fd: "Administrer tags"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Administrer midlertidige tilmeldingsudbydere for %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Administrer midlertidige tilmeldingsmodtagere for %{name}"
-  manage_temporary_enrollments_4c4f21ef: "Administrer midlertidige tilmeldinger"
   manage_update_23de23a1: "Administrering af opdatering"
   manage_update_for_toolname_f8e3b2fb: "Administrering af opdatering for %{toolName}"
   manage_usage_rights_c5a8c216: "Administrering af brugsrettigheder"
@@ -20140,8 +19793,6 @@ da-x-k12:
   mark_as_public_3657dec: "Marker som offentlig"
   mark_as_read_47ec83dd: "Marker som læst"
   mark_as_read_e7de2ce3: "Marker som læst"
-  mark_as_safe_c01fea35: "Marker som sikker"
-  mark_as_spam_9c613d87: "Marker som spam"
   mark_as_unread_4a413c41: "Marker som ulæst"
   mark_as_unread_4ded3977: "Marker som ulæst"
   mark_done_9d81bcd9: "Marker som færdig"
@@ -20154,10 +19805,6 @@ da-x-k12:
   mark_title_as_incomplete_71140b5e: "Marker %{title} som ikke fuldført"
   mark_title_as_read_5e567e94: "Marker %{title} som læst"
   mark_title_as_unread_6cad1599: "Marker %{title} som ulæst"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Markeret som sikker': En administrator har gennemset denne ePortfolio og markeret den som sikker. Den er synlig for den oprindelige målgruppe."
-  marked_as_safe_f7f953df: "Markeret som sikker"
-  marked_as_spam_ab87846d: "Markeret som spam"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Markeret som spam': En administrator har gennemset denne ePortfolio og markeret den som spam. Den er kun synlig for den oprindelige forfatter og administratorer."
   marked_done_9fd646f: "Markeret som færdig"
   marked_incomplete_1bfc7235: "Markeret som ikke fuldført"
   master_lock_590266b6: Hovedlås
@@ -22799,7 +22446,6 @@ da-x-k12:
   name_is_currently_status_9065c996: "*navn* er aktuelt **status**."
   name_is_locked_click_to_unlock_7aad9928: "%{name} er låst. Klik for at låse op"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} er låst. Klik for at låse op."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} er klar til at blive tildelt midlertidige tilmeldinger."
   name_is_required_4341f774: "Navn er påkrævet"
   name_is_required_ba379522: "Navn er påkrævet"
   name_is_required_cec146b: "Navn påkrævet."
@@ -22830,8 +22476,6 @@ da-x-k12:
   name_removed_1db8aca8: "%{name} fjernet"
   name_reply_to_topic_65235b4a: "%{name} (Svar på emne)"
   name_required_replies_cc3fc744: "%{name} (Påkrævede svar)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "%{name}s midlertidige tilmeldingsudbydere"
-  name_s_temporary_enrollment_recipients_2af382a9: "%{name}s midlertidige tilmeldingsmodtagere"
   name_selected_843590e9: "%{name} valgt"
   name_successfully_moved_to_foldername_90eec95f: "%{name} blev flyttet til %{folderName}."
   name_template_8bfc30ec: "%{name} skabelon"
@@ -22887,8 +22531,6 @@ da-x-k12:
   needs_grading_9143d47c: "Mangler bedømmelse"
   needs_review_39ceb97a: "Skal gennemgås"
   needs_review_3e62bc4c: "Skal gennemgås"
-  needs_review_flagged_as_possible_spam_233657fb: "Skal gennemses: markeret som mulig spam"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Skal gennemses: markeret som mulig spam': Instructures systemer har identificeret denne ePortfolio som mulig spam, og den skal gennemses af en administrator. Den er kun synlig for den oprindelige forfatter og administratorer."
   negative_points_fda45730: "Negative point"
   nepali_911f1072: Nepalesisk
   netherlands_31_63e4f1b9: "Holland (+31)"
@@ -23378,7 +23020,6 @@ da-x-k12:
   no_teacher_interaction_de8d91bc: "Ingen interaktion med lærer"
   no_template_accounts_in_this_region_5e84955d: "Ingen skabelonkonti i denne region"
   no_template_selected_f59e797: "Ingen skabelon valgt"
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "Ingen midlertidig tilmelding, klik for at oprette en"
   no_terms_eab5ee7b: "Ingen skoleår"
   no_text_8ecc1274: "Ingen tekst"
   no_time_limit_for_long_running_conferences_d49fdfad: "Ingen tidsbegrænsning (for længerevarende konferencer)"
@@ -24186,8 +23827,6 @@ da-x-k12:
   only_csv_files_are_supported_e1ad5270: "Kun CSV-filer understøttes."
   only_graders_can_like_fe2a2f09: "Kun bedømmere kan 'synes godt om'"
   only_impact_if_enrollments_selected_676f3bf8: "(Kun indvirkning, hvis tilmeldinger er valgt)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Inkluder kun ePortfolios fra brugere uden tilmeldinger"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Inkluder kun ePortfolios, der er blevet fjernet"
   only_most_recent_grading_period_shown_f1ad6458: "*Kun den seneste vurderingsperiode vises."
   only_needed_if_enrollments_selected_ee620ce3: "Kun nødvendig, hvis tilmeldinger er valgt"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "kun ObserverEnrollments kan have en associated_user_id"
@@ -24207,7 +23846,6 @@ da-x-k12:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Kun \"tid+oid\", \"sub\" eller \"oid\" understøttes af \"microsoft\"-lejeren"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Kun ikke-bedømte artefakter, der er forfaldne"
   only_us_mobile_numbers_are_supported_7ce4295d: "Kun amerikanske mobilnumre understøttes."
-  only_users_with_no_enrollments_c636e6f9: "Kun brugere uden tilmeldinger"
   oops_something_went_wrong_importing_name_d382cac1: "Ups! Noget gik galt ved import af \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Ups! Noget gik galt ved kloning af justeringer af \"%{originalAssignmentName}\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Ups! Noget gik galt ved kloning af justeringer af \"%{original_assignment_name}\""
@@ -24684,11 +24322,6 @@ da-x-k12:
   package_export_from_d6e2b073: "Pakke-eksport fra"
   page_50c4823d: Side
   page_bulk_deleting_74860a80: "Sletning af flere sider"
-  page_comment: 
-    default_user_name: Anonym
-  page_comments: 
-    errors: 
-      create_failed: "Kommentaroprettelse mislykkedes"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Sideindhold sendes til modellen for at generere studiematerialer."
   page_duration_7b562e65: Sidevarighed
   page_editor_9023aaa1: Sideredigeringsprogram
@@ -25104,9 +24737,6 @@ da-x-k12:
     send_messages: "Send beskeder til enkelte af fagets deltagere"
     send_messages_all: "Send beskeder til alle fagets deltagere"
     share_banks_with_subaccounts: "Del elementbanker med underkonti"
-    temporary_enrollments_add: "Tilføj midlertidige tilmeldinger"
-    temporary_enrollments_delete: "Slet midlertidige tilmeldinger"
-    temporary_enrollments_edit: "Rediger midlertidige tilmeldinger"
     undelete_courses: "Fortryd sletning af fag"
     unified_tool_id_bulk_load: "Unified Tool ID Bulk Load (Servicebruger slutpunkt)"
     users_facilitators: "Brugere – facilitatorer"
@@ -25970,31 +25600,11 @@ da-x-k12:
   pointsprefix_points_pointsinputvalue_out_of_totalp_c3cc9125: "%{pointsPrefix} point %{pointsInputValue} ud af %{totalPointsValue}"
   poland_48_e77cc14d: "Polen (+48)"
   polish_4cf2ecaf: Polsk
-  poll_sessions_516c4c26: Afstemningssessioner
-  pollchoices_f1cd038c: PollChoices
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Fag er påkrævet"
-      validations: 
-        section_belongs_to_course: "Den fagsektion hører ikke til det eksisterende fag."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Dette meningsmålingsvalg hører ikke til den eksisterende meningsmåling."
-        poll_is_published: "Denne meningsmålingssession er ikke åben for afleveringer."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "kan kun indsende et valg pr. meningsmålingssession."
-  polls_d8096fb7: Afstemninger
-  pollsubmissions_ce0ef4d: PollSubmissions
   poor_1150a0f8: Ringe
   poor_score_715306e2: "Ringe resultat"
   pop_up_message_content_60c9e87c: "Popup-beskedens indhold"
   popover_dialog_example_f949d4ac: "Eksempel på popover-dialog"
   port_75f69d1: Port
-  portfolio_name_f0750b27: Porteføljenavn
   portuguese_9c212cf4: Portugisisk
   portuguese_brazil_6bbcfe6e: "Portugisisk (Brasilien)"
   portuguese_portugal_36d33e6c: "Portugisisk (Portugal)"
@@ -26547,7 +26157,6 @@ da-x-k12:
   provider_attribute_b1cad655: "Udbyder egenskab"
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "Udbyder håndhæver multifaktorgodkendelse *Når du logger ind gennem denne udbyder, vil Canvas eksplicit springe over håndhævelse af multifaktorgodkendelse. Dette bør kun bruges, hvis udbyderen allerede har garanteret multifaktorgodkendelse før SSO til Canvas.*"
   provider_icon_5064fa6e: Udbyderikon
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "Udbyder af midlertidig tilmelding, klik for at redigere"
   provides_a_button_which_navigates_straight_to_the__5891d96a: "Giver en knap, der navigerer direkte til skærmen Byg i menuen for New Quizzes-elementer på siden Forløb."
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "Giver en knap, der navigerer direkte til skærmen Byg i menuen for New Quizzes-elementer på siden Forløb, Opgaver og Quiz."
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "Indsætter et flag på udvikler-nøglen for at understøtte Inkluder parametre på API-anmodninger"
@@ -28256,7 +27865,6 @@ da-x-k12:
       other: "%{count} sektioner"
   recipient_is_required_b827adc4: "Modtager er påkrævet"
   recipient_name_93fa7115: Modtagernavn
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "Modtager af midlertidig tilmelding, klik for at redigere"
   recipients_a69b5e55: "Modtagere:"
   recipients_restricted_by_role_22c4c843: "Modtagere begrænset af rolle"
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "Modtagere: Elever som ikke har meldt sig til en gruppe"
@@ -29072,9 +28680,6 @@ da-x-k12:
       manage_site_settings: "Administrering af alle webstedets og plugin-indstillinger"
       manage_storage_quotas: "Administrering af lagerkvoter"
       manage_students: "Opret/fjern elever til/fra faget"
-      manage_temp_enroll_add: "Tilføj midlertidige tilmeldinger"
-      manage_temp_enroll_delete: "Slet midlertidige tilmeldinger"
-      manage_temp_enroll_edit: "Rediger midlertidige tilmeldinger"
       manage_user_logins: "Modificer brugeres loginoplysninger"
       manage_user_notes: "Administrering af undervisernotater"
       manage_user_observers: "Administrering af observatører for brugere"
@@ -29093,9 +28698,6 @@ da-x-k12:
       send_messages_all: "Send beskeder til alle fagets deltagere"
       share_banks_with_subaccounts: "Del elementbanker med underkonti"
       suspend_accounts: "Afbryd konti"
-      temporary_enrollments_add: "Tilføj midlertidige tilmeldinger"
-      temporary_enrollments_delete: "Slet midlertidige tilmeldinger"
-      temporary_enrollments_edit: "Rediger midlertidige tilmeldinger"
       undelete_courses: "Fortryd sletning af fag"
       view_all_grades: "Vis alle vurderinger"
       view_analytics: "Analyse - vis sider"
@@ -31173,7 +30775,6 @@ da-x-k12:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Vis et afkrydsningsfelt, der valgfrit lader en kontoadministrator offentliggøre fag
       automatisk efter tilknytning og synkronisering med et blueprint-fag
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Vis en udfasningsmeddelelse på ePortfolio-sider til brugere i konti, hvor ePortfolios er aktiveret"
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Vis en liste over senest besøgte sider i Canvas’ Globale navigation"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Vis meddelelser om tilgængelighedskontrol i løbet af redigering."
   show_account_calendar_for_name_c79359a0: "Vis kontokalender for %{name}"
@@ -31267,8 +30868,6 @@ da-x-k12:
   show_only_disabled_calendars_cb8e2bdc: "Vis kun deaktiverede kalendere"
   show_only_enabled_calendars_8caef0df: "Vis kun aktiverede kalendere"
   show_only_public_courses_517ad255: "Vis kun offentlige fag"
-  show_only_temporary_enrollment_providers_f25e70b9: "Vis kun midlertidige tilmeldingsudbydere"
-  show_only_temporary_enrollment_recipients_620b3174: "Vis kun midlertidige tilmeldingsmodtagere"
   show_originality_report_to_students_be22f5ee: "Vis originalitetsrapport til eleverne"
   show_outcome_distribution_a2c0d80: "Vis fordeling af læringsudbytter"
   show_outcome_information_db2c0c3f: "Vis oplysninger om læringsudbytte"
@@ -32778,7 +32377,6 @@ da-x-k12:
     conferences: Konferencer
     course_paces: Fagtempo
     discussions: Diskussioner
-    eportfolios: ePortfolier
     files: Filer
     grades: Vurderinger
     groups: Grupper
@@ -32897,25 +32495,7 @@ da-x-k12:
   template_name_fba74b9c: Skabelonnavn
   template_quick_look_734f92bc: "Skabelon: Hurtigt kig"
   templates_4ca13d07: Skabeloner
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Tilmeld midlertidigt en bruger til et fag. Denne midlertidige tilmelding er parret med en anden tilmelding i faget."
-  temporarily_enroll_name_8acb66ce: "Tilmeld %{name} midlertidigt"
   temporary_9c54e959: "Midlertidig:"
-  temporary_active_94fbe167: "midlertidig – aktiv"
-  temporary_completed_983c2f4b: "midlertidig – færdiggjort"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Midlertidig tilmelding %{enrollmentType} for %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Links for midlertidige tilmeldingsmuligheder"
-  temporary_enrollment_pairings_56f35f5c: "Midlertidige tilmeldingsparringer"
-  temporary_enrollment_status_5df96f90: "Midlertidig tilmeldingsstatus"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Midlertidig tilmelding blev oprettet."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "Midlertidig tilmelding blev opdateret."
-  temporary_enrollments_add_373181b7: "Midlertidige tilmeldinger – tilføj"
-  temporary_enrollments_delete_52ffaae4: "Midlertidige tilmeldinger – slet"
-  temporary_enrollments_edit_67c01325: "Midlertidige tilmeldinger – rediger"
-  temporary_enrollments_f0937c5a: "Midlertidige tilmeldinger"
-  temporary_enrollments_were_successfully_created_7e0f3178: "Midlertidige tilmeldinger blev oprettet."
-  temporary_future_170e2ced: "midlertidig – fremtidig"
-  temporary_inactive_3ff93d03: "midlertidig – inaktiv"
-  temporary_rolename_c67d0df4: "Midlertidig: %{roleName}"
   tenant_d2a41f78: Lejer
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Lejer mangler eller synkronisering deaktiveret. Kontroller Microsofts synkroniseringsintegrationsindstillinger for fag og konto."
   tenant_name_e174f404: "Lejerens navn"
@@ -33318,7 +32898,6 @@ da-x-k12:
   the_entry_was_successfully_marked_as_read_2b1f714: "Indtastningen blev markeret som læst."
   the_entry_was_successfully_marked_as_unread_177d264: "Indtastningen blev markeret som ulæst."
   the_entry_was_successfully_updated_e6eb3b86: "Indtastningen blev opdateret."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "ePortfolios-funktionen er planlagt til udfasning. Vi anbefaler at eksportere eller overføre vigtigt indhold. Hold øje med kommende udgivelsesnoter for tidslinjer og alternativer."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Fejlstakspor, hvis det findes"
   the_event_was_successfully_created_31326d98: "Begivenheden blev oprettet"
   the_event_was_successfully_updated_45944cd7: "Begivenheden blev opdateret"
@@ -33574,7 +33153,6 @@ da-x-k12:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "Synkroniseringen stødte på en fejl og blev ikke fuldført"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "Indstillingen Synkronisering til SIS kunne ikke aktiveres for opgaven \"%{assignment_name}” uden en forfaldsdato."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Teamet kunne ikke oprettes, fordi Microsoft-gruppen ikke har nogen ejere. Dette kan være en periodisk fejl: Prøv at synkronisere igen, og kontakt support, hvis problemet fortsætter."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "Den midlertidigt tilmeldte bruger kan kun se og deltage i et fag mellem start- og slutdatoerne, som blev valgt ved den midlertidige tilmelding."
   the_term_for_export_data_5aad7a0a: "Eksportdataens skoleår"
   the_term_for_grade_export_data_d55a6be7: "Vurderingseksportdataenes skoleår"
   the_term_id_to_report_on_4479d2fc: "Skoleår-ID at oprette rapport om"
@@ -33602,7 +33180,6 @@ da-x-k12:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "Den url, som en bruger med tilstrækkelige privilegier kan bruge til at kunne anvende den rapporterende brugers identitet på samme side for at forsøge at gengive problemet."
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "URL for den side, som brugeren befandt sig på, da de indberettede fejlen"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "URL-indsendelsen mangler eller er ugyldig."
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: "Brugeren herunder er klar til at blive tildelt midlertidige tilmeldinger."
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "Brugere kan straks godkendes igen for at få adgang til Canvas, hvis de har gyldige legitimationsoplysninger. Denne handling kan ikke fortrydes. Alle integrationer skal autoriseres individuelt af brugeren for at gendanne adgangen. "
   the_user_found_matches_the_provider_please_search__60e29949: "Den fundne bruger matcher udbyderen. Søg efter en ny modtagende bruger."
   the_user_found_matches_the_provider_please_search__7a2c46b8: "Den fundne bruger matcher udbyderen. Søg efter en anden bruger."
@@ -33729,7 +33306,6 @@ da-x-k12:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Der opstod en fejl under kontrol af planens offentliggørelsesstatus."
   there_was_an_error_creating_a_new_filter_e93bb765: "Der opstod en fejl under oprettelsen af nyt filter."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Der opstod en fejl under oprettelse af mappen. Prøv igen."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Der opstod en fejl under oprettelse af din ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "Der opstod en fejl under sletning af \"%{appName}\""
   there_was_an_error_deleting_name_aa3050e5: "Der opstod en fejl under sletning af \"%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Der opstod en fejl under sletning af undtagelsen. Hvis fejlen fortsætter, bedes du kontakte support."
@@ -33999,10 +33575,6 @@ da-x-k12:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Dette slutpunkt virker kun for differentierede tags"
   this_endpoint_requires_a_post_request_7007a8dd: "Dette slutpunkt kræver en POST-anmodning"
   this_environment_is_currently_being_updated_with_a_235f1875: "Dette miljø opdateres for øjeblikket med en kopi af de seneste produktionsdata. Kom tilbage senere."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Denne ePortfolio er markeret som mulig spam. Indtil den er blevet gennemset af en administrator, er den kun synlig for dig. Kontakt en administrator, hvis du har spørgsmål."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Denne ePortfolio er identificeret som mulig spam. Den er i øjeblikket kun synlig for administratorer og forfatter. Hvis du er sikker på, at dette indhold ikke er spam, kan du markere det som sikkert. Ellers kan du bekræfte det som spam."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Denne ePortfolio er identificeret som spam og er kun synlig for dig. Kontakt en administrator, hvis du har spørgsmål."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Denne ePortfolio er identificeret som spam. Den er i øjeblikket kun synlig for administratorer og forfatter. Hvis du er sikker på, at dette indhold ikke er spam, kan du markere det som sikkert."
   this_event_b437db90: "Denne begivenhed"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Denne undtagelse arver den overordnedes tilgængelighed og har ingen effekt."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Denne funktion tilføjer start-, slut- og lukkedatoer for vurderingsperioder til vurderingsperiodefilteret."
@@ -34361,7 +33933,6 @@ da-x-k12:
   this_report_gives_information_about_api_requests_t_6d59d572: "Denne rapport giver oplysninger om API-anmodninger, som ikke har en brugeragent-overskrift. Disse anmodninger er i øjeblikket blokeret i Beta, og håndhævelse i Test og Produktion er på vej – der henvises til *API-ændringslog* for de præcise datoer."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Denne rapport skitserer en detaljeret tjenesteanmodning (DSR) vedrørende Canvas LMS. Formålet med dette dokument er at give et omfattende overblik over anmodningen og sikre, at alle relevante interessenter har en klar forståelse af artefakter og rapportens omfang."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Denne rapport giver en liste over alle udvikler-nøgler, der er tilgængelige for institutionen. Disse nøgler kan enten installeres direkte i den rodkonto, rapporten køres fra, eller de kan nedarves fra overordnede rodkonti. Udvikler-nøgler kan enten være API- eller LTI-nøgler."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Denne rapport indeholder alle aktive ePortfolios for den nuværende institution. Vælg valgfrit 'Inkluder kun ePortfolios fra brugere uden tilmeldinger' for at reducere omfanget af ePortfolio-resultaterne til kun de brugere, der ikke har tilmeldinger. Du kan også køre rapporten med 'Inkluder slettede objekter' for kun at inkludere de ePortfolios, der er blevet fjernet."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Denne rapport giver gennemsigtighed vedrørende Instructure-medarbejders adgang til kontoen. En adgangsbevilling giver en Instructure-medarbejder mulighed for at få adgang til kontoen i en begrænset periode (f.eks. ved understøttelse af kontoen eller reaktion på en hændelse). Hvis en bevilling udløber, skal medarbejdere forny deres bevilling, før de kan få adgang til kontoen via brugergrænsefladen eller API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Denne rapport viser alle læringsudbytter, der findes i denne konto. Den resulterende CSV-fil har en række pr. læringsudbytte og viser detaljerne for alle tilknyttede attributter med hvert læringsudbytte."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -34467,7 +34038,6 @@ da-x-k12:
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: "Denne bruger har endnu ikke accepteret invitationen til faget"
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: "Denne bruger kan ikke få adgang til faget på nuværende tidspunkt"
   this_user_is_currently_not_able_to_access_the_cour_b17d5df1: "\"Denne bruger kan ikke få adgang til faget på nuværende tidspunkt\""
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: "Denne bruger er klar til at blive tildelt midlertidige tilmeldinger."
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "Denne brugers sidste aktivitet på faget var %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: "Denne brugers sidevisningsdata er ikke tilgængelige til eksport."
   this_user_will_be_created_in_3b2a2b52: "Denne bruger oprettes i:"
@@ -36257,7 +35827,6 @@ da-x-k12:
   update_rating_6d29c2ef: "Opdater bedømmelse"
   update_report_7623967f: "Opdater rapport"
   update_settings_9b422d0f: "Opdater indstillinger"
-  update_settings_for_portfolioname_1e2d7e97: "Opdater indstillinger for %{portfolioName}"
   update_summary_d6b180ff: Opdateringsoversigt
   update_the_assignment_submission_type_launch_butto_bf130d86: "Opdater startknappen for opgaveafsendelsestype"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -36300,7 +35869,6 @@ da-x-k12:
   updating_app_9d772fe4: "Opdaterer app"
   updating_avatar_5c194b5c: "Opdaterer avatar"
   updating_discussion_failed_aadb2d35: "Opdatering af diskussion mislykkedes"
-  updating_eportfolio_settings_e0bf211f: "Opdaterer ePortfolio-indstillinger"
   updating_page_a12b22e9: "Opdaterer side"
   updating_password_82362751: "Opdaterer adgangskode ..."
   updating_publication_date_62cc1622: "Opdatering af offentliggørelsesdato"
@@ -36779,7 +36347,6 @@ da-x-k12:
   username_could_not_be_found_6c3e8383: "Brugernavnet blev ikke fundet"
   username_is_required_b2706c6b: "Brugernavn er påkrævet."
   username_must_be_max_characters_or_fewer_60fb777f: "Brugernavn skal være %{max} tegn eller derunder."
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "%{userName}s midlertidige tilmelding %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}* blev gemt!"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}* blev gemt! Du bør straks modtage en e-mailbekræftelse."
   users: 
@@ -37033,7 +36600,6 @@ da-x-k12:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Brugere kan nu indstille standardafleveringsdatoen for et fag til at måles i minutter"
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Brugere kan stadig omarrangere og skjule brugerdefinerede links uden denne tilladelse."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Brugere kan stadig omarrangere brugerdefinerede links uden denne tilladelse."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Brugere kan midlertidigt tilmelde en anden bruger i et fag. Den tildelte bruger fjernes fra faget, når tilmeldingen udløber."
   users_create_dsr_export_9b00fc85: "Brugere – opret DSR-eksport"
   users_d1b60cb0: Brugere
   users_designers_22195c6f: "Brugere - designere"
@@ -37055,7 +36621,6 @@ da-x-k12:
   users_successfully_added_to_the_course_fc06253: "Brugere blev føjet til faget."
   users_tas_27117894: "Brugere - undervisningsassistenter"
   users_teachers_a5d5d1af: "Brugere - lærere"
-  users_temporary_enrollments_88c4b8da: "Brugere – midlertidige tilmeldinger"
   users_view_list_861c7a3f: "Brugere - vis liste"
   users_view_login_ids_a2e6a85: "Brugere - vis login-id'er"
   users_view_primary_email_address_14f4978f: "Brugere - vis primær e-mailadresse"

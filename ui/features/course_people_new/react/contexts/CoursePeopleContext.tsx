@@ -30,8 +30,6 @@ const defaultEnvPermissions = {
   can_view_all_grades: false,
   read_reports: false,
   user_is_instructor: false,
-  self_registration: false,
-  can_generate_observer_pairing_code: false,
   view_user_logins: false,
   read_sis: false,
   can_manage_differentiation_tags: false,
@@ -44,8 +42,6 @@ const defaultEnvCourse = {
   groups_url: '',
   prior_enrollments_url: '',
   interactions_report_url: '',
-  user_services_url: '',
-  observer_pairing_codes_url: '',
   hideSectionsOnCourseUsersPage: false,
   concluded: false,
 }
@@ -68,8 +64,6 @@ export const getCoursePeopleContext = ({defaultContext = false} = {}): CoursePeo
     can_view_all_grades: canViewAllGrades,
     read_reports: canReadReports,
     user_is_instructor: userIsInstructor,
-    self_registration: selfRegistration,
-    can_generate_observer_pairing_code: canGenerateObserverPairingCode,
     view_user_logins: canViewLoginIdColumn,
     read_sis: canViewSisIdColumn,
     can_manage_differentiation_tags: canManageDifferentiationTags,
@@ -82,8 +76,6 @@ export const getCoursePeopleContext = ({defaultContext = false} = {}): CoursePeo
     groups_url: groupsUrl,
     prior_enrollments_url: priorEnrollmentsUrl,
     interactions_report_url: interactionsReportUrl,
-    user_services_url: userServicesUrl,
-    observer_pairing_codes_url: observerPairingCodesUrl,
     hideSectionsOnCourseUsersPage: hideSectionsOnCourseUsersPage,
     concluded: courseConcluded,
   } = course
@@ -94,7 +86,6 @@ export const getCoursePeopleContext = ({defaultContext = false} = {}): CoursePeo
     allowAssignToDifferentiationTags,
     canReadRoster,
     canAllowCourseAdminActions,
-    canGenerateObserverPairingCode,
     canManageStudents,
     canManageDifferentiationTags,
     canReadReports,
@@ -107,12 +98,9 @@ export const getCoursePeopleContext = ({defaultContext = false} = {}): CoursePeo
     currentUserId,
     hideSectionsOnCourseUsersPage,
     userIsInstructor,
-    selfRegistration,
-    observerPairingCodesUrl,
     groupsUrl,
     interactionsReportUrl,
     priorEnrollmentsUrl,
-    userServicesUrl,
   }
 }
 

@@ -51,22 +51,11 @@ class UserPreferenceValue < ApplicationRecord
   add_user_preference :gradebook_settings, use_sub_keys: true
   add_user_preference :split_screen_view_deeply_nested_alert
   add_user_preference :new_user_tutorial_statuses
-  add_user_preference :selected_calendar_contexts
-  add_user_preference :enabled_account_calendars
-  add_user_preference :account_calendar_events_seen
-  add_user_preference :visited_tabs
   add_user_preference :send_scores_in_emails_override, use_sub_keys: true
-  add_user_preference :unread_submission_annotations, use_sub_keys: true
   add_user_preference :unread_rubric_comments, use_sub_keys: true
   add_user_preference :module_links_default_new_tab
-  add_user_preference :viewed_auto_subscribed_account_calendars
   add_user_preference :text_editor_preference
   add_user_preference :files_ui_version
-  add_user_preference :learning_mastery_gradebook_settings, use_sub_keys: true
-  add_user_preference :learner_dashboard_tab_selection
-  add_user_preference :widget_dashboard_config
-  add_user_preference :educator_dashboard_config
-
   def self.settings
     @preference_settings ||= {}
     @preference_settings.freeze unless @preference_settings.frozen?

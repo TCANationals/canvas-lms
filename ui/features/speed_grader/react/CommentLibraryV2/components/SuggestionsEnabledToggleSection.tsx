@@ -23,7 +23,7 @@ import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import doFetchApi from '@canvas/do-fetch-api-effect'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 const I18n = createI18nScope('CommentLibrary')
 

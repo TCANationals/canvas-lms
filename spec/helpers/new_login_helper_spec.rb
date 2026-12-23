@@ -28,7 +28,6 @@ describe NewLoginHelper do
     @domain_root_account = account_model(
       name: "My School",
       settings: {
-        enable_course_catalog: true,
         help_link_icon: "icon-help",
         help_link_name: "Get Help",
         password_policy: {
@@ -41,11 +40,8 @@ describe NewLoginHelper do
     )
     AuthenticationProvider::Canvas.create!(
       account: @domain_root_account,
-      auth_type: "canvas",
-      self_registration: "all"
+      auth_type: "canvas"
     )
-    AuthenticationProvider::Google.create!(account: @domain_root_account, auth_type: "google")
-    AuthenticationProvider::Facebook.create!(account: @domain_root_account, auth_type: "facebook")
     allow(BrandableCSS).to receive(:brand_variable_value).and_return("default-color")
     allow(self).to receive_messages(
       active_brand_config: brand_config,
@@ -59,29 +55,20 @@ describe NewLoginHelper do
     allow(Setting).to receive(:get).with("terms_required", "true").and_return("true")
     @domain_root_account.login_help_url = "https://school.canvas.com/faq"
     allow(@domain_root_account).to receive_messages(
-      self_registration_type: "all",
-      self_registration?: true,
       require_email_for_registration?: true,
       forgot_password_external_url: "https://forgot.com",
-      recaptcha_key: "xyz123",
       account_terms_required?: true
     )
   end
 
   it "returns correct data attributes" do
     data = new_login_data_attributes
-    expect(data[:enable_course_catalog]).to eq("true")
-    expect(data[:auth_providers]).not_to include("canvas")
-    expect(data[:auth_providers]).to include("google")
-    expect(data[:auth_providers]).to include("facebook")
     expect(data[:login_handle_name]).to eq("Email")
     expect(data[:login_logo_url]).to eq("custom-color")
     expect(data[:login_logo_text]).to eq("My School")
     expect(data[:body_bg_color]).to eq("custom-color")
     expect(data[:body_bg_image]).to eq("custom-color")
     expect(data[:is_preview_mode]).to eq("true")
-    expect(data[:self_registration_type]).to eq("all")
-    expect(data[:recaptcha_key]).to eq("xyz123")
     expect(data[:terms_required]).to eq("true")
     expect(data[:terms_of_use_url]).to eq("https://school.canvas.com/terms")
     expect(data[:privacy_policy_url]).to eq("https://school.canvas.com/privacy")
@@ -101,12 +88,6 @@ describe NewLoginHelper do
     expect(terms.passive).to be(false)
     expect(terms.terms_type).to eq("default")
     expect(data).to be_a(Hash)
-  end
-
-  it "returns discovery_enabled when discovery page is active" do
-    @domain_root_account.discovery_page_active = true
-    data = new_login_data_attributes
-    expect(data[:discovery_enabled]).to eq("true")
   end
 
   it "returns nil for discovery_enabled when discovery page is not active" do
@@ -194,49 +175,17 @@ describe NewLoginHelper do
       end
     end
 
-    describe "#custom_message_registration" do
-      it "returns the registration custom message" do
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-custom-message").and_return("Registration message")
-        expect(custom_message_registration).to eq("Registration message")
-      end
-
-      it "returns nil when no registration message is set" do
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-custom-message").and_return(nil)
-        expect(custom_message_registration).to be_nil
-      end
-    end
-
-    describe "#custom_message_registration_parent" do
-      it "returns the parent registration custom message" do
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-parent-custom-message").and_return("Parent registration message")
-        expect(custom_message_registration_parent).to eq("Parent registration message")
-      end
-
-      it "returns nil when no parent registration message is set" do
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-parent-custom-message").and_return(nil)
-        expect(custom_message_registration_parent).to be_nil
-      end
-    end
-
     describe "integration with new_login_data_attributes" do
       it "includes custom messages in data attributes when present" do
         allow(brand_config).to receive(:get_value).with("ic-brand-Login-custom-message").and_return("Login msg")
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-custom-message").and_return("Registration msg")
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-parent-custom-message").and_return("Parent msg")
         data = new_login_data_attributes
         expect(data[:custom_message_login]).to eq("Login msg")
-        expect(data[:custom_message_registration]).to eq("Registration msg")
-        expect(data[:custom_message_registration_parent]).to eq("Parent msg")
       end
 
       it "omits custom messages from data attributes when nil (via compact)" do
         allow(brand_config).to receive(:get_value).with("ic-brand-Login-custom-message").and_return(nil)
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-custom-message").and_return(nil)
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-parent-custom-message").and_return(nil)
         data = new_login_data_attributes
         expect(data).not_to have_key(:custom_message_login)
-        expect(data).not_to have_key(:custom_message_registration)
-        expect(data).not_to have_key(:custom_message_registration_parent)
       end
     end
 
@@ -252,12 +201,8 @@ describe NewLoginHelper do
 
       it "omits all custom messages from data attributes" do
         allow(brand_config).to receive(:get_value).with("ic-brand-Login-custom-message").and_return("Login msg")
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-custom-message").and_return("Registration msg")
-        allow(brand_config).to receive(:get_value).with("ic-brand-Registration-parent-custom-message").and_return("Parent msg")
         data = new_login_data_attributes
         expect(data).not_to have_key(:custom_message_login)
-        expect(data).not_to have_key(:custom_message_registration)
-        expect(data).not_to have_key(:custom_message_registration_parent)
       end
     end
 
@@ -271,20 +216,4 @@ describe NewLoginHelper do
     end
   end
 
-  context "when fft_registration_url is configured" do
-    before do
-      @domain_root_account.settings[:fft_registration_url] = "https://fft.example.com/register"
-      @domain_root_account.save!
-    end
-
-    it "includes free_for_teacher_registration_url in data attributes" do
-      expect(new_login_data_attributes[:free_for_teacher_registration_url]).to eq("https://fft.example.com/register")
-    end
-  end
-
-  context "when fft_registration_url is not configured" do
-    it "omits free_for_teacher_registration_url from data attributes" do
-      expect(new_login_data_attributes).not_to have_key(:free_for_teacher_registration_url)
-    end
-  end
 end

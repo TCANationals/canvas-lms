@@ -37,21 +37,9 @@ describe "new ui" do
       expect(f(".home + li .ellipsible")).to include_text(@course.course_code)
     end
 
-    it "breadcrumbs show for course announcements navigation menu item", priority: "2" do
-      get "/courses/#{@course.id}/announcements"
-      expect(f(".home + li + li .ellipsible")).to include_text("Announcements")
-      expect(f(".home + li .ellipsible")).to include_text(@course.course_code)
-    end
-
     it "breadcrumbs show for course assignments navigation menu item", priority: "2" do
       get "/courses/#{@course.id}/assignments"
       expect(f(".home + li + li .ellipsible")).to include_text("Assignments")
-      expect(f(".home + li .ellipsible")).to include_text(@course.course_code)
-    end
-
-    it "breadcrumbs show for course discussions navigation menu item", priority: "2" do
-      get "/courses/#{@course.id}/discussion_topics"
-      expect(f(".home + li + li .ellipsible")).to include_text("Discussions")
       expect(f(".home + li .ellipsible")).to include_text(@course.course_code)
     end
 

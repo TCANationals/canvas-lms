@@ -21,7 +21,6 @@
 RSpec.describe SubmissionComment do
   before(:once) do
     course_with_teacher(active_all: true)
-    course_with_observer(active_all: true)
     student_in_course(active_all: true)
 
     @assignment = @course.assignments.build
@@ -82,14 +81,6 @@ RSpec.describe SubmissionComment do
           comment = @submission.submission_comments.create!(comment: "hi", author: @student)
           expect(comment.grants_right?(@teacher, :delete)).to be true
         end
-
-        it "can delete comments in a moderated assignment and the grader is not the final grader" do
-          @assignment.update!(moderated_grading: true, grades_published_at: nil, grader_count: 1)
-          expect(@teacher.id).not_to eq(@assignment.final_grader_id)
-          @submission.grade_posting_in_progress = false
-          comment = @submission.submission_comments.create!(comment: "hi", author: @student)
-          expect(comment.grants_right?(@teacher, :delete)).to be true
-        end
       end
     end
 
@@ -140,14 +131,6 @@ RSpec.describe SubmissionComment do
           comment = @submission.submission_comments.create!(comment: "hi", author: @student)
           expect(comment.grants_right?(@teacher, :update)).to be false
         end
-
-        it "can update their own comments in a moderated assignment when the grader is not the final grader" do
-          @assignment.update!(moderated_grading: true, grades_published_at: nil, grader_count: 1)
-          expect(@teacher.id).not_to eq(@assignment.final_grader_id)
-          @submission.grade_posting_in_progress = false
-          comment = @submission.submission_comments.create!(comment: "hi", author: @teacher)
-          expect(comment.grants_right?(@teacher, :update)).to be true
-        end
       end
     end
   end
@@ -164,22 +147,6 @@ RSpec.describe SubmissionComment do
 
     context "as a before_save callback" do
       it { is_expected.to eq submission.context.root_account }
-    end
-  end
-
-  describe "#request_captions" do
-    it "does not call the request_captions method if FF is off" do
-      submission_comment = @submission.submission_comments.create!(valid_attributes)
-      expect(submission_comment).not_to receive(:request_captions)
-      submission_comment.save!
-    end
-
-    it "calls the request_captions method if FF is on" do
-      account = @submission.context.account
-      account.enable_feature!(:submission_comment_media_auto_captioning)
-      submission_comment = @submission.submission_comments.create!(valid_attributes)
-      expect(submission_comment).to receive(:request_captions)
-      submission_comment.save!
     end
   end
 
@@ -244,12 +211,6 @@ RSpec.describe SubmissionComment do
       expect(comment.messages_sent.keys.sort).to eq ["Submission Comment For Teacher"]
     end
 
-    it "dispatches notifications to observers" do
-      course_with_observer(active_all: true, active_cc: true, course: @course, associated_user_id: @student.id)
-      @submission.add_comment(author: @teacher, comment: "some comment")
-      expect(@observer.email_channel.messages.length).to eq 1
-    end
-
     it "does not send notifications to users in concluded sections" do
       @submission_ended = @assignment.submit_homework(@student_ended)
       @comment = @submission_ended.add_comment(author: @teacher, comment: "some comment")
@@ -268,11 +229,6 @@ RSpec.describe SubmissionComment do
 
       @comment = @submission.add_comment(author: @teacher, comment: "some comment")
       expect(@comment.messages_sent.keys).not_to include("Submission Comment")
-    end
-
-    it "does not dispatch notification on create for provisional comments" do
-      @comment = @submission.add_comment(author: @teacher, comment: "huttah!", provisional: true)
-      expect(@comment.messages_sent).to be_empty
     end
 
     it "dispatches notification on create to teachers even if submission not submitted yet" do
@@ -411,79 +367,6 @@ RSpec.describe SubmissionComment do
     expect(@submission.reload.last_comment_at.to_i).to eq frd_comment.created_at.to_i
   end
 
-  it "does not create a stream item for a provisional comment" do
-    prepare_test_submission
-    expect do
-      @submission.add_comment(author: @teacher, comment: "some comment", provisional: true)
-    end.not_to change(StreamItem, :count)
-  end
-
-  it "ensures the media object exists" do
-    assignment_model
-    se = @course.enroll_student(user_factory)
-    @submission = @assignment.submit_homework(se.user, body: "some message")
-    expect(MediaObject).to receive(:ensure_media_object).with("fake", { context: se.user, user: se.user })
-    @comment = @submission.add_comment(author: se.user, media_comment_type: "audio", media_comment_id: "fake")
-  end
-
-  describe "peer reviews" do
-    before(:once) do
-      @student1 = @student
-      @student2 = student_in_course(active_all: true).user
-      @student3 = student_in_course(active_all: true).user
-
-      @assignment.peer_reviews = true
-      @assignment.save!
-      @assignment.assign_peer_review(@student2, @student1)
-      @assignment.assign_peer_review(@student3, @student1)
-    end
-
-    it "prevents peer reviewer from seeing other comments" do
-      @teacher_comment = @submission.add_comment(author: @teacher, comment: "some comment from teacher")
-      @reviewer_comment = @submission.add_comment(author: @student2, comment: "some comment from peer reviewer")
-      @my_comment = @submission.add_comment(author: @student3, comment: "some comment from me")
-
-      expect(@teacher_comment.grants_right?(@student3, :read)).to be_falsey
-      expect(@reviewer_comment.grants_right?(@student3, :read)).to be_falsey
-      expect(@my_comment.grants_right?(@student3, :read)).to be_truthy
-
-      expect(@teacher_comment.grants_right?(@student1, :read)).to be_truthy
-      expect(@reviewer_comment.grants_right?(@student1, :read)).to be_truthy
-      expect(@my_comment.grants_right?(@student1, :read)).to be_truthy
-    end
-
-    describe "when anonymous" do
-      before(:once) do
-        @assignment.update_attribute(:anonymous_peer_reviews, true)
-        @reviewer_comment = @submission.add_comment({
-                                                      author: @student2,
-                                                      comment: "My peer review comment."
-                                                    })
-
-        @teacher_comment = @submission.add_comment({
-                                                     author: @teacher,
-                                                     comment: "My teacher review comment."
-                                                   })
-      end
-
-      it "marks submission comment as anonymous" do
-        expect(@reviewer_comment.anonymous?).to be_truthy
-      end
-
-      it "prevents reviewed from seeing reviewer name" do
-        expect(@reviewer_comment.grants_right?(@student1, :read_author)).to be_falsey
-      end
-
-      it "allows teacher to see reviewer name" do
-        expect(@reviewer_comment.grants_right?(@teacher, :read_author)).to be_truthy
-      end
-
-      it "allows reviewed to see a teacher comment" do
-        expect(@teacher_comment.grants_right?(@student1, :read_author)).to be_truthy
-      end
-    end
-  end
-
   describe "reply_from" do
     it "ignores replies on deleted accounts" do
       comment = @submission.add_comment(user: @teacher, comment: "some comment")
@@ -497,21 +380,6 @@ RSpec.describe SubmissionComment do
     it "creates reply" do
       comment = @submission.add_comment(user: @teacher, comment: "blah")
       reply = comment.reply_from(user: @teacher, text: "oops I meant blah")
-      expect(reply.provisional_grade).to be_nil
-    end
-
-    it "does not create reply for observers" do
-      comment = @submission.add_comment(user: @teacher, comment: "blah")
-      expect do
-        comment.reply_from(user: @observer, text: "some reply")
-      end.to raise_error(IncomingMail::Errors::InvalidParticipant)
-    end
-
-    it "creates reply in the same provisional grade" do
-      comment = @submission.add_comment(user: @teacher, comment: "blah", provisional: true)
-      reply = comment.reply_from(user: @teacher, text: "oops I meant blah")
-      expect(reply.provisional_grade).to eq(comment.provisional_grade)
-      expect(reply.provisional_grade.scorer).to eq @teacher
     end
 
     it "posts submissions for auto-posted assignments" do
@@ -542,14 +410,6 @@ RSpec.describe SubmissionComment do
       end.not_to change(ContentParticipation, :count)
 
       expect(@submission.read?(@student)).to be_truthy
-    end
-
-    it "does not set unread state when a provisional comment is made" do
-      expect do
-        @submission.add_comment(author: @teacher, comment: "wat", provisional: true)
-      end.not_to change(ContentParticipation, :count)
-
-      expect(@submission.read?(@student)).to be true
     end
 
     it "is unread when at least a comment is not commented by self" do
@@ -738,18 +598,10 @@ RSpec.describe SubmissionComment do
 
         expect(@submission_comment).not_to be_grants_any_right(@student, :read)
       end
-
-      it "cannot be read by an observer of the receiving student if it would otherwise be readable by the student" do
-        @submission_comment.teacher_only_comment = false
-
-        observer = User.create!
-        @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: :active, associated_user_id: @student.id)
-        expect(@submission_comment).not_to be_grants_any_right(observer, :read)
-      end
     end
 
     describe "viewing comments" do
-      context "when the assignment is not moderated" do
+      context "with staff and student comments" do
         let(:course) { Course.create! }
         let(:assignment) { course.assignments.create!(title: "hi") }
         let(:ta) { course.enroll_ta(User.create!, active_all: true).user }
@@ -780,20 +632,6 @@ RSpec.describe SubmissionComment do
 
         it "does not allow author to be read if current_user is not present" do
           expect(comment.grants_right?(nil, :read_author)).to be false
-        end
-
-        describe "anonymous assignments" do
-          let(:assignment) { course.assignments.create!(title: "hi", anonymous_grading: true) }
-
-          it "allows students to read the author of their own comments" do
-            expect(comment.grants_right?(student, :read_author)).to be true
-          end
-
-          it "allows teachers to read the author of their own comments and other graders" do
-            expect(comment.grants_right?(teacher, :read_author)).to be false
-            expect(ta_comment.grants_right?(teacher, :read_author)).to be true
-            expect(teacher_comment.grants_right?(teacher, :read_author)).to be true
-          end
         end
       end
 
@@ -829,7 +667,13 @@ RSpec.describe SubmissionComment do
           expect(comment.grants_right?(student, :read)).to be true
         end
 
-        it "teacher can always read comments regardless of posting status" do
+        it "does not release draft feedback when comments are posted" do
+        comment = submission.add_comment(author: teacher, comment: "draft", draft_comment: true)
+        submission.update!(posted_comments_at: Time.zone.now)
+        expect(comment.grants_right?(student, :read)).to be false
+      end
+
+      it "teacher can always read comments regardless of posting status" do
           comment = submission.add_comment(author: teacher, comment: "teacher comment")
           expect(comment.grants_right?(teacher, :read)).to be true
 
@@ -865,33 +709,6 @@ RSpec.describe SubmissionComment do
     end
   end
 
-  describe "#auditable?" do
-    it "is auditable if it is not a draft and the assignment is auditable" do
-      @assignment.update!(anonymous_grading: true)
-      comment = @submission.submission_comments.create!(valid_attributes)
-      expect(comment).to be_auditable
-    end
-
-    it "is not auditable if it is a draft and the assignment is auditable" do
-      @assignment.update!(anonymous_grading: true)
-      comment = @submission.submission_comments.create!(valid_attributes.merge(draft: true))
-      expect(comment).not_to be_auditable
-    end
-
-    it "is not auditable if it is not a draft and the assignment is not auditable" do
-      @assignment.update!(anonymous_grading: false, moderated_grading: false)
-      comment = @submission.submission_comments.create!(valid_attributes)
-      expect(comment).not_to be_auditable
-    end
-
-    it "is not auditable if posting grades" do
-      @assignment.update!(anonymous_grading: true)
-      comment = @submission.submission_comments.create!(valid_attributes)
-      comment.grade_posting_in_progress = true
-      expect(comment).not_to be_auditable
-    end
-  end
-
   describe "#edited_at" do
     before(:once) do
       @comment = @submission.submission_comments.create!(valid_attributes)
@@ -922,32 +739,6 @@ RSpec.describe SubmissionComment do
           @comment.edited_at
         }.from(now).to(later)
       end
-    end
-  end
-
-  describe "audit event logging" do
-    before(:once) { @assignment.update!(anonymous_grading: true, grader_count: 2) }
-
-    it "creates exactly one AnonymousOrModerationEvent on creation" do
-      expect { @submission.submission_comments.create!(author: @student, anonymous: false) }
-        .to change { AnonymousOrModerationEvent.count }.by(1)
-    end
-
-    it "on creation of the comment, the payload of the event includes boolean values that were set to false" do
-      @submission.submission_comments.create!(author: @student, anonymous: false)
-      payload = AnonymousOrModerationEvent.where(assignment: @assignment).last.payload
-      expect(payload).to include("anonymous" => false)
-    end
-
-    it "does not create an event on creation when no author present" do
-      expect do
-        @submission.submission_comments.create!(comment: "a comment")
-      end.not_to change { AnonymousOrModerationEvent.count }
-    end
-
-    it "does not create an event when no updating_user present" do
-      comment = @submission.submission_comments.create!(author: @student)
-      expect { comment.update!(comment: "changing the comment!") }.not_to change { AnonymousOrModerationEvent.count }
     end
   end
 
@@ -1061,84 +852,12 @@ RSpec.describe SubmissionComment do
       expect(comment.author_visible_name(@student)).to eq(@student.short_name)
     end
 
-    context "without moderated grading" do
-      it "returns author short_name when user has read_author permission" do
+    context "when viewing judge feedback" do
+      it "identifies the judge only to other grading staff" do
         comment = @submission.submission_comments.create!(valid_attributes.merge(author: @teacher))
-        expect(comment.author_visible_name(@student)).to eq(@teacher.short_name)
-      end
-
-      it "calls get_anonymous_student_name when user does not have read_author permission" do
-        comment = @submission.submission_comments.create!(valid_attributes.merge(author: @teacher))
-        # Stub grants_right? to return false for read_author
-        allow(comment).to receive(:grants_right?).with(@observer, :read_author).and_return(false)
-
-        # Should call get_anonymous_student_name in this case
-        expect(comment).to receive(:get_anonymous_student_name).with(@teacher, @assignment).and_call_original
-        comment.author_visible_name(@observer)
-      end
-    end
-
-    context "with moderated grading" do
-      before(:once) do
-        @assignment.update!(moderated_grading: true, grader_count: 2, final_grader: @teacher)
-        @grader1 = @course.enroll_teacher(User.create!, enrollment_state: "active").user
-        @grader2 = @course.enroll_teacher(User.create!, enrollment_state: "active").user
-      end
-
-      it "returns translated 'Someone' when author is nil" do
-        comment = @submission.submission_comments.create!(valid_attributes)
-        comment.author = nil
-        expect(comment.author_visible_name(@teacher)).to eq(I18n.t("Someone"))
-      end
-
-      context "when author is the student" do
-        it "returns student short_name when assignment does not anonymize students" do
-          comment = @submission.submission_comments.create!(valid_attributes.merge(author: @student))
-          expect(comment.author_visible_name(@grader1)).to eq(@student.short_name)
-        end
-
-        it "returns anonymous student name when assignment anonymizes students" do
-          @assignment.update!(anonymous_grading: true)
-          comment = @submission.submission_comments.create!(valid_attributes.merge(author: @student))
-          result = comment.author_visible_name(@grader1)
-          expect(result).to match(/Student/)
-        end
-      end
-
-      context "when author is a grader" do
-        it "returns grader short_name when viewing user can view other grader identities" do
-          comment = @submission.submission_comments.create!(valid_attributes.merge(author: @grader1))
-          # Final grader (moderator) should be able to see grader identities
-          expect(comment.author_visible_name(@teacher)).to eq(@grader1.short_name)
-        end
-
-        it "calls get_anonymous_grader_name when viewing user cannot view other grader identities" do
-          comment = @submission.submission_comments.create!(valid_attributes.merge(author: @grader1))
-          # Stub the can_view_other_grader_identities? to return false
-          allow(@assignment).to receive(:can_view_other_grader_identities?).with(@grader2).and_return(false)
-
-          # Should call get_anonymous_grader_name in this case and return an anonymized name
-          expect(comment).to receive(:get_anonymous_grader_name).with(@grader1, @assignment).and_return("Anonymous Grader")
-          result = comment.author_visible_name(@grader2)
-          expect(result).to eq("Anonymous Grader")
-        end
-      end
-    end
-
-    context "edge cases" do
-      it "returns author short_name when viewing user is the author (even in moderated grading)" do
-        @assignment.update!(moderated_grading: true, grader_count: 2, grader_names_visible_to_final_grader: false)
-        grader = @course.enroll_teacher(User.create!, enrollment_state: "active").user
-        comment = @submission.submission_comments.create!(valid_attributes.merge(author: grader))
-        expect(comment.author_visible_name(grader)).to eq(grader.short_name)
-      end
-
-      it "returns author short_name when viewing user is the author (even with anonymous peer reviews)" do
-        @assignment.update!(anonymous_peer_reviews: true, peer_reviews: true)
-        peer_reviewer = student_in_course(active_all: true).user
-        @assignment.assign_peer_review(peer_reviewer, @student)
-        comment = @submission.submission_comments.create!(valid_attributes.merge(author: peer_reviewer))
-        expect(comment.author_visible_name(peer_reviewer)).to eq(peer_reviewer.short_name)
+        colleague = teacher_in_course(course: @course, active_all: true).user
+        expect(comment.author_visible_name(@student)).to eq("Anonymous User")
+        expect(comment.author_visible_name(colleague)).to eq(comment.author.short_name)
       end
     end
   end

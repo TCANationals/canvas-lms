@@ -19,7 +19,6 @@
 #
 
 require_relative "../graphql_spec_helper"
-require_relative "../../conditional_release_spec_helper"
 
 describe Types::ModuleItemType do
   let_once(:course) do
@@ -115,19 +114,15 @@ describe Types::ModuleItemType do
 
     context "with different content types" do
       let_once(:quiz) { course.quizzes.create!(title: "Test Quiz") }
-      let_once(:discussion) { course.discussion_topics.create!(title: "Test Discussion") }
       let_once(:quiz_item) { module1.add_item({ type: "quiz", id: quiz.id }, nil, position: 5) }
-      let_once(:discussion_item) { module1.add_item({ type: "discussion_topic", id: discussion.id }, nil, position: 6) }
 
       it "handles mixed content types correctly" do
         # Test that wiki pages use the loader while other types use their own logic
         resolver_wiki = GraphQLTypeTester.new(wiki_item, current_user: @teacher)
         resolver_quiz = GraphQLTypeTester.new(quiz_item, current_user: @teacher)
-        resolver_discussion = GraphQLTypeTester.new(discussion_item, current_user: @teacher)
 
         expect(resolver_wiki.resolve("content { canUnpublish }")).to be(true)
         expect(resolver_quiz.resolve("content { canUnpublish }")).to be(true)
-        expect(resolver_discussion.resolve("content { canUnpublish }")).to be(true)
       end
     end
   end
@@ -211,12 +206,6 @@ describe Types::ModuleItemType do
       verify_module_item_works(module_item)
     end
 
-    it "works for discussions" do
-      discussion = discussion_topic_model({ context: course })
-      module_item = module1.add_item({ type: "DiscussionTopic", id: discussion.id }, nil, position: 1)
-      verify_module_item_works(module_item)
-    end
-
     it "works for quizzes" do
       quiz = quiz_model({ course: })
       module_item = module1.add_item({ type: "Quiz", id: quiz.id }, nil, position: 1)
@@ -247,24 +236,6 @@ describe Types::ModuleItemType do
       verify_module_item_works(module_item)
     end
 
-    it "works for external tools" do
-      external_tool = external_tool_model(context: course)
-      module_item = module1.add_item({ type: "ContextExternalTool", id: external_tool.id }, nil, position: 1)
-      verify_module_item_works(module_item)
-    end
-
-    it "works for module external tools" do
-      module_item = module1.content_tags.create!(
-        tag_type: "context_module",
-        content_type: "ContextExternalTool",
-        context_id: course.id,
-        context_type: "Course",
-        title: "Test Title",
-        url: "https://google.com"
-      )
-      verify_module_item_works(module_item)
-    end
-
     it "works for sub headings" do
       module_item = module1.add_item({ type: "SubHeader", title: "WHOA!" }, nil, position: 1)
       expect(
@@ -273,20 +244,6 @@ describe Types::ModuleItemType do
       ).to eq module_item.title
     end
 
-    it "shows estimated_duration" do
-      assignment = assignment_model({ context: course })
-      EstimatedDuration.create!(assignment:, duration: 1.hour + 30.minutes)
-      module_item = module1.add_item({ type: "Assignment", id: assignment.id }, nil, position: 1)
-      resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
-      expect(resolver.resolve("estimatedDuration")).to eq (1.hour + 30.minutes).iso8601
-    end
-
-    it "does not show estimated_duration when missing" do
-      assignment = assignment_model({ context: course })
-      module_item = module1.add_item({ type: "Assignment", id: assignment.id }, nil, position: 1)
-      resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
-      expect(resolver.resolve("estimatedDuration")).to be_nil
-    end
   end
 
   context "assignments" do
@@ -301,34 +258,6 @@ describe Types::ModuleItemType do
       expect(resolver.resolve("content { published }")).to eq module_item.content.published?
       expect(resolver.resolve("content { canUnpublish }")).to eq module_item.content.can_unpublish?
       expect(resolver.resolve("content { canDuplicate }")).to eq module_item.content.can_duplicate?
-    end
-  end
-
-  context "discussions" do
-    let_once(:discussion_topic) { discussion_topic_model({ context: course }) }
-    let_once(:module_item) { module1.add_item({ type: "DiscussionTopic", id: discussion_topic.id }, nil, position: 1) }
-
-    it "works" do
-      resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
-      expect(resolver.resolve("content { title }")).to eq module_item.title
-      expect(resolver.resolve("content { type }")).to eq "DiscussionTopic"
-      expect(resolver.resolve("content { published }")).to eq module_item.content.published?
-      expect(resolver.resolve("content { canUnpublish }")).to eq module_item.content.can_unpublish?
-      expect(resolver.resolve("content { canDuplicate }")).to be true
-    end
-
-    context "graded discussions" do
-      it "works" do
-        assignment = assignment_model({ context: course })
-        discussion_topic.assignment = assignment
-        discussion_topic.save!
-        module_item.reload
-        resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
-        expect(resolver.resolve("content { title }")).to eq module_item.title
-        expect(resolver.resolve("content { type }")).to eq "DiscussionTopic"
-        expect(resolver.resolve("content { pointsPossible }")).to eq module_item.content.assignment.points_possible
-        expect(resolver.resolve("content { canDuplicate }")).to be true
-      end
     end
   end
 
@@ -387,110 +316,7 @@ describe Types::ModuleItemType do
       resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
       expect(resolver.resolve("moduleItemUrl")).to eq external_url
     end
-
-    it "returns the external tool URL for external tool module items" do
-      external_tool = external_tool_model(context: course, opts: { url: "https://tool.example.com/launch" })
-      module_item_url = "https://different.example.com/custom"
-      module_item = module1.content_tags.create!(
-        tag_type: "context_module",
-        content_type: "ContextExternalTool",
-        context_id: course.id,
-        context_type: "Course",
-        title: "Test External Tool",
-        url: module_item_url,
-        content_id: external_tool.id
-      )
-
-      resolver = GraphQLTypeTester.new(module_item, current_user: @teacher)
-      expect(resolver.resolve("moduleItemUrl")).to eq module_item_url
-      expect(module_item_url).not_to eq external_tool.url
-    end
   end
 
-  context "blueprint courses" do
-    before do
-      @course_1 = Course.create!(name: "Course 1")
-      @course_2 = Course.create!(name: "Course 2")
 
-      @teacher_1 = User.create!(name: "Teacher 1")
-      @course_1.enroll_teacher(@teacher_1).accept!
-      @course_2.enroll_teacher(@teacher_1).accept!
-
-      @module_1 = @course_1.context_modules.create!(name: "Module the First", position: 1)
-      @original_assmt = @course_1.assignments.create!(
-        title: "blah", description: "bloo", points_possible: 27
-      )
-
-      @module_1.add_item({ type: "Assignment", id: @original_assmt.id }, nil, position: 1)
-      @template = MasterCourses::MasterTemplate.set_as_master_course(@course_1)
-      @tag = @template.create_content_tag_for!(@original_assmt)
-
-      @module_2 = @course_2.context_modules.create!(name: "Module the First", position: 1)
-      @copy_assmt = @course_2.assignments.create!(
-        title: "blah", description: "bloo", points_possible: 27
-      )
-
-      @module_2.add_item({ type: "Assignment", id: @copy_assmt.id }, nil, position: 1)
-      @template.add_child_course!(@course_2)
-      @copy_assmt.migration_id = @tag.migration_id
-      @copy_assmt.save!
-
-      @module_item = ContentTag.find_by!(content_id: @original_assmt.id, context_id: @course_1.id)
-      @module_item_copy = ContentTag.find_by!(content_id: @copy_assmt.id, context_id: @course_2.id)
-    end
-
-    context "returns false" do
-      context "for the master course" do
-        it "isLockedByMasterCourse" do
-          resolver = GraphQLTypeTester.new(@module_item, current_user: @teacher_1)
-          expect(resolver.resolve("content { isLockedByMasterCourse }")).to be false
-        end
-      end
-
-      context "for the child course" do
-        it "isLockedByMasterCourse" do
-          resolver = GraphQLTypeTester.new(@module_item_copy, current_user: @teacher_1)
-          expect(resolver.resolve("content { isLockedByMasterCourse }")).to be false
-        end
-      end
-    end
-
-    context "returns true" do
-      before do
-        mc_tag = @template.content_tag_for(@original_assmt)
-        mc_tag.use_default_restrictions = true
-        mc_tag.restrictions = { content: true, points: true, due_dates: false, availability_dates: false }
-        mc_tag.save!
-      end
-
-      context "for the master course" do
-        it "isLockedByMasterCourse" do
-          resolver = GraphQLTypeTester.new(@module_item, current_user: @teacher_1)
-          expect(resolver.resolve("content { isLockedByMasterCourse }")).to be true
-        end
-      end
-
-      context "for the child course" do
-        it "isLockedByMasterCourse" do
-          resolver = GraphQLTypeTester.new(@module_item_copy, current_user: @teacher_1)
-          expect(resolver.resolve("content { isLockedByMasterCourse }")).to be true
-        end
-      end
-    end
-  end
-
-  context "mastery path triggers" do
-    before :once do
-      setup_course_with_native_conditional_release
-      @course.context_modules.first.add_item({ type: "Assignment", id: @trigger_assmt.id }, nil, position: 2)
-      course_with_student(course: @course)
-    end
-
-    it "includes mastery_path property" do
-      module_item = @course.context_modules.first.content_tags.last
-      resolver = GraphQLTypeTester.new(module_item, current_user: @student)
-
-      expect(resolver.resolve("masteryPaths { locked chooseUrl awaitingChoice stillProcessing assignmentSetCount }")).not_to be_nil
-    end
-  end
 end

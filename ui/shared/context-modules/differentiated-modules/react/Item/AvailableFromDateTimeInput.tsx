@@ -38,7 +38,6 @@ export function AvailableFromDateTimeInput({
   handleAvailableFromDateChange,
   validationErrors,
   unparsedFieldKeys,
-  blueprintDateLocks,
   dateInputRefs,
   timeInputRefs,
   handleBlur,
@@ -71,8 +70,7 @@ export function AvailableFromDateTimeInput({
 
   const availableFromDateProps = {
     id: key,
-    disabled:
-      Boolean(blueprintDateLocks?.includes('availability_dates')) || disabledWithGradingPeriod,
+      disabled: disabledWithGradingPeriod,
     description: I18n.t('Choose an available from date and time'),
     dateRenderLabel: I18n.t('Available from'),
     value: availableFromDate,

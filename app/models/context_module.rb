@@ -25,18 +25,12 @@ class ContextModule < ApplicationRecord
   include LockedFor
   include DifferentiableAssignment
 
-  include MasterCourses::Restrictor
-
-  restrict_columns :state, [:workflow_state]
-  restrict_columns :settings, %i[prerequisites completion_requirements requirement_count require_sequential_progress]
-
   belongs_to :context, polymorphic: [:course]
   belongs_to :root_account, class_name: "Account"
   has_many :context_module_progressions, dependent: :destroy
   has_many :content_tags, -> { order("content_tags.position, content_tags.title") }, dependent: :destroy
   has_many :assignment_overrides, dependent: :destroy, inverse_of: :context_module
   has_many :assignment_override_students, dependent: :destroy
-  has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :context_module
   acts_as_list scope: { context: self, workflow_state: ["active", "unpublished"] }
 
   serialize :prerequisites
@@ -49,8 +43,6 @@ class ContextModule < ApplicationRecord
   after_save :touch_context
   after_save :invalidate_progressions
   after_save :relock_warning_check
-  after_save :clear_discussion_stream_items
-  after_save :send_items_to_stream
   validates :workflow_state, :context_id, :context_type, presence: true
   validates :name, presence: { if: :require_presence_of_name }
   attr_accessor :require_presence_of_name
@@ -115,11 +107,6 @@ class ContextModule < ApplicationRecord
         delay_if_production(n_strand: ["evaluate_module_progressions", global_context_id],
                             singleton: "evaluate_module_progressions:#{global_id}")
           .evaluate_all_progressions
-      end
-      @discussion_topics_to_recalculate&.each do |dt|
-        dt.delay_if_production(n_strand: ["evaluate_discussion_topic_progressions", global_context_id],
-                               singleton: "evaluate_discussion_topic_progressions:#{dt.global_id}")
-          .recalculate_context_module_actions!
       end
     end
   end
@@ -202,7 +189,6 @@ class ContextModule < ApplicationRecord
                         completion_requirements:,
                         workflow_state: "unpublished",
                         require_sequential_progress:,
-                        completion_events:,
                         requirement_count:
                       })
   end
@@ -211,33 +197,6 @@ class ContextModule < ApplicationRecord
     content_tags.none? do |content_tag|
       !content_tag.deleted? && content_tag.content_type_class == "quiz"
     end
-  end
-
-  def send_items_to_stream
-    return unless saved_change_to_workflow_state? && workflow_state == "active"
-
-    topics = DiscussionTopic
-             .where(id: content_tags.where(content_type: "DiscussionTopic", workflow_state: "active").select(:content_id))
-             .preload(:stream_item, :assignment_overrides, :discussion_topic_participants, :root_discussion_entries, context_module_tags: { context_module: :context }, context: { enrollments: [:user, :enrollment_state] })
-             .load
-
-    topic_ids_in_unpublished_modules = batch_load_unpublished_topic_ids(topics.map(&:id))
-
-    topics.each do |topic|
-      topic.send_items_to_stream(topic_ids_in_unpublished_modules:)
-    end
-  end
-
-  def clear_discussion_stream_items
-    return unless saved_change_to_workflow_state? &&
-                  ["active", nil].include?(workflow_state_before_last_save) &&
-                  workflow_state == "unpublished"
-
-    topics = content_tags.where(content_type: "DiscussionTopic", workflow_state: "active")
-                         .preload(content: { stream_item: [:context, :stream_item_instances] })
-                         .filter_map(&:content)
-
-    topics.each(&:clear_stream_items)
   end
 
   # This is intended for duplicating a content tag when we are duplicating a module
@@ -254,9 +213,7 @@ class ContextModule < ApplicationRecord
       tag_type: original_content_tag.tag_type,
       position: original_content_tag.position,
       indent: original_content_tag.indent,
-      learning_outcome_id: original_content_tag.learning_outcome_id,
       context_code: original_content_tag.context_code,
-      mastery_score: original_content_tag.mastery_score,
       workflow_state: "unpublished"
     )
   end
@@ -392,7 +349,7 @@ class ContextModule < ApplicationRecord
 
   def publish_items!(progress: nil, user: nil)
     user ||= progress&.user
-    content_tags.preload(content: %i[assignment_overrides discussion_topic_section_visibilities sub_assignments context_module_tags]).load.each do |content_tag|
+    content_tags.preload(content: %i[assignment_overrides context_module_tags]).load.each do |content_tag|
       break if progress&.reload&.failed?
 
       content_tag.trigger_publish!(user:)
@@ -454,8 +411,6 @@ class ContextModule < ApplicationRecord
       return true
     elsif !active?
       return false
-    elsif context.user_has_been_observer?(user) # rubocop:disable Lint/DuplicateBranch
-      return true
     end
 
     progression = if opts[:user_context_module_progressions]
@@ -587,19 +542,6 @@ class ContextModule < ApplicationRecord
       end
     end
 
-    unless new_record?
-      old_requirements = completion_requirements || []
-      validated_reqs.each do |req|
-        next unless req[:type] == "must_contribute" && !old_requirements.detect { |r| r[:id] == req[:id] && r[:type] == req[:type] } # new requirement
-
-        tag = tags[req[:id]]
-        if tag.content_type == "DiscussionTopic"
-          @discussion_topics_to_recalculate ||= []
-          @discussion_topics_to_recalculate << tag.content
-        end
-      end
-    end
-
     validated_reqs
   end
 
@@ -624,47 +566,6 @@ class ContextModule < ApplicationRecord
     end
   end
 
-  def content_tags_for(user, opts = {})
-    is_teacher = opts[:is_teacher] != false && grants_right?(user, :read_as_admin)
-    mastery_path_unreleased_items_block_progression = context.root_account.feature_enabled?(:mastery_path_unreleased_items_block_progression)
-
-    return content_tags_visible_to(user, opts) if !context.conditional_release || is_teacher || !mastery_path_unreleased_items_block_progression
-
-    user_graded_submissions = user.submissions.active.for_course(context).graded
-    pending_submission_ids = Progress.where(tag: "conditional_release_handler", context: user_graded_submissions).is_pending.pluck(:context_id)
-    cyoe_pending_assignment_ids = Submission.where(id: pending_submission_ids).pluck(:assignment_id)
-
-    user_ungraded_assignment_ids = user.submissions.active.for_course(context).ungraded.having_submission.pluck(:assignment_id)
-
-    course_trigger_assignments_ids = context.conditional_release_rules
-                                            .active
-                                            .joins(assignment_sets: :assignment_set_associations)
-                                            .group("conditional_release_rules.trigger_assignment_id")
-                                            .having("count(conditional_release_assignment_set_associations.id) >= 1")
-                                            .pluck(:trigger_assignment_id)
-                                            .uniq
-
-    trigger_assignment_ids = course_trigger_assignments_ids & (user_ungraded_assignment_ids + cyoe_pending_assignment_ids)
-
-    target_assignment_ids = context.conditional_release_rules
-                                   .active
-                                   .where(trigger_assignment_id: trigger_assignment_ids)
-                                   .preload(assignment_sets: :assignment_set_associations)
-                                   .flat_map(&:assignment_sets)
-                                   .flat_map(&:assignment_set_associations)
-                                   .map(&:assignment_id)
-                                   .uniq
-
-    tags = cached_active_tags.filter do |tag|
-      if tag.content_type == "Assignment"
-        target_assignment_ids.include? tag.content_id
-      else
-        target_assignment_ids.include? tag.content&.try(:assignment_id)
-      end
-    end
-
-    (tags + content_tags_visible_to(user, opts)).uniq
-  end
 
   def visibility_for_user(user, session = nil)
     opts = {}
@@ -683,8 +584,6 @@ class ContextModule < ApplicationRecord
           case tag.content_type
           when "Assignment"
             :assignment
-          when "DiscussionTopic"
-            :discussion
           when "WikiPage"
             :page
           when *Quizzes::Quiz.class_names
@@ -788,8 +687,6 @@ class ContextModule < ApplicationRecord
     when "assignment"
       item = opts[:assignment] || context.assignments.active.where(id: params[:id]).first
       item = item.submittable_object if item.respond_to?(:submittable_object) && item.submittable_object
-    when "discussion_topic", "discussion"
-      item = opts[:discussion_topic] || context.discussion_topics.active.where(id: params[:id]).first
     when "quiz"
       item = opts[:quiz] || context.quizzes.active.where(id: params[:id]).first
     end
@@ -813,45 +710,6 @@ class ContextModule < ApplicationRecord
       added_item.context_module_id = id
       added_item.indent = params[:indent] || 0
       added_item.workflow_state = "unpublished" if added_item.new_record?
-    when "context_external_tool", "external_tool", "lti/message_handler"
-      title = params[:title]
-      added_item ||= content_tags.build(context:)
-
-      content = if params[:type] == "lti/message_handler"
-                  Lti::MessageHandler.for_context(context).where(id: params[:id]).first
-                else
-                  Lti::ToolFinder.from_url(params[:url], context, preferred_tool_id: params[:id].to_i) || ContextExternalTool.new.tap { |tool| tool.id = 0 }
-                end
-      attributes_hash = {
-        content:,
-        url: params[:url],
-        new_tab: params[:new_tab],
-        tag_type: "context_module",
-        title:,
-        indent: params[:indent]
-      }
-      attributes_hash[:position] = position unless position.nil?
-      added_item.attributes = attributes_hash
-      added_item.context_module_id = id
-      added_item.indent = params[:indent] || 0
-      added_item.workflow_state = "unpublished" if added_item.new_record?
-      added_item.link_settings = params[:link_settings]
-      if content.is_a?(ContextExternalTool) && content.use_1_3? && content.id != 0
-        # This method is called both to create a module item and to update one
-        # (e.g. in a blueprint course sync.)
-        #
-        # For new module items (or old module items that don't have a resource
-        # link), we create a new ResourceLink if one cannot be found for the
-        # lookup_uuid, or if lookup_uuid is not given.
-        added_item.associated_asset ||=
-          Lti::ResourceLink.find_or_initialize_for_context_and_lookup_uuid(
-            context:,
-            lookup_uuid: params[:lti_resource_link_lookup_uuid].presence,
-            custom: Lti::DeepLinkingUtil.validate_custom_params(params[:custom_params]),
-            context_external_tool: content,
-            url: params[:url]
-          )
-      end
     when "context_module_sub_header", "sub_header"
       title = params[:title]
       added_item ||= content_tags.build(context:)
@@ -902,7 +760,7 @@ class ContextModule < ApplicationRecord
     new_tags = []
     items.each do |item|
       next unless item.is_a?(ActiveRecord::Base)
-      next unless %w[Attachment Assignment WikiPage Quizzes::Quiz DiscussionTopic ContextExternalTool].include?(item.class_name)
+      next unless %w[Attachment Assignment WikiPage Quizzes::Quiz].include?(item.class_name)
 
       item = item.submittable_object if item.is_a?(Assignment) && item.submittable_object
       next if tags.any? { |tag| tag.content_type == item.class_name && tag.content_id == item.id }
@@ -1067,45 +925,6 @@ class ContextModule < ApplicationRecord
   end
   attr_accessor :item_migration_position
 
-  VALID_COMPLETION_EVENTS = [:publish_final_grade].freeze
-
-  def completion_events
-    (super || "").split(",").map(&:to_sym)
-  end
-
-  def completion_events=(value)
-    unless value.present?
-      super(nil)
-      return
-    end
-
-    super((value.map(&:to_sym) & VALID_COMPLETION_EVENTS).join(","))
-  end
-
-  VALID_COMPLETION_EVENTS.each do |event|
-    class_eval <<~RUBY, __FILE__, __LINE__ + 1
-      def #{event}=(value)
-        if Canvas::Plugin.value_to_boolean(value)
-          self.completion_events |= [:#{event}]
-        else
-          self.completion_events -= [:#{event}]
-        end
-      end
-
-      def #{event}?
-        completion_events.include?(:#{event})
-      end
-    RUBY
-  end
-
-  def completion_event_callbacks
-    callbacks = []
-    if publish_final_grade? && (plugin = Canvas::Plugin.find("grade_export")) && plugin.enabled?
-      callbacks << ->(user) { context.publish_final_grades(user, user.id) }
-    end
-    callbacks
-  end
-
   def requirement_type
     (completion_requirements.present? && requirement_count == 1) ? "one" : "all"
   end
@@ -1115,26 +934,16 @@ class ContextModule < ApplicationRecord
   end
 
   def update_assignment_submissions(module_assignments = current_items_with_assignment)
-    create_sub_assignment_submissions = false
-    if context.discussion_checkpoints_enabled? && module_assignments.has_sub_assignments.any?
-      create_sub_assignment_submissions = true
-    end
-
     module_assignments.clear_cache_keys(:availability)
-    SubmissionLifecycleManager.recompute_course(context, assignments: module_assignments, update_grades: true, create_sub_assignment_submissions:)
+    SubmissionLifecycleManager.recompute_course(context, assignments: module_assignments, update_grades: true)
   end
 
   def current_items_with_assignment
-    module_assignments = Assignment.active.where(id: content_tags.not_deleted.where(content_type: "Assignment").select(:content_id)).pluck(:id)
+    module_assignments = content_tags.not_deleted.where(content_type: "Assignment").select(:content_id)
 
-    module_discussions_assignment_ids = DiscussionTopic.active.where(id: content_tags.not_deleted.where(content_type: "DiscussionTopic").select(:content_id)).select(:assignment_id)
     module_quizzes_assignment_ids = Quizzes::Quiz.active.where(id: content_tags.not_deleted.where(content_type: "Quizzes::Quiz").select(:content_id)).select(:assignment_id)
 
-    module_quizzes_and_discussions = Assignment.active.where(id: module_discussions_assignment_ids).select(:id)
-    module_quizzes_and_discussions += Assignment.active.where(id: module_quizzes_assignment_ids).select(:id)
-
-    assignments_quizzes = module_assignments + module_quizzes_and_discussions
-    Assignment.where(id: assignments_quizzes)
+    Assignment.active.where(id: module_assignments).or(Assignment.active.where(id: module_quizzes_assignment_ids))
   end
 
   private
@@ -1149,19 +958,5 @@ class ContextModule < ApplicationRecord
            .having("COUNT(CASE WHEN enrollment_states.state != 'completed' THEN 1 END) = 0")
            .pluck(:user_id)
            .to_set
-  end
-
-  def batch_load_unpublished_topic_ids(topic_ids)
-    unpublished_from_tags = ContentTag.where(content_type: "DiscussionTopic",
-                                             content_id: topic_ids,
-                                             workflow_state: "unpublished")
-                                      .pluck(:content_id)
-    unpublished_from_modules = ContextModule.joins(:content_tags)
-                                            .where(content_tags: { content_type: "DiscussionTopic", content_id: topic_ids })
-                                            .where(workflow_state: "unpublished")
-                                            .where.not(id:)
-                                            .pluck("content_tags.content_id")
-
-    (unpublished_from_tags + unpublished_from_modules).uniq
   end
 end

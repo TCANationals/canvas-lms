@@ -19,16 +19,8 @@
 #
 
 require_relative "../views_helper"
-require_relative "../../selenium/helpers/groups_common"
 
 describe "gradebooks/speed_grader" do
-  include GroupsCommon
-
-  let(:locals) do
-    {
-      anonymize_students: false
-    }
-  end
 
   before(:once) do
     course_with_student(active_all: true)
@@ -37,11 +29,8 @@ describe "gradebooks/speed_grader" do
 
     @group_category = @course.group_categories.create!(name: "Test Group Set")
     @group = @course.groups.create!(name: "a group", group_category: @group_category)
-    add_user_to_group(@user, @group, is_leader: true)
-    @assignment = @course.assignments.create!(assignment_valid_attributes.merge(
-                                                group_category: @group_category,
-                                                grade_group_students_individually: true
-                                              ))
+    @group.add_user(@user)
+    @assignment = @course.assignments.create!(assignment_valid_attributes.merge(group_category: @group_category))
 
     assign(:assignment, @assignment)
     assign(:submissions, [])
@@ -52,35 +41,37 @@ describe "gradebooks/speed_grader" do
     assign(:current_user, @teacher)
   end
 
-  it "renders without error" do
-    expect do
-      render template: "gradebooks/speed_grader", locals:
-    end.not_to raise_error
+  it "routes feedback attachments through the submission download endpoint" do
+    render template: "gradebooks/speed_grader"
+    href = Nokogiri::HTML5.fragment(rendered).at_css("#comment_attachment_blank a")["href"]
+    url = CGI.unescape(href)
+    expect(url).to include("/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/{{ submitter_id }}",
+                           "comment_id={{ comment_id }}", "download={{ id }}")
   end
 
   it "includes a mount pount for submission comments" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="speed_grader_submission_comments_download_mount_point"></div>'
   end
 
   it "includes a mount pount for comment textarea" do
     assign(:can_comment_on_submission, true)
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="speed_grader_comment_textarea_mount_point"></div>'
   end
 
   it "includes a mount pount for SpeedGrader settings" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<span id="speed_grader_settings_mount_point"></span>'
   end
 
   it "includes a mount point for hide assignment grades tray" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="hide-assignment-grades-tray"></div>'
   end
 
   it "includes a mount point for post assignment grades tray" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="post-assignment-grades-tray"></div>'
   end
 
@@ -88,92 +79,67 @@ describe "gradebooks/speed_grader" do
     it "includes the mount point when assignment enhancements and stickers flags are enabled" do
       @course.enable_feature!(:assignments_2_student)
       @course.enable_feature!(:submission_stickers)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).to include '<div id="submission_sticker_mount_point"></div>'
     end
 
     it "does not include the mount point when the assignment type is not supported by assignment enhancements" do
       @course.enable_feature!(:assignments_2_student)
       @course.enable_feature!(:submission_stickers)
-      @assignment.update!(submission_types: "wiki_page")
-      @course.wiki_pages.create!(title: "Page 1", assignment: @assignment)
-      render(template: "gradebooks/speed_grader", locals:)
+      assign(:assignment, @course.quizzes.create!(title: "Contest quiz", quiz_type: "assignment").assignment)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).not_to include '<div id="submission_sticker_mount_point"></div>'
     end
 
     it "does not include the mount point when assignment enhancements is disabled" do
       @course.disable_feature!(:assignments_2_student)
       @course.enable_feature!(:submission_stickers)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).not_to include '<div id="submission_sticker_mount_point"></div>'
     end
 
     it "does not include the mount point when submission stickers is disabled" do
       @course.enable_feature!(:assignments_2_student)
       @course.disable_feature!(:submission_stickers)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).not_to include '<div id="submission_sticker_mount_point"></div>'
     end
   end
 
   it "includes a mount point for editing submission status" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include '<div id="speed_grader_edit_status_mount_point"></div>'
     expect(rendered).to include '<div id="speed_grader_edit_status_secondary_mount_point"></div>'
   end
 
   it "includes a link back to the gradebook (gradebook by default)" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
     expect(rendered).to include "a href=\"http://test.host/courses/#{@course.id}/gradebook\""
   end
 
   it "includes the comment auto-save message" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
 
     expect(rendered).to include "Your comment was auto-saved as a draft."
   end
 
   it "includes the link to publish" do
-    render(template: "gradebooks/speed_grader", locals:)
+    render(template: "gradebooks/speed_grader")
 
     expect(rendered).to match(/button.+?class=.+?submit_comment_button/)
-  end
-
-  it "renders the plagiarism resubmit button if the assignment has a plagiarism tool" do
-    @assignment.assignment_configuration_tool_lookups.create!(
-      tool_product_code: "turnitin-lti",
-      tool_vendor_code: "turnitin.com",
-      tool_resource_type_code: "resource-type-code",
-      tool_type: "Lti::MessageHandler"
-    )
-
-    render(template: "gradebooks/speed_grader", locals:)
-    expect(rendered).to include "<div id='plagiarism_platform_info_container'>"
-  end
-
-  it "does not render the plagiarism resubmit button when CPF has been migrated" do
-    @assignment.assignment_configuration_tool_lookups.create!(
-      tool_product_code: "turnitin-lti",
-      tool_vendor_code: "turnitin.com",
-      tool_resource_type_code: "resource-type-code",
-      tool_type: "Lti::MessageHandler"
-    )
-    allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:migrated?).and_return(true)
-    render(template: "gradebooks/speed_grader", locals:)
-    expect(rendered).not_to include "<div id='plagiarism_platform_info_container'>"
   end
 
   describe "submission comments form" do
     it "is rendered when @can_comment_on_submission is true" do
       assign(:can_comment_on_submission, true)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
 
       expect(rendered).to match(/form id="add_a_comment"/)
     end
 
     it "is not rendered when @can_comment_on_submission is false" do
       assign(:can_comment_on_submission, false)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
 
       expect(rendered).not_to match(/form id="add_a_comment"/)
     end
@@ -183,7 +149,7 @@ describe "gradebooks/speed_grader" do
     it "is rendered when @can_comment_on_submission and @can_reassign_submissions are true" do
       assign(:can_comment_on_submission, true)
       assign(:can_reassign_submissions, true)
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       expect(rendered).to include "<div id=\"reassign_assignment_wrapper\""
     end
   end
@@ -193,17 +159,15 @@ describe "gradebooks/speed_grader" do
       assign(:can_comment_on_submission, true)
     end
 
-    it "shows radio buttons if individually graded" do
-      render(template: "gradebooks/speed_grader", locals:)
+    it "defaults to private feedback for individual team grades" do
+      @assignment.update!(grade_group_students_individually: true)
+      render(template: "gradebooks/speed_grader")
       html = Nokogiri::HTML5.fragment(response.body)
-      expect(html.css('input[type="radio"][name="submission[group_comment]"]').size).to be 2
-      expect(html.css("#submission_group_comment").size).to be 1
+      expect(html.at_css("#not_submission_group_comment")["checked"]).not_to be_nil
+      expect(html.at_css("#submission_group_comment")["checked"]).to be_nil
     end
-
-    it "renders hidden checkbox if group graded" do
-      @assignment.grade_group_students_individually = false
-      @assignment.save!
-      render(template: "gradebooks/speed_grader", locals:)
+    it "sends feedback to the whole team" do
+      render(template: "gradebooks/speed_grader")
       html = Nokogiri::HTML5.fragment(response.body)
       expect(html.css('input[type="radio"][name="submission[group_comment]"]').size).to be 0
       checkbox = html.css("#submission_group_comment")
@@ -214,7 +178,7 @@ describe "gradebooks/speed_grader" do
 
   context "grading box" do
     let(:html) do
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       Nokogiri::HTML5.fragment(response.body)
     end
 
@@ -241,7 +205,7 @@ describe "gradebooks/speed_grader" do
 
   context "hide student names checkbox" do
     let(:html) do
-      render(template: "gradebooks/speed_grader", locals:)
+      render(template: "gradebooks/speed_grader")
       Nokogiri::HTML5.fragment(response.body)
     end
 
@@ -250,13 +214,7 @@ describe "gradebooks/speed_grader" do
       assign(:assignment, @assignment)
     end
 
-    it "is not rendered when anonymous grading is enabled" do
-      @assignment.update!(anonymous_grading: true)
-      expect(html.at_css("#hide_student_names")).not_to be_present
-    end
-
-    it "is rendered when anonymous grading is not enabled" do
-      @assignment.update!(anonymous_grading: false)
+    it "allows judges to hide student names" do
       expect(html.at_css("#hide_student_names")).to be_present
     end
   end

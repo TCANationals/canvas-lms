@@ -21,7 +21,6 @@ import 'jquery-migrate'
 import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import AssignmentGroupSelector from '@canvas/assignments/backbone/views/AssignmentGroupSelector'
 import GradingTypeSelector from '@canvas/assignments/backbone/views/GradingTypeSelector'
-import PeerReviewsSelector from '@canvas/assignments/backbone/views/PeerReviewsSelector'
 import DueDateOverrideView from '@canvas/due-dates'
 import DueDateList from '@canvas/due-dates/backbone/models/DueDateList'
 import GroupCategorySelector from '@canvas/groups/backbone/views/GroupCategorySelector'
@@ -34,14 +33,7 @@ import EditView from '../EditView'
 import '@canvas/jquery/jquery.simulate'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
-import {getUrlWithHorizonParams} from '@canvas/horizon/utils'
 
-// Mock the horizon utils module
-vi.mock('@canvas/horizon/utils', () => ({
-  getUrlWithHorizonParams: vi.fn(),
-}))
-
-const s_params = 'some super secure params'
 const currentOrigin = window.location.origin
 
 // Mock RCE initialization
@@ -55,9 +47,6 @@ const server = setupServer(
   http.get('/api/v1/courses/1/sections', () => {
     return HttpResponse.json([])
   }),
-  http.get(/\/api\/v1\/courses\/\d+\/lti_apps\/launch_definitions.*/, () => {
-    return HttpResponse.json([])
-  }),
   http.post(/.*\/api\/graphql/, () => {
     return HttpResponse.json({})
   }),
@@ -66,7 +55,6 @@ const server = setupServer(
 const editView = (assignmentOpts = {}) => {
   const defaultAssignmentOpts = {
     name: 'Test Assignment',
-    secure_params: s_params,
     assignment_overrides: [],
   }
   assignmentOpts = {
@@ -95,13 +83,11 @@ const editView = (assignmentOpts = {}) => {
     groupCategories: ENV?.GROUP_CATEGORIES || [],
     inClosedGradingPeriod: assignment.inClosedGradingPeriod(),
   })
-  const peerReviewsSelector = new PeerReviewsSelector({parentModel: assignment})
   const app = new EditView({
     model: assignment,
     assignmentGroupSelector,
     gradingTypeSelector,
     groupCategorySelector,
-    peerReviewsSelector,
     views: {
       'js-assignment-overrides': new DueDateOverrideView({
         model: dueDateList,
@@ -112,10 +98,6 @@ const editView = (assignmentOpts = {}) => {
   })
 
   return app.render()
-}
-
-const checkCheckbox = id => {
-  document.getElementById(id).checked = true
 }
 
 const disableCheckbox = id => {
@@ -132,35 +114,21 @@ describe('EditView', () => {
     fixtures = document.createElement('div')
     fixtures.id = 'fixtures'
     fixtures.innerHTML = `
-      <span data-component="ModeratedGradingFormFieldGroup"></span>
       <input id="annotatable_attachment_id" type="hidden" />
       <div id="annotated_document_usage_rights_container"></div>
     `
     document.body.appendChild(fixtures)
 
     fakeENV.setup({
-      AVAILABLE_MODERATORS: [],
       current_user_roles: ['teacher'],
       HAS_GRADED_SUBMISSIONS: false,
       LOCALE: 'en',
-      MODERATED_GRADING_ENABLED: true,
-      MODERATED_GRADING_MAX_GRADER_COUNT: 2,
       VALID_DATE_RANGE: {},
       use_rce_enhancements: true,
       COURSE_ID: 1,
       USAGE_RIGHTS_REQUIRED: true,
       SETTINGS: {},
       FEATURES: {},
-    })
-
-    // Setup default mock for getUrlWithHorizonParams
-    getUrlWithHorizonParams.mockImplementation((url, additionalParams) => {
-      if (additionalParams && Object.keys(additionalParams).length > 0) {
-        const separator = url.includes('?') ? '&' : '?'
-        const params = new URLSearchParams(additionalParams).toString()
-        return `${url}${separator}${params}`
-      }
-      return url
     })
 
     RCELoader.RCE = null
@@ -180,32 +148,6 @@ describe('EditView', () => {
   it('routes to return_to', () => {
     const view = editView({html_url: currentOrigin + '/foo'})
     expect(view.locationAfterSave({return_to: currentOrigin + '/bar'})).toBe(currentOrigin + '/bar')
-  })
-
-  describe('routes to the build page normally regardless of the return_to param', () => {
-    let view
-
-    beforeEach(() => {
-      view = editView({html_url: 'http://foo'})
-    })
-
-    const testLocationAfterSave = (isFeatureFlagEnabled, expectedDisplay) => {
-      ENV.FEATURES.new_quizzes_navigation_updates = isFeatureFlagEnabled
-      vi.spyOn(view.assignment, 'showBuildButton').mockReturnValue(true)
-      view.preventBuildNavigation = false
-
-      expect(view.locationAfterSave({return_to: 'http://calendar'})).toBe(
-        `http://foo?display=${expectedDisplay}`,
-      )
-    }
-
-    it('returns with ?display=full_width_with_nav when feature flag is enabled', () => {
-      testLocationAfterSave(true, 'full_width_with_nav')
-    })
-
-    it('returns with ?display=full_width when feature flag is disabled', () => {
-      testLocationAfterSave(false, 'full_width')
-    })
   })
 
   it('does not route to return_to with javascript protocol', () => {
@@ -275,24 +217,11 @@ describe('EditView', () => {
     const view = editView({
       due_at: unfudgeDateForProfileTimezone(new Date('2000-08-29T11:59:23')),
     })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    expect(override.get('due_at').getSeconds()).toBe(23)
+    view.dueDateOverrideView.getDefaultDueDate().set('due_at', unfudgeDateForProfileTimezone(new Date('2000-08-29T11:59:00')))
+    expect(view.getFormData().due_at).toBe('2000-08-29T11:59:23.000Z')
   })
 
-  it('hides the build button for non NQ assignments', () => {
-    const view = editView()
-    expect(view.$el.find('button.build_button')).toHaveLength(0)
-  })
-
-  it('unchecks the group category checkbox if the anonymous grading checkbox is checked', () => {
-    const view = editView()
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="assignment_anonymous_grading"/>').appendTo($(view.$el))
-    checkCheckbox('assignment_anonymous_grading')
-    expect(document.getElementById('assignment_anonymous_grading').checked).toBe(true)
-  })
-
-  describe('#togglePeerReviewsAndGroupCategoryEnabled', () => {
+  describe('group assignment settings', () => {
     it('locks down group category after students submit', () => {
       const view = editView({has_submitted_submissions: true})
       expect(view.$('.group_category_locked_explanation').length).toBeTruthy()
@@ -302,77 +231,10 @@ describe('EditView', () => {
       const view = editView({has_submitted_submissions: false})
       expect(view.$('.group_category_locked_explanation').length).toBeFalsy()
     })
-
-    it('does not lock down group category if anonymous grading is enabled', () => {
-      const view = editView({anonymous_grading: true})
-      expect(view.$('.group_category_locked_explanation').length).toBeFalsy()
-    })
-
-    it('does not lock down group category if peer reviews are enabled', () => {
-      const view = editView({peer_reviews: true})
-      expect(view.$('.group_category_locked_explanation').length).toBeFalsy()
-    })
-
-    it('does not lock down group category if peer reviews are enabled and anonymous grading is enabled', () => {
-      const view = editView({peer_reviews: true, anonymous_grading: true})
-      expect(view.$('.group_category_locked_explanation').length).toBeFalsy()
-    })
-  })
-
-  it('disables the group category checkbox if anonymous grading is enabled', () => {
-    const view = editView({anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if peer reviews are enabled', () => {
-    const view = editView({peer_reviews: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if peer reviews are enabled and anonymous grading is enabled', () => {
-    const view = editView({peer_reviews: true, anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
   })
 
   it('disables the group category checkbox if the assignment is in a closed grading period', () => {
     const view = editView({in_closed_grading_period: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment is in a closed grading period and anonymous grading is enabled', () => {
-    const view = editView({in_closed_grading_period: true, anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment is in a closed grading period and peer reviews are enabled', () => {
-    const view = editView({in_closed_grading_period: true, peer_reviews: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment is in a closed grading period and peer reviews are enabled and anonymous grading is enabled', () => {
-    const view = editView({
-      in_closed_grading_period: true,
-      peer_reviews: true,
-      anonymous_grading: true,
-    })
     view.$el.appendTo($(fixtures))
     $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
     disableCheckbox('group_category_checkbox')
@@ -387,64 +249,8 @@ describe('EditView', () => {
     expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
   })
 
-  it('disables the group category checkbox if the assignment has graded submissions and anonymous grading is enabled', () => {
-    const view = editView({has_graded_submissions: true, anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has graded submissions and peer reviews are enabled', () => {
-    const view = editView({has_graded_submissions: true, peer_reviews: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has graded submissions and peer reviews are enabled and anonymous grading is enabled', () => {
-    const view = editView({
-      has_graded_submissions: true,
-      peer_reviews: true,
-      anonymous_grading: true,
-    })
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
   it('disables the group category checkbox if the assignment has submitted submissions', () => {
     const view = editView({has_submitted_submissions: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has submitted submissions and anonymous grading is enabled', () => {
-    const view = editView({has_submitted_submissions: true, anonymous_grading: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has submitted submissions and peer reviews are enabled', () => {
-    const view = editView({has_submitted_submissions: true, peer_reviews: true})
-    view.$el.appendTo($(fixtures))
-    $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
-    disableCheckbox('group_category_checkbox')
-    expect(document.getElementById('group_category_checkbox').disabled).toBe(true)
-  })
-
-  it('disables the group category checkbox if the assignment has submitted submissions and peer reviews are enabled and anonymous grading is enabled', () => {
-    const view = editView({
-      has_submitted_submissions: true,
-      peer_reviews: true,
-      anonymous_grading: true,
-    })
     view.$el.appendTo($(fixtures))
     $('<input type="checkbox" id="group_category_checkbox"/>').appendTo($(view.$el))
     disableCheckbox('group_category_checkbox')
@@ -458,67 +264,16 @@ describe('EditView', () => {
     expect(data.points_possible).toBe(1.23)
   })
 
-  it('sets seconds of due_at to 59 if the new minute value is 59', () => {
-    const view = editView({
-      due_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:58:23')),
+  describe.each(['due_at', 'unlock_at', 'lock_at'])('common %s', field => {
+    it.each([
+      ['11:58:23', '11:59:23', '11:59:59'],
+      ['11:59:23', '11:58:23', '11:58:00'],
+    ])('changes %s to %s and saves %s', (before, after, expected) => {
+      const date = time => unfudgeDateForProfileTimezone(new Date(`2000-08-28T${time}`))
+      const view = editView({[field]: date(before)})
+      view.dueDateOverrideView.getDefaultDueDate().set(field, date(after))
+      expect(view.getFormData()[field]).toBe(`2000-08-28T${expected}.000Z`)
     })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.due_at = unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23'))
-    expect(view.getFormData().due_at).toBe('2000-08-28T11:59:59.000Z')
-  })
-
-  it('sets seconds of due_at to 00 if the new minute value is not 59', () => {
-    const view = editView({
-      due_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.due_at = unfudgeDateForProfileTimezone(new Date('2000-09-28T11:58:23'))
-    expect(view.getFormData().due_at).toBe('2000-09-28T11:58:00.000Z')
-  })
-
-  it('sets seconds of unlock_at to 59 if the new minute value is 59', () => {
-    const view = editView({
-      unlock_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:58:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.unlock_at = unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23'))
-    expect(view.getFormData().unlock_at).toBe('2000-08-28T11:59:59.000Z')
-  })
-
-  it('sets seconds of unlock_at to 00 if the new minute value is not 59', () => {
-    const view = editView({
-      unlock_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.unlock_at = unfudgeDateForProfileTimezone(new Date('2000-09-28T11:58:23'))
-    expect(view.getFormData().unlock_at).toBe('2000-09-28T11:58:00.000Z')
-  })
-
-  it('sets seconds of lock_at to 59 if the new minute value is 59', () => {
-    const view = editView({
-      lock_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:58:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.lock_at = unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23'))
-    expect(view.getFormData().lock_at).toBe('2000-08-28T11:59:59.000Z')
-  })
-
-  it('sets seconds of lock_at to 00 if the new minute value is not 59', () => {
-    const view = editView({
-      lock_at: unfudgeDateForProfileTimezone(new Date('2000-08-28T11:59:23')),
-    })
-    const override = view.assignment.attributes.assignment_overrides.models[0]
-    override.attributes.lock_at = unfudgeDateForProfileTimezone(new Date('2000-09-28T11:58:23'))
-    expect(view.getFormData().lock_at).toBe('2000-09-28T11:58:00.000Z')
-  })
-
-  it('getFormData returns custom_params as a JSON object, not a string', () => {
-    const custom_params = {
-      hello: 'world',
-    }
-    const view = editView()
-    view.$externalToolsCustomParams.val(JSON.stringify(custom_params))
-    expect(view.getFormData().external_tool_tag_attributes.custom_params).toEqual(custom_params)
   })
 
   it('disables fields when inClosedGradingPeriod', () => {
@@ -569,13 +324,6 @@ describe('EditView', () => {
 
     expect(view.$el.find('#assignment_grading_type').attr('readonly')).toBeTruthy()
     expect(view.$el.find('input[name="grading_type"]').attr('type')).toBe('hidden')
-  })
-
-  it('does not disable post to sis when inClosedGradingPeriod', () => {
-    ENV.POST_TO_SIS = true
-    const view = editView({in_closed_grading_period: true})
-    view.$el.appendTo($(fixtures))
-    expect(view.$el.find('#assignment_post_to_sis').prop('disabled')).toBeFalsy()
   })
 
   it('ignoreClickHandler is called for a disabled radio', () => {

@@ -25,7 +25,7 @@ import type {
   archiveRubricResponse,
 } from '../types/Rubric'
 import type {RubricImport, Rubric, RubricCriterion} from '@canvas/rubrics/react/types/rubric'
-import {getCookie} from '@instructure/platform-get-cookie'
+import {getCookie} from '@canvas/get-cookie'
 import qs from 'qs'
 import type {UsedLocation} from '@canvas/grading-scheme/gradingSchemeApiModel'
 import doFetchApi from '@canvas/do-fetch-api-effect'
@@ -51,7 +51,6 @@ const COURSE_RUBRICS_QUERY = gql`
             longDescription
             description
             ignoreForScoring
-            learningOutcomeId
             criterionUseRange
           }
           hasRubricAssociations
@@ -90,7 +89,6 @@ const ACCOUNT_RUBRICS_QUERY = gql`
             longDescription
             description
             ignoreForScoring
-            learningOutcomeId
             criterionUseRange
           }
           hasRubricAssociations
@@ -126,13 +124,7 @@ const RUBRIC_PREVIEW_QUERY = gql`
         longDescription
         description
         criterionUseRange
-        learningOutcomeId
         ignoreForScoring
-        masteryPoints
-        outcome {
-          displayName
-          title
-        }
       }
       hidePoints
       title
@@ -350,7 +342,6 @@ export const duplicateRubric = async ({
       description: criterion.description,
       long_description: criterion.longDescription,
       points: criterion.points,
-      learning_outcome_id: criterion.learningOutcomeId,
       criterion_use_range: criterion.criterionUseRange,
       ignore_for_scoring: criterion.ignoreForScoring,
       ratings: criterion.ratings.map(rating => ({
@@ -548,6 +539,7 @@ export const getImportedRubrics = async (
           longDescription: criterion.long_description,
           points: criterion.points,
           criterionUseRange: criterion.criterion_use_range,
+          ignoreForScoring: criterion.ignore_for_scoring,
           ratings: criterion.ratings.map((rating: any) => {
             return {
               description: rating.description,

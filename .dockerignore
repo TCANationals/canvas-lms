@@ -5,16 +5,7 @@
 .idea
 
 build/
-!build/vendor/woff-code-latest.zip
-!build/gergich/
-!build/new-jenkins/
-!build/docker_utils.rb
-!build/dockerfile_writer.rb
-!build/Dockerfile.template
-docker-compose/
-!docker-compose/config/*
-docker-compose.local.*.yml
-docker-compose.override.yml
+!build/test/*.yml
 
 coverage/
 coverage-js/
@@ -23,18 +14,13 @@ gems/plugins/*/node_modules/
 gems/plugins/*/.git
 /log/*
 !/log/.keep
-!/log/parallel-runtime-rspec.log
 node_modules/
 packages/*/node_modules/
 public/dist/
 public/doc/
 public/javascripts/translations/
 !public/javascripts/translations/en.json
-log/
-!log/.keep
 tmp/*
 vendor/bundle/
 vendor/*/.git
-Dockerfile
-*.Dockerfile
 mkmf.log

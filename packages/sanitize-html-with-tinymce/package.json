@@ -7,6 +7,6 @@
   "main": "./index.js",
   "dependencies": {
     "@instructure/canvas-rce": "*",
-    "tinymce": "^5"
+    "tinymce": "8.12.0"
   }
 }

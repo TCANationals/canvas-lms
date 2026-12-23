@@ -25,10 +25,6 @@ import {NewLoginRoutes} from '../NewLoginRoutes'
 vi.mock('../../assets/images/instructure.svg', () => ({default: 'instructure.svg'}))
 vi.mock('../../pages/SignIn', () => ({default: () => <div>Sign In Page</div>}))
 vi.mock('../../pages/ForgotPassword', () => ({default: () => <div>Forgot Password Page</div>}))
-vi.mock('../../pages/register/Landing', () => ({default: () => <div>Register Landing Page</div>}))
-vi.mock('../../pages/register/Student', () => ({default: () => <div>Register Student Page</div>}))
-vi.mock('../../pages/register/Parent', () => ({default: () => <div>Register Parent Page</div>}))
-vi.mock('../../pages/register/Teacher', () => ({default: () => <div>Register Teacher Page</div>}))
 vi.mock('../../layouts/LoginLayout', () => ({
   default: () => {
     return <Outlet />
@@ -60,7 +56,6 @@ describe('NewLoginRoutes', () => {
     document.body.appendChild(marker)
 
     mockUseNewLoginData.mockReturnValue({
-      selfRegistrationType: 'all',
     })
     vi.clearAllMocks()
   })
@@ -80,17 +75,6 @@ describe('NewLoginRoutes', () => {
     await waitFor(() => expect(screen.getByText('Sign In Page')).toBeInTheDocument())
   })
 
-  it('renders SignIn component at /login/ldap', async () => {
-    await act(async () => {
-      render(
-        <MemoryRouter initialEntries={['/login/ldap']}>
-          <Routes>{NewLoginRoutes}</Routes>
-        </MemoryRouter>,
-      )
-    })
-    await waitFor(() => expect(screen.getByText('Sign In Page')).toBeInTheDocument())
-  })
-
   it('renders ForgotPassword component at /login/canvas/forgot-password', async () => {
     await act(async () => {
       render(
@@ -102,49 +86,4 @@ describe('NewLoginRoutes', () => {
     await waitFor(() => expect(screen.getByText('Forgot Password Page')).toBeInTheDocument())
   })
 
-  describe('registration routes', () => {
-    it('renders Register Landing Page at /login/canvas/register', async () => {
-      await act(async () => {
-        render(
-          <MemoryRouter initialEntries={['/login/canvas/register']}>
-            <Routes>{NewLoginRoutes}</Routes>
-          </MemoryRouter>,
-        )
-      })
-      await waitFor(() => expect(screen.getByText('Register Landing Page')).toBeInTheDocument())
-    })
-
-    it('renders Register Student Page at /login/canvas/register/student', async () => {
-      await act(async () => {
-        render(
-          <MemoryRouter initialEntries={['/login/canvas/register/student']}>
-            <Routes>{NewLoginRoutes}</Routes>
-          </MemoryRouter>,
-        )
-      })
-      await waitFor(() => expect(screen.getByText('Register Student Page')).toBeInTheDocument())
-    })
-
-    it('renders Register Parent Page at /login/canvas/register/parent', async () => {
-      await act(async () => {
-        render(
-          <MemoryRouter initialEntries={['/login/canvas/register/parent']}>
-            <Routes>{NewLoginRoutes}</Routes>
-          </MemoryRouter>,
-        )
-      })
-      await waitFor(() => expect(screen.getByText('Register Parent Page')).toBeInTheDocument())
-    })
-
-    it('renders Register Teacher Page at /login/canvas/register/teacher', async () => {
-      await act(async () => {
-        render(
-          <MemoryRouter initialEntries={['/login/canvas/register/teacher']}>
-            <Routes>{NewLoginRoutes}</Routes>
-          </MemoryRouter>,
-        )
-      })
-      await waitFor(() => expect(screen.getByText('Register Teacher Page')).toBeInTheDocument())
-    })
-  })
 })

@@ -23,7 +23,6 @@ import {RubricAssignmentSettings} from '../RubricAssignmentSettings'
 
 describe('RubricAssignmentSettings', () => {
   const defaultProps = {
-    hideOutcomeResults: false,
     hidePoints: false,
     useForGrading: false,
     hideScoreTotal: false,
@@ -111,16 +110,6 @@ describe('RubricAssignmentSettings', () => {
 
       expect(setRubricFormField).toHaveBeenCalledWith('hideScoreTotal', true)
     })
-
-    it('calls setRubricFormField when "Don\'t post to Learning Mastery Gradebook" is checked', async () => {
-      const setRubricFormField = vi.fn()
-      render(<RubricAssignmentSettings {...defaultProps} setRubricFormField={setRubricFormField} />)
-
-      const checkbox = screen.getByTestId('hide-outcome-results-checkbox')
-      await userEvent.click(checkbox)
-
-      expect(setRubricFormField).toHaveBeenCalledWith('hideOutcomeResults', true)
-    })
   })
 
   describe('checkbox states', () => {
@@ -149,19 +138,6 @@ describe('RubricAssignmentSettings', () => {
         <RubricAssignmentSettings {...defaultProps} useForGrading={false} hideScoreTotal={true} />,
       )
       checkbox = screen.getByTestId('hide-score-total-checkbox')
-      expect(checkbox).toBeChecked()
-    })
-
-    it('reflects the checked state of "Don\'t post to Learning Mastery Gradebook"', () => {
-      const {rerender} = render(
-        <RubricAssignmentSettings {...defaultProps} hideOutcomeResults={false} />,
-      )
-
-      let checkbox = screen.getByTestId('hide-outcome-results-checkbox')
-      expect(checkbox).not.toBeChecked()
-
-      rerender(<RubricAssignmentSettings {...defaultProps} hideOutcomeResults={true} />)
-      checkbox = screen.getByTestId('hide-outcome-results-checkbox')
       expect(checkbox).toBeChecked()
     })
   })

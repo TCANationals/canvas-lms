@@ -25,7 +25,7 @@ import userEvent, {type UserEvent} from '@testing-library/user-event'
 import {statusColors} from '../../constants/colors'
 import type {GradebookViewOptions, LatePolicy} from '../../gradebook.d'
 import {DEFAULT_LATE_POLICY_DATA} from '../../apis/GradebookSettingsModalApi'
-import {destroyContainer} from '@instructure/platform-alerts'
+import {destroyContainer} from '@canvas/alerts'
 
 const server = setupServer()
 
@@ -53,7 +53,6 @@ describe('GradebookSettingsModal Late Policies', () => {
     })
 
     props = {
-      anonymousAssignmentsPresent: false,
       courseFeatures: {finalGradeOverrideEnabled: false},
       courseId: '1',
       courseSettings: {allowFinalGradeOverride: false},

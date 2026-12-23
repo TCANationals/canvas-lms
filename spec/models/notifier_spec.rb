@@ -33,13 +33,6 @@ describe Notifier do
       let(:notification) { BroadcastPolicy.notification_finder.by_name(policy_name) }
       let(:policy_name) { "New Account User" }
       let(:to_list) { [user] }
-      let!(:notification_policy) do
-        NotificationPolicy.create!(
-          notification: account_user_notification,
-          communication_channel_id: user.communication_channels.first,
-          frequency: Notification::FREQ_IMMEDIATELY
-        )
-      end
       let(:notification_attributes) do
         {
           "id" => 62,
@@ -70,12 +63,8 @@ describe Notifier do
         subject
       end
 
-      it "n_strands the job for new account user notifications" do
-        expect(DelayedNotification).to receive(:delay_if_production).with(
-          priority: 30,
-          n_strand: ["delayed_notification", record.account.root_account.global_id]
-        )
-
+      it "does not enqueue optional new account user email" do
+        expect(DelayedNotification).not_to receive(:delay_if_production)
         subject
       end
     end
@@ -85,7 +74,7 @@ describe Notifier do
     it "caches messages for inspection in test" do
       group_user = user_with_communication_channel(active_all: true)
       group_membership = group_with_user(user: group_user, active_all: true)
-      notification = Notification.create!(name: "New Context Group Membership", category: "Registration")
+      notification = Notification.create!(name: "Show In Feed", category: "Grading")
       to_list = [group_user]
       dispatch = :test_dispatch
       message = instance_double(Message)

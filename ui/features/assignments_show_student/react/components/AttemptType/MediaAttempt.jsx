@@ -16,15 +16,15 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {Assignment} from '@canvas/assignments/graphql/student/Assignment'
-import {bool, func, string, object} from 'prop-types'
+import {bool, func, object} from 'prop-types'
 import elideString from '../../helpers/elideString'
 import {isSubmitted} from '../../helpers/SubmissionHelpers'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {IconTrashLine, IconUploadLine, IconAttachMediaSolid} from '@instructure/ui-icons'
 import {Img} from '@instructure/ui-img'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import React from 'react'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
@@ -32,13 +32,13 @@ import StudentViewContext from '@canvas/assignments/react/StudentViewContext'
 import PhotographerPandaSVG from '../../../images/PhotographerPanda.svg'
 import UploadFileSVG from '../../../images/UploadFile.svg'
 import UploadMedia from '@instructure/canvas-media'
-import CanvasStudioPlayer from '@canvas/canvas-studio-player'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 import {
   UploadMediaStrings,
   MediaCaptureStrings,
   SelectStrings,
 } from '@canvas/upload-media-translations'
-import {WithBreakpoints} from '@instructure/platform-with-breakpoints'
+import {WithBreakpoints} from '@canvas/with-breakpoints'
 
 import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
@@ -59,8 +59,6 @@ class MediaAttempt extends React.Component {
     submission: Submission.shape.isRequired,
     updateUploadingFiles: func.isRequired,
     uploadingFiles: bool.isRequired,
-    setIframeURL: func.isRequired,
-    iframeURL: string,
     submitButtonRef: object,
   }
 
@@ -105,9 +103,6 @@ class MediaAttempt extends React.Component {
       this.context.setOnFailure(I18n.t('There was an error submitting your attempt.'))
     } else {
       this.props.updateUploadingFiles(true)
-      if (data.mediaObject.embedded_iframe_url) {
-        this.props.setIframeURL(data.mediaObject.embedded_iframe_url)
-      }
       this.props.createSubmissionDraft({
         variables: {
           id: this.props.submission.id,
@@ -132,7 +127,6 @@ class MediaAttempt extends React.Component {
         attempt: this.props.submission.attempt || 1,
       },
     })
-    this.props.setIframeURL('')
   }
 
   handleMediaClick = (record, upload) => {
@@ -155,36 +149,11 @@ class MediaAttempt extends React.Component {
     }
 
     const mediaId = mediaObject._id
-    const shouldRenderWithIframeURL = mediaObject.mediaSources.length === 0 && this.props.iframeURL
-    const {height, width} = mediaObject.mediaSources[0] || {}
-    const ratio = Math.max(height && width ? (height / width) * 100 - 15 : 40, 30)
 
     return (
       <Flex direction="column" alignItems="center">
-        <Flex.Item data-testid="media-recording" width="100%" height={`${ratio}vw`}>
-          {shouldRenderWithIframeURL ? (
-            <div
-              style={{
-                position: 'relative',
-                width: '100%',
-                height: '0',
-                paddingBottom: '56.25%', // 16:9 aspect ratio
-              }}
-            >
-              <iframe
-                src={this.props.iframeURL}
-                title="preview"
-                style={{
-                  position: 'absolute',
-                  border: 'none',
-                  minWidth: '100%',
-                  minHeight: '100%',
-                }}
-              />
-            </div>
-          ) : (
-            <CanvasStudioPlayer media_id={mediaId} explicitSize={{width: '100%', height: '100%'}} />
-          )}
+        <Flex.Item data-testid="media-recording" width="100%" height={mediaObject.mediaType === 'audio' ? '80px' : '40vw'}>
+          <LocalMediaPlayer media_id={mediaId} explicitSize={{width: '100%', height: '100%'}} />
         </Flex.Item>
         <Flex.Item overflowY="visible" margin="medium 0">
           <span aria-hidden={true} title={mediaObject.title}>

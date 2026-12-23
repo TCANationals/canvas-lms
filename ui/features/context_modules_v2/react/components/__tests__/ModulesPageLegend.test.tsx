@@ -22,7 +22,6 @@ import {ModulesPageLegend, type ModulesPagePageLegendProps} from '../ModulesPage
 
 describe('ModulesPageIconLegend', () => {
   const defaultProps: ModulesPagePageLegendProps = {
-    is_blueprint_course: false,
     is_student: false,
   }
 
@@ -94,8 +93,8 @@ describe('ModulesPageIconLegend', () => {
       })
     })
 
-    it('renders published and unpublished icons for non-blueprint courses', async () => {
-      const {getByTestId} = renderComponent({is_blueprint_course: false})
+    it('renders published and unpublished icons', async () => {
+      const {getByTestId} = renderComponent()
 
       const button = getByTestId('icon-legend-button-wrapper').querySelector(
         'button',
@@ -113,58 +112,16 @@ describe('ModulesPageIconLegend', () => {
       expect(
         screen.getByText('This item is unpublished and not visible to students.'),
       ).toBeInTheDocument()
-      expect(
-        screen.queryByText(
-          'This item   is managed by the Blueprint parent course and cannot be changed here.',
-        ),
-      ).not.toBeInTheDocument()
-      expect(
-        screen.queryByText(
-          'This item was shared from the blueprint, but changes can be made in this course.',
-        ),
-      ).not.toBeInTheDocument()
-    })
-
-    it('renders blueprint icons for blueprint courses', async () => {
-      const {getByTestId} = renderComponent({is_blueprint_course: true})
-
-      const button = getByTestId('icon-legend-button-wrapper').querySelector(
-        'button',
-      ) as HTMLButtonElement
-      fireEvent.click(button)
-
-      await waitFor(() => {
-        expect(getByTestId('icon-legend-modal')).toBeInTheDocument()
-      })
-
-      expect(
-        screen.getByText('This item is published and visible to students.'),
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText('This item is unpublished and not visible to students.'),
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText(
-          'This item is managed by the Blueprint parent course and cannot be changed here',
-        ),
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText(
-          'This item was shared from the blueprint, but changes can be made in this course.',
-        ),
-      ).toBeInTheDocument()
     })
 
     it('renders the correct descriptions for each icon', () => {
-      const {getByTestId} = renderComponent({is_blueprint_course: true})
+      const {getByTestId} = renderComponent()
 
       const button = getByTestId('icon-legend-button-wrapper').querySelector(
         'button',
       ) as HTMLButtonElement
       fireEvent.click(button)
 
-      expect(screen.getByText(/this item is managed by the blueprint/i)).toBeInTheDocument()
-      expect(screen.getByText(/this item was shared from the blueprint/i)).toBeInTheDocument()
       expect(
         screen.getByText(/this item is published and visible to students/i),
       ).toBeInTheDocument()

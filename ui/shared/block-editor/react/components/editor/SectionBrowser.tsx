@@ -29,8 +29,6 @@ import {ColumnsSection} from '../user/sections/ColumnsSection'
 import {HeroSection} from '../user/sections/HeroSection'
 import {NavigationSection} from '../user/sections/NavigationSection'
 import {AboutSection} from '../user/sections/AboutSection'
-import {KnowledgeCheckSection} from '../user/sections/KnowledgeCheckSection'
-import {AnnouncementSection} from '../user/sections/AnnouncementSection'
 import {FooterSection} from '../user/sections/FooterSection'
 import {getNodeIndex} from '../../utils'
 import {type AddSectionPlacement} from './types'
@@ -51,11 +49,6 @@ const nameToSection = (name: string) => {
       return <NavigationSection />
     case 'About':
       return <AboutSection />
-    case 'Knowledge Check':
-      // @ts-expect-error
-      return <KnowledgeCheckSection />
-    case 'Announcement':
-      return <AnnouncementSection />
     case 'Footer':
       return <FooterSection />
     default:
@@ -195,11 +188,6 @@ const SectionBrowser = ({open, where, onClose}: SectionBrowserProps) => {
             I18n.t('Quiz'),
             'section-quiz.png',
             I18n.t('The quiz section is where you can add a quiz to your page.'),
-          )}
-          {renderBox(
-            I18n.t('Announcement'),
-            'section-announcement.png',
-            I18n.t('The announcement section is where you can add an announcement to your page.'),
           )}
           {renderBox(
             I18n.t('Footer'),

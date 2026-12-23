@@ -234,50 +234,6 @@ describe('GradebookGrid AssignmentRowCellPropFactory', () => {
       expect(getProps().submission.userId).toBe('1101')
     })
 
-    describe('.submission.similarityInfo', () => {
-      test('is null when not showing similarity scores in Gradebook', () => {
-        expect(getProps().submission.similarityInfo).toBe(null)
-      })
-
-      describe('when showing similarity scores in Gradebook', () => {
-        beforeEach(() => {
-          vi.spyOn(gradebook, 'showSimilarityScore').mockReturnValue(true)
-        })
-
-        afterEach(() => {
-          gradebook.showSimilarityScore.mockRestore()
-        })
-
-        test('is null when the submission has no similarity data', () => {
-          expect(getProps().submission.similarityInfo).toBe(null)
-        })
-
-        test('is set to the first entry returned by extractSimilarityInfo if data is present', () => {
-          const submission = {
-            assignment_id: '2301',
-            entered_grade: '7.8',
-            entered_score: 7.8,
-            excused: false,
-            grade: '6.8',
-            id: '2501',
-            score: 6.8,
-            submission_type: 'online_text_entry',
-            turnitin_data: {
-              submission_2501: {status: 'scored', similarity_score: 75},
-            },
-            user_id: '1101',
-          }
-
-          vi.spyOn(gradebook, 'getSubmission').mockReturnValue(submission)
-          expect(getProps().submission.similarityInfo).toEqual({
-            status: 'scored',
-            similarityScore: 75,
-          })
-          gradebook.getSubmission.mockRestore()
-        })
-      })
-    })
-
     test('.submissionIsUpdating is true when a valid pending grade exists', () => {
       gradebook.addPendingGradeInfo(
         {assignmentId: '2301', userId: '1101'},

@@ -21,9 +21,7 @@ import PropTypes from 'prop-types'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import classnames from 'classnames'
 import {
-  IconAnnouncementLine,
   IconAssignmentLine,
-  IconDiscussionLine,
   IconFolderLine,
 } from '@instructure/ui-icons'
 
@@ -52,12 +50,8 @@ class DashboardCardAction extends React.Component {
 
   renderIcon = iconClass => {
     switch (iconClass) {
-      case 'icon-announcement':
-        return <IconAnnouncementLine size="x-small" />
       case 'icon-assignment':
         return <IconAssignmentLine size="x-small" />
-      case 'icon-discussion':
-        return <IconDiscussionLine size="x-small" />
       case 'icon-folder':
         return <IconFolderLine size="x-small" />
       default:

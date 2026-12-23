@@ -19,9 +19,7 @@
 
 module Canvas
   module AWS
-    OLD_KEYS_SYMBOLS = %i[kinesis_endpoint
-                          kinesis_port
-                          s3_endpoint
+    OLD_KEYS_SYMBOLS = %i[s3_endpoint
                           s3_port
                           server
                           port

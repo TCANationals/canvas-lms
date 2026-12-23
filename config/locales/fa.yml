@@ -1063,10 +1063,6 @@ fa:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "شناسه های نیمسال ثبت نام"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "مدیریت نمونه کارها الکترونیکی"
-      page_title: "مدیریت نمونه کارها الکترونیکی"
-      title: "مدیریت نمونه کارها الکترونیکی"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1442,7 +1438,6 @@ fa:
         edit_institution_email: "کاربران می توانند نشانی پست الکترونیکی تخصیص داده شده توسط دانشگاه حذف کنند"
         enable_alerts: "هشدارها (بتا)"
         enable_course_catalog: "فهرست قابل جستجوی درس های موجود در این حساب ریشه را در حالی که پرچم «شامل سازی این درس در فهرست عمومی درس» فعال شده است»، نمایش دهید."
-        enable_eportfolios: "مجموعه های اسناد الکترونیکی"
         enable_fullstory: "اجازه پیگیری با FullStory"
         enable_google_analytics: "اجازه پیگیری با Google Analytics"
         enable_profiles: "فعال سازی رخ نماها"
@@ -2153,7 +2148,6 @@ fa:
   add_rating_89d7fbde: "افزودن رتبه بندی"
   add_recipient_ff135ed7: "افزودن گیرنده"
   add_remove_in_courses_d65aaee3: "افزودن / حذف در دوره ها"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "افزودن، حذف یا بازآرایی بخش های مربوط به این مجموعه"
   add_review_2fb1590c: "افزودن بازبینی"
   add_role_3dc4d273: "افزودن نقش"
   add_rubric_3636d9a6: "افزودن دستورالعمل ارزیابی"
@@ -2228,8 +2222,6 @@ fa:
   admin_user_name_29dd115a: admin_user_name
   admin_view_a2f4cd5c: "دید مدیر"
   administrator_f325c186: مدیر
-  administrators_and_author_only_flagged_as_possible_42345cba: "فقط مدیران و نویسنده (پرچم گذاری شده به عنوان هرزنامه احتمالی)"
-  administrators_and_author_only_marked_as_spam_184becce: "فقط مدیران و نویسنده (به عنوان هرزنامه علامت گذاری شده است)"
   admins_3e1dce15: مدیرها
   admins_add_remove_26811ce5: "مدیر - افزودن / حذف کردن"
   advanced_36b35b8: پیشرفته
@@ -4541,7 +4533,6 @@ fa:
   bookmark_service: 
     default_title: "عنوان موجود نیست"
   bookmark_this_question_bank_dc414a82: "نشانه گذاری این مخزن پرسش"
-  bookmarks_5b5b81c9: نشانه‌ها
   boone_assignment_submission_87d53fc0: "ارسال تکلیف بون"
   boston_students_access_report_bd285b2e: "گزارش دسترسی دانشجویان بوستون"
   both_discussions_create_and_discussions_moderate_a_482e4c7e: "هر دو بحث - ایجاد و بحث - معتدل به کاربر اجازه می دهد تا یک بحث در صفحه بحث ایجاد کند."
@@ -6059,7 +6050,6 @@ fa:
   configure_tool_app_3b1bb50b: "برنامه %{tool} پیکربندی شود؟"
   configure_toolname_app_651371be: "پیکربندی برنامه %{toolName}"
   confirm_6556b3a6: تأیید
-  confirm_as_spam_2f8b7105: "به عنوان هرزنامه تایید کنید"
   confirm_communication_channel_81c48d08: "تایید کانال ارتباطی"
   confirm_contact_method_29d6fe4b: "تأیید روش تماس"
   confirm_delete_6febeafb: "تائید حذف"
@@ -8190,7 +8180,6 @@ fa:
   create_a_new_user_for_address_7487e9c9: "یک کاربر جدید برای ‍‍%{address} ایجاد کنید"
   create_account_263ec6: "ایجاد حساب"
   create_an_ba36d171: "ایجاد یک"
-  create_an_eportfolio_1841e34a: "ایجاد یک مجموعه اسناد الکترونیکی"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "ایجاد و اجرای آزمون‌ها و نظرسنجی‌های آنلاین نمره گذاری شده یا نمره گذاری نشده."
   create_announcements_above_1c36202b: "اطلاعیه‌ها را در بالا ایجاد کنید."
   create_anonymous_discussion_topics_d573e88e: "موضوعات بحث ناشناس ایجاد را کنید"
@@ -8302,7 +8291,6 @@ fa:
     copy_course: "کپی درس"
     developer_keys: "کلیدهای توسعه دهنده"
     discussions: "بحث ها"
-    eportfolio_welcome: "به مجموعه اسناد الکترونیکی خود خوش آمدید"
     error_reports: "گزارش خطاها"
     files: "فایل ها"
     grades: "نمره ها"
@@ -9958,268 +9946,6 @@ fa:
   entity_entity_id_not_found_in_incommon_metadata_2efb5131: "موجودیت %{entity_id} در InCommon Metadata موجود نیست"
   entrance_exam_assessment_results_report_943c4732: "گزارش نتایج ارزیابی آزمون ورودی"
   env_settings_1131f267: "%{env} تنظیمات"
-  eportfolio: 
-    buttons: 
-      done_editing: "ویرایش انجام شد"
-      manage_sections: "مدیریت بخش ها"
-    confirm_delete_message: "مطمئنید که می خواهید این پیام حذف شود؟"
-    confirm_delete_page: "این صفحه و تمام محتوای آن حذف شود؟"
-    confirm_delete_section: "این بخش و همه صفحه های آن حذف شود؟"
-    default_description: "این ارسال مربوط به %{assignment} من برای %{course} است."
-    eportfolio_settings: "تنظیمات مجموعه اسناد الکترونیکی"
-    errors: 
-      compiling: "در هنگام گردآوری مجموعه اسناد الکترونیکی شما خطایی رخ داد. لطفا مدت کوتاهی بعد دوباره سعی کنید."
-      missing_file: "لطفا یک فایل انتخاب کنید"
-      name_required: "نام الزامی است"
-      name_too_long: "نام طولانی است"
-      section_name_invalid: "نام بخش معتبر نیست"
-      section_name_too_long: "نام بخش، طولانی است "
-      upload_failed: "بارگذاری انجام نشد."
-    first_category: "صفحه اصلی"
-    first_entry: 
-      content: "هنوز چیزی وارد نشده است"
-      title: "خوش آمدید"
-    links: 
-      manage_pages: "برای ویرایش کلیک کنید، برای مرتب کردن دوباره، بکشید"
-    titles: 
-      add_submission: "افزودن صفحه برای مورد ارسالی"
-      download_eportfolio: "بارگیری مجموعه اسناد الکترونیکی"
-      section_list: "برای مرتب کردن بکشید، برای ویرایش، کلیک کنید"
-  eportfolio_3c009f9c: "اسناد الکترونیکی"
-  eportfolio_categories: 
-    default_name: "صفحه جدید"
-    errors: 
-      missing_page: "نمی توان این صفحه را پیدا کرد"
-  eportfolio_category: 
-    default_section: "نام بخش"
-  eportfolio_entries: 
-    errors: 
-      not_found: "یافت نشد"
-    notices: 
-      missing_page: "صفحه یافت نشد"
-  eportfolio_entry: 
-    atom_author: "ورودی مجموعه اسناد الکترونیکی"
-    click_through: "برای مشاهده محتوای صفحه، کلیک کنید"
-    default_content: "هیچ محتوایی هنوز افزوده نشده است"
-    default_name: "نام صفحه"
-  eportfolio_id_c69233c1: "شناسه مجموعه اسناد الکترونیکی"
-  eportfolio_moderation_73848a00: "مدیریت نمونه کارها الکترونیکی"
-  eportfolio_moderation_feb0ffd3: "مدیریت نمونه کارها الکترونیکی"
-  eportfolio_name_fd4b9e13: "نام مجموعه اسناد الکترونیکی"
-  eportfolio_report_140b417f: "گزارش مجموعه اسناد الکترونیکی"
-  eportfolio_settings_75ba1f9a: "تنظیمات مجموعه اسناد الکترونیکی"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "بارگذاری تصویر/فایل"
-        html: "محتوای HTML/درج شده"
-        rich_text: "محتوای متن غنی"
-        submission: "مورد ارسالی درس"
-    crumb: "مجموعه اسناد الکترونیکی"
-    edit_link_text: "%{edit_icon} ویرایش این صفحه"
-    eportfolio: 
-      entry_count: 
-        one: "*%{count}* صفحه"
-        other: "*%{count}* صفحه"
-      updated_at: "آخرین بهنگام سازی در %{updated_at}"
-    help_link_text: "%{help_icon} چگونه...؟"
-    manage_pages_link_text: "سازماندهی/مدیریت صفحه ها"
-    manage_sections_link_text: "سازماندهی بخش ها"
-    notices: 
-      created: "مجموعه اسناد الکترونیکی با موفقیت ایجاد شد"
-      deleted: "مجموعه اسناد الکترونیکی با موفقیت حذف شد"
-      updated: "مجموعه اسناد الکترونیکی با موفقیت بهنگام سازی شد"
-      zipping: "فشرده سازی فایل هنوز در حال انجام است..."
-    page_list: 
-      buttons: 
-        done_editing: "ویرایش انجام شد"
-      default_page_name: "نام صفحه"
-      edit_instructions: "برای تغییر دادن نام هر صفحه روی آن کلیک کنید، یا برای مرتب کردن دوباره، کلیک کرده و بکشید."
-      headers: 
-        page_list: "صفحه های مربوط به این بخش"
-      links: 
-        add_page: "افزودن یک صفحه دیگر"
-      titles: 
-        delete_page: "حذف این صفحه"
-        manage_pages: "افزودن، حذف یا بازآرایی صفحه های مربوط به این بخش"
-        rename_page: "تغییر نام صفحه"
-    page_section: 
-      links: 
-        download_attachment: "برای بارگیری *%{attachment}* اینجا کلیک کنید"
-      rich_text: 
-        default_content: "هنوز چیزی وارد نشده است"
-      section_types: 
-        attachment: "بارگذاری تصویر/فایل"
-        html: "محتوای HTML/درج شده"
-        rich_text: "محتوای متن غنی"
-        submission: "مورد ارسالی درس"
-      titles: 
-        delete_section: "حذف این بخش"
-        move_section: "برای بازآرایی بخش ها، بکشید"
-    page_section_static: 
-      headers: 
-        submission: "مورد ارسالی دانشجو برای %{assignment}، تاریخ ایجاد %{created_date}"
-      links: 
-        download_attachment: "برای بارگیری *%{attachment}* اینجا کلیک کنید"
-        submission_url: "مشاهده نشانی اینترنتی ارسال شده برای این تکلیف"
-      not_rendered: "سابقا یک مورد ارسالی وجود داشته است، اما نتوانستیم آن را پیدا کنیم یا از نوع مورد ارسالی برای صدور پشتیبانی نکردیم."
-      rich_text: 
-        default_content: "هنوز چیزی وارد نشده است"
-    private_portfolio: 
-      content: "این مجموعه اسناد الکترونیکی به طور عمومی قابل مشاهده نیست. اگر مالک این مجموعه را می شناسید، می توانید از او بخواهید امکان دسترسی به مجموعه را به شما بدهد."
-    section_list: 
-      buttons: 
-        done_editing: "ویرایش انجام شد"
-      default_section_name: "نام بخش"
-      links: 
-        add_section: "افزودن بخش"
-        settings: "تنظیمات مجموعه اسناد الکترونیکی"
-      titles: 
-        manage_sections: "افزودن، حذف یا بازآرایی بخش های مربوط به این مجموعه"
-        rename_section: "تغییر نام این بخش"
-    show: 
-      add_submission: "برای ایجاد یک صفحه جدید برای این مورد ارسالی، یک بخش را انتخاب کنید و نام صفحه جدید را وارد نمایید."
-      attachment_count: 
-        one: "%{count} پیوست"
-        other: "%{count} پیوست"
-      buttons: 
-        add_comment: "افزودن نظر"
-        add_page: "افزودن صفحه"
-        delete: "حذف مجموعه اسناد الکترونیکی"
-        keep_editing: "ادامه ویرایش"
-        preview: "پیش نمایش"
-        save_page: "ذخیره سازی صفحه"
-        select_submission: "انتخاب مورد ارسالی"
-        update_eportfolio: "بهنگام سازی مجموعه اسناد الکترونیکی"
-        upload_file: "انتخاب/بارگذاری فایل"
-      current_pages: "صفحه های فعلی"
-      delete_confirm: 
-        one: "در حال حاضر %{count} صفحه در این مجموعه اسناد الکترونیکی در اختیار دارید. مطمئنید که می خواهید کل مجموعه حذف شود؟"
-        other: "در حال حاضر %{count} صفحه در این مجموعه اسناد الکترونیکی در اختیار دارید. مطمئنید که می خواهید کل مجموعه حذف شود؟"
-      headers: 
-        add_content: "افزودن محتوا"
-        export_progress: "در حال گردآوری منابع مجموعه اسناد الکترونیکی. اگر تعداد زیادی فایل در مجموعه خود داشته باشید، ممکن است مدتی طول بکشد."
-        private_eportfolio: "مجموعه اسناد الکترونیکی شما خصوصی است"
-        public_eportfolio: "مجموعه اسناد الکترونیکی شما عمومی است"
-        recent_submissions: "موردهای ارسالی اخیر"
-        welcome: "به مجموعه اسناد الکترونیکی خود خوش آمدید"
-      headings: 
-        page_comments: "نظرهای صفحه"
-      labels: 
-        add_comment: "افزودن یک نظر جدید"
-        allow_comments: "اجازه دادن به ارسال نظر در این صفحه"
-        choose_submission: "انتخاب یک مورد ارسالی تکلیف برای درج در این صفحه"
-        eportfolio_name: "نام مجموعه اسناد الکترونیکی"
-        file_select: "انتخاب یک فایل برای درج در این صفحه"
-        file_upload: "یا بارگذاری یک فایل جدید"
-        html_content: "رمز HTML خود را در کادر زیر کپی کرده و بچسبانید"
-        loading_submission: "در حال بارگذاری مورد ارسالی"
-        make_public: "عمومی کردن آن"
-        page_name: "نام صفحه"
-        section: بخش
-        show_comments: "عمومی کردن نظرها"
-        uploading_file: "درحال بارگذاری"
-      links: 
-        back: "بازگشت به داشبورد مجموعه اسناد"
-        choose_submission: "مورد ارسالی درس"
-        delete: "حذف این مجموعه اسناد الکترونیکی"
-        download_eportfolio: "بارگیری محتویات این مجموعه اسناد الکترونیکی به عنوان یک فایل فشرده"
-        download_file: "برای بارگیری %{filename} اینجا کلیک کنید"
-        file_uload: "بارگذاری تصویر/فایل"
-        html_content: "محتوای HTML/درج شده"
-        portfolio: "رفتن به مجموعه اسناد الکترونیکی واقعی"
-        rich_content: "محتوای متن غنی"
-        share: "این پیوند را برای دادن دسترسی مجموعه اسناد الکترونیکی شخصی خود به دیگران کپی کرده و به اشتراک بگذارید:"
-        view_original: "مشاهده فایل اصلی"
-        wizard: "راهنمای گام به گام شروع به کار"
-      login_required: "برای ایجاد نظر در این صفحه باید *وارد شده باشید*."
-      new_section: "بخش جدید"
-      no_comments: "نظری موجود نیست"
-      no_files: "هیچ فایلی بارگذاری نشده است"
-      no_submissions: "هیچ مورد ارسالی یافت نشد"
-      private_comments: "هم اکنون فقط می توانید نظرهای مربوط به این صفحه را ببینید. در صورت تمایل می توانید با *تغییر دادن تنظیمات مربوط به این صفحه*، نظرها را عمومی کنید."
-      private_eportfolio: "بدین معنا که افراد نمی توانند بدون اجازه آن را بیابند یا حتی مشاهده کنند. از آنجا که مجموعه اسناد شماست می توانید آن را ببینید، اما اگر می خواهید اجازه دهید شخص دیگری آن را ببیند، باید پیوند ویژه زیر را کپی کرده و به اشتراک بگذارید تا او بتواند به مجموعه شما دسترسی یابد:"
-      public_eportfolio: "بدین معنا که هر کسی که نشانی مجموعه اسناد شما را بداند، می تواند آن را مشاهده کند. می توانید با *تغییر دادن تنظیمات مجموعه اسناد خود* آن را خصوصی کنید."
-      recent_submissions: "برای افزودن هر گونه مورد ارسالی به یک صفحه جدید در مجموعه اسناد الکترونیکی خود، روی آن کلیک کنید."
-      titles: 
-        already_used: "این مورد ارسالی هم اکنون در مجموعه اسناد شما درج شده است"
-        feed: "تک خوراک خبری مجموعه اسناد الکترونیکی"
-        view_submission: "مشاهده مورد ارسالی"
-      welcome: "اگر اولین باری است که اینجا هستید، ممکن است بخواهید که راهنمای گام به گام را فعال کنید و ببینید که چگونه می توانید به بهترین نحو شروع به کار کنید. در غیر این صورت، می توانید موردهای ارسالی جدید را به سرعت بیفزایید یا اینکه به طور مستقیم به مجموعه اسناد بروید."
-      write_only_comments: "نظرهای مربوط به این صفحه خصوصی هستند. می توانید نظر بگذارید، اما فقط صاحب مجموعه اسناد می تواند آن را ببیند."
-    show_me: "به من نشان بده"
-    static_page: 
-      created_with_canvas: "ایجاد شده توسط کانواس"
-      headers: 
-        page_comments: "نظرهای صفحه"
-      links: 
-        skip_navigation: "انصراف از پیمایش"
-      logo: نماد
-    title: "خوراک خبری %{portfolio_name}"
-    titles: 
-      feed: "تک خوراک خبری مجموعه اسناد الکترونیکی"
-    user_index: 
-      buttons: 
-        add_eportfolio: "ایجاد مجموعه اسناد الکترونیکی"
-      defaults: 
-        eportfolio_name: "مجموعه اسناد من"
-      headers: 
-        add_eportfolio: "ایجاد یک مجموعه اسناد الکترونیکی"
-        eportfolios: "مجموعه های اسناد الکترونیکی"
-        my_eportfolios: "مجموعه های اسناد الکترونیکی من"
-        what: "مجموعه اسناد الکترونیکی چیست؟"
-      labels: 
-        eportfolio_name: "نام مجموعه اسناد الکترونیکی"
-        make_public: "عمومی کردن آن"
-      links: 
-        create: "ایجاد یک مجموعه اسناد الکترونیکی"
-      page_title: "مجموعه های اسناد الکترونیکی من"
-      what: 
-        details1: |-
-            مجموعه اسناد الکترونیکی جایی است که می توانید موردهای ارسالی و تجربیات مهمی که در طول فرایند یادگیری شما رخ می دهند را نمایش دهید و درباره آنها صحبت کنید. می توانید از مجموعه اسناد الکترونیکی برای موارد زیر استفاده نمایید:
-            
-            * نمایش مقاله هایی که به آنها افتخار می کنید و می خواهید به غیر از استاد شما افراد دیگری هم آنها را ببینند
-            * صحبت درباره همه ایده ها و کارهایی که در موردهای ارسالی کلاس شما به کار رفته اند
-            * گردآوری خلاصه ای از تجربیات آموزشی خود به طور کلی
-            * به اشتراک گذاشتن کار خود با دوستان، کارفرمایان آتی و غیره.
-            
-            مجموعه های اسناد الکترونیکی می توانند برای مشاهده عمومی آزاد باشند و یا اینکه فقط افرادی که به آنها اجازه می دهید بتوانند آنها را ببینند. می توانید این تنظیمات را هر وقت که خواستید تغییر دهید.
-            
-            برای شروع به کار آماده هستید؟ روی دکمه کلیک کنید.
-    wizard_box: 
-      finish: 
-        body: "برای شروع به کار آماده هستید؟ همیشه می توانید از هر صفحه با کلیک کردن روی پیوند \"%{help_link_text}\" که در آنجا می بینید، به این راهنمای گام به گام برگردید."
-      headers: 
-        finish: "بیایید آن را انجام دهیم"
-        getting_started: "شروع به کار"
-        instructions: "استفاده از یک مجموعه اسناد الکترونیکی"
-        introduction: مقدمه
-        page_content: "محتوای صفحه"
-        pages: "صفحه های بخش"
-        sections: "بخش های مجموعه اسناد"
-        settings: "تنظیمات مجموعه اسناد الکترونیکی"
-        submissions: "در حال افزودن موردهای ارسالی"
-      introduction: 
-        body: "مجموعه اسناد الکترونیکی جایی برای نشان دادن کار شماست. این مجموعه ها از بخش ها و صفحه ها تشکیل شده اند. فهرست بخش ها در طول طرف چپ پنجره (%{showme1}) قرار دارند. هر بخش می تواند دارای چند صفحه باشد که در طرف راست پنجره (%{showme2}) نشان داده می شود."
-      links: 
-        portfolio: "مشاهده مجموعه اسناد"
-      page_content: 
-        body1: "محتوایی که بر روی یک صفحه می بینید، با محتوایی که هر بازدیدکننده خواهد دید، یکسان است. برای ویرایش این محتوا، روی پیوند \"%{edit_link_text}\" کلیک کنید (%{showme}) تا صفحه به حالت ویرایش تغییر یابد."
-        body2: "اکنون در حال ویرایش هستید! در صورت تمایل، نام صفحه را تغییر دهید یا گزینه های اظهار نظر (%{showme1}) را تغییر دهید. می توانید تغییرات خود را در هر زمان با کلیک کردن روی دکمه موجود در طرف راست (%{showme2}) ذخیره کنید، پیش نمایش دهید یا لغو کنید."
-        body3: "محتوا به زیربخش هایی تقسیم شده است که هر یک دارای یک مرز نقطه دار هستند. می توانید با کلیک کردن روی نمادهای %{edit_icon} یا %{delete_icon} در گوشه سمت راست بالای زیربخش، محتویات یک زیربخش را حذف یا ویرایش کنید."
-        body4: "برای افزودن زیربخش های جدید، نوع محتوایی که می خواهید به فهرست گزینه ها در طرف راست صفحه افزوده شود (%{showme}) را بیابید و روی آن کلیک کنید."
-      pages: 
-        body1: "بخش ها دارای چند صفحه هستند. می توانید فهرست صفحه های بخش فعلی را در طرف راست پنجره (%{showme1}) ببینید. برای سازماندهی یا افزودن صفحه ها، روی پیوند \"%{manage_pages}\" کلیک کنید (%{showme2})."
-        body2: "می توانید با کلیک کردن روی نماد %{edit_icon} که ظاهر می شود، نام هر صفحه را تغییر دهید، با کلیک کردن روی نماد %{delete_icon}، صفحه را حذف کنید، یا با کلیک کردن و کشیدن صفحه ها، ترتیب آنها را تغییر دهید."
-      sections: 
-        body1: "بخش ها در طول سمت چپ پنجره (%{showme1}) قرار دارند. هر بخش می تواند چند صفحه در داخل خود داشته باشد. برای سازماندهی یا افزودن بخش ها، روی پیوند \"%{manage_sections}\" کلیک کنید (%{showme2})."
-        body2: "می توانید با کلیک کردن روی نماد %{edit_icon} که ظاهر می شود، نام هر بخش را تغییر دهید، با کلیک کردن و کشیدن بخش ها، آنها را بازآرایی کنید، یا با کلیک کردن روی نماد %{delete_icon}، بخش ها را حذف کنید."
-      settings: 
-        body: "برای تغییر دادن تنظیمات مربوط به مجموعه اسناد الکترونیکی خود، روی پیوند «تنظیمات مجموعه اسناد الکترونیکی» (%{showme}) کلیک کنید. می توانید نام مجموعه اسناد را تغییر دهید و همچنین تعیین کنید که عمومی یا خصوصی باشد. مجموعه های اسناد خصوصی فقط برای افرادی که به آنها دسترسی می دهید، قابل مشاهده هستند."
-      submissions: 
-        body1: "ممکن است در قسمت پایین این صفحه، متوجه فهرستی از موردهای ارسالی جدید از کلاس های خود شده باشید (%{showme}). می توانید از این صفحه، موردهای ارسالی را به سرعت به صفحه های جدید موجود در مجموعه اسناد خود بیفزایید. فقط کافیست روی مورد ارسالی که می خواهید افزوده شود کلیک کنید تا یک کادر گفتگوی ساده ظاهر شود."
-        body2: "عالیست! اکنون برای پایان دادن به افزودن مورد ارسالی، باید بخشی را که می خواهید به آن بیفزایید را انتخاب کنید و یک نام برای صفحه برگزینید. بعد از اینکه روی «افزودن صفحه» کلیک کردید، به صفحه جدید منتقل می شوید تا بتوانید در صورت تمایل ان را به طور دقیق تر ویرایش کنید."
-  eportfolios_f6dc4579: "مجموعه های اسناد الکترونیکی"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "در حال صدور ePub"
   epub_exports_3822c3f8: "صدورهای ePub"
@@ -10972,7 +10698,6 @@ fa:
   first_name_d5c12500: "نام کوچک"
   first_reviewer_9ea05caa: "اولین بازبینی کننده"
   first_reviewer_sortorder_e2184140: "اولین بازبینی کننده %{sortOrder}"
-  flagged_as_possible_spam_ebbc4683: "به عنوان هرزنامه احتمالی پرچم گذاری شد"
   flags_ce30e8e3: "پرچم ها"
   flags_tab_updates_c4c209f1: "به‌روزرسانی‌های برگه را پرچم‌گذاری می‌کند"
   flash_6afbf65a: فلش
@@ -14017,15 +13742,11 @@ fa:
   mark_as_done_779556d7: "علامتگذاری به عنوان انجام شده"
   mark_as_read_47ec83dd: "علامتگذاری به عنوان خوانده شده"
   mark_as_read_e7de2ce3: "علامت گذاری به عنوان خوانده شده"
-  mark_as_safe_c01fea35: "علامت گذاری به عنوان ایمن"
-  mark_as_spam_9c613d87: "علامت گذاری به عنوان هرزنامه"
   mark_as_unread_4a413c41: "علامت گذاری به عنوان خوانده نشده"
   mark_as_unread_4ded3977: "علامتگذاری به عنوان خوانده نشده"
   mark_done_9d81bcd9: "علامتگذاری به عنوان انجام شده"
   mark_thread_as_read_41c1bcb3: "علامت گذاری موضوع به عنوان خوانده شده"
   mark_thread_as_unread_bc3d7a4: "علامت گذاری موضوع به عنوان خوانده نشده"
-  marked_as_safe_f7f953df: "به عنوان امن علامت گذاری شده است"
-  marked_as_spam_ab87846d: "به عنوان هرزنامه علامت گذاری شده است"
   marked_done_9fd646f: "به عنوان انجام شده علامت گذاری شد"
   marked_incomplete_1bfc7235: "به عنوان ناقص علامت گذاری شد"
   masquerade_as_name_8bb004c5: "ورود به عنوان %{name}"
@@ -17294,8 +17015,6 @@ fa:
   only_course_announcements_and_discussions_can_be_s_924d4386: "فقط اطلاعیه ها و مباحث مربوط به دوره می توانند خاص باشند"
   only_csv_files_are_supported_e1ad5270: "فقط فایل های CSV پشتیبانی می شوند."
   only_graders_can_like_fe2a2f09: "فقط نمره دهنده ها می توانند لایک کنند"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "فقط مجموعه های اسناد الکترونیکی از کاربران بدون ثبت نام را شامل شود"
-  only_include_eportfolios_that_have_been_removed_da40532c: "فقط مجموعه های اسناد الکترونیکی حذف شده را شامل شود"
   only_needed_if_enrollments_selected_ee620ce3: "فقط در صورت انتخاب ثبت نام مورد نیاز است"
   only_once_after_each_attempt_cc842738: "فقط یک بار بعد از هر تلاش"
   only_show_announcement_on_current_account_domain_fc341eea: "در دامنه حساب فعلی، فقط اطلاعیه ها را نشان بده."
@@ -17599,11 +17318,6 @@ fa:
   package_error: "خطا در شناسایی نوع بسته روی داد: %{error}"
   package_export_from_d6e2b073: "صدور بسته از"
   page_50c4823d: صفحه
-  page_comment: 
-    default_user_name: ناشناس
-  page_comments: 
-    errors: 
-      create_failed: "ایجاد نظر انجام نشد"
   page_menu_2f8bee0: "منوی صفحه"
   page_name_21defa75: "نام صفحه"
   page_name_is_required_d8c2736e: "نام صفحه  لازم است"
@@ -18363,26 +18077,6 @@ fa:
   poland_48_e77cc14d: "لهستان (+48)"
   poland_b43b9d20: لهستان
   polish_4cf2ecaf: لهستانی
-  poll_sessions_516c4c26: "جلسات رأی گیری"
-  pollchoices_f1cd038c: نظرسنجی‌ها
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "درس لازم است."
-      validations: 
-        section_belongs_to_course: "این بخش درس متعلق به درس فعلی نیست."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "این حق رأی به رأی گیری فعلی تعلق ندارد."
-        poll_is_published: "این جلسه رأی گیری برای موردهای ارسالی باز نیست."
-        user_and_poll_session_uniqueness: "فقط می توان یک رأی برای هر جلسه رأی گیری ارسال کرد."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "فقط می توان یک رأی برای هر جلسه رأی گیری ارسال کرد."
-  polls_d8096fb7: "آرا "
-  pollsubmissions_ce0ef4d: نظرسنجی‌ها
   poor_1150a0f8: ضعیف
   poor_score_715306e2: "نمره ضعیف"
   port_75f69d1: درگاه
@@ -23623,7 +23317,6 @@ fa:
     course_paces: "پیمودن درس"
     course_settings: "تنظیمات درس"
     discussions: "بحث ها"
-    eportfolios: "مجموعه های اسناد الکترونیکی"
     files: "فایل ها"
     grades: "نمره ها"
     groups: "گروه ها"

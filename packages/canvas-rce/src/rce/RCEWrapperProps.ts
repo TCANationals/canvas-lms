@@ -60,53 +60,6 @@ export const menuPropType = PropTypes.objectOf(
   }),
 )
 
-export const ltiToolsPropType = PropTypes.arrayOf(
-  PropTypes.shape({
-    // id of the tool
-    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-
-    // is this a favorite tool?
-    favorite: PropTypes.bool,
-    on_by_default: PropTypes.bool,
-
-    name: PropTypes.string,
-    description: PropTypes.string,
-    icon_url: PropTypes.string,
-    height: PropTypes.number,
-    width: PropTypes.number,
-    use_tray: PropTypes.bool,
-    canvas_icon_class: PropTypes.oneOfType([
-      PropTypes.string,
-
-      // Sometimes this is an object with an icon_url. Not sure why, see MAT-1354
-      PropTypes.shape({
-        icon_url: PropTypes.string,
-      }),
-      PropTypes.any,
-    ]),
-  }),
-)
-
-export interface CanvasIconClass {
-  icon_url: string
-}
-
-export type IconClassType = string | CanvasIconClass | any
-
-export interface LtiTool {
-  id: string | number
-  favorite: boolean
-  name: string
-  description: string
-  icon_url: string
-  height: number
-  width: number
-  use_tray: boolean
-  canvas_icon_class: IconClassType
-}
-
-export type LtiToolsPropType = LtiTool[]
-
 export const EditorOptionsPropType = PropTypes.shape({
   // height of the RCE.
   // if a number interpreted as pixels.
@@ -123,36 +76,10 @@ export const EditorOptionsPropType = PropTypes.shape({
   // it is up to you to import the plugin's definition which will
   // register it and any related toolbar or menu entries with tinymce.
   plugins: PropTypes.arrayOf(PropTypes.string),
-  // is this RCE readonly?
-  readonly: PropTypes.bool,
-
-  selector: PropTypes.string,
   init_instance_callback: PropTypes.func,
 })
 
 export type {EditorOptions} from './types'
-
-export const externalToolsConfigPropType = PropTypes.shape({
-  // List of iframe allow statements to used with LTI iframes.
-  ltiIframeAllowances: PropTypes.arrayOf(PropTypes.string),
-
-  // Tool id of the LTI tool using the RCE. Used to allow the RCE to launch additional LTI tools from Canvas.
-  containingCanvasLtiToolId: PropTypes.string,
-
-  // Override URL for LTI resource selection
-  resourceSelectionUrlOverride: PropTypes.string,
-
-  isA2StudentView: PropTypes.bool,
-  maxMruTools: PropTypes.number,
-})
-
-export type ExternalToolsConfig = {
-  ltiIframeAllowances: string[]
-  containingCanvasLtiToolId: string
-  resourceSelectionUrlOverride: string
-  isA2StudentView: boolean
-  maxMruTools: number
-}
 
 export const rceWrapperPropTypes = {
   autosave: PropTypes.shape({
@@ -168,7 +95,6 @@ export const rceWrapperPropTypes = {
   id: PropTypes.string,
   language: PropTypes.string,
   liveRegion: PropTypes.func.isRequired,
-  ltiTools: ltiToolsPropType,
   onContentChange: PropTypes.func,
   onFocus: PropTypes.func,
   onBlur: PropTypes.func,
@@ -191,7 +117,6 @@ export const rceWrapperPropTypes = {
   flashAlertTimeout: PropTypes.number,
   timezone: PropTypes.string,
   userCacheKey: PropTypes.string,
-  externalToolsConfig: externalToolsConfigPropType,
   variant: PropTypes.oneOf(RCEVariantValues),
 }
 

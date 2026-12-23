@@ -20,7 +20,7 @@ import React from 'react'
 import FilesHeader from '../FilesHeader'
 import {render, screen} from '@testing-library/react'
 import {MockedQueryClientProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {
   FileManagementProvider,
   FileManagementContextProps,
@@ -62,19 +62,14 @@ describe('FilesHeader', () => {
   })
 
   it('renders toplevel buttons', async () => {
-    const fileIndexMenuTools = [
-      {id: '1', title: 'Tool 1', base_url: 'http://tool1.com', icon_url: 'http://someurl.com'},
-    ]
-    renderComponent({}, {fileIndexMenuTools})
+    renderComponent()
 
     const allMyFilesButton = screen.getByText(/All My Files/i)
     const uploadButton = screen.getByText(/Upload/i)
     const createFolderButton = screen.getByText(/Folder/i)
-    const externalToolsButton = screen.getByText(/external tools menu/i)
 
     expect(allMyFilesButton).toBeInTheDocument()
     expect(uploadButton).toBeInTheDocument()
     expect(createFolderButton).toBeInTheDocument()
-    expect(externalToolsButton).toBeInTheDocument()
   })
 })

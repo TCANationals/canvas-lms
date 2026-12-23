@@ -184,20 +184,11 @@ export default function register(editor: Editor) {
     select: (value: string) => listStyleInfoForSelectionOfEditor(editor)?.listStyleType === value,
 
     onSetup: api => {
-      // Handle updating the icon on the toolbar based on
-      // the type of list the user's selection is currently within
-
-      const $iconSvgContainer = editor.$(
-        `.tox-split-button[aria-label="${getButtonLabel()}"] .tox-icon`,
-        document,
-      )
-      const allIcons = editor.ui.registry.getAll().icons
-
       const nodeChangeHandler = () => {
         const activeListType = listStyleInfoForSelectionOfEditor(editor)
         api.setActive(!!activeListType)
 
-        $iconSvgContainer.html(allIcons[activeListType?.icon || 'list-bull-default'])
+        api.setIcon(activeListType?.icon || 'list-bull-default')
       }
 
       nodeChangeHandler()

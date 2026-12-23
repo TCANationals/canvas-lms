@@ -37,23 +37,21 @@ describe Types::CourseDashboardCardType do
       course.attachments.create! filename: "blah", uploaded_data: StringIO.new("blah")
       cur_resolver = GraphQLTypeTester.new(course, current_user: @student)
 
-      expect(cur_resolver.resolve("dashboardCard { links { label } }")).to match_array(%w[Assignments Discussions Files])
-      expect(cur_resolver.resolve("dashboardCard { links { icon } }")).to match_array(%w[icon-assignment icon-discussion icon-folder])
-      expect(cur_resolver.resolve("dashboardCard { links { cssClass } }")).to match_array(%w[assignments discussions files])
+      expect(cur_resolver.resolve("dashboardCard { links { label } }")).to match_array(%w[Assignments Files])
+      expect(cur_resolver.resolve("dashboardCard { links { icon } }")).to match_array(%w[icon-assignment icon-folder])
+      expect(cur_resolver.resolve("dashboardCard { links { cssClass } }")).to match_array(%w[assignments files])
     end
 
     it "shows all the tab links to a teacher" do
       new_teacher = User.create!
       course.enroll_teacher(new_teacher).accept
       course.assignments.create!
-      course.discussion_topics.create!
-      course.announcements.create! title: "hear ye!", message: "wat"
       course.attachments.create! filename: "blah", uploaded_data: StringIO.new("blah")
       cur_resolver = GraphQLTypeTester.new(course, current_user: new_teacher)
 
-      expect(cur_resolver.resolve("dashboardCard { links { label } }")).to match_array(%w[Announcements Assignments Discussions Files])
-      expect(cur_resolver.resolve("dashboardCard { links { icon } }")).to match_array(%w[icon-announcement icon-assignment icon-discussion icon-folder])
-      expect(cur_resolver.resolve("dashboardCard { links { cssClass } }")).to match_array(%w[announcements assignments discussions files])
+      expect(cur_resolver.resolve("dashboardCard { links { label } }")).to match_array(%w[Assignments Files])
+      expect(cur_resolver.resolve("dashboardCard { links { icon } }")).to match_array(%w[icon-assignment icon-folder])
+      expect(cur_resolver.resolve("dashboardCard { links { cssClass } }")).to match_array(%w[assignments files])
     end
   end
 
@@ -151,20 +149,6 @@ describe Types::CourseDashboardCardType do
     it "returns nil when no position is set" do
       cur_resolver = GraphQLTypeTester.new(course, current_user: @student)
       expect(cur_resolver.resolve("dashboardCard { position }")).to be_nil
-    end
-  end
-
-  describe "observee" do
-    it "works with observee" do
-      cur_user = User.create!
-      course.enroll_user(cur_user, "ObserverEnrollment", associated_user_id: @student.id, enrollment_state: "active")
-
-      dashboard_filter = { observed_user_id: @student.id.to_s }
-      context = { current_user: cur_user, domain_root_account: account, session: {}, dashboard_filter: }
-      # Need to use favoriteCoursesConnection here because this is where the enrollment gets loaded
-      user_type = GraphQLTypeTester.new(cur_user, context)
-      expect(user_type.resolve("favoriteCoursesConnection { nodes { dashboardCard { enrollmentType } } }")).to eq ["ObserverEnrollment"]
-      expect(user_type.resolve("favoriteCoursesConnection { nodes { dashboardCard { observee } } }")).to eq [@student.name]
     end
   end
 

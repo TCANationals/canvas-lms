@@ -165,7 +165,6 @@ describe InfoController do
       allow(MultiCache.cache).to receive(:fetch).with("readiness").and_return(nil)
       allow(Delayed::Job.connection).to receive(:verify!).and_return(true)
       allow(Shard.connection).to receive(:verify!).and_return(true)
-      allow(Canvadocs).to receive_messages(enabled?: true, config: { "base_url" => "https://canvadocs.instructure.com/" })
       allow(PageView).to receive(:pv4?).and_return(true)
       allow(ConfigFile).to receive(:load).and_call_original
       allow(ConfigFile).to receive(:load)
@@ -214,7 +213,7 @@ describe InfoController do
 
     it "catches any secondary dependency check exceptions without failing the deep check" do
       allow(CanvasHttp).to receive(:get)
-        .with("https://canvadocs.instructure.com/readiness")
+        .with("https://pv5.instructure.com/readiness")
         .and_raise(Timeout::Error)
       expect(Canvas::Errors).to receive(:capture_exception)
         .once
@@ -222,8 +221,8 @@ describe InfoController do
       get "deep"
       expect(response).to have_http_status :ok
       secondary = response.parsed_body["secondary"]
-      canvadocs = secondary.find { |c| c["name"] == "canvadocs" }
-      expect(canvadocs["status"]).to eq 503
+      pv4 = secondary.find { |c| c["name"] == "pv4" }
+      expect(pv4["status"]).to eq 503
     end
 
     it "catches any timeouts thrown and logs them as warnings" do
@@ -258,7 +257,6 @@ describe InfoController do
     end
 
     it "returns secondary dependencies in json response only if enabled" do
-      allow(Canvadocs).to receive(:enabled?).and_return(false)
       allow(PageView).to receive(:pv4?).and_return(false)
       get "deep"
       expect(response).to be_successful
@@ -268,7 +266,20 @@ describe InfoController do
   end
 
   describe "GET 'shard_info'" do
-    it "returns shard information" do
+    it "does not disclose database information to anonymous requests" do
+      get "shard_info", format: :json
+      assert_status(401)
+    end
+
+    it "denies ordinary users" do
+      user_session(user_factory)
+      get "shard_info", format: :json
+      assert_forbidden
+    end
+
+    it "returns shard information to site administrators" do
+      site_admin_user(active_all: true)
+      user_session(@user)
       get "shard_info"
       expect(response).to be_successful
       json = response.parsed_body
@@ -300,20 +311,20 @@ describe InfoController do
       allow(account.help_links_builder).to receive(:default_links).and_return([
                                                                                 {
                                                                                   available_to: ["student"],
-                                                                                  text: "Ask Your Instructor a Question",
-                                                                                  subtext: "Questions are submitted to your instructor",
-                                                                                  url: "#teacher_feedback",
+                                                                                  text: "Report a Problem",
+                                                                                  subtext: "If Canvas misbehaves, tell us about it.",
+                                                                                  url: "#create_ticket",
                                                                                   is_default: "true"
                                                                                 },
                                                                                 {
-                                                                                  available_to: %w[user student teacher admin observer unenrolled],
+                                                                                  available_to: %w[user student teacher admin unenrolled],
                                                                                   text: "Search the Canvas Guides",
                                                                                   subtext: "Find answers to common questions",
                                                                                   url: "https://community.canvaslms.test/t5/Canvas/ct-p/canvas",
                                                                                   is_default: "true"
                                                                                 },
                                                                                 {
-                                                                                  available_to: %w[user student teacher admin observer unenrolled],
+                                                                                  available_to: %w[user student teacher admin unenrolled],
                                                                                   text: "Report a Problem",
                                                                                   subtext: "If Canvas misbehaves, tell us about it",
                                                                                   url: "#create_ticket",
@@ -326,7 +337,7 @@ describe InfoController do
 
       get "help_links"
       links = json_parse(response.body)
-      expect(links.count { |link| link[:text] == "Ask Your Instructor a Question" }).to eq 0
+      expect(links.count { |link| link[:text] == "Report a Problem" }).to eq 0
     end
   end
 

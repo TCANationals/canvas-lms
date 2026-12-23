@@ -25,10 +25,6 @@ module CourseSettingsPage
     "#tab-details"
   end
 
-  def sections_tab_link_selector
-    "#tab-sections"
-  end
-
   def navigation_tab_link_selector
     "#tab-navigation"
   end
@@ -41,21 +37,9 @@ module CourseSettingsPage
     "#tab-features"
   end
 
-  def course_show_announcements_on_home_page_selector
-    "#course_show_announcements_on_home_page"
-  end
-
-  def course_show_announcements_on_home_page_label_selector
-    "label[for=course_show_announcements_on_home_page]"
-  end
-
   #------------------------- Elements ---------------------------
   def course_details_tab_link
     f(course_details_tab_link_selector)
-  end
-
-  def sections_tab_link
-    f(sections_tab_link_selector)
   end
 
   def navigation_tab_link
@@ -70,14 +54,6 @@ module CourseSettingsPage
     f(feature_options_tab_link_selector)
   end
 
-  def course_show_announcements_on_home_page
-    f(course_show_announcements_on_home_page_selector)
-  end
-
-  def course_show_announcements_on_home_page_label
-    f(course_show_announcements_on_home_page_label_selector)
-  end
-
   #----------------------- Actions/Methods ----------------------
   def visit_course_settings(course)
     get "courses/#{course.id}/settings"
@@ -85,10 +61,6 @@ module CourseSettingsPage
 
   def visit_course_details_tab
     course_details_tab_link.click
-  end
-
-  def visit_sections_tab
-    sections_tab_link.click
   end
 
   def visit_navigation_tab

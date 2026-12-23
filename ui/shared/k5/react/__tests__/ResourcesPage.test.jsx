@@ -16,9 +16,9 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {destroyContainer} from '@instructure/platform-alerts'
+import {destroyContainer} from '@canvas/alerts'
 import {assignLocation} from '@canvas/util/globalUtils'
-import {fireEvent, render, waitFor} from '@testing-library/react'
+import {render, waitFor} from '@testing-library/react'
 import React from 'react'
 import ResourcesPage from '../ResourcesPage'
 
@@ -28,7 +28,6 @@ vi.mock('@canvas/util/globalUtils', () => ({
 
 vi.mock('@canvas/k5/react/utils', () => ({
   fetchImportantInfos: vi.fn(),
-  fetchCourseApps: vi.fn(),
   fetchCourseInstructors: vi.fn(),
 }))
 
@@ -40,27 +39,6 @@ const defaultImportantInfoResponse = [
     courseName: 'Homeroom A',
     canEdit: true,
     content: '<p>Bring your calculators today</p>',
-  },
-]
-
-const defaultAppsResponse = [
-  {
-    id: '3',
-    course_navigation: {
-      text: 'Google Apps',
-      icon_url: 'google.png',
-    },
-    context_id: '100',
-    context_name: 'new course',
-  },
-  {
-    id: '4',
-    course_navigation: {
-      text: 'Attendance',
-      icon_url: 'xyz123.png',
-    },
-    context_id: '100',
-    context_name: 'new course 2',
   },
 ]
 
@@ -101,7 +79,6 @@ describe.skip('ResourcesPage', () => {
 
   beforeEach(() => {
     utils.fetchImportantInfos.mockReturnValue(Promise.resolve(defaultImportantInfoResponse))
-    utils.fetchCourseApps.mockReturnValue(Promise.resolve(defaultAppsResponse))
     utils.fetchCourseInstructors.mockReturnValue(Promise.resolve(defaultStaffResponse))
   })
 
@@ -121,81 +98,6 @@ describe.skip('ResourcesPage', () => {
       utils.fetchImportantInfos.mockReturnValue(Promise.reject(new Error('Fail!')))
       const {findAllByText} = render(<ResourcesPage {...getProps()} />)
       expect((await findAllByText('Failed to load important info.'))[0]).toBeInTheDocument()
-    })
-  })
-
-  describe('Apps section', () => {
-    it('renders apps section', async () => {
-      const {getByText} = render(<ResourcesPage {...getProps()} />)
-      await waitFor(() => expect(getByText('Student Applications')).toBeInTheDocument())
-      expect(getByText('Google Apps')).toBeInTheDocument()
-      expect(getByText('Attendance')).toBeInTheDocument()
-    })
-
-    it('renders error message on failure loading apps', async () => {
-      utils.fetchCourseApps.mockReturnValue(Promise.reject(new Error('Fail!')))
-      const {getAllByText} = render(<ResourcesPage {...getProps()} />)
-      const failMessage = 'Failed to load apps.'
-      await waitFor(() => getAllByText(failMessage))
-      expect(getAllByText(failMessage)[0]).toBeInTheDocument()
-      expect(getAllByText('Fail!')[0]).toBeInTheDocument()
-    })
-
-    it('only fetches apps for non-homeroom courses', async () => {
-      const {getByText, queryByText} = render(<ResourcesPage {...getProps()} />)
-      await waitFor(() => expect(getByText('Student Applications')).toBeInTheDocument())
-      fireEvent.click(getByText('Google Apps'))
-      expect(queryByText('Choose a Course')).not.toBeInTheDocument()
-    })
-
-    it('does not fetch apps without subject courses', async () => {
-      const props = getProps({
-        cards: [
-          {
-            id: '2',
-            isHomeroom: true,
-            originalName: 'Homeroom A',
-          },
-        ],
-      })
-      render(<ResourcesPage {...props} />)
-      expect(utils.fetchCourseApps).not.toHaveBeenCalled()
-    })
-
-    it('falls back to use app.icon_url if an icon is not defined in course_navigation', async () => {
-      const response = [
-        {
-          id: '3',
-          course_navigation: {
-            text: 'Google Apps',
-          },
-          icon_url: '2.png',
-          context_id: '100',
-          context_name: 'new course',
-        },
-      ]
-      utils.fetchCourseApps.mockReturnValue(Promise.resolve(response))
-      const {getByText, getByTestId} = render(<ResourcesPage {...getProps()} />)
-      await waitFor(() => expect(getByText('Student Applications')).toBeInTheDocument())
-      const image = getByTestId('renderedIcon')
-      expect(image).toBeInTheDocument()
-      expect(image.src).toContain('/2.png')
-    })
-
-    // FOO-3828
-    it.skip("doesn't fail if course_navigation property is null", async () => {
-      const response = [
-        {
-          id: '3',
-          context_id: '100',
-          context_name: 'Biology',
-          name: 'App',
-        },
-      ]
-      utils.fetchCourseApps.mockReturnValue(Promise.resolve(response))
-      const {getByText, queryByText} = render(<ResourcesPage {...getProps()} />)
-      await waitFor(() => expect(getByText('Student Applications')).toBeInTheDocument())
-      expect(queryByText('Failed to load apps.')).not.toBeInTheDocument()
     })
   })
 
@@ -246,7 +148,6 @@ describe('ResourcesPage customLinks', () => {
 
   beforeEach(() => {
     utils.fetchImportantInfos.mockReturnValue(Promise.resolve([]))
-    utils.fetchCourseApps.mockReturnValue(Promise.resolve([]))
     utils.fetchCourseInstructors.mockReturnValue(Promise.resolve([]))
   })
 

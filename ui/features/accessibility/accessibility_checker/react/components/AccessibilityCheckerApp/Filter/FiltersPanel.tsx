@@ -36,7 +36,7 @@ import FilterCheckboxGroup from './FilterCheckboxGroup'
 import AppliedFilters from './AppliedFilters'
 import CustomToggleGroup from './CustomToggleGroup'
 import {Alert} from '@instructure/ui-alerts'
-import {getLiveRegion} from '@instructure/platform-instui-bindings'
+import {getLiveRegion} from '@canvas/instui-bindings'
 import {useAccessibilityScansStore} from '../../../../../shared/react/stores/AccessibilityScansStore'
 
 const I18n = createI18nScope('accessibility_checker')
@@ -377,7 +377,6 @@ const FiltersPanel: React.FC<FiltersPanelProps> = ({
                   <Flex.Item>
                     <Button
                       data-testid="apply-filters-button"
-                      data-pendo="apply-filters-button"
                       size="medium"
                       onClick={handleApply}
                       color="primary"

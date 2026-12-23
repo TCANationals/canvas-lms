@@ -19,13 +19,13 @@
  */
 
 import store from '../index'
-import type {Assessment} from '../index'
+import type {Assessment} from '../../../../assignments_show_student.d'
 
 const originalState = store.getState()
 
 const assessmentObject: Assessment = {
   artifactAttempt: 1,
-  assessment_type: 'peer_review',
+  assessment_type: 'grading',
   assessor: {
     name: 'Student 1',
     enrollments: [
@@ -45,7 +45,6 @@ const assessmentObject: Assessment = {
       criterion_id: '_9802',
       description: 'Full Marks',
       id: 'blank',
-      learning_outcome_id: null,
       points: 5,
       __typename: 'RubricAssessmentRating',
       _id: 'blank',

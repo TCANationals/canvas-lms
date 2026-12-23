@@ -30,7 +30,6 @@ module CC
     IMS_DATETIME = "%Y-%m-%dT%H:%M:%S"
     CC_EXTENSION = "imscc"
     QTI_EXTENSION = ".xml.qti"
-    CANVAS_PLATFORM = "canvas.instructure.com"
 
     # Common Cartridge 1.0
     # associatedcontent/imscc_xmlv1p0/learning-application-resource
@@ -42,13 +41,9 @@ module CC
     # Common Cartridge 1.1 (What Canvas exports)
     ASSESSMENT_TYPE = "imsqti_xmlv1p2/imscc_xmlv1p1/assessment"
     QUESTION_BANK = "imsqti_xmlv1p2/imscc_xmlv1p1/question-bank"
-    DISCUSSION_TOPIC = "imsdt_xmlv1p1"
     LOR = "associatedcontent/imscc_xmlv1p1/learning-application-resource"
     WEB_LINK = "imswl_xmlv1p1"
     WEBCONTENT = "webcontent"
-    BASIC_LTI = "imsbasiclti_xmlv1p0"
-    BASIC_LTI_1_DOT_3 = "imsbasiclti_xmlv1p3"
-    BLTI_NAMESPACE = "http://www.imsglobal.org/xsd/imsbasiclti_v1p0"
 
     # Common Cartridge 1.2
     # associatedcontent/imscc_xmlv1p2/learning-application-resource
@@ -56,7 +51,6 @@ module CC
     # imswl_xmlv1p2
     # imsqti_xmlv1p2/imscc_xmlv1p2/assessment
     # imsqti_xmlv1p2/imscc_xmlv1p2/question-bank
-    # imsbasiclti_xmlv1p0
 
     # Common Cartridge 1.3
     ASSIGNMENT_TYPE = "assignment_xmlv1p0"
@@ -80,19 +74,12 @@ module CC
     ASSIGNMENT_SETTINGS = "assignment_settings.xml"
     COURSE_SETTINGS = "course_settings.xml"
     COURSE_SETTINGS_DIR = "course_settings"
-    EXTERNAL_FEEDS = "external_feeds.xml"
     GRADING_STANDARDS = "grading_standards.xml"
-    EVENTS = "events.xml"
     LATE_POLICY = "late_policy.xml"
-    LEARNING_OUTCOMES = "learning_outcomes.xml"
-    LTI_CONTEXT_CONTROLS = "lti_context_controls.xml"
-    LTI_CONTEXT_CONTROLS_FOLDER = "lti_context_controls"
     MANIFEST = "imsmanifest.xml"
     MODULE_META = "module_meta.xml"
-    COURSE_PACES = "course_paces.xml"
     RUBRICS = "rubrics.xml"
     NAV_MENU_LINKS = "nav_menu_links.xml"
-    EXTERNAL_TOOLS = "external_tools.xml"
     FILES_META = "files_meta.xml"
     SYLLABUS = "syllabus.html"
     WEB_RESOURCES_FOLDER = "web_resources"
@@ -101,9 +88,6 @@ module CC
     CANVAS_EXPORT_FLAG = "canvas_export.txt"
     MEDIA_TRACKS = "media_tracks.xml"
     ASSIGNMENT_XML = "assignment.xml"
-    EXTERNAL_CONTENT_FOLDER = "external_content"
-    RESOURCE_LINK_FOLDER = "lti_resource_links"
-    BLUEPRINT_SETTINGS = "blueprint.xml"
     CONTEXT_INFO = "context.xml"
 
     REPLACEABLE_MEDIA_TYPES = ["audio", "video"].freeze
@@ -206,22 +190,17 @@ module CC
     end
 
     class HtmlContentExporter
-      attr_reader :course, :user, :used_media_objects, :media_object_flavor, :media_object_infos
+      attr_reader :course, :user
       attr_accessor :referenced_files
 
       def initialize(course, user, opts = {})
-        @media_object_flavor = opts[:media_object_flavor]
-        @used_media_objects = Set.new
-        @media_object_infos = {}
         @rewriter = UserContent::HtmlRewriter.new(course, user, contextless_types: ["files", "media_attachments_iframe"])
         @course = course
         @user = user
         @track_referenced_files = opts[:track_referenced_files]
         @for_course_copy = opts[:for_course_copy]
-        @for_epub_export = opts[:for_epub_export]
         @key_generator = opts[:key_generator] || CC::CCHelper
         @referenced_files = {}
-        @disable_content_rewriting = !!opts[:disable_content_rewriting] || false
 
         @rewriter.set_handler("file_contents") do |match|
           if match.url =~ %r{/media_objects/(\d_\w+)}
@@ -257,7 +236,7 @@ module CC
             next(match.url) if obj.context_type == "Course" && obj.context_id != @course.id
             next(match.url) if obj.context_type == "AssessmentQuestion" && @for_course_copy
             next(match.url) if match.context_type.present? && (match.context_type.classify != obj&.context_type || match.context_id != obj.context_id.to_s)
-            next(match.url) unless @rewriter.user_can_view_content?(obj) || @for_epub_export
+            next(match.url) unless @rewriter.user_can_view_content?(obj)
 
             obj.export_id = @key_generator.create_key(obj)
             @referenced_files[obj.id] = obj if @track_referenced_files && !@referenced_files[obj.id]
@@ -320,7 +299,7 @@ module CC
           new_url = match.url
           if match.obj_id && match.obj_class
             obj = match.obj_class.where(id: match.obj_id).first
-            if obj && (@rewriter.user_can_view_content?(obj) || @for_epub_export)
+            if obj && @rewriter.user_can_view_content?(obj)
               # for all other types,
               # create a migration id for the object, and use that as the new link
               migration_id = @key_generator.create_key(obj)
@@ -402,29 +381,26 @@ module CC
         obj = MediaObject.active.by_media_id(media_id).take
         return unless obj && @key_generator.create_key(obj)
 
-        @used_media_objects << obj
-        info = CCHelper.media_object_info(obj, course: @course, flavor: media_object_flavor)
-        @media_object_infos[obj.id] = info
-        attachment = info[:attachment]
+        attachment = course.attachments.not_deleted.find_by(media_entry_id: obj.media_id)
+        return unless attachment&.previewable_media? && attachment.grants_right?(user, :download)
+
         attachment.export_id = @key_generator.create_key(attachment)
         referenced_files[attachment.id] = attachment unless referenced_files[attachment.id]
-        File.join(WEB_CONTENT_TOKEN, info[:path])
+        File.join(WEB_CONTENT_TOKEN, attachment.full_display_path.delete_prefix(Folder::ROOT_FOLDER_NAME))
       end
 
       def translate_url(url)
-        @disable_content_rewriting ? url : @rewriter.translate_url(url)
+        @rewriter.translate_url(url)
       end
 
       def html_content(html)
-        return html if @disable_content_rewriting || html.blank?
+        return html if html.blank?
 
         html = @rewriter.translate_content(html)
         return html if html.blank?
 
         doc = Nokogiri::HTML5.fragment(html, nil, **CanvasSanitize::SANITIZE[:parser_options])
         # keep track of found media comments, and translate them into links into the files tree
-        # if imported back into canvas, they'll get uploaded to the media server
-        # and translated back into media comments
         doc.css("a.instructure_inline_media_comment").each do |anchor|
           next unless anchor["id"]
 
@@ -470,61 +446,6 @@ module CC
 
         doc.to_s
       end
-    end
-
-    def self.kaltura_admin_session
-      client = CanvasKaltura::ClientV3.new
-      client.startSession(CanvasKaltura::SessionType::ADMIN)
-      client
-    end
-
-    # TODO: after we've enforced all media objects have attachments,
-    # this whole method should be unnecessary
-    def self.media_object_info(obj, course: nil, client: nil, flavor: nil)
-      client ||= kaltura_admin_session
-      if flavor
-        assets = client.flavorAssetGetByEntryId(obj.media_id) || []
-        asset = assets.sort_by { |f| f[:size].to_i }.reverse.find { |f| f[:containerFormat] == flavor }
-        asset ||= assets.first
-      else
-        asset = client.flavorAssetGetOriginalAsset(obj.media_id)
-      end
-      obj.ensure_attachment_media_info
-      source_attachment = obj.attachment if obj.attachment_id
-      related_attachment_ids = [source_attachment.id] + source_attachment.related_attachments.pluck(:id) if source_attachment
-      attachment = related_attachment_ids && course&.attachments&.find_by(id: related_attachment_ids)
-      attachment ||= course&.attachments&.find_by(media_entry_id: obj.media_id)
-
-      # if a user deletes a file in the course, but it's still linked via a
-      # media object, the file will get reactivated when they export
-      unless attachment
-        att = obj.attachment || Attachment.find_by(media_entry_id: obj.media_id)
-        if course && !att
-          unless obj.context_id
-            obj.context = course
-            obj.save
-          end
-          obj.create_attachment
-          att = obj.attachment
-        end
-        attachment = att.copy_to_folder!(Folder.media_folder(course))
-      end
-      updates = {}
-      updates[:media_entry_id] = obj.media_id if [nil, "maybe"].include?(attachment.media_entry_id)
-      updates[:content_type] = obj.media_type if attachment.content_type == "unknown/unknown"
-      if attachment.file_state == "deleted"
-        updates[:folder_id] = Folder.media_folder(course).id
-        updates[:file_state] = "hidden"
-      end
-      if attachment.content_type.present? && File.extname(attachment.display_name).empty?
-        ext = Mime::Type.lookup(MediaObject.normalize_content_type(attachment.content_type)).symbol.to_s
-        attachment.display_name = "#{attachment.display_name}.#{ext}" if ext.present?
-      end
-      attachment.handle_duplicates(:rename)
-      attachment.update! updates if updates.present? || attachment.changed?
-
-      path = attachment.full_display_path.sub(/^#{Regexp.quote(Folder::ROOT_FOLDER_NAME)}/, "")
-      { asset:, path:, attachment: }
     end
 
     # sub_path is the last part of a file url: /courses/1/files/1(/download)

@@ -21,7 +21,6 @@ import {bool, oneOf} from 'prop-types'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {OverrideShape, requiredIfDetail} from '../../assignmentData'
 import TeacherViewContext from '../TeacherViewContext'
-import ExternalToolType from './ExternalToolType'
 import FileType from './FileType'
 import NonCanvasType from './NonCanvasType'
 import OperatorType from './OperatorType'
@@ -36,7 +35,6 @@ import AddHorizontalRuleButton from '../AddHorizontalRuleButton'
 import {
   IconAttachMediaLine,
   IconDocumentLine,
-  IconIntegrationsLine,
   IconImageLine,
   IconLinkLine,
   IconUnpublishedLine,
@@ -99,13 +97,6 @@ export default class OverrideSubmissionTypes extends React.Component {
     {key: 'none', display: I18n.t('No Submission')},
   ]
 
-  static appType = {
-    name: I18n.t('App'),
-    icon: IconIntegrationsLine,
-    value: 'external_tool',
-    slotType: ExternalToolType,
-  }
-
   static fileType = {
     name: I18n.t('File'),
     icon: IconDocumentLine,
@@ -153,7 +144,6 @@ export default class OverrideSubmissionTypes extends React.Component {
   }
 
   static submissionTypes = [
-    OverrideSubmissionTypes.appType,
     OverrideSubmissionTypes.fileType,
     OverrideSubmissionTypes.imageType,
     OverrideSubmissionTypes.mediaType,

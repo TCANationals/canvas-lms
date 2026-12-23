@@ -23,8 +23,6 @@ const I18n = createI18nScope('assignments_2_submission_helpers')
 
 export function friendlyTypeName(type: SubmissionType): string {
   switch (type) {
-    case 'basic_lti_launch':
-      return I18n.t('External Tool')
     case 'media_recording':
       return I18n.t('Media')
     case 'online_text_entry':
@@ -47,7 +45,6 @@ export function isSubmitted({state, attempt}: Pick<Submission, 'state' | 'attemp
 export function multipleTypesDrafted(submission: Submission) {
   const submissionDraft = submission?.submissionDraft
   const matchingCriteria = [
-    submissionDraft?.meetsBasicLtiLaunchCriteria,
     submissionDraft?.meetsTextEntryCriteria,
     submissionDraft?.meetsUploadCriteria,
     submissionDraft?.meetsUrlCriteria,
@@ -82,8 +79,6 @@ export const activeTypeMeetsCriteria = (
       return submission?.submissionDraft?.meetsUrlCriteria
     case 'student_annotation':
       return submission?.submissionDraft?.meetsStudentAnnotationCriteria
-    case 'basic_lti_launch':
-      return submission?.submissionDraft?.meetsBasicLtiLaunchCriteria
   }
 }
 

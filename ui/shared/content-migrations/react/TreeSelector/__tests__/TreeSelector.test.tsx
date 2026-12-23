@@ -692,17 +692,11 @@ describe('TreeSelector', () => {
     const typeIconPair = [
       {type: 'course_settings', iconName: 'IconSettings'},
       {type: 'syllabus_body', iconName: 'IconSyllabus'},
-      {type: 'course_paces', iconName: 'IconHourGlass'},
       {type: 'context_modules', iconName: 'IconModule'},
       {type: 'assignments', iconName: 'IconAssignment'},
       {type: 'quizzes', iconName: 'IconQuiz'},
       {type: 'assessment_question_banks', iconName: 'IconCollection'},
-      {type: 'discussion_topics', iconName: 'IconDiscussion'},
       {type: 'wiki_pages', iconName: 'IconNote'},
-      {type: 'context_external_tools', iconName: 'IconLti'},
-      {type: 'tool_profiles', iconName: 'IconLti'},
-      {type: 'announcements', iconName: 'IconAnnouncement'},
-      {type: 'calendar_events', iconName: 'IconCalendarDays'},
       {type: 'rubrics', iconName: 'IconRubric'},
       {type: 'groups', iconName: 'IconGroup'},
       {type: 'learning_outcomes', iconName: 'IconOutcomes'},
@@ -710,7 +704,6 @@ describe('TreeSelector', () => {
       {type: 'attachments', iconName: 'IconDocument'},
       {type: 'assignment_groups', iconName: 'IconFolder'},
       {type: 'folders', iconName: 'IconFolder'},
-      {type: 'blueprint_settings', iconName: 'IconSettings'},
       {type: 'unknown', iconName: 'IconFolder'},
     ]
 

@@ -31,12 +31,12 @@ import {NewLoginRoutes} from '../../features/new_login/routes/NewLoginRoutes'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {AUPRoutes} from '../../features/acceptable_use_policy/routes/AUPRoutes'
 import {QueryClientProvider} from '@tanstack/react-query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {CanvasThemeProvider, getActiveCanvasTheme} from '@canvas/react'
 
 const portalRouter = createBrowserRouter(
   createRoutesFromElements(
-    <Route>
+    <Route HydrateFallback={FallbackSpinner}>
       <Route
         path="/users/:userId/messages"
         lazy={() => import('../../features/messages/react/MessagesRoute')}
@@ -46,10 +46,6 @@ const portalRouter = createBrowserRouter(
         lazy={() => import('../../features/messages/react/MessagesRoute')}
       />
       <Route path="/login/otp" lazy={() => import('../../features/otp_login/index')} />
-      <Route
-        path="/groups/:groupId/*"
-        lazy={() => import('@canvas/group-navigation-selector/GroupNavigationSelectorRoute')}
-      />
       <Route
         path="/users/:userId/masquerade"
         lazy={() => import('../../features/act_as_modal/react/ActAsModalRoute')}
@@ -83,12 +79,6 @@ const portalRouter = createBrowserRouter(
         lazy={() => import('../../features/page_views/react/PageViewsRoute')}
       />
       <Route
-        path="/accounts/:accountId/authentication_providers"
-        lazy={() =>
-          import('../../features/authentication_providers/react/AuthenticationProviderRoute')
-        }
-      />
-      <Route
         path="/accounts"
         lazy={() => import('../../features/account_manage/react/AccountListRoute')}
       />
@@ -97,46 +87,13 @@ const portalRouter = createBrowserRouter(
         lazy={() => import('../../features/course_settings/react/CourseSettingsRoute')}
       />
       <Route
-        path="/courses/:courseId/search"
-        lazy={() => import('../../features/search/react/SearchRoute')}
-      />
-      <Route
         path="/accounts/:accountId/sub_accounts"
         lazy={() => import('../../features/sub_accounts/react/SubaccountRoute')}
-      />
-      <Route
-        path="/accounts/:accountId/reports"
-        lazy={() => import('../../features/account_reports/react/AccountReportsRoute')}
-      />
-      <Route
-        path="/accounts/:accountId/statistics"
-        lazy={() => import('../../features/account_statistics/AccountStatisticsRoute')}
-      />
-      <Route
-        path="/profile/qr_mobile_login"
-        lazy={() => import('../../features/qr_mobile_login/react/QRMobileLoginRoute')}
       />
       <Route
         path="/search/all_courses"
         lazy={() => import('../../features/all_courses/react/AllCoursesRoute')}
       />
-
-      {ENV.FEATURES.ams_root_account_integration &&
-        [
-          '/courses/:courseId/quizzes/*',
-          '/courses/:courseId/item_banks/*',
-          '/courses/:courseId/activity_builder/*',
-          '/courses/:courseId/take/*',
-          '/courses/:courseId/reports/*',
-          '/courses/:courseId/submission-confirmation/*',
-          '/courses/:courseId/submission-screen/*',
-        ].map(path => (
-          <Route
-            key={`ams-route-${path}`}
-            path={path}
-            lazy={() => import('../../features/ams/react/AmsRoute')}
-          />
-        ))}
 
       {accountGradingSettingsRoutes}
 
@@ -182,7 +139,7 @@ export function loadReactRouter() {
     root.render(
       <CanvasThemeProvider theme={getActiveCanvasTheme()}>
         <QueryClientProvider client={queryClient}>
-          <RouterProvider router={portalRouter} fallbackElement={<FallbackSpinner />} />
+          <RouterProvider router={portalRouter} />
         </QueryClientProvider>
       </CanvasThemeProvider>,
     )

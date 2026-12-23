@@ -7,10 +7,10 @@
 #   token_path: /path/to/vault/token
 # test:
 #   addr: "https://vault.test.domain"
-#   token: s.wOrq9dO9kzOcuvB06CMviJhZ
+#   token_path: /run/secrets/vault-test
 # development:
 #   addr: "https://vault.dev.domain"
-#   token: s.wOrq9dO9kzOcuvB06CMviJhZ
+#   token_path: /run/secrets/vault-development
 #
 # AWS IAM Authentication (alternative to token-based auth):
 # Set these environment variables to enable:

@@ -77,9 +77,7 @@ describe('Gradebook PostPolicies', () => {
       createPostPolicies()
 
       assignment = {
-        anonymous_grading: false,
         course_id: '1201',
-        grades_published: true,
         html_url: 'http://localhost/assignments/2301',
         id: '2301',
         invalid: false,
@@ -141,18 +139,6 @@ describe('Gradebook PostPolicies', () => {
       await postPolicies.showHideAssignmentGradesTray({assignmentId: '2301'})
       const showCall = HideAssignmentGradesTray.prototype.show.mock.calls[0][0]
       expect(showCall.assignment.name).toBe('Math 1.1')
-    })
-
-    it('includes the assignment anonymous_grading status', async () => {
-      await postPolicies.showHideAssignmentGradesTray({assignmentId: '2301'})
-      const showCall = HideAssignmentGradesTray.prototype.show.mock.calls[0][0]
-      expect(showCall.assignment.anonymousGrading).toBe(false)
-    })
-
-    it('includes the assignment grades_published status', async () => {
-      await postPolicies.showHideAssignmentGradesTray({assignmentId: '2301'})
-      const showCall = HideAssignmentGradesTray.prototype.show.mock.calls[0][0]
-      expect(showCall.assignment.gradesPublished).toBe(true)
     })
 
     it('includes the sections', async () => {

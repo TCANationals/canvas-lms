@@ -19,19 +19,16 @@
 #
 
 class GradeCalculator
-  attr_reader :gradable_assignments
   attr_accessor :assignments, :groups
 
   def initialize(user_ids, course, **opts)
     opts = opts.reverse_merge(
-      emit_live_event: true,
       ignore_muted: true,
       update_all_grading_period_scores: true,
       update_course_score: true,
       only_update_course_gp_metadata: false,
       only_update_points: false,
-      use_what_if_scores: false,
-      include_discussion_checkpoints: false
+      use_what_if_scores: false
     )
 
     @course = course.is_a?(Course) ? course : Course.find(course)
@@ -44,22 +41,7 @@ class GradeCalculator
     # if we're updating a grading period score, we also need to update the
     # overall course score
     @update_course_score = @grading_period.present? && opts[:update_course_score]
-    @ignore_unposted_anonymous = opts.fetch(
-      :ignore_unposted_anonymous,
-      @course.root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous)
-    )
-    @gradable_assignments = (opts[:assignments] || @course.assignments.published.gradeable).to_a
-
-    @assignments = if @ignore_unposted_anonymous
-                     Assignment.preload_unposted_anonymous_submissions(@gradable_assignments)
-
-                     # Ignore anonymous assignments with unposted submissions in the grade calculation
-                     # so that we don't break anonymity prior to the assignment being posted
-                     # (which is when identities are revealed)
-                     @gradable_assignments.reject(&:unposted_anonymous_submissions?)
-                   else
-                     @gradable_assignments
-                   end
+    @assignments = (opts[:assignments] || @course.assignments.published.gradeable).to_a
 
     @user_ids = Array(user_ids).map { |id| Shard.relative_id_for(id, Shard.current, @course.shard) }
     @current_updates = {}
@@ -70,7 +52,6 @@ class GradeCalculator
     # The developers of the future, I leave you this gift:
     #   If you add a new options here, make sure you also update the
     #   opts in the compute_branch method
-    @emit_live_event = opts[:emit_live_event]
     @ignore_muted = opts[:ignore_muted]
     @effective_due_dates = opts[:effective_due_dates]
     @enrollments = opts[:enrollments]
@@ -79,7 +60,6 @@ class GradeCalculator
     @only_update_course_gp_metadata = opts[:only_update_course_gp_metadata]
     @only_update_points = opts[:only_update_points]
     @use_what_if_scores = opts[:use_what_if_scores]
-    @include_discussion_checkpoints = opts[:include_discussion_checkpoints]
   end
 
   # recomputes the scores and saves them to each user's Enrollment
@@ -107,17 +87,11 @@ class GradeCalculator
   end
 
   def submissions
-    assignments = if @include_discussion_checkpoints
-                    checkpoint_assignments = @assignments.select(&:has_sub_assignments?).map(&:sub_assignments).flatten
-                    @assignments += checkpoint_assignments
-                  else
-                    @assignments
-                  end
     @submissions ||= begin
       submissions = @course.submissions
                            .except(:order, :select)
                            .for_user(@user_ids)
-                           .where(assignment_id: assignments)
+                           .where(assignment_id: @assignments)
                            .select("submissions.id, user_id, assignment_id, score, excused, submissions.workflow_state, submissions.posted_at, student_entered_score")
                            .preload(:assignment)
 
@@ -137,19 +111,12 @@ class GradeCalculator
   def compute_and_save_scores
     calculate_grading_period_scores if @update_all_grading_period_scores
     compute_scores
-    scores_prior_to_compute = Score.where(enrollment: @enrollments.map(&:id), assignment_group_id: nil, course_score: true).to_a
     save_scores
     update_score_statistics
     # The next line looks weird, but it is intended behaviour.  Its
     # saying "if we're on the branch not calculating hidden scores, run
     # the branch that does."
     calculate_hidden_scores if @ignore_muted
-
-    # Since we @emit_live_event only in the outer call when @ignore_muted is true, this has to be
-    # done after calculate_hidden_scores -- so changes in that inner call are also captured. But
-    # it must be done before calculate_course_score so if @update_course_score is true (we are
-    # scoring a grading period, not a course) we don't trigger an additional alert/live event here.
-    create_course_grade_alerts_and_live_events(scores_prior_to_compute)
 
     calculate_course_score if @update_course_score
   end
@@ -158,70 +125,6 @@ class GradeCalculator
 
   def effective_due_dates
     @effective_due_dates ||= EffectiveDueDates.for_course(@course, @assignments).filter_students_to(@user_ids)
-  end
-
-  def observer_ids
-    @observer_ids ||= ObserverEnrollment.where.not(workflow_state: [:rejected, :deleted])
-                                        .where(course: @course)
-                                        .pluck(:user_id)
-                                        .uniq
-  end
-
-  def create_course_grade_alerts_and_live_events(scores)
-    @course.shard.activate do
-      ActiveRecord::Associations.preload(scores, :enrollment)
-      # Make only one alert per user even if they have multiple enrollments (sections in same course)
-      scores = scores.uniq { |s| s.enrollment.user_id }
-
-      scores.each_slice(100) do |scores_batch|
-        scores_info = scores_batch.each_with_object({ student_ids: [], ids: [] }) do |score, memo|
-          memo[:student_ids] << score.enrollment.user_id
-          memo[:ids] << score.id
-        end
-
-        preloaded_thresholds = ObserverAlertThreshold.active
-                                                     .where(user_id: scores_info[:student_ids], alert_type: ["course_grade_high", "course_grade_low"])
-                                                     .group_by(&:user_id)
-
-        reloaded_scores = Score.where(id: scores_info[:ids]).index_by(&:id)
-        scores_batch.each do |score|
-          reloaded_score = reloaded_scores[score.id]
-          # NOTE: only the old score has enrollment pre-loaded
-          create_course_grade_live_event(score, reloaded_score) if @emit_live_event
-
-          thresholds = preloaded_thresholds.fetch(score.enrollment.user_id, [])
-          create_course_grade_alert(score, reloaded_score, thresholds)
-        end
-      end
-    end
-  end
-
-  LIVE_EVENT_FIELDS = %i[current_score final_score unposted_current_score unposted_final_score].freeze
-  private_constant :LIVE_EVENT_FIELDS
-
-  def create_course_grade_live_event(old_score, score)
-    return if LIVE_EVENT_FIELDS.all? { |f| old_score.send(f) == score.send(f) }
-
-    old_score_values = LIVE_EVENT_FIELDS.index_with { |f| old_score.send(f) }
-    Canvas::LiveEvents.course_grade_change(score, old_score_values, old_score.enrollment)
-  end
-
-  def create_course_grade_alert(old_score, score, thresholds)
-    thresholds.each do |threshold|
-      next unless threshold.did_pass_threshold(old_score.current_score, score.current_score)
-      next unless observer_ids.include?(threshold.observer_id)
-
-      ObserverAlert.create(observer_id: threshold.observer_id,
-                           user_id: threshold.user_id,
-                           observer_alert_threshold: threshold,
-                           context: @course,
-                           action_date: score.updated_at,
-                           alert_type: threshold.alert_type,
-                           title: I18n.t("Course grade: %{grade}% in %{course_code}", {
-                                           grade: score.current_score,
-                                           course_code: @course.course_code
-                                         }))
-    end
   end
 
   def compute_scores_and_group_sums_for_batch(user_ids)
@@ -354,9 +257,7 @@ class GradeCalculator
       update_all_grading_period_scores: false,
       update_course_score: false,
       assignments: @assignments,
-      emit_live_event: @emit_live_event,
       ignore_muted: @ignore_muted,
-      ignore_unposted_anonymous: @ignore_unposted_anonymous,
       periods: grading_periods_for_course,
       effective_due_dates:,
       enrollments:,
@@ -369,7 +270,7 @@ class GradeCalculator
 
   def calculate_hidden_scores
     # re-run this calculator, except include muted assignments/unposted submissions
-    compute_branch(ignore_muted: false, emit_live_event: false)
+    compute_branch(ignore_muted: false)
   end
 
   def calculate_grading_period_scores

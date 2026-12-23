@@ -63,31 +63,10 @@
               If left blank, Canvas defaults to your first listed authentication method.
             TEXT
             %>
-            <% if @account.discovery_page_allowed? %>
-              <%= t("Use this option if you need more customization than the native Discovery Page offers.") %>
-            <% end %>
           </div>
         </div>
         <%# END discovery url logic %>
 
-        <% if @account.discovery_page_allowed? %>
-          <%# BEGIN discovery page logic %>
-          <div class="ic-Form-control">
-            <%= f.label :discovery_page_active, t("Discovery Page"), class: 'ic-Label' %>
-            <%= f.hidden_field :discovery_page_active, id: 'discovery_page_active_field', value: presenter.discovery_page_active? %>
-            <div id="discovery-page-root"></div>
-            <div class="ic-Form-help-text">
-              <%= t(<<~TEXT)
-                Configure a native Canvas discovery page.
-                When enabled, this page displays instead of the Discovery URL or the first listed authentication method.
-                You can configure this page before enabling it, and turning it on will not delete the Discovery URL saved above.
-                This page automatically inherits your Login page branding from the Theme Editor.
-              TEXT
-              %>
-            </div>
-          </div>
-          <%# END discovery page logic %>
-        <% end %>
 
         <% if presenter.needs_unknown_user_url? %>
           <div class="ic-Form-control">

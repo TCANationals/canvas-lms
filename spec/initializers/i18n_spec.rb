@@ -46,19 +46,6 @@ describe I18n do
     end
   end
 
-  describe ".fullcalendar_locale" do
-    it "does explicit overrides" do
-      I18n.with_locale(:hy) do
-        expect(I18n.fullcalendar_locale).to eq "en"
-      end
-    end
-
-    it "does lowercase conversion" do
-      I18n.with_locale(:"en-GB") do
-        expect(I18n.fullcalendar_locale).to eq "en-gb"
-      end
-    end
-  end
 
   describe ".i18nliner_scope" do
     it "is correct for model class and instances" do

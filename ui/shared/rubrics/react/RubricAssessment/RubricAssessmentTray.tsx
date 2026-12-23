@@ -18,7 +18,7 @@
 
 import React, {useState} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import {Tray} from '@instructure/ui-tray'
 import {type ViewMode} from './ViewModeSelect'
 import type {Rubric, RubricAssessmentData} from '../types/rubric'
@@ -35,7 +35,6 @@ export type RubricAssessmentTrayProps = {
   isLoading?: boolean
   isOpen: boolean
   isPreviewMode: boolean
-  isPeerReview?: boolean
   isSelfAssessment?: boolean
   rubric?: Pick<
     Rubric,
@@ -59,7 +58,6 @@ export const RubricAssessmentTray = ({
   isOpen,
   isLoading = false,
   isPreviewMode,
-  isPeerReview = false,
   isSelfAssessment = false,
   rubric,
   rubricAssessmentData,
@@ -95,7 +93,6 @@ export const RubricAssessmentTray = ({
             currentUserId={ENV.current_user_id ?? ''}
             hidePoints={hidePoints}
             isPreviewMode={isPreviewMode}
-            isPeerReview={isPeerReview}
             isFreeFormCriterionComments={rubric.freeFormCriterionComments ?? false}
             ratingOrder={rubric.ratingOrder ?? 'descending'}
             rubricTitle={rubric.title}

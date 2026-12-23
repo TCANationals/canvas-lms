@@ -20,16 +20,13 @@
 .claude/commands/*.local.md
 .claude/skills/*.local/
 CLAUDE.local.md
-/.yardoc/
 /.ruby-version
-/app/views/info/styleguide.html.erb
 /config/*.yml
 /config/*.yml.cached
 /config/credentials.yml.enc
 !/config/brakeman.yml
 !/config/code_ownership.yml
 !/config/credentials.test.yml
-!/config/crystalball.yml
 !/config/graphql_persisted_queries.yml
 /config/environments/*-local.rb
 /config/locales/generated/
@@ -39,23 +36,22 @@ CLAUDE.local.md
 /coverage-js/
 /db/schema.rb
 /db/*sql
-docker-compose.override.yml
 /exports/
 /Gemfile.*.plugins.lock
 /log/*
 !/log/.keep
-!/log/parallel-runtime-rspec.log
 mkmf.log
 node_modules
 npm-debug.log
 /public/dist/
-/public/doc/api/
-/public/doc/api_md/
 /public/javascripts/translations/*
 !/public/javascripts/translations/en.json
 /tmp/*
 !/tmp/.keep
-/vendor
+/vendor/*
+!/vendor/contesthub/
+!/vendor/qti_migration_tool/
+/vendor/qti_migration_tool/**/__pycache__/
 yarn-error.log
 dump.rdb
 .eslintcache
@@ -68,18 +64,8 @@ tsconfig.tsbuildinfo
 /gems/*/tmp
 /gems/*/node_modules
 /gems/plugins/*
-!/gems/plugins/academic_benchmark/
-!/gems/plugins/account_reports/
-!/gems/plugins/moodle_importer/
 !/gems/plugins/qti_exporter/
-!/gems/plugins/respondus_soap_endpoint/
 !/gems/plugins/simply_versioned/
-
-# user docker compose overrides
-docker-compose.local.*
-!/inst-cli/docker-compose/docker-compose.local.dev.yml
-# experimental api gateway config
-docker-compose/api-gateway.override.yml
 
 # sub-packages
 /packages/*/node_modules
@@ -90,15 +76,6 @@ docker-compose/api-gateway.override.yml
 
 # generated scopes
 /lib/api_scope_mapper.rb
-
-# generated scopes markdown
-/doc/api/api_token_scopes.md
-
-# generated live events docs
-/doc/api/data_services/md/dynamic/*.md
-
-# generated permissions docs
-/doc/api/permissions/md/dynamic/*.md
 
 # js coverage stuff
 .nyc_output

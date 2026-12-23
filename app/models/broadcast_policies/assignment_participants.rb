@@ -35,7 +35,6 @@ module BroadcastPolicies
 
     def all_participants
       @_all_participants ||= participants({
-                                            include_observers: true,
                                             excluded_user_ids: excluded_ids,
                                             by_date: true
                                           })

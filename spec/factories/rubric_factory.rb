@@ -23,6 +23,34 @@ module Factories
     @rubric = Rubric.create!(valid_rubric_attributes.merge(opts))
   end
 
+  def scored_rubric_model(context: @course, title: "My Rubric")
+    rubric_model(context:, title:, points_possible: 8, data: [
+                   { id: "clarity", description: "Clarity", long_description: "Explain each step clearly.", points: 3,
+                     ratings: [{ id: "clear", criterion_id: "clarity", description: "Rockin'", points: 3 },
+                               { id: "unclear", criterion_id: "clarity", description: "Unclear", points: 0 }] },
+                   { id: "accuracy", description: "Accuracy", points: 5,
+                     ratings: [{ id: "correct", criterion_id: "accuracy", description: "Amazing", points: 5 },
+                               { id: "partial", criterion_id: "accuracy", description: "Reduced Marks", points: 3 },
+                               { id: "incorrect", criterion_id: "accuracy", description: "No Marks", points: 0 }] }
+                 ])
+  end
+
+  def mixed_rubric_model(context: @course)
+    @rubric = Rubric.new(context:)
+    @rubric.update_criteria(
+      title: "Contest rubric",
+      criteria: {
+        "0" => { id: "checklist", description: "Checklist", long_description: "Check the submitted files.", ignore_for_scoring: true,
+                 ratings: { "0" => { id: "ready", points: 3, description: "Ready" },
+                            "1" => { id: "missing", points: 0, description: "Missing" } } },
+        "1" => { id: "accuracy", description: "Accuracy", ignore_for_scoring: false,
+                 ratings: { "0" => { id: "correct", points: 5, description: "Correct" },
+                            "1" => { id: "incorrect", points: 0, description: "Incorrect" } } }
+      }
+    )
+    @rubric
+  end
+
   def valid_rubric_attributes
     {
       context: Account.default,

@@ -40,7 +40,7 @@ OptionParser.new do |opts|
   opts.on("--no-fail-on-offense",
           <<~TEXT.tr("\n", " ")) do |_v|
             Don't fail (exit code) if you find an offense.
-            Use if you're processing the output elsewise, like in Jenkins+Gergich.
+            Use when processing the output with another tool.
           TEXT
             no_fail = true
           end

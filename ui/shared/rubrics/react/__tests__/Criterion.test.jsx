@@ -17,24 +17,20 @@
  */
 import {toPairs} from 'es-toolkit/compat'
 import React from 'react'
-import {render, screen, waitFor} from '@testing-library/react'
+import {render, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Criterion from '../Criterion'
 import {Table} from '@instructure/ui-table'
 import {rubrics, assessments} from './fixtures'
 
-const criteriaTypes = ['custom', 'outcome']
-
-const subComponents = ['Threshold', 'OutcomeIcon', 'LongDescription', 'LongDescriptionDialog']
-
 toPairs(rubrics).forEach(([key, rubric]) => {
   const assessment = assessments[key]
 
   describe(rubric.title, () => {
-    criteriaTypes.forEach((criteriaType, ix) => {
+    rubric.criteria.forEach((criterion, ix) => {
       const basicProps = {
         assessment: assessment.data[ix],
-        criterion: rubric.criteria[ix],
+        criterion,
         freeForm: key === 'freeForm',
       }
 
@@ -73,39 +69,16 @@ toPairs(rubrics).forEach(([key, rubric]) => {
           }
         })
 
-        subComponents.forEach(name => {
-          it(`renders the ${name} sub-component(s) as expected`, () => {
-            const {container} = renderComponent()
-
-            if (name === 'OutcomeIcon') {
-              // OutcomeIcon should only appear for outcome criteria
-              if (criteriaType === 'outcome') {
-                expect(
-                  screen.getByText('This criterion is linked to a Learning Outcome'),
-                ).toBeInTheDocument()
-              }
-            } else if (name === 'Threshold') {
-              // Threshold appears when mastery_points is set
-              if (props.criterion.mastery_points != null) {
-                expect(screen.getByText(/threshold:/)).toBeInTheDocument()
-              }
-            } else if (name === 'LongDescription') {
-              // LongDescription appears when there's a long_description
-              if (props.criterion.long_description) {
-                expect(screen.getByText('view longer description')).toBeInTheDocument()
-              }
-            } else if (name === 'LongDescriptionDialog') {
-              // Dialog should always be present when LongDescription exists
-              if (props.criterion.long_description) {
-                // Dialog starts closed so should not be visible
-                expect(screen.queryByText('Criterion Long Description')).not.toBeInTheDocument()
-              }
-            }
+        if (props.criterion.long_description) {
+          it('offers a longer description with the dialog initially closed', () => {
+            renderComponent()
+            expect(screen.getByText('view longer description')).toBeInTheDocument()
+            expect(screen.queryByText('Criterion Long Description')).not.toBeInTheDocument()
           })
-        })
+        }
       }
 
-      describe(`with a ${criteriaType} criterion`, () => {
+      describe(`with criterion ${criterion.id}`, () => {
         describe('by default', () => {
           testRenderedComponents(basicProps)
         })
@@ -193,19 +166,6 @@ describe('Criterion', () => {
     // which is tested elsewhere
   })
 
-  it('does not have a threshold when mastery_points is null / there is no outcome', () => {
-    const nullified = {...rubrics.points.criteria[1], mastery_points: null}
-    render(
-      <Table caption="Test rubric">
-        <Table.Body>
-          <Criterion criterion={nullified} freeForm={false} />
-        </Table.Body>
-      </Table>,
-    )
-
-    expect(screen.queryByText(/threshold:/)).not.toBeInTheDocument()
-  })
-
   it('does not have a points column when hasPointsColumn is false', () => {
     const {container} = render(
       <Table caption="Test rubric">
@@ -269,26 +229,6 @@ describe('Criterion', () => {
       </Table>,
     )
     expect(container1.querySelector('textarea')).not.toBeInTheDocument()
-  })
-
-  it('allows extra credit for outcomes when enabled', () => {
-    render(
-      <Table caption="Test rubric">
-        <Table.Body>
-          <Criterion
-            allowExtraCredit={true}
-            assessment={assessments.points.data[1]}
-            criterion={rubrics.points.criteria[1]}
-            freeForm={false}
-            onAssessmentChange={() => {}}
-          />
-        </Table.Body>
-      </Table>,
-    )
-
-    // When allowExtraCredit is true and we're assessing, Points component should be rendered
-    expect(screen.getByLabelText('Points')).toBeInTheDocument()
-    // The allowExtraCredit prop is internal to Points, so we test the behavior rather than the prop
   })
 
   describe('the Points for a criterion', () => {

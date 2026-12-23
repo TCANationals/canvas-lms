@@ -56,19 +56,6 @@ module Types
       end
     end
 
-    field :external_tool, Types::ExternalToolType, null: true
-    def external_tool
-      return nil if object.lti_launch_url.blank?
-
-      Lti::ToolFinder.from_url(
-        object.lti_launch_url,
-        object.submission.course,
-        preferred_tool_id: object.context_external_tool_id
-      )
-    end
-
-    field :lti_launch_url, Types::UrlType, null: true
-
     field :meets_media_recording_criteria, Boolean, null: false
     def meets_media_recording_criteria
       object.meets_media_recording_criteria?
@@ -107,17 +94,10 @@ module Types
       object.meets_student_annotation_criteria?
     end
 
-    field :meets_basic_lti_launch_criteria, Boolean, null: false
-    def meets_basic_lti_launch_criteria
-      object.meets_basic_lti_launch_criteria?
-    end
-
     field :media_object, Types::MediaObjectType, null: true
     def media_object
       Loaders::MediaObjectLoader.load(object.media_object_id)
     end
-
-    field :resource_link_lookup_uuid, String, null: true
 
     field :submission_attempt, Integer, null: false
 

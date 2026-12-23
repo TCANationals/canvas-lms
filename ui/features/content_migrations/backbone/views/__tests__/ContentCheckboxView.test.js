@@ -128,18 +128,6 @@ describe('Content Checkbox Behaviors', () => {
   })
 })
 
-describe('#getIconClass', () => {
-  afterEach(() => {
-    CheckboxHelper.teardown()
-  })
-
-  test('returns lti icon class for tool profiles', () => {
-    CheckboxHelper.renderView()
-    CheckboxHelper.checkboxView.model.set({type: 'tool_profiles'})
-    expect(CheckboxHelper.checkboxView.getIconClass()).toBe('icon-lti')
-  })
-})
-
 describe('Sublevel Content Checkbox and Carrot Behaviors', () => {
   const url = '/api/v1/courses/42/content_migrations/5/selective_data?type=assignments'
   const server = setupServer()

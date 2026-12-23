@@ -24,15 +24,13 @@ describe AttachmentHelper do
 
   before :once do
     course_with_student
-    @att = attachment_model(context: @user)
+    @att = pdf_attachment_model(context: @user)
   end
 
-  it "returns a valid canvadoc session url" do
+  it "returns a valid private preview url" do
     @current_user = @student
-    allow(@att).to receive(:canvadocable?).and_return(true)
     attrs = doc_preview_attributes(@att)
-    expect(attrs).to match(/canvadoc_session/)
-    expect(attrs).to match(/#{@current_user.id}/)
+    expect(attrs).to include("/private_documents/#{@att.id}")
     expect(attrs).to match(/#{@att.id}/)
   end
 
@@ -42,26 +40,11 @@ describe AttachmentHelper do
     expect(attrs).to match(/data-attachment_name="#{@att.name}"/)
   end
 
-  it "includes anonymous_instructor_annotations in canvadoc url" do
-    @current_user = @teacher
-    allow(@att).to receive(:canvadocable?).and_return(true)
-    attrs = doc_preview_attributes(@att, { anonymous_instructor_annotations: true })
-    expect(attrs).to match "anonymous_instructor_annotations%22:true"
-  end
-
-  it "includes enrollment_type in canvadoc url when annotations are enabled" do
-    @current_user = @teacher
-    allow(@att).to receive(:canvadocable?).and_return(true)
-    attrs = doc_preview_attributes(@att, { enable_annotations: true, enrollment_type: "teacher" })
-    expect(attrs).to match "enrollment_type%22:%22teacher"
-  end
-
-  it "includes submission id in canvadoc url" do
+  it "includes submission id in private preview url" do
     id = 23
     @current_user = @teacher
-    allow(@att).to receive(:canvadocable?).and_return(true)
-    attrs = doc_preview_attributes(@att, { enable_annotations: true, enrollment_type: "teacher", submission_id: id })
-    expect(attrs).to match "%22submission_id%22:#{id}"
+    attrs = doc_preview_attributes(@att, { submission_id: id })
+    expect(attrs).to match "submission_id=#{id}"
   end
 
   describe "set_cache_header" do
@@ -219,8 +202,8 @@ describe AttachmentHelper do
     shared_examples_for "scenarios when the file is not locked for the user" do
       let(:preview_json) { raise "set in examples" }
 
-      it "adds the canvadoc session url" do
-        expect(preview_json.keys).to include(:canvadoc_session_url)
+      it "adds the private preview url" do
+        expect(preview_json.keys).to include(:document_preview_url)
       end
     end
 
@@ -241,8 +224,8 @@ describe AttachmentHelper do
     context "when 'locked_for_user' is false" do
       let(:locked_for_user) { true }
 
-      it "does not add the canvadoc session url" do
-        expect(subject.keys).not_to include(:canvadoc_session_url)
+      it "does not add the private preview url" do
+        expect(subject.keys).not_to include(:document_preview_url)
       end
     end
   end
@@ -263,65 +246,13 @@ describe AttachmentHelper do
       )
     end
 
-    context "with Kaltura media files" do
-      before do
-        kaltura_config = {
-          "domain" => "www.instructuremedia.com",
-          "partner_id" => "100"
-        }
-        allow(CanvasKaltura::ClientV3).to receive_messages(config: kaltura_config)
-        @media_object = @course.media_objects.create!(
-          media_id: "0_feedbeef",
-          attachment: attachment_model(context: @course)
-        )
-        @kaltura_attachment = attachment_model(
-          context: @course,
-          media_entry_id: @media_object.media_id,
-          display_name: "test_video.mp4"
-        )
-
-        kaltura_client = instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive_messages(new: kaltura_client)
-        allow(kaltura_client).to receive(:media_download_url)
-          .with("0_feedbeef")
-          .and_return("https://kaltura.example.com/download/asset1")
-        allow(@kaltura_attachment).to receive(:kaltura_manifest_file?).and_return(true)
-      end
-
-      it "redirects to Kaltura URL when downloading Kaltura media" do
-        expect(self).to receive(:redirect_to)
-          .with(a_string_including("https://kaltura.example.com/download/asset1"))
-        render_or_redirect_to_stored_file(attachment: @kaltura_attachment, inline: false)
-      end
-
-      it "does not redirect for inline viewing of Kaltura media" do
-        allow(@kaltura_attachment).to receive(:stored_locally?).and_return(true)
-        expect(self).not_to receive(:redirect_to)
-          .with(a_string_including("kaltura.example.com"))
-        expect(self).to receive(:send_file)
-        render_or_redirect_to_stored_file(attachment: @kaltura_attachment, inline: true)
-      end
-
-      it "does not redirect to Kaltura URL when file is not a manifest" do
-        allow(@kaltura_attachment).to receive_messages(
-          kaltura_manifest_file?: false,
-          stored_locally?: true
-        )
-        expect(self).not_to receive(:redirect_to)
-          .with(a_string_including("kaltura.example.com"))
-        expect(self).to receive(:send_file)
-        render_or_redirect_to_stored_file(attachment: @kaltura_attachment, inline: false)
-      end
-    end
-
-    context "with non-Kaltura files" do
+    context "with local files" do
       before do
         allow(@attachment).to receive(:stored_locally?).and_return(true)
       end
 
-      it "does not redirect to Kaltura for regular files" do
+      it "serves regular files directly" do
         expect(self).not_to receive(:redirect_to)
-          .with(a_string_including("kaltura"))
         expect(self).to receive(:send_file)
         render_or_redirect_to_stored_file(attachment: @attachment, inline: false)
       end
@@ -346,9 +277,8 @@ describe AttachmentHelper do
         )
       end
 
-      it "handles InstFS files correctly without Kaltura redirect" do
+      it "handles InstFS files correctly" do
         expect(self).not_to receive(:redirect_to)
-          .with(a_string_including("kaltura"))
         expect(self).to receive(:render_file_location)
         render_or_redirect_to_stored_file(attachment: @attachment, inline: false)
       end

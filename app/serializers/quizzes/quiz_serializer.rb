@@ -57,15 +57,10 @@ module Quizzes
                :all_dates,
                :can_unpublish,
                :can_update,
-               :require_lockdown_browser,
-               :require_lockdown_browser_for_results,
-               :require_lockdown_browser_monitor,
-               :lockdown_browser_monitor_data,
                :speed_grader_url,
                :permissions,
                :quiz_reports_url,
                :quiz_statistics_url,
-               :message_students_url,
                :quiz_submission_html_url,
                :section_count,
                :moderate_url,
@@ -84,10 +79,8 @@ module Quizzes
                :show_correct_answers_last_attempt,
                :version_number,
                :has_access_code,
-               :post_to_sis,
                :anonymous_submissions,
-               :migration_id,
-               :in_paced_course
+               :migration_id
 
     def_delegators :@controller,
                    # :api_v1_course_assignment_group_url,
@@ -98,7 +91,6 @@ module Quizzes
                    :api_v1_course_quiz_statistics_url,
                    :course_quiz_submission_html_url,
                    :api_v1_course_quiz_submission_users_url,
-                   :api_v1_course_quiz_submission_users_message_url,
                    :api_v1_course_quiz_extensions_create_url,
                    :course_quiz_moderate_url,
                    :course_quiz_take_url,
@@ -167,10 +159,6 @@ module Quizzes
     #   @student_quiz_submissions ||= quiz.quiz_submissions
     # end
 
-    def message_students_url
-      api_v1_course_quiz_submission_users_message_url(context, quiz)
-    end
-
     def speed_grader_url
       return nil unless show_speedgrader?
 
@@ -235,11 +223,10 @@ module Quizzes
       "quiz"
     end
 
-    # Teacher or Observer?
+    # Teacher?
     def include_all_dates?
       !serializer_option(:skip_date_overrides) && due_dates == all_dates
     end
-
     def include_permissions?
       !serializer_option(:skip_permissions)
     end
@@ -253,7 +240,6 @@ module Quizzes
           user_may_manage?
         when :section_count,
              :speed_grader_url,
-             :message_students_url,
              :submitted_students,
              :only_visible_to_overrides
           user_may_grade?
@@ -304,19 +290,6 @@ module Quizzes
       quiz.available_question_count
     end
 
-    def require_lockdown_browser
-      quiz.require_lockdown_browser?
-    end
-
-    def require_lockdown_browser_for_results
-      quiz.require_lockdown_browser_for_results?
-    end
-
-    def require_lockdown_browser_monitor
-      quiz.require_lockdown_browser_monitor?
-    end
-
-    delegate lockdown_browser_monitor_data: :quiz
 
     def serializable_object(...)
       hash = super
@@ -332,9 +305,6 @@ module Quizzes
         hash.delete("links")
         # id = hash['assignment_group']
         # hash['assignment_group_id'] = quiz.assignment_group.try(:id)
-      end
-      if (mc_status = serializer_option(:master_course_status))
-        hash.merge!(quiz.master_course_api_restriction_data(mc_status))
       end
       hash
     end
@@ -445,16 +415,8 @@ module Quizzes
       quiz.has_file_upload_question?
     end
 
-    def post_to_sis
-      quiz.post_to_sis?
-    end
-
     def timer_autosubmit_disabled
       quiz.timer_autosubmit_disabled?
-    end
-
-    def in_paced_course
-      context.try(:enable_course_paces)
     end
   end
 end

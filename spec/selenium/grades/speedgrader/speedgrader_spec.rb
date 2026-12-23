@@ -322,49 +322,13 @@ describe "SpeedGrader" do
       end
     end
 
-    context "rubric with outcomes" do
-      before :once do
-        @assignment = @course.assignments.create!(
-          title: "Outcome Rubric",
-          points_possible: 8
-        )
-
-        rubric = outcome_with_rubric
-        rubric.save!
-        rubric.associate_with(@assignment, @course, purpose: "grading")
-        rubric.reload
-      end
-
-      describe "flashes a warning when grade changes in" do
-        before do
-          user_session(@teacher)
-        end
-
-        it "speedgrader" do
-          Speedgrader.visit(@course.id, @assignment.id)
-          Speedgrader.view_rubric_button.click
-          Speedgrader.enter_rubric_points("5")
-          wait_for_ajaximations
-          expect(Speedgrader.rubric_criterion_points(0)).to include_text("Cannot give outcomes extra credit")
-        end
-
-        it "submissions page" do
-          get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@students[0].id}"
-          f("a.assess_submission_link").click
-          wait_for_animations
-          replace_content fj(".react-rubric-cell.graded-points:visible input"), "5"
-          expect(Speedgrader.rubric_criterion_points(0)).to include_text("Cannot give outcomes extra credit")
-        end
-      end
-    end
-
     context "Using a rubric to grade" do
       before do
         user_session(@teacher)
       end
 
       it "displays correct grades for student with proper selected ratings", priority: "1" do
-        rubric = outcome_with_rubric
+        rubric = scored_rubric_model
         @assignment = @course.assignments.create!(name: "assignment with rubric", points_possible: 10)
         @association = rubric.associate_with(
           @assignment,
@@ -475,62 +439,7 @@ describe "SpeedGrader" do
       end
     end
 
-    context "submission status for checkpointed discussions" do
-      before do
-        checkpointed_discussion = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-        replies_required = 1
-
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: checkpointed_discussion,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [{ type: "everyone", due_at: 2.days.from_now }],
-          points_possible: 3
-        )
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: checkpointed_discussion,
-          checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-          dates: [{ type: "everyone", due_at: 3.days.from_now }],
-          points_possible: 9,
-          replies_required:
-        )
-        root_entry = checkpointed_discussion.discussion_entries.create!(user: @students[0], message: "reply to topic")
-        checkpointed_discussion.discussion_entries.create!(user: @students[0], message: "reply to entry", parent_entry: root_entry)
-        @submission_to_grade = checkpointed_discussion.assignment.submissions.where(user_id: @students[0].id).first
-      end
-
-      it "displays the correctly propagated status pill whenever a checkpoint's status is changed" do
-        user_session(@teacher)
-        get "/courses/#{@course.id}/gradebook/speed_grader?assignment_id=#{@submission_to_grade.assignment_id}&student_id=#{@submission_to_grade.user_id}"
-
-        # excused vs none is excused
-        f("[data-testid='reply_to_topic-checkpoint-status-select']").click
-        fj("li:contains('Excused')").click
-        wait_for_ajaximations
-        expect(f(".submission-excused-pill")).to be_present
-
-        # excused vs late is excused
-        f("[data-testid='reply_to_entry-checkpoint-status-select']").click
-        fj("li:contains('Late')").click
-        wait_for_ajaximations
-        expect(f(".submission-excused-pill")).to be_present
-
-        # missing vs late is late
-        f("[data-testid='reply_to_topic-checkpoint-status-select']").click
-        fj("li:contains('Missing')").click
-        wait_for_ajaximations
-        expect(f(".submission-late-pill")).to be_present
-
-        # missing vs extended is missing
-        f("[data-testid='reply_to_entry-checkpoint-status-select']").click
-        fj("li:contains('Extended')").click
-        wait_for_ajaximations
-        expect(f(".submission-missing-pill")).to be_present
-
-        # we will not be testing extended vs none, since extended does not show anything different from none in the UI
-      end
-    end
   end
-
   context "reassigning" do
     context "with assignment" do
       before(:once) do
@@ -822,39 +731,6 @@ describe "SpeedGrader" do
       end
     end
 
-    context "with moderated assignment and submission" do
-      before(:once) do
-        @final_grader = course_with_user("TeacherEnrollment", course: @course, active_enrollment: true).user
-        @course.account.enable_feature!(:moderated_grading)
-        @moderated_assignment = @course.assignments.create!(
-          due_at: 2.years.from_now,
-          final_grader: @final_grader,
-          grader_count: 2,
-          moderated_grading: true,
-          points_possible: 10,
-          submission_types: :online_text_entry,
-          title: "Moderated Assignment"
-        )
-
-        @moderated_assignment.submit_homework(
-          @students.first, submission_type: "online_text_entry", body: "hello!"
-        )
-      end
-
-      it "does not display reassign button for non-moderator" do
-        user_session(@teacher)
-        Speedgrader.visit(@course.id, @moderated_assignment.id)
-
-        expect(Speedgrader.right_pane).not_to contain_jqcss("#reassign_assignment:visible")
-      end
-
-      it "displays reassign button for moderator" do
-        user_session(@final_grader)
-        Speedgrader.visit(@course.id, @moderated_assignment.id)
-
-        expect(Speedgrader.right_pane).to contain_jqcss("#reassign_assignment:visible")
-      end
-    end
 
     context "with quiz and submission" do
       before(:once) do

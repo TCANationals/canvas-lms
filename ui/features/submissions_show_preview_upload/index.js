@@ -17,30 +17,13 @@
 
 import $ from 'jquery'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import swfobject from 'swfobject'
 import 'jqueryui/dialog'
 import {loadDocPreview} from '@instructure/canvas-rce/enhance-user-content'
 
 const I18n = createI18nScope('submissions.show_preview')
 
 $(document).ready(() => {
-  $('a.flash').click(function () {
-    swfobject.embedSWF(
-      $(this).attr('href'),
-      'main',
-      '100%',
-      '100%',
-      '9.0.0',
-      false,
-      null,
-      {wmode: 'opaque'},
-      null,
-    )
-    return false
-  })
-
   $(document).on('click', '.modal_preview_link', function () {
-    // overflow:hidden is because of some weird thing where the google doc preview gets double scrollbars
     const dialog = $('<div style="padding:0; overflow:hidden;">').dialog({
       title: I18n.t('preview_title', 'Preview of %{title}', {
         title: $(this).data('dialog-title'),
@@ -51,11 +34,6 @@ $(document).ready(() => {
       zIndex: 1000,
     })
     loadDocPreview(dialog[0], $.extend({height: '100%'}, $(this).data()))
-    $('.submission_annotation.unread_indicator').hide()
-    $('.file-upload-submission-attachment .modal_preview_link').attr(
-      'title',
-      I18n.t('Preview your submission and view teacher feedback, if available'),
-    )
     return false
   })
 })

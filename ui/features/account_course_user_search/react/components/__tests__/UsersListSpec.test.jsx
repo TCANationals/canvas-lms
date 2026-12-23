@@ -17,30 +17,17 @@
  */
 
 import React from 'react'
-import {render, waitFor} from '@testing-library/react'
+import {render} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 import UsersList from '../UsersList'
-import {setupServer} from 'msw/node'
-import {http, HttpResponse} from 'msw'
-
-const server = setupServer()
-
 function renderWithQueryClient(ui) {
   queryClient.clear()
   return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>)
 }
 
 describe('Account Course User Search UsersList View', function () {
-  beforeAll(() => server.listen())
-  afterEach(() => server.resetHandlers())
-  afterAll(() => server.close())
-
-  beforeEach(() => {
-    server.use(http.get('/api/v1/users/1/enrollments', () => HttpResponse.json({})))
-  })
-
   const usersProps = {
     accountId: '1',
     users: [
@@ -69,7 +56,6 @@ describe('Account Course User Search UsersList View', function () {
     handleSubmitEditUserForm: vi.fn(),
     permissions: {
       can_masquerade: true,
-      can_message_users: true,
       can_edit_users: true,
     },
     searchFilter: {
@@ -80,7 +66,6 @@ describe('Account Course User Search UsersList View', function () {
     onUpdateFilters: vi.fn(),
     onApplyFilters: vi.fn(),
     sortColumnHeaderRef: vi.fn(),
-    roles: [],
   }
 
   it('displays users that are passed in as props', () => {
@@ -89,46 +74,6 @@ describe('Account Course User Search UsersList View', function () {
     expect(getByText('UserA')).toBeInTheDocument()
     expect(getByText('UserB')).toBeInTheDocument()
     expect(getByText('UserC')).toBeInTheDocument()
-  })
-
-  describe('bulk temporary enrollment status', () => {
-    const tempEnrollPermissions = {
-      can_view_temporary_enrollments: true,
-    }
-
-    it('fetches batch statuses when can_view_temporary_enrollments is true', async () => {
-      let batchRequestMade = false
-      server.use(
-        http.get('/api/v1/temporary_enrollment_status', () => {
-          batchRequestMade = true
-          return HttpResponse.json({})
-        }),
-      )
-
-      renderWithQueryClient(
-        <UsersList
-          {...usersProps}
-          permissions={{...usersProps.permissions, ...tempEnrollPermissions}}
-          roles={[{id: '1', label: 'Student'}]}
-        />,
-      )
-
-      await waitFor(() => expect(batchRequestMade).toBe(true))
-    })
-
-    it('does not fetch batch statuses when can_view_temporary_enrollments is falsy', () => {
-      let batchRequestMade = false
-      server.use(
-        http.get('/api/v1/temporary_enrollment_status', () => {
-          batchRequestMade = true
-          return HttpResponse.json({})
-        }),
-      )
-
-      renderWithQueryClient(<UsersList {...usersProps} />)
-
-      expect(batchRequestMade).toBe(false)
-    })
   })
 
   Object.entries({

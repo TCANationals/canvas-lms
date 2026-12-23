@@ -18,7 +18,7 @@
 
 import React, {useState, useEffect, useRef} from 'react'
 import ConfettiGenerator from '../javascript/ConfettiGenerator'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import {useTranslation} from '@canvas/i18next'
 import {getBrandingColors, getProps} from '../javascript/confetti.utils'
 

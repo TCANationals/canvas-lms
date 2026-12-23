@@ -53,7 +53,7 @@ class PseudonymsController < ApplicationController
   #       "unique_id": "belieber@example.com",
   #       "user_id": 2,
   #       "authentication_provider_id": 1,
-  #       "authentication_provider_type": "facebook",
+  #       "authentication_provider_type": "saml",
   #       "workflow_state": "active",
   #       "declared_user_type": null,
   #     }
@@ -98,6 +98,7 @@ class PseudonymsController < ApplicationController
   #   }
   def forgot_password
     if api_request?
+      return unless require_user
       return unless authorized_action(@current_user.pseudonym.account, @current_user, [:manage_user_logins])
     end
 
@@ -171,20 +172,19 @@ class PseudonymsController < ApplicationController
 
   def confirm_change_password
     @pseudonym = Pseudonym.find(params[:pseudonym_id])
-    @cc = @pseudonym.user.communication_channels.where(confirmation_code: params[:nonce]).first
-    @cc = nil if @pseudonym.managed_password?
+    @cc = password_reset_channels.first
     @headers = false
     # Allow unregistered users to change password.  How else can they come back later
     # and finish the registration process?
-    if !@cc || @cc.path_type != "email"
+    if !@cc
       flash[:error] = t "errors.cant_change_password", "Cannot change the password for that login, or login does not exist"
       redirect_to canvas_login_url
     else
-      if @cc.confirmation_code_expires_at.present? && @cc.confirmation_code_expires_at <= Time.now.utc
+      if @cc.confirmation_code_expires_at <= Time.current
         flash[:error] = t 'The link you used has expired. Click "Forgot Password?" to get a new reset-password link.'
-        redirect_to canvas_login_url
+        return redirect_to canvas_login_url
       end
-      @password_pseudonyms = @cc.user.pseudonyms_visible_to(@cc.user).select { |p| p.active? && p.account.canvas_authentication? }
+      @password_pseudonyms = @cc.user.pseudonyms_visible_to(@cc.user).select { |p| p.active? && p.passwordable? && !p.managed_password? }
       password_policies = @password_pseudonyms.to_h do |p|
         [p.id, { pseudonym: { unique_id: p.unique_id, account_display_name: p.account.display_name }, policy: p.account.password_policy }]
       end
@@ -205,39 +205,42 @@ class PseudonymsController < ApplicationController
 
   def change_password
     @pseudonym = Pseudonym.find(params[:pseudonym][:id] || params[:pseudonym_id])
-    if (@cc = @pseudonym.user.communication_channels.where(confirmation_code: params[:nonce])
-                       .where("confirmation_code_expires_at IS NULL OR confirmation_code_expires_at > ?", Time.now.utc).first)
+    pseudo_saved = User.transaction do
+      # Validate and consume the nonce under the same row lock.
+      @cc = password_reset_channels.lock.first
+      next unless @cc && @cc.confirmation_code_expires_at > Time.current
+
       @pseudonym.require_password = true
       @pseudonym.password = params[:pseudonym][:password]
       @pseudonym.password_confirmation = params[:pseudonym][:password_confirmation]
+      next false unless @pseudonym.save_without_session_maintenance
 
-      pseudo_saved = User.transaction do
-        saved = @pseudonym.save_without_session_maintenance
-        if saved
-          # If they changed the password (and we subsequently log them in) then
-          # we're pretty confident this is the right user, and the communication
-          # channel is valid, so register the user and approve the channel.
-          @cc.set_confirmation_code(reset: true)
-          @cc.confirm
-          @cc.save
-          @pseudonym.user.register
-        end
-        saved
-      end
+      @cc.set_confirmation_code(reset: true)
+      @cc.confirm
+      @cc.save!
+      @pseudonym.user.register
+      true
+    end
 
-      if pseudo_saved
-        # reset the session id cookie to prevent session fixation.
-        reset_session
-
-        @pseudonym_session = PseudonymSession.new(@pseudonym, true)
-        render json: @pseudonym, status: :ok # -> dashboard
-      else
-        render json: { pseudonym: ::Api::Errors::Reporter.to_json(@pseudonym.errors)[:errors] }, status: :bad_request
-      end
+    if pseudo_saved.nil?
+      render json: { errors: { nonce: "expired" } }, status: :bad_request
+    elsif pseudo_saved
+      reset_session
+      @pseudonym_session = PseudonymSession.new(@pseudonym, true)
+      render json: @pseudonym, status: :ok
     else
-      render json: { errors: { nonce: "expired" } }, status: :bad_request # -> login url
+      render json: { pseudonym: ::Api::Errors::Reporter.to_json(@pseudonym.errors)[:errors] }, status: :bad_request
     end
   end
+
+  def password_reset_channels
+    return CommunicationChannel.none unless @pseudonym.active? && @pseudonym.passwordable? && !@pseudonym.managed_password?
+
+    @pseudonym.user.communication_channels.unretired
+              .where(path_type: CommunicationChannel::TYPE_EMAIL, confirmation_code: params[:nonce])
+              .where.not(confirmation_code_expires_at: nil)
+  end
+  private :password_reset_channels
 
   def show
     @user = @current_user
@@ -272,9 +275,7 @@ class PseudonymsController < ApplicationController
   # @argument login[authentication_provider_id] [String]
   #   The authentication provider this login is associated with. Logins
   #   associated with a specific provider can only be used with that provider.
-  #   Legacy providers (LDAP, CAS, SAML) will search for logins associated with
-  #   them, or unassociated logins. New providers will only search for logins
-  #   explicitly associated with them. This can be the integer ID of the
+  #   SAML can also match unassociated logins. Specify the integer ID of the
   #   provider, or the type of the provider (in which case, it will find the
   #   first matching provider).
   #
@@ -287,7 +288,6 @@ class PseudonymsController < ApplicationController
   #   identify why the user was created.
   #   Valid values are:
   #     * administrative
-  #     * observer
   #     * staff
   #     * student
   #     * student_other
@@ -315,11 +315,11 @@ class PseudonymsController < ApplicationController
   #
   # @example_request
   #
-  #   #create a facebook login for user with ID 123
+  #   #create a SAML login for user with ID 123
   #   curl 'https://<canvas>/api/v1/accounts/<account_id>/logins' \
   #        -F 'user[id]=123' \
   #        -F 'login[unique_id]=112233445566' \
-  #        -F 'login[authentication_provider_id]=facebook' \
+  #        -F 'login[authentication_provider_id]=saml' \
   #        -H 'Authorization: Bearer <token>'
   #
   # @example_request
@@ -405,9 +405,7 @@ class PseudonymsController < ApplicationController
   # @argument login[authentication_provider_id] [String]
   #   The authentication provider this login is associated with. Logins
   #   associated with a specific provider can only be used with that provider.
-  #   Legacy providers (LDAP, CAS, SAML) will search for logins associated with
-  #   them, or unassociated logins. New providers will only search for logins
-  #   explicitly associated with them. This can be the integer ID of the
+  #   SAML can also match unassociated logins. Specify the integer ID of the
   #   provider, or the type of the provider (in which case, it will find the
   #   first matching provider). To unassociate from a known provider, specify
   #   null or an empty string.
@@ -424,7 +422,6 @@ class PseudonymsController < ApplicationController
   #   identify why the user was created.
   #   Valid values are:
   #     * administrative
-  #     * observer
   #     * staff
   #     * student
   #     * student_other
@@ -432,7 +429,6 @@ class PseudonymsController < ApplicationController
   #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
-  #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
   #
   # @example_request
   #   curl https://<canvas>/api/v1/accounts/:account_id/logins/:login_id \

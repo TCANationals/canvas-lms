@@ -32,7 +32,7 @@ import releaseNotesQuery from '../queries/releaseNotesQuery'
 import {ScreenReaderContent, PresentationContent} from '@instructure/ui-a11y-content'
 import {IconWarningSolid} from '@instructure/ui-icons'
 import {getSetting, setSetting} from '@canvas/settings-query/react/settingsQuery'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('Navigation')
 

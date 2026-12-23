@@ -27,18 +27,6 @@ confetti_branding:
   description: Applies account branding to confetti splashes
   applies_to: SiteAdmin
 
-course_paces_skip_selected_days:
-  state: hidden
-  display_name: 'Course Pacing Skip Selected Days'
-  description: Course pacing removes support for exclude weekends field and add the ability to select specific days of the week.
-  applies_to: RootAccount
-  beta: true
-  environments:
-    development:
-      state: allowed_on
-    ci:
-      state: allowed_on
-
 create_course_subaccount_picker:
   state: hidden
   applies_to: RootAccount
@@ -54,26 +42,6 @@ enhanced_course_creation_account_fetching:
   state: hidden
   display_name: 'Use a new endpoint for fetching course creation accounts'
   description: Use new improved logic to fetch all accounts a user can create courses in.
-
-account_level_blackout_dates:
-  applies_to: SiteAdmin
-  state: hidden
-  display_name: Account-level course pacing blackout dates
-  description: |-
-    Allow course pacing blackout dates to be set for accounts instead of just courses.
-
-render_both_to_do_lists:
-  applies_to: SiteAdmin
-  state: hidden
-  display_name: Render both To Do lists for teachers with student enrollments
-  description: |-
-    Renders both To Do lists on the dashboard sidebar for teachers with student enrollments.
-
-blueprint_line_item_support:
-  state: hidden
-  display_name: 'Blueprint Resource ID Support'
-  description: Allows blueprint courses to keep track of assignment's resource id changes.
-  applies_to: SiteAdmin
 
 instui_for_import_page:
   state: hidden
@@ -95,19 +63,6 @@ differentiated_files:
     same interface that other learning object use.
   applies_to: SiteAdmin
 
-observer_appointment_groups:
-  applies_to: SiteAdmin
-  state: hidden
-  display_name: Allow observers to schedule appointments in the calendar
-  description: |-
-    When enabled, teachers can choose to allow observers to schedule appointments
-    when creating appointment groups in the calendar.
-  environments:
-    ci:
-      state: allowed_on
-    development:
-      state: allowed_on
-
 instui_header:
   state: hidden
   display_name: Use InstUI new headers
@@ -122,14 +77,6 @@ dashboard_graphql_integration:
     Integrate GraphQL queries and mutations for the Dashboard to improve loading speed
     and simplify data fetching logic.
   applies_to: SiteAdmin
-
-modules_page_hide_blueprint_lock_icon_for_children:
-  state: hidden
-  display_name: Hide Blueprint Lock Icon on child course Modules Page
-  description: |-
-    If enabled, the blueprint lock icon will be hidden on the modules page. This is a performance hack and should only
-    be used for customers with a large number of content items (2000+) in a course.
-  applies_to: Account
 
 modules_teacher_module_selection:
   state: hidden
@@ -150,13 +97,6 @@ modules_requirements_allow_percentage:
   applies_to: RootAccount
   display_name: Module Requirements Allow Set By Percentage
   description: Allows for Module Requirements to be set by percentage.
-
-calendar_events_api_pagination_enhancements:
-  state: hidden
-  display_name: Calendar Events API Pagination Enhancements
-  description: |-
-    Improves API pagination handling for assignment events on user calendar.
-  applies_to: RootAccount
 
 modules_page_rewrite:
   state: hidden
@@ -222,30 +162,6 @@ use_dyslexic_font:
   applies_to: User
 
 
-wiki_page_mastery_path_no_assignment_group:
-  state: hidden
-  display_name: In MasteryPaths WikiPages Hidden Assignment has not Assignment Group
-  description: |-
-    In WikiPage create/update annd assign to Mastery Path hidden Assignment has not an Assignment Group.
-  applies_to: SiteAdmin
-  environments:
-    ci:
-      state: allowed_on
-    development:
-      state: allowed_on
-
-blueprint_support_sync_for_folder_movement_to_root_folder:
-  state: hidden
-  display_name: Blueprint support sync for folder movement to root folder
-  description: |-
-    Moving a folder from a sub folder to the root folder then bp sync should sync over the change.
-  applies_to: SiteAdmin
-  environments:
-    ci:
-      state: allowed_on
-    development:
-      state: allowed_on
-
 syllabus_versioning:
   state: hidden
   display_name: Course Syllabus Versioning
@@ -259,90 +175,3 @@ syllabus_versioning:
       state: allowed_on
     ci:
       state: allowed_on
-
-planner_submittable_completion_filter:
-  state: hidden
-  display_name: Planner Submittable Completion Filter
-  description: |-
-    When enabled, the planner's complete/incomplete filters will correctly
-    account for graded quizzes, graded discussions, and wiki page assignments
-    whose completion state is tracked via a planner override on the submittable
-    object rather than the assignment directly.
-  applies_to: SiteAdmin
-  environments:
-    development:
-      state: allowed_on
-    ci:
-      state: allowed_on
-
-widget_dashboard:
-  state: hidden
-  display_name: Customizable Dashboard for Learners
-  description: |-
-    When enabled, this allows learners to add, remove, and rearrange dashboard widgets.
-  applies_to: RootAccount
-
-widget_dashboard_dark_mode:
-  state: hidden
-  display_name: Widget Dashboard Dark Mode
-  description: |-
-    When enabled, users can toggle a dark color theme for the widget dashboard.
-  applies_to: RootAccount
-  environments:
-    development:
-      state: allowed_on
-    ci:
-      state: allowed_on
-
-platform_ui_unified_widgets_dashboard:
-  state: hidden
-  display_name: Platform UI - Unified Widgets Dashboard
-  description: Use dashboard imported from Platform UI.
-  applies_to: SiteAdmin
-
-study_assist:
-  state: hidden
-  root_opt_in: true
-  applies_to: Course
-  visible_on: tier_1_visible_on_hook
-  display_name: IgniteAI Study Tools
-  description: |-
-    Enables IgniteAI Study Tools for courses. When enabled, students can
-    access AI-powered study tools within their course. Root account
-    administrators must enable this feature before subaccounts or courses
-    can use it.
-
-study_assist_summarize:
-  state: allowed_on
-  applies_to: Course
-  visible_on: study_assist_visible_on_hook
-  display_name: IgniteAI Study Tools - Summarize
-  description: |-
-    Enables the Summarize tool in IgniteAI Study Tools.
-    When disabled, students will not see the Summarize option.
-
-study_assist_quiz_me:
-  state: allowed_on
-  applies_to: Course
-  visible_on: study_assist_visible_on_hook
-  display_name: IgniteAI Study Tools - Quiz Me
-  description: |-
-    Enables the Quiz Me tool in IgniteAI Study Tools.
-    When disabled, students will not see the Quiz Me option.
-
-study_assist_flashcards:
-  state: allowed_on
-  applies_to: Course
-  visible_on: study_assist_visible_on_hook
-  display_name: IgniteAI Study Tools - Flashcards
-  description: |-
-    Enables the Flashcards tool in IgniteAI Study Tools.
-    When disabled, students will not see the Flashcards option.
-
-notebook:
-  state: hidden
-  applies_to: Account
-  display_name: Notebook
-  description: |-
-    Enables the Notebook feature. When enabled, students can
-    highlight text on wiki pages and take notes.

@@ -18,11 +18,10 @@
 
 import type {Root} from 'react-dom/client'
 import {render} from '@canvas/react'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
-import {mapContentTypeForSharing} from './utils'
 import type {ItemType, IconType} from '@canvas/context-modules/differentiated-modules/react/types'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {
@@ -48,7 +47,6 @@ export const getIconType = (contentType?: string): IconType => {
 
   if (type.includes('assignment')) return 'assignment'
   if (type.includes('quiz')) return 'quiz'
-  if (type.includes('discussion')) return 'discussion'
   if (type.includes('wiki') || type.includes('page')) return 'page'
 
   return 'page'
@@ -61,9 +59,6 @@ export const getItemType = (contentType?: string): ItemType => {
 
   if (type.includes('assignment')) return 'assignment'
   if (type.includes('quiz')) return 'quiz'
-  if (type.includes('discussion')) return mapContentTypeForSharing('discussion') as ItemType
-  if (type.includes('wiki') || type.includes('page'))
-    return mapContentTypeForSharing('page') as ItemType
 
   return 'wiki_page'
 }
@@ -75,7 +70,6 @@ export interface ItemAssignToProps {
   moduleItemContentId?: string
   pointsPossible?: number
   moduleId?: string
-  isCheckpointed?: boolean
   isGraded?: boolean
   cursor: string | null
 }
@@ -176,7 +170,6 @@ export const renderItemAssignToManager = (
       iconType={getIconType(itemProps.moduleItemType)}
       itemContentId={itemProps.moduleItemContentId}
       pointsPossible={itemProps.pointsPossible}
-      isCheckpointed={itemProps.isCheckpointed}
       removeDueDateInput={!itemProps.isGraded}
       locale={ENV.LOCALE || 'en'}
       timezone={ENV.TIMEZONE || 'UTC'}

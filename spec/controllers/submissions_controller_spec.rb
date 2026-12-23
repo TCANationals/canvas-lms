@@ -19,7 +19,7 @@
 #
 
 describe SubmissionsController do
-  it_behaves_like "a submission update action", :submissions
+  it_behaves_like "a submission update action"
   it_behaves_like "a submission redo_submission action", :submissions
 
   describe "POST create" do
@@ -93,16 +93,7 @@ describe SubmissionsController do
       expect(response).to be_unauthorized
     end
 
-    it "only emits one live event" do
-      expect(Canvas::LiveEvents).to receive(:submission_created).once
-      expect(Canvas::LiveEvents).not_to receive(:submission_updated)
-      course_with_student_logged_in(active_all: true)
-      @course.account.enable_service(:avatars)
-      @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url,online_upload")
-      post "create", params: { course_id: @course.id, assignment_id: @assignment.id, submission: { submission_type: "online_url", url: "url" } }
-    end
-
-    it "does not double-send notifications to a teacher" do
+    it "records a submission without emailing the teacher" do
       course_with_student_logged_in(active_all: true)
       @course.account.enable_service(:avatars)
       @teacher = user_with_pseudonym(username: "teacher@example.com", active_all: 1)
@@ -112,8 +103,8 @@ describe SubmissionsController do
       @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url,online_upload")
       post "create", params: { course_id: @course.id, assignment_id: @assignment.id, submission: { submission_type: "online_url", url: "url" } }
       expect(response).to be_redirect
-      expect(@teacher.messages.count).to eq 1
-      expect(@teacher.messages.first.notification).to eq n
+      expect(@assignment.submissions.find_by!(user: @student)).to be_submitted
+      expect(@teacher.messages.where(notification: n)).not_to exist
     end
 
     it "allows submitting homework as attachments" do
@@ -127,109 +118,6 @@ describe SubmissionsController do
       expect(assigns[:submission].user_id).to eql(@user.id)
       expect(assigns[:submission][:assignment_id].to_i).to eql(@assignment.id)
       expect(assigns[:submission][:submission_type]).to eql("online_upload")
-    end
-
-    shared_examples "accepts 'eula_agreement_timestamp' params and persists it in the 'turnitin_data'" do
-      let(:submission_type) { raise "set in example" }
-      let(:extra_params) { raise "set in example" }
-      let(:timestamp) { Time.now.to_i }
-
-      it "accepts 'eula_agreement_timestamp' params and persists it in the 'turnitin_data'" do
-        course_with_student_logged_in(active_all: true)
-        @course.account.enable_service(:avatars)
-        @assignment = @course.assignments.create!(title: "some assignment", submission_types: submission_type)
-        a1 = attachment_model(context: @user)
-        post "create",
-             params: {
-               course_id: @course.id,
-               assignment_id: @assignment.id,
-               submission: {
-                 submission_type:,
-                 attachment_ids: a1.id,
-                 eula_agreement_timestamp: timestamp
-               }
-             }.merge(extra_params)
-        expect(assigns[:submission].turnitin_data[:eula_agreement_timestamp]).to eq timestamp.to_s
-      end
-    end
-
-    context "online upload" do
-      it_behaves_like "accepts 'eula_agreement_timestamp' params and persists it in the 'turnitin_data'" do
-        let(:submission_type) { "online_upload" }
-        let(:extra_params) do
-          {
-            attachments: {
-              "0" => { uploaded_data: "" },
-              "-1" => { uploaded_data: "" }
-            }
-          }
-        end
-      end
-    end
-
-    context "online text entry" do
-      it_behaves_like "accepts 'eula_agreement_timestamp' params and persists it in the 'turnitin_data'" do
-        let(:submission_type) { "online_text_entry" }
-        let(:extra_params) do
-          {
-            submission: {
-              submission_type:,
-              eula_agreement_timestamp: timestamp,
-              body: "body text"
-            }
-          }
-        end
-      end
-    end
-
-    context "setting the `resource_link_lookup_uuid` to the submission" do
-      let(:tool) do
-        Account.default.context_external_tools.create!(
-          name: "Undertow",
-          url: "http://www.example.com",
-          consumer_key: "12345",
-          shared_secret: "secret"
-        )
-      end
-      let(:resource_link) do
-        Lti::ResourceLink.create(context: @course, context_external_tool: tool, url: "http://www.example.com")
-      end
-      let(:params) do
-        {
-          course_id: @course.id,
-          assignment_id: @assignment.id,
-          submission: {
-            submission_type: "online_url",
-          }
-        }
-      end
-
-      before do
-        course_with_student_logged_in(active_all: true)
-        @course.account.enable_service(:avatars)
-        @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url")
-      end
-
-      it "displays an error when lti resource link is not found" do
-        params[:submission][:resource_link_lookup_uuid] = "FOO&BAR"
-
-        post("create", params:)
-
-        expect(response).to be_redirect
-        expect(assigns[:submission]).to be_nil
-        expect(flash[:error]).not_to be_nil
-        expect(flash[:error]).to match(/Resource link not found for given `resource_link_lookup_uuid`/)
-      end
-
-      it "creates the submission when lti resource link is found" do
-        params[:submission][:resource_link_lookup_uuid] = resource_link.lookup_uuid
-
-        post("create", params:)
-
-        expect(response).to be_redirect
-        expect(assigns[:submission]).not_to be_nil
-        expect(assigns[:submission].resource_link_lookup_uuid).to eql(resource_link.lookup_uuid)
-      end
     end
 
     it "copies attachments to the submissions folder if that feature is enabled" do
@@ -343,30 +231,6 @@ describe SubmissionsController do
       expect(assigns[:submission].url).to eql("http://www.google.com")
     end
 
-    it "must accept a basic_lti_launch url when any online submission type is allowed" do
-      course_with_student_logged_in(active_all: true)
-      @course.account.enable_service(:avatars)
-      @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url")
-      request.path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions"
-      post "create", params: { course_id: @course.id, assignment_id: @assignment.id, submission: { submission_type: "basic_lti_launch", url: "http://www.google.com" } }
-      expect(response).to be_redirect
-      expect(assigns[:submission]).not_to be_nil
-      expect(assigns[:submission].submission_type).to eq "basic_lti_launch"
-      expect(assigns[:submission].url).to eq "http://www.google.com"
-    end
-
-    it "accepts a basic_lti_launch url for external_tool submission type" do
-      course_with_student_logged_in(active_all: true)
-      @course.account.enable_service(:avatars)
-      @assignment = @course.assignments.create!(title: "some assignment", submission_types: "external_tool")
-      request.path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions"
-      post "create", params: { course_id: @course.id, assignment_id: @assignment.id, submission: { submission_type: "basic_lti_launch", url: "http://www.google.com" } }
-      expect(response).to be_redirect
-      expect(assigns[:submission]).not_to be_nil
-      expect(assigns[:submission].submission_type).to eq "basic_lti_launch"
-      expect(assigns[:submission].url).to eq "http://www.google.com"
-    end
-
     it "prevents submitting non-accepted submission types when not called via the API" do
       course_with_student_logged_in(active_all: true)
       @course.account.enable_service(:avatars)
@@ -391,26 +255,6 @@ describe SubmissionsController do
       }
       expect(response).to be_redirect
       expect(flash[:error]).to eq "You can't submit an assignment when it is unpublished"
-    end
-
-    it "accepts eula agreement timestamp when api submission" do
-      timestamp = Time.zone.now.to_i.to_s
-      course_with_student_logged_in(active_all: true)
-      @course.account.enable_service(:avatars)
-      attachment = attachment_model(context: @student)
-      @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_upload")
-      request.path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions"
-      params = {
-        course_id: @course.id,
-        assignment_id: @assignment.id,
-        submission: {
-          submission_type: "online_upload",
-          file_ids: [attachment.id],
-          eula_agreement_timestamp: timestamp
-        }
-      }
-      post("create", params:)
-      expect(assigns[:submission].turnitin_data[:eula_agreement_timestamp]).to eq timestamp
     end
 
     it "redirects to the assignment when locked in submit-at-deadline situation" do
@@ -544,7 +388,7 @@ describe SubmissionsController do
         end
       end
 
-      it "changes a CanvadocsAnnotationContext from draft attempt to the current attempt" do
+      it "changes a DocumentAnnotationContext from draft attempt to the current attempt" do
         course_with_student_logged_in(active_all: true, course: @course)
         submission = @assignment.submissions.find_by(user: @student)
         annotation_context = submission.annotation_context(draft: true)
@@ -896,6 +740,22 @@ describe SubmissionsController do
       expect(body["published_score"]).to eq 10
     end
 
+    it "filters raw feedback for students and preserves attribution for staff" do
+      @submission.update!(grader: @teacher)
+      @submission.add_comment(author: @teacher, comment: "Review this.")
+      user_session(@student)
+      params = { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
+      get :show, params:, format: :json
+      expect(body).not_to have_key("grader_id")
+      feedback = body.fetch("submission_comments").last.fetch("submission_comment")
+      expect(feedback).to include("comment" => "Review this.", "author_name" => "Anonymous User")
+      expect(feedback.keys).not_to include("author_id", "avatar_path")
+      user_session(@teacher)
+      get :show, params:, format: :json
+      expect(response.parsed_body.dig("submission", "grader_id")).to eq @teacher.id
+      expect(response.parsed_body.dig("submission", "submission_comments", -1, "submission_comment", "author_id")).to eq @teacher.id
+    end
+
     it "renders json with scores for students" do
       user_session(@student)
       request.accept = Mime[:json].to_s
@@ -929,87 +789,6 @@ describe SubmissionsController do
       submission = Submission.find(@submission.id)
       expect(submission.read?(@student)).to be_falsey
       expect(submission.read?(@teacher)).to be_falsey
-    end
-
-    it "mark sub assignment submissions as read if reading parent assignment one's own submission" do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      user_session(@student)
-      request.accept = Mime[:json].to_s
-
-      discussion_topic = DiscussionTopic.create_graded_topic!(course: @course, title: "late discussion")
-      due_at = 1.week.from_now
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic:,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: }],
-        points_possible: 20
-      )
-
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic:,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: }],
-        points_possible: 10,
-        replies_required: 1
-      )
-
-      entry = discussion_topic.discussion_entries.create!(user: @student)
-      sub_entry = discussion_topic.discussion_entries.build
-      sub_entry.parent_id = entry.id
-      sub_entry.user_id = @student.id
-      sub_entry.save!
-      @submission.mark_unread(@student)
-      @submission.save!
-      checkpointed_assignment = Assignment.last
-      reply_to_topic = checkpointed_assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      reply_to_entry = checkpointed_assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-      reply_to_topic.grade_student(@student, grade: 15, grader: @teacher)
-      reply_to_entry.grade_student(@student, grade: 10, grader: @teacher)
-
-      expect(checkpointed_assignment.submissions.find_by(user: @student).unread?(@student)).to be_truthy
-      expect(reply_to_topic.submissions.find_by(user: @student).unread?(@student)).to be_truthy
-      expect(reply_to_entry.submissions.find_by(user: @student).unread?(@student)).to be_truthy
-
-      get :show, params: { course_id: @course.id, assignment_id: checkpointed_assignment.id, id: @student.id }, format: :json
-      expect(response).to be_successful
-
-      expect(checkpointed_assignment.submissions.find_by(user: @student).read?(@student)).to be_truthy
-      expect(reply_to_topic.submissions.find_by(user: @student).read?(@student)).to be_truthy
-      expect(reply_to_entry.submissions.find_by(user: @student).read?(@student)).to be_truthy
-    end
-
-    it "contains assignment checkpoint sub-assignment information" do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      user_session(@student)
-      request.accept = Mime[:json].to_s
-
-      discussion_topic = DiscussionTopic.create_graded_topic!(course: @course, title: "discussion")
-      due_at = 1.week.from_now
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic:,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: }],
-        points_possible: 20
-      )
-
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic:,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: }],
-        points_possible: 10,
-        replies_required: 1
-      )
-
-      discussion_topic.discussion_entries.create!(user: @student)
-      checkpointed_assignment = Assignment.last
-      reply_to_topic = checkpointed_assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      reply_to_entry = checkpointed_assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-
-      get :show, params: { course_id: @course.id, assignment_id: checkpointed_assignment.id, id: @student.id }, format: :json
-      expect(response).to be_successful
-
-      expect(assigns["reply_to_topic_assignment"]).to eq reply_to_topic
-      expect(assigns["reply_to_entry_assignment"]).to eq reply_to_entry
     end
 
     it "renders json with scores for teachers for unposted submissions" do
@@ -1062,7 +841,6 @@ describe SubmissionsController do
 
     it "renders the page for submitting student who can access the course" do
       user_session(@student)
-      @assignment.update!(anonymous_grading: true)
       @assignment.ensure_post_policy(post_manually: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
       assert_status(200)
@@ -1071,105 +849,34 @@ describe SubmissionsController do
 
     it "does not render the page for submitting student who cannot access the course" do
       user_session(@student)
-      @assignment.update!(anonymous_grading: true)
       @assignment.ensure_post_policy(post_manually: true)
       @course.enrollments.find_by(user: @student).deactivate
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
       assert_unauthorized
     end
 
-    describe "peer reviewers" do
-      let(:course) { Course.create!(workflow_state: "available") }
-      let(:assignment) { course.assignments.create!(peer_reviews: true) }
-      let(:reviewer) { course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user }
-      let(:reviewer_sub) { assignment.submissions.find_by!(user: reviewer) }
-      let(:student) { course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user }
-      let(:student_sub) { assignment.submissions.find_by!(user: student) }
-
-      before do
-        AssessmentRequest.create!(assessor: reviewer, assessor_asset: reviewer_sub, asset: student_sub, user: student)
-        user_session(student)
-      end
-
-      it "renders okay for peer reviewer of student under view" do
-        get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-        expect(response).to have_http_status(:ok)
-      end
-
-      it "renders unauthorized for peer reviewer of a student not under view" do
-        new_student = course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-        get :show, params: { course_id: course.id, assignment_id: assignment.id, id: new_student.id }
-        expect(response).to have_http_status(:unauthorized)
-      end
-
-      context "when anonymous grading is enabled for the assignment" do
-        before do
-          assignment.update!(anonymous_grading: true)
-        end
-
-        it "renders okay for peer reviewer of student under view" do
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-          expect(response).to have_http_status(:ok)
-        end
-
-        it "renders unauthorized for peer reviewer of a student not under view" do
-          new_student = course.enroll_user(User.create!, "StudentEnrollment", enrollment_state: "active").user
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: new_student.id }
-          expect(response).to have_http_status(:unauthorized)
-        end
-      end
-
-      context "when anonymous peer reviews are enabled for the assignment" do
-        before do
-          assignment.update!(anonymous_peer_reviews: true)
-        end
-
-        it "returns okay when a student attempts to view their own submission" do
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-          expect(response).to have_http_status(:ok)
-        end
-
-        it "returns okay when a teacher attempts to view a student's submission" do
-          teacher = course.enroll_teacher(User.create!, enrollment_state: "active").user
-          user_session(teacher)
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-          expect(response).to have_http_status(:ok)
-        end
-
-        it "renders unauthorized when a peer reviewer attempts to view the submission under review non-anonymously" do
-          user_session(reviewer)
-          get :show, params: { course_id: course.id, assignment_id: assignment.id, id: student.id }
-          expect(response).to have_http_status(:unauthorized)
-        end
-      end
-    end
-
     it "renders unauthorized for non-submitting student" do
       new_student = User.create!
       @context.enroll_student(new_student, enrollment_state: "active")
       user_session(new_student)
-      @assignment.update!(anonymous_grading: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
       assert_unauthorized
     end
 
-    it "renders unauthorized for teacher" do
+    it "renders the submission for a teacher" do
       user_session(@teacher)
-      @assignment.update!(anonymous_grading: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
-      assert_unauthorized
+      assert_status(200)
     end
 
-    it "renders unauthorized for admin" do
+    it "renders the submission for an account admin" do
       user_session(account_admin_user)
-      @assignment.update!(anonymous_grading: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
-      assert_unauthorized
+      assert_status(200)
     end
 
     it "renders the page for site admin" do
       user_session(site_admin_user)
-      @assignment.update!(anonymous_grading: true)
       get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
       assert_status(200)
     end
@@ -1188,476 +895,6 @@ describe SubmissionsController do
       it "redirects to context assignment url" do
         get :show, params: { course_id: @context.id, assignment_id: @assignment.id, id: @student.id }
         expect(response).to redirect_to(course_assignment_url(@context, @assignment))
-      end
-    end
-
-    it "shows rubric assessments to peer reviewers" do
-      @course.account.enable_service(:avatars)
-      @assessor = @student
-      outcome_with_rubric
-      @association = @rubric.associate_with @assignment, @context, purpose: "grading"
-      @assignment.peer_reviews = true
-      @assignment.save!
-      @assignment.unmute!
-      @assignment.assign_peer_review(@assessor, @submission.user)
-      @assessment = @association.assess(assessor: @assessor, user: @submission.user, artifact: @submission, assessment: { assessment_type: "grading" })
-      user_session(@assessor)
-
-      get "show", params: { id: @submission.user.id, assignment_id: @assignment.id, course_id: @context.id }
-
-      expect(response).to be_successful
-
-      expect(assigns[:visible_rubric_assessments]).to eq [@assessment]
-    end
-  end
-
-  context "originality report" do
-    let(:test_course) do
-      test_course = course_factory(active_course: true)
-      test_course.account.enable_service(:avatars)
-      test_course.enroll_teacher(test_teacher, enrollment_state: "active")
-      test_course.enroll_student(test_student, enrollment_state: "active")
-      test_course
-    end
-
-    let(:test_teacher) { User.create }
-    let(:test_student) { User.create }
-    let(:assignment) { Assignment.create!(title: "test assignment", context: test_course) }
-    let(:attachment) { attachment_model(filename: "submission.doc", context: test_student) }
-    let(:submission) { assignment.submit_homework(test_student, attachments: [attachment]) }
-    let!(:originality_report) do
-      OriginalityReport.create!(attachment:,
-                                submission:,
-                                originality_score: 0.5,
-                                originality_report_url: "http://www.external.com")
-    end
-
-    before do
-      user_session(test_teacher)
-    end
-
-    describe "GET originality_report" do
-      before do
-        allow(PandataEvents).to receive(:send_event)
-      end
-
-      it "redirects to the originality report URL if it exists" do
-        get "originality_report", params: { course_id: assignment.context_id, assignment_id: assignment.id, submission_id: test_student.id, asset_string: attachment.asset_string }
-        expect(response).to redirect_to originality_report.originality_report_url
-      end
-
-      context "when there are multiple originality reports" do
-        let(:submission2) { assignment.submit_homework(test_student, body: "hello world") }
-        let(:report_url2) { "http://www.another-test-score.com/" }
-        let(:originality_report2) do
-          OriginalityReport.create!(attachment: nil,
-                                    submission: submission2,
-                                    originality_score: 0.4,
-                                    originality_report_url: report_url2)
-        end
-
-        it "can use attempt number to find the report url for text entry submissions" do
-          originality_report2 # Create immediately
-          originality_report.update!(attachment: nil)
-          expect(submission2.id).to eq(submission.id) # submission2 is updated/reloaded with new version (last attempt number)
-          expect(submission2.attempt).to be > submission.attempt
-          get "originality_report", params: {
-            course_id: assignment.context_id,
-            assignment_id: assignment.id,
-            submission_id: test_student.id,
-            asset_string: submission.asset_string,
-            attempt: 1
-          }
-          expect(response).to redirect_to originality_report.originality_report_url
-          get "originality_report", params: {
-            course_id: assignment.context_id,
-            assignment_id: assignment.id,
-            submission_id: test_student.id,
-            asset_string: submission.asset_string,
-            attempt: 2
-          }
-          expect(response).to redirect_to originality_report2.originality_report_url
-        end
-      end
-
-      it "returns bad_request if submission_id is not an integer" do
-        get "originality_report", params: {
-          course_id: assignment.context_id,
-          assignment_id: assignment.id,
-          submission_id: "{ user_id }",
-          asset_string: attachment.asset_string
-        }
-        expect(response).to have_http_status(:bad_request)
-      end
-
-      it "returns unauthorized for users who can't read submission" do
-        unauthorized_user = User.create
-        user_session(unauthorized_user)
-        get "originality_report", params: { course_id: assignment.context_id, assignment_id: assignment.id, submission_id: test_student.id, asset_string: attachment.asset_string }
-        expect(response).to have_http_status :unauthorized
-      end
-
-      it "shows an error if no URL is present for the OriginalityReport" do
-        originality_report.update_attribute(:originality_report_url, nil)
-        get "originality_report", params: {
-          course_id: assignment.context_id,
-          assignment_id: assignment.id,
-          submission_id: test_student.id,
-          asset_string: attachment.asset_string
-        }
-        expect(flash[:error]).to be_present
-      end
-
-      it "creates an lti launch log for external report URLs" do
-        originality_report.update!(originality_report_url: "http://www.turnitin.com/report")
-
-        expect(PandataEvents).to receive(:send_event).with(
-          :lti_launch,
-          hash_including(
-            user_id: test_teacher.id.to_s,
-            context_id: test_course.id.to_s,
-            message_type: "basic-lti_launch-request",
-            launch_url: originality_report.originality_report_url,
-            launch_type: "direct_link"
-          ),
-          for_user_id: test_teacher.global_id
-        )
-
-        get "originality_report", params: {
-          course_id: assignment.context_id,
-          assignment_id: assignment.id,
-          submission_id: test_student.id,
-          asset_string: attachment.asset_string
-        }
-        expect(response).to be_redirect
-      end
-
-      it "does not create an lti launch log for internal URLs" do
-        mock_link = Lti::Link.new(
-          resource_url: "http://canvas.test/internal_url",
-          resource_type_code: "originality_report",
-          resource_link_id: "resource_link_id"
-        )
-        originality_report.update!(originality_report_url: nil)
-        allow_any_instance_of(OriginalityReport).to receive(:lti_link).and_return(mock_link)
-
-        expect(PandataEvents).not_to receive(:send_event)
-
-        get "originality_report", params: {
-          course_id: assignment.context_id,
-          assignment_id: assignment.id,
-          submission_id: test_student.id,
-          asset_string: attachment.asset_string
-        }
-        expect(response).to be_redirect
-      end
-    end
-
-    describe "POST resubmit_to_turnitin" do
-      it "returns bad_request if assignment_id is not integer" do
-        assignment = assignment_model
-        post "resubmit_to_turnitin", params: { course_id: assignment.context_id, assignment_id: "assignment-id", submission_id: test_student.id }
-        expect(response).to have_http_status(:bad_request)
-      end
-
-      it "emits a 'plagiarism_resubmit' live event if originality report exists" do
-        expect(Canvas::LiveEvents).to receive(:plagiarism_resubmit)
-        post "resubmit_to_turnitin", params: { course_id: assignment.context_id, assignment_id: assignment.id, submission_id: test_student.id }
-      end
-
-      it "emits a 'plagiarism_resubmit' live event if originality report does not exists" do
-        originality_report.destroy
-        expect(Canvas::LiveEvents).to receive(:plagiarism_resubmit)
-        post "resubmit_to_turnitin", params: { course_id: assignment.context_id, assignment_id: assignment.id, submission_id: test_student.id }
-      end
-    end
-
-    describe "POST resubmit_to_vericite" do
-      it "emits a 'plagiarism_resubmit' live event" do
-        expect(Canvas::LiveEvents).to receive(:plagiarism_resubmit)
-        post "resubmit_to_vericite", params: { course_id: assignment.context_id, assignment_id: assignment.id, submission_id: test_student.id }
-      end
-    end
-  end
-
-  describe "GET turnitin_report" do
-    let(:course) { Course.create! }
-    let(:student) { course.enroll_student(User.create!).user }
-    let(:teacher) { course.enroll_teacher(User.create!).user }
-    let(:assignment) { course.assignments.create!(submission_types: "online_text_entry", title: "hi") }
-    let(:submission) { assignment.submit_homework(student, body: "zzzzzzzzzz") }
-    let(:asset_string) { submission.id.to_s }
-
-    before { user_session(teacher) }
-
-    it "returns bad_request if submission_id is not an integer" do
-      get "turnitin_report", params: {
-        course_id: assignment.context_id,
-        assignment_id: assignment.id,
-        submission_id: "{ user_id }",
-        asset_string:
-      }
-      expect(response).to have_http_status(:bad_request)
-    end
-
-    context "when the submission's turnitin data contains a report URL" do
-      before do
-        submission.update!(turnitin_data: { asset_string => { report_url: "MY_GREAT_REPORT" } })
-
-        get "turnitin_report", params: {
-          course_id: assignment.context_id,
-          assignment_id: assignment.id,
-          submission_id: student.id,
-          asset_string:
-        }
-      end
-
-      it "redirects to the course tool retrieval URL" do
-        expect(response).to redirect_to(/#{retrieve_course_external_tools_url(course.id)}/)
-      end
-
-      it "includes the report URL in the redirect" do
-        expect(response).to redirect_to(/MY_GREAT_REPORT/)
-      end
-
-      it "includes prefer_1_1 in the redirect URI" do
-        redirect_uri = URI.parse(response.location)
-        expect(redirect_uri.query.split("&")).to include("prefer_1_1=true")
-      end
-    end
-
-    it "redirects the user to the submission details page if no turnitin URL exists" do
-      get "turnitin_report", params: {
-        course_id: assignment.context_id,
-        assignment_id: assignment.id,
-        submission_id: student.id,
-        asset_string:
-      }
-      expect(response).to redirect_to course_assignment_submission_url(assignment.context_id, assignment.id, student.id)
-    end
-
-    it "displays a flash error if no turnitin URL exists" do
-      get "turnitin_report", params: {
-        course_id: assignment.context_id,
-        assignment_id: assignment.id,
-        submission_id: student.id,
-        asset_string:
-      }
-
-      expect(flash[:error]).to be_present
-    end
-  end
-
-  describe "GET audit_events" do
-    let(:first_student) { course_with_user("StudentEnrollment", course: @course, name: "First", active_all: true).user }
-
-    before do
-      @course = Course.create!
-      @course.account.enable_service(:avatars)
-      second_student = course_with_user("StudentEnrollment", course: @course, name: "Second", active_all: true).user
-      @teacher = course_with_user("TeacherEnrollment", course: @course, name: "Teacher", active_all: true).user
-      @assignment = @course.assignments.create!(name: "anonymous", anonymous_grading: true, updating_user: @teacher)
-      @submission = @assignment.submissions.find_by!(user: first_student)
-      @submission.submission_comments.create!(author: first_student, comment: "Student comment")
-      @submission.submission_comments.create!(author: @teacher, comment: "Teacher comment")
-      @unrelated_submission = @assignment.submissions.find_by!(user: second_student)
-      @teacher.account.role_overrides.create!(permission: :view_audit_trail, role: teacher_role, enabled: true)
-    end
-
-    before do
-      user_session(@teacher)
-    end
-
-    let(:params) do
-      {
-        assignment_id: @assignment.id,
-        course_id: @course.id,
-        submission_id: @submission.id
-      }
-    end
-
-    it "renders forbidden if user does not have view_audit_trail permission" do
-      @teacher.account.role_overrides.where(permission: :view_audit_trail).destroy_all
-      get :audit_events, params:, format: :json
-      expect(response).to have_http_status(:forbidden)
-    end
-
-    it "renders ok if user does have view_audit_trail permission" do
-      get :audit_events, params:, format: :json
-      expect(response).to have_http_status(:ok)
-    end
-
-    it "returns only related audit events" do
-      @unrelated_submission.submission_comments.create!(author: @teacher, comment: "unrelated Teacher comment")
-      @course.assignments.create!(name: "unrelated", anonymous_grading: true, updating_user: @teacher)
-      get :audit_events, params:, format: :json
-      audit_events = json_parse(response.body).fetch("audit_events")
-      expect(audit_events.count).to be 3
-    end
-
-    it "returns the assignment audit events" do
-      get :audit_events, params:, format: :json
-      assignment_audit_events = json_parse(response.body).fetch("audit_events").select do |event|
-        event.fetch("event_type").include?("assignment_")
-      end
-      expect(assignment_audit_events.count).to be 1
-    end
-
-    it "returns the submission audit events" do
-      get :audit_events, params:, format: :json
-      submission_audit_events = json_parse(response.body).fetch("audit_events").select do |event|
-        event.fetch("event_type").include?("submission_")
-      end
-      expect(submission_audit_events.count).to be 2
-    end
-
-    it "returns the audit events in order of created at" do
-      get :audit_events, params:, format: :json
-      audit_event_ids = json_parse(response.body).fetch("audit_events").map do |event|
-        event.fetch("id")
-      end
-      expect(audit_event_ids).to eql audit_event_ids.sort
-    end
-
-    describe "user names and roles" do
-      let(:admin) { site_admin_user }
-      let(:final_grader) { @teacher }
-      let(:other_grader) { User.create!(name: "Nobody") }
-
-      let(:returned_users) { json_parse(response.body).fetch("users") }
-
-      before do
-        @course.enroll_teacher(other_grader, enrollment_state: "active")
-        @assignment.update!(moderated_grading: true, grader_count: 2, final_grader:)
-
-        @submission.submission_comments.create!(author: admin, comment: "I am an administrator :)")
-        @submission.submission_comments.create!(
-          author: other_grader,
-          comment: "I am nobody. Who are you? Are you nobody too?"
-        )
-      end
-
-      it "returns all users who have generated events for a submission" do
-        extraneous_grader = User.create!
-        @assignment.create_moderation_grader(extraneous_grader, occupy_slot: true)
-
-        get :audit_events, params:, format: :json
-        user_ids = returned_users.pluck("id")
-        expect(user_ids).to match_array([first_student.id, admin.id, other_grader.id, final_grader.id])
-      end
-
-      it "returns the name associated with a user" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => other_grader.id, "name" => "Nobody" }))
-      end
-
-      it "returns a role of 'final_grader' if a user is the final grader" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => final_grader.id, "role" => "final_grader" }))
-      end
-
-      it "returns a role of 'admin' if a user is an administrator" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => admin.id, "role" => "admin" }))
-      end
-
-      it "returns a role of 'grader' if a user is a grader" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => other_grader.id, "role" => "grader" }))
-      end
-
-      it "returns a role of 'student' if a user is a student" do
-        get :audit_events, params:, format: :json
-        expect(returned_users).to include(hash_including({ "id" => first_student.id, "role" => "student" }))
-      end
-    end
-
-    describe "external tool events" do
-      let(:external_tool) do
-        Account.default.context_external_tools.create!(
-          name: "Undertow",
-          url: "http://www.example.com",
-          consumer_key: "12345",
-          shared_secret: "secret"
-        )
-      end
-      let(:returned_tools) { json_parse(response.body).fetch("tools") }
-      let(:external_tool_events) do
-        json_parse(response.body).fetch("audit_events").select do |event|
-          event.fetch("event_type").include?("submission_") && event.fetch("context_external_tool_id").present?
-        end
-      end
-
-      before { @assignment.grade_student(first_student, grader_id: -external_tool.id, score: 80) }
-
-      it "returns an event for external tool" do
-        get :audit_events, params:, format: :json
-        expect(external_tool_events.count).to be 1
-      end
-
-      it "returns the name associated with an external tool" do
-        get :audit_events, params:, format: :json
-        expect(returned_tools).to include(hash_including({ "id" => external_tool.id, "name" => "Undertow" }))
-      end
-
-      it "returns the role of grader for an external tool" do
-        get :audit_events, params:, format: :json
-        expect(returned_tools).to include(hash_including({ "id" => external_tool.id, "role" => "grader" }))
-      end
-    end
-
-    describe "quiz events" do
-      let(:quiz) do
-        quiz = @course.quizzes.create!
-        quiz.workflow_state = "available"
-        quiz.quiz_questions.create!({ question_data: test_quiz_data.first })
-        quiz.save!
-        quiz.assignment.updating_user = @teacher
-        quiz.assignment.update_attribute(:anonymous_grading, true)
-
-        qsub = Quizzes::SubmissionManager.new(quiz).find_or_create_submission(first_student)
-        qsub.quiz_data = test_quiz_data
-        qsub.started_at = 1.minute.ago
-        qsub.attempt = 1
-        qsub.submission_data = [{ points: 0, text: "7051", question_id: 128, correct: false, answer_id: 7051 }]
-        qsub.score = 0
-        qsub.save!
-        qsub.finished_at = Time.now.utc
-        qsub.workflow_state = "complete"
-        qsub.submission = quiz.assignment.find_or_create_submission(first_student)
-        qsub.submission.audit_grade_changes = true
-        qsub.with_versioning { qsub.save! }
-
-        quiz
-      end
-      let(:quiz_assignment) { quiz.assignment }
-      let(:quiz_audit_params) do
-        {
-          assignment_id: quiz_assignment.id,
-          course_id: @course.id,
-          submission_id: quiz_assignment.submissions.find_by!(user: first_student).id
-        }
-      end
-      let(:returned_quizzes) { json_parse(response.body).fetch("quizzes") }
-      let(:quiz_events) do
-        json_parse(response.body).fetch("audit_events").select do |event|
-          event.fetch("event_type").include?("submission_") && event.fetch("quiz_id").present?
-        end
-      end
-
-      it "returns an event for a quiz" do
-        get :audit_events, params: quiz_audit_params, format: :json
-        expect(quiz_events.count).to be 1
-      end
-
-      it "returns the name associated with the quiz" do
-        get :audit_events, params: quiz_audit_params, format: :json
-        expect(returned_quizzes).to include(hash_including({ "id" => quiz.id, "name" => "Unnamed Quiz" }))
-      end
-
-      it "returns the role of grader for a quiz" do
-        get :audit_events, params: quiz_audit_params, format: :json
-        expect(returned_quizzes).to include(hash_including({ "id" => quiz.id, "role" => "grader" }))
       end
     end
   end
@@ -1712,130 +949,6 @@ describe SubmissionsController do
               assignment_id: @assignment.id,
               id: @student.id,
               submission: { comment: "test comment" }
-            },
-            format: :json
-        expect(response).to have_http_status(:not_found)
-      end
-    end
-
-    context "with peer review sub assignment" do
-      before(:once) do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @parent_assignment = @course.assignments.create!(
-          title: "Assignment with Peer Review",
-          points_possible: 10,
-          peer_reviews: true,
-          peer_reviews_due_at: 1.day.from_now
-        )
-        @peer_review = PeerReviewSubAssignment.create!(
-          parent_assignment: @parent_assignment,
-          points_possible: 5
-        )
-        @reviewer = student_in_course(course: @course, active_all: true).user
-        @assessment_request = AssessmentRequest.create!(
-          user: @student,
-          asset: @parent_assignment.find_or_create_submission(@student),
-          assessor: @reviewer,
-          assessor_asset: @peer_review.find_or_create_submission(@reviewer),
-          peer_review_sub_assignment: @peer_review
-        )
-        @peer_review_submission = @peer_review.grade_student(@reviewer, grade: "3", grader: @teacher).first
-      end
-
-      before { user_session(@reviewer) }
-
-      it "allows finding peer review assignment in update action" do
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { comment: "peer review comment" }
-            },
-            format: :json
-        expect(response).to have_http_status(:created)
-        expect(@peer_review_submission.reload.submission_comments.length).to be 1
-        expect(@peer_review_submission.submission_comments.first.comment).to eq("peer review comment")
-      end
-
-      it "does not allow updating deleted peer review assignments" do
-        @peer_review.destroy
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { comment: "peer review comment" }
-            },
-            format: :json
-        expect(response).to have_http_status(:not_found)
-      end
-
-      it "updates student_entered_score for peer review sub assignment" do
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { student_entered_score: 4 }
-            },
-            format: :json
-        expect(response).to have_http_status(:ok)
-        expect(@peer_review_submission.reload.student_entered_score).to eq(4.0)
-      end
-
-      it "clears student_entered_score for peer review when set to null" do
-        @peer_review_submission.update!(student_entered_score: 2)
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { student_entered_score: nil }
-            },
-            format: :json
-        expect(response).to have_http_status(:ok)
-        expect(@peer_review_submission.reload.student_entered_score).to be_nil
-      end
-
-      it "persists student_entered_score to database" do
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @peer_review.id,
-              id: @reviewer.id,
-              submission: { student_entered_score: 5 }
-            },
-            format: :json
-        expect(response).to have_http_status(:ok)
-        expect(@peer_review_submission.reload.student_entered_score).to eq(5.0)
-      end
-    end
-
-    context "with checkpoint sub assignment" do
-      before(:once) do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        @discussion_topic = DiscussionTopic.create_graded_topic!(course: @course, title: "Checkpoint Discussion")
-        @due_at = 1.week.from_now
-        Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: @discussion_topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [{ type: "everyone", due_at: @due_at }],
-          points_possible: 10
-        )
-        @parent_assignment = @discussion_topic.assignment
-        @checkpoint_sub_assignment = @parent_assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      end
-
-      before { user_session(@student) }
-
-      it "does not allow updating checkpoint sub assignments directly" do
-        put :update,
-            params: {
-              course_id: @course.id,
-              assignment_id: @checkpoint_sub_assignment.id,
-              id: @student.id,
-              submission: { comment: "checkpoint comment" }
             },
             format: :json
         expect(response).to have_http_status(:not_found)

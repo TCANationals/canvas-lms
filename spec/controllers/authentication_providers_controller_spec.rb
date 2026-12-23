@@ -31,17 +31,6 @@ describe AuthenticationProvidersController do
       "identifier_format" => "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
     }
   end
-  let_once(:cas_hash) { { "auth_type" => "cas", "auth_base" => "127.0.0.1" } }
-  let_once(:ldap_hash) do
-    {
-      "auth_type" => "ldap",
-      "auth_host" => "127.0.0.1",
-      "auth_filter" => "filter1",
-      "auth_username" => "username1",
-      "auth_password" => "password1"
-    }
-  end
-  let_once(:microsoft_hash) { { "auth_type" => "microsoft" } }
 
   before do
     admin = account_admin_user(account:)
@@ -64,53 +53,6 @@ describe AuthenticationProvidersController do
       end
     end
 
-    context "with a Microsoft AAC" do
-      it "renders ok" do
-        account.authentication_providers.create!(**microsoft_hash, tenant: "common")
-        get "index", params: { account_id: account.id }
-        expect(response).to be_successful
-      end
-    end
-
-    context "when new_login_ui_identity_discovery_page feature flag is enabled" do
-      before do
-        Account.site_admin.enable_feature!(:new_login_ui_identity_discovery_page)
-      end
-
-      it "includes auth_providers in js_env with id, url, and name" do
-        saml = account.authentication_providers.create!(saml_hash)
-        cas = account.authentication_providers.create!(cas_hash)
-        canvas = account.authentication_providers.find_by(auth_type: "canvas")
-        get "index", params: { account_id: account.id }
-        expect(response).to be_successful
-        js_env = assigns(:js_env)
-        expect(js_env).to include(auth_providers: be_an(Array))
-        auth_providers = js_env[:auth_providers]
-        expect(auth_providers).not_to be_empty
-        expect(auth_providers).to all(include(id: be_an(Integer), url: be_a(String), auth_type: be_a(String)))
-        expect(auth_providers.pluck(:id)).to match_array([saml.id, cas.id, canvas.id])
-      end
-
-      it "includes discovery_page_url in js_env" do
-        get "index", params: { account_id: account.id }
-        expect(response).to be_successful
-        expect(assigns(:js_env)).to include(:discovery_page_url)
-      end
-    end
-
-    context "when new_login_ui_identity_discovery_page feature flag is disabled" do
-      before do
-        Account.site_admin.disable_feature!(:new_login_ui_identity_discovery_page)
-      end
-
-      it "does not include auth_providers in js_env" do
-        account.authentication_providers.create!(saml_hash)
-        get "index", params: { account_id: account.id }
-        expect(response).to be_successful
-        js_env = assigns(:js_env)
-        expect(js_env&.key?(:auth_providers)).to be_falsey
-      end
-    end
   end
 
   describe "refresh_saml_metadata" do
@@ -130,7 +72,7 @@ describe AuthenticationProvidersController do
     end
 
     it "errors on unsupported auth type" do
-      provider = account.authentication_providers.create!(**microsoft_hash, tenant: "common")
+      provider = account.canvas_authentication_provider
       get "refresh_saml_metadata", params: { account_id: account.id, authentication_provider_id: provider.id }
       expect(flash[:error]).to match("Unsupported authentication type")
       expect(response).to be_redirect
@@ -236,124 +178,25 @@ describe AuthenticationProvidersController do
     end
 
     it "adds a new auth config successfully" do
-      cas = {
-        auth_type: "cas",
-        auth_base: "http://example.com",
-      }
-      post "create", params: { account_id: account.id }.merge(cas)
+      post "create", params: { account_id: account.id }.merge(saml_hash)
 
       account.reload
-      aac = account.authentication_providers.active.where(auth_type: "cas").first
+      aac = account.authentication_providers.active.where(auth_type: "saml").first
       expect(aac).to be_present
     end
 
-    it "adds a singleton type successfully" do
-      linkedin = {
-        auth_type: "linkedin",
-        client_id: "1",
-        client_secret: "2"
-      }
-      post "create", params: { account_id: account.id }.merge(linkedin)
-
-      account.reload
-      aac = account.authentication_providers.active.where(auth_type: "linkedin").first
-      expect(aac).to be_present
-    end
-
-    it "rejects a singleton type if it already exists" do
-      linkedin = {
-        auth_type: "linkedin",
-        client_id: "1",
-        client_secret: "2"
-      }
-      account.authentication_providers.create!(linkedin)
-
-      post "create", format: :json, params: { account_id: account.id }.merge(linkedin)
+    it "rejects a duplicate Canvas provider" do
+      post "create", format: :json, params: { account_id: account.id, auth_type: "canvas" }
       expect(response).to have_http_status :unprocessable_content
     end
 
-    context "when the auth provider type is restorable" do
-      subject(:create_provider) { post "create", format: :json, params: }
-
-      let(:params) do
-        {
-          auth_type: "apple",
-          account_id: account.id
-        }
-      end
-
-      before do
-        allow(AuthenticationProvider::Apple).to receive(:restorable?).and_return(true)
-      end
-
-      context "and a deleted authentication provider of the same type exists" do
-        let!(:existing_provider) { account.authentication_providers.create!(params.merge(workflow_state: "deleted")) }
-
-        it { is_expected.to be_successful }
-
-        it "restores the deleted provider" do
-          expect { create_provider }.to change { existing_provider.reload.workflow_state }.from("deleted").to("active")
-        end
-
-        it "does not create a new provider" do
-          expect { create_provider }.not_to change { account.authentication_providers.count }
-        end
-      end
-
-      context "and an active existing provider of the same type exists" do
-        before { account.authentication_providers.create!(params.merge(workflow_state: "active")) }
-
-        it { is_expected.to have_http_status :unprocessable_content }
-
-        it "indicates an active auth provider of the type already exists" do
-          create_provider
-          expect(json_parse["errors"].first["message"]).to eq "duplicate provider apple"
-        end
-      end
-
-      context "and no existing provider of the same type exists" do
-        it { is_expected.to be_successful }
-
-        it "creates a new provider" do
-          expect { create_provider }.to change { account.authentication_providers.count }.by(1)
-        end
-
-        it "creates the requested authentication provider" do
-          create_provider
-          expect(AuthenticationProvider.find(json_parse["id"]).auth_type).to eq "apple"
-        end
-      end
-    end
-
     it "allows multiple non-singleton types" do
-      cas = {
-        auth_type: "cas",
-        auth_base: "http://example.com/cas2",
-      }
-      account.authentication_providers.create!({
-                                                 auth_type: "cas",
-                                                 auth_base: "http://example.com/cas"
-                                               })
-      post "create", params: { account_id: account.id }.merge(cas)
+      account.authentication_providers.create!(saml_hash)
+      post "create", params: { account_id: account.id }.merge(saml_hash)
 
       account.reload
-      aac_count = account.authentication_providers.active.where(auth_type: "cas").count
+      aac_count = account.authentication_providers.active.where(auth_type: "saml").count
       expect(aac_count).to eq 2
-    end
-
-    it "allows re-adding a singleton type that was previously deleted" do
-      linkedin = {
-        auth_type: "linkedin",
-        client_id: "1",
-        client_secret: "2"
-      }
-      aac = account.authentication_providers.create!(linkedin)
-      aac.destroy
-
-      post "create", params: { account_id: account.id }.merge(linkedin)
-      account.reload
-      aac = account.authentication_providers.active.where(auth_type: "linkedin").first
-      expect(aac).to be_present
     end
 
     it "populates SAML from metadata" do
@@ -374,7 +217,7 @@ describe AuthenticationProvidersController do
       end
 
       it "handles required" do
-        post "create", params: { account_id: account.id, auth_type: "cas", auth_base: "http://example.com", mfa_option: "required" }
+        post "create", params: { account_id: account.id, auth_type: "saml", log_in_url: "http://example.com", mfa_option: "required" }
         expect(response).to be_redirect
 
         ap = account.authentication_providers.active.last
@@ -383,7 +226,7 @@ describe AuthenticationProvidersController do
       end
 
       it "handles bypass" do
-        post "create", params: { account_id: account.id, auth_type: "cas", auth_base: "http://example.com", mfa_option: "bypass" }
+        post "create", params: { account_id: account.id, auth_type: "saml", log_in_url: "http://example.com", mfa_option: "bypass" }
         expect(response).to be_redirect
 
         ap = account.authentication_providers.active.last
@@ -392,7 +235,7 @@ describe AuthenticationProvidersController do
       end
 
       it "handles default" do
-        post "create", params: { account_id: account.id, auth_type: "cas", auth_base: "http://example.com", mfa_option: "default" }
+        post "create", params: { account_id: account.id, auth_type: "saml", log_in_url: "http://example.com", mfa_option: "default" }
         expect(response).to be_redirect
 
         ap = account.authentication_providers.active.last
@@ -404,32 +247,32 @@ describe AuthenticationProvidersController do
     it "does not allow non-admins" do
       user = user_with_pseudonym(active_all: true)
       user_session(user)
-      post :create, params: { account_id: account.id, auth_type: "cas", auth_base: "http://example.com" }
+      post :create, params: { account_id: account.id, auth_type: "saml", log_in_url: "http://example.com" }
       expect(response).to be_unauthorized
     end
 
     it "allows admins" do
       user = account_admin_user(account:)
       user_session(user)
-      post :create, params: { account_id: account.id, auth_type: "cas", auth_base: "http://example.com" }
+      post :create, params: { account_id: account.id, auth_type: "saml", log_in_url: "http://example.com" }
       expect(response).to be_redirect
     end
   end
 
   describe "PUT #update" do
-    let!(:auth_provider) { account.authentication_providers.create!(cas_hash) }
+    let!(:auth_provider) { account.authentication_providers.create!(saml_hash) }
 
     it "does not allow non-admins" do
       user = user_with_pseudonym(active_all: true)
       user_session(user)
-      put :update, params: { account_id: account.id, id: auth_provider.id, auth_base: "http://updated.example.com" }
+      put :update, params: { account_id: account.id, id: auth_provider.id, log_in_url: "http://updated.example.com" }
       expect(response).to be_unauthorized
     end
 
     it "allows admins" do
       user = account_admin_user(account:)
       user_session(user)
-      put :update, params: { account_id: account.id, id: auth_provider.id, auth_base: "http://updated.example.com" }
+      put :update, params: { account_id: account.id, id: auth_provider.id, log_in_url: "http://updated.example.com" }
       expect(response).to be_redirect
     end
   end
@@ -452,7 +295,7 @@ describe AuthenticationProvidersController do
     context "with multiple authentication providers" do
       before do
         3.times do
-          account.authentication_providers.create!(auth_type: "google")
+          account.authentication_providers.create!(auth_type: "saml")
         end
       end
 
@@ -476,96 +319,4 @@ describe AuthenticationProvidersController do
     end
   end
 
-  describe "discovery_page_active SSO setting" do
-    before do
-      Account.site_admin.enable_feature!(:new_login_ui_identity_discovery_page)
-    end
-
-    it "includes discovery_page_active in the sso_settings response when allowed" do
-      account.settings[:discovery_page] = { active: true, primary: [], secondary: [] }
-      account.save!
-      get :show_sso_settings, params: { account_id: account.id }, format: :json
-      expect(response).to be_successful
-      json = response.parsed_body
-      expect(json["sso_settings"]["discovery_page_active"]).to be(true)
-    end
-
-    it "does not include discovery_page_active when not allowed" do
-      Account.site_admin.disable_feature!(:new_login_ui_identity_discovery_page)
-      account.settings[:discovery_page] = { active: true, primary: [], secondary: [] }
-      account.save!
-      get :show_sso_settings, params: { account_id: account.id }, format: :json
-      expect(response).to be_successful
-      json = response.parsed_body
-      expect(json["sso_settings"]).not_to have_key("discovery_page_active")
-    end
-
-    it "updates discovery_page_active via update_sso_settings when feature flag is enabled" do
-      put :update_sso_settings, params: {
-        account_id: account.id,
-        sso_settings: { discovery_page_active: true }
-      }
-      expect(response).to be_redirect
-      account.reload
-      expect(account.discovery_page_active?).to be(true)
-    end
-
-    it "ignores discovery_page_active parameter when not allowed" do
-      Account.site_admin.disable_feature!(:new_login_ui_identity_discovery_page)
-      put :update_sso_settings, params: {
-        account_id: account.id,
-        sso_settings: { discovery_page_active: true }
-      }
-      expect(response).to be_redirect
-      account.reload
-      expect(account.discovery_page_active?).to be(false)
-    end
-
-    it "can disable discovery_page_active when feature flag is enabled" do
-      account.settings[:discovery_page] = { active: true, primary: [], secondary: [] }
-      account.save!
-      put :update_sso_settings, params: {
-        account_id: account.id,
-        sso_settings: { discovery_page_active: false }
-      }
-      expect(response).to be_redirect
-      account.reload
-      expect(account.discovery_page_active?).to be(false)
-    end
-  end
-
-  describe "#destroy with validation errors" do
-    let(:aac) { account.authentication_providers.create!(auth_type: "saml") }
-
-    before do
-      allow(Account.site_admin).to receive(:feature_enabled?).and_call_original
-      allow(Account.site_admin).to receive(:feature_enabled?)
-        .with(:new_login_ui_identity_discovery_page).and_return(true)
-      account.settings[:discovery_page] = {
-        active: true,
-        primary: [{ authentication_provider_id: aac.id, label: "Test Provider" }],
-        secondary: []
-      }
-      account.save!
-    end
-
-    context "HTML format" do
-      it "redirects with error flash" do
-        delete :destroy, params: { account_id: account.id, id: aac.id }
-
-        expect(response).to redirect_to(account_authentication_providers_path(account))
-        expect(flash[:error]).to include(match(/remove.*from the discovery page/))
-      end
-    end
-
-    context "JSON format" do
-      it "returns unprocessable_content with error messages" do
-        delete :destroy, params: { account_id: account.id, id: aac.id }, format: :json
-
-        expect(response).to have_http_status(:unprocessable_content)
-        json = response.parsed_body
-        expect(json["errors"]).to include(match(/remove.*from the discovery page/))
-      end
-    end
-  end
 end

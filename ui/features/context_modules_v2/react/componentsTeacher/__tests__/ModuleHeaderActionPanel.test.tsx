@@ -151,10 +151,6 @@ const setUp = (
   const contextProps = {
     ...contextModuleDefaultProps,
     courseId,
-    moduleGroupMenuTools: [],
-    moduleMenuModalTools: [],
-    moduleMenuTools: [],
-    moduleIndexMenuModalTools: [],
     modulesArePaginated: true,
     pageSize: 10,
     ...contextOverrides,

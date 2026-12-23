@@ -143,12 +143,10 @@ class FilesController < ApplicationController
                                              image_thumbnail
                                              images
                                              index
-                                             public_url
                                              react_files
                                              show
                                              show_relative
-                                             show_thumbnail
-                                             update_word_count]
+                                             show_thumbnail]
   before_action :require_context, except: %i[
     image_thumbnail
     show_thumbnail
@@ -161,18 +159,11 @@ class FilesController < ApplicationController
     api_index
     destroy
     api_update
-    public_url
     api_capture
     icon_metadata
     reset_verifier
-    update_word_count
-    rce_linked_file_instfs_ids
     show_relative
   ]
-
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index]
 
   before_action :open_limited_cors, only: [:show]
   before_action :open_cors, only: %i[
@@ -431,7 +422,7 @@ class FilesController < ApplicationController
       end
 
       files_contexts = @contexts.map do |context|
-        tool_context = case context
+        rights_context = case context
                        when Course
                          context
                        when User
@@ -440,14 +431,6 @@ class FilesController < ApplicationController
                          context.context
                        end
 
-        has_external_tools = !context.is_a?(Group) && tool_context
-
-        file_menu_tools = (has_external_tools ? external_tools_display_hashes(:file_menu, tool_context, [:accept_media_types]) : [])
-        file_index_menu_tools = if has_external_tools
-                                  external_tools_display_hashes(:file_index_menu, tool_context)
-                                else
-                                  []
-                                end
         root_folder_id = if files_version_2
                            folder = root_folders_by_context[context.asset_string]
                            folder&.id
@@ -459,14 +442,12 @@ class FilesController < ApplicationController
         {
           asset_string: context.asset_string,
           name: (context == @current_user) ? t("my_files", "My Files") : context.name,
-          usage_rights_required: tool_context.respond_to?(:usage_rights_required?) && tool_context.usage_rights_required?,
+          usage_rights_required: rights_context.respond_to?(:usage_rights_required?) && rights_context.usage_rights_required?,
           permissions: {
             manage_files_add: context.grants_right?(@current_user, session, :manage_files_add),
             manage_files_edit: context.grants_right?(@current_user, session, :manage_files_edit),
             manage_files_delete: context.grants_right?(@current_user, session, :manage_files_delete),
           },
-          file_menu_tools:,
-          file_index_menu_tools:,
           root_folder_id:,
           root_folder_right:
         }
@@ -491,39 +472,6 @@ class FilesController < ApplicationController
       render html: "".html_safe, layout: true
     end
   end
-
-  # @API Get public inline preview url
-  # Determine the URL that should be used for inline preview of the file.
-  #
-  # @argument submission_id [Optional, Integer]
-  #   The id of the submission the file is associated with.  Provide this argument to gain access to a file
-  #   that has been submitted to an assignment (Canvas will verify that the file belongs to the submission
-  #   and the calling user has rights to view the submission).
-  #
-  # @example_request
-  #
-  #   curl 'https://<canvas>/api/v1/files/1/public_url' \
-  #         -H 'Authorization: Bearer <token>'
-  #
-  # @example_response
-  #
-  #  { "public_url": "https://example-bucket.s3.amazonaws.com/example-namespace/attachments/1/example-filename?AWSAccessKeyId=example-key&Expires=1400000000&Signature=example-signature" }
-  #
-  def public_url
-    @attachment = Attachment.find(params[:id])
-
-    # if the attachment is part of a submisison, its 'context' will be the student that submmited the assignment.  so if  @current_user is a
-    # teacher authorized_action(@attachment, @current_user, :download) will be false, we need to actually check if they have perms to see the
-    # submission.
-    @submission = Submission.active.find(params[:submission_id]) if params[:submission_id]
-    # verify that the requested attachment belongs to the submission
-    return render_unauthorized_action if @submission && !@submission.includes_attachment?(@attachment)
-
-    if (@submission && authorized_action(@submission, @current_user, :read)) || access_allowed(attachment: @attachment, user: @current_user, access_type: :download)
-      render json: { public_url: @attachment.public_url(secure: request.ssl?, user: @current_user) }
-    end
-  end
-
   # @API Get file
   # Returns the standard attachment json object
   #
@@ -578,24 +526,11 @@ class FilesController < ApplicationController
     params[:include] = Array(params[:include])
     if access_allowed(attachment: @attachment, user: @current_user, access_type: :read)
       options = { include: params[:include], omit_verifier_in_app: !value_to_boolean(params[:use_verifiers]) }
-      if params[:access_token].present? && params[:instfs_id].present?
-        options[:access_token] = params[:access_token]
-        options[:instfs_id] = params[:instfs_id]
-      end
-      if params[:view] && @context.respond_to?(:horizon_course?) && @context.horizon_course?
-        @attachment.context_module_action(@current_user, :read) if @current_user
-        options[:view] = true
-      end
-
-      if options[:include].include?("blueprint_course_status")
-        options[:context] = @context || @folder&.context || @attachment.context
-        options[:can_view_hidden_files] = can_view_hidden_files?(options[:context], @current_user, session)
-      end
       json = attachment_json(@attachment, @current_user, { verifier: params[:verifier], location: params[:location] }, options)
 
-      # Add canvadoc session URL if the file is unlocked
+      # Add document preview URL if the file is unlocked
       json.merge!(
-        doc_preview_json(@attachment, locked_for_user: json[:locked_for_user], access_token: params[:access_token])
+        doc_preview_json(@attachment, locked_for_user: json[:locked_for_user])
       )
       render json:
     end
@@ -703,7 +638,7 @@ class FilesController < ApplicationController
 
       params[:download] ||= params[:preview]
       add_crumb(t("#crumbs.files", "Files"), named_context_url(@context, :context_files_url)) unless @skip_crumb
-      if @attachment.deleted? && !jwt_resource_match(@attachment)
+      if @attachment.deleted?
         if @current_user.nil? || @attachment.user_id != @current_user.id
           @not_found_message = t("could_not_find_file", "This file has been deleted")
           render status: :not_found, template: "shared/errors/404_message", formats: [:html]
@@ -726,7 +661,6 @@ class FilesController < ApplicationController
       @attachment_authorization[:permission] = @access_allowed
       if access_allowed(attachment: @attachment, user: @current_user, access_type: :read)
         @access_allowed << :read
-        @attachment.ensure_media_object
 
         if params[:download]
           if access_allowed(attachment: @attachment, user: @current_user, access_type: :download, no_error_on_failure: true)
@@ -772,24 +706,13 @@ class FilesController < ApplicationController
           @headers = false
           @show_left_side = false
         end
-        if attachment.content_type&.match(%r{\Avideo/|audio/}) || (attachment.canvadocable? ||
-          GoogleDocsPreview.previewable?(@domain_root_account, attachment))
+        if attachment.content_type&.match(%r{\Avideo/|audio/}) || attachment.document_previewable?
           attachment.context_module_action(@current_user, :read)
         end
         format.html do
-          if @context.is_a?(Course) && @context.feature_enabled?(:study_assist) && @context.user_is_student?(@current_user)
-            @show_study_assist = true
-            js_env[:FEATURES][:study_assist] = true
-            js_env({
-                     COURSE_ID: @context.id.to_s,
-                     FILE_ID: attachment.id.to_s,
-                     STUDY_ASSIST_TOOLS: study_assist_enabled_tools
-                   })
-            js_bundle :study_assist
-          end
           if attachment.locked_for?(@current_user, check_policies: true)
             render :show, status: :forbidden
-          elsif attachment.inline_content? && !attachment.canvadocable? && safer_domain_available? && !params[:fd_cookie_set]
+          elsif attachment.inline_content? && !attachment.document_previewable? && safer_domain_available? && !params[:fd_cookie_set]
             # redirect to the files domain and have the files domain redirect back with the param set
             # so we know the user session has been set there and relative files from the html will work
             query = URI.parse(request.url).query
@@ -816,13 +739,8 @@ class FilesController < ApplicationController
           # Right now we assume if they ask for json data on the attachment
           # then that means they have viewed or are about to view the file in
           # some form.
-          if @current_user &&
-             (attachment.canvadocable? ||
-              GoogleDocsPreview.previewable?(@domain_root_account, attachment))
+          if @current_user && attachment.document_previewable?
             attachment.context_module_action(@current_user, :read)
-          end
-          if GoogleDocsPreview.previewable?(@domain_root_account, attachment)
-            json[:attachment][:public_url] = GoogleDocsPreview.url_for(attachment)
           end
 
           json_include = if @attachment.context.is_a?(User) || @attachment.context.is_a?(Course)
@@ -835,12 +753,11 @@ class FilesController < ApplicationController
             attachment_json(attachment, @current_user, { verifier: params[:verifier] }, json_include)
           )
 
-          # Add canvadoc session URL if the file is unlocked
+          # Add document preview URL if the file is unlocked
           json[:attachment].merge!(
             doc_preview_json(
               attachment,
-              locked_for_user: json.dig(:attachment, :locked_for_user),
-              access_token: params[:access_token]
+              locked_for_user: json.dig(:attachment, :locked_for_user)
             )
           )
 
@@ -919,7 +836,6 @@ class FilesController < ApplicationController
 
     if params[:preview].blank?
       log_asset_access(@attachment, "files", "files")
-      Canvas::LiveEvents.asset_access(@attachment, "files", nil, nil) if @current_user.blank?
     end
 
     options = {}
@@ -940,22 +856,11 @@ class FilesController < ApplicationController
     if asset.is_a?(Assignment) && intent == "comment"
       authorized_action(asset, @current_user, :attach_submission_comment_files)
     elsif asset.is_a?(Assignment) && intent == "submit"
-      # despite name, this is really just asking if the assignment expects an
-      # upload
-      # The discussion_topic check is to allow attachments to graded discussions to not count against the user's quota.
-      if asset.submission_types == "discussion_topic"
-        any_entry = asset.discussion_topic.discussion_entries.temp_record
-        authorized_action(any_entry, @current_user, :attach)
-      elsif asset.allow_google_docs_submission?
+      if asset.submission_types&.include?("online_upload")
         authorized_action(asset, @current_user, :submit)
       else
         authorized_action(asset, @current_user, :nothing)
       end
-    elsif intent == "attach_discussion_file"
-      any_topic = context.discussion_topics.temp_record
-      authorized_action(any_topic, @current_user, :attach)
-    elsif intent == "message"
-      authorized_action(context, @current_user, :send_messages)
     else
       any_attachment = context.attachments.temp_record
       authorized_action(any_attachment, @current_user, :create)
@@ -966,8 +871,8 @@ class FilesController < ApplicationController
   # Do we need to check quota for an upload to the context with the given
   # intent?
   def check_quota?(context, intent)
-    if ["upload", "attach_discussion_file"].include?(intent) || !intent
-      # uploads and discussion attachments count against quota if the context
+    if intent == "upload" || !intent
+      # Uploads count against quota if the context
       # has one. no explicit intent is assumed to be upload intent
       context.respond_to?(:is_a_context?)
     else
@@ -994,7 +899,7 @@ class FilesController < ApplicationController
   # listings.)
   def temporary_file?(asset, intent)
     intent &&
-      !%w[message attach_discussion_file upload].include?(intent) &&
+      !%w[message upload].include?(intent) &&
       !(asset.is_a?(Assignment) && ["comment", "submit"].include?(intent))
   end
   protected :temporary_file?
@@ -1003,27 +908,19 @@ class FilesController < ApplicationController
     # to what entity should the attachment "belong"?
     # regarding which entity is the attachment being created?
     # with what intent is the attachment being created?
+    intent = params[:attachment][:intent]
+    return head :bad_request if intent == "attach_discussion_file"
+
     @context = Context.find_by_asset_string(params[:attachment][:context_code])
     @asset = Context.find_asset_by_asset_string(params[:attachment][:asset_string], @context) if params[:attachment][:asset_string]
-    intent = params[:attachment][:intent]
-
-    # Discussions Redesign is now using this endpoint and this is how we make it work for them.
-    # We need to find the asset if it's a discussion topic and the asset_string is provided.
-    # This only applies when the intent is "submit" and the asset.submission_types is a "discussion_topic".
-    if params[:attachment][:asset_string] && @asset.nil? && intent == "submit"
-      asset = Context.find_asset_by_asset_string(params[:attachment][:asset_string])
-
-      if asset.is_a?(Assignment) && asset.submission_types == "discussion_topic"
-        @asset = asset
-      end
-    end
+    return head :bad_request if %w[submit comment].include?(intent) && !@asset.is_a?(Assignment)
 
     # correct context for assignment-related attachments
     if @asset.is_a?(Assignment) && intent == "comment"
       # attachments that are comments on an assignment "belong" to the
       # assignment, even if another context was nominally provided
       @context = @asset
-    elsif @asset.is_a?(Assignment) && intent == "submit" && @asset.submission_types != "discussion_topic"
+    elsif @asset.is_a?(Assignment) && intent == "submit"
       # assignment submissions belong to either the group (if it's a group
       # assignment) or the user, even if another context was nominally provided
       group = @asset.group_category.group_for(@current_user) if @asset.has_group_category?
@@ -1090,7 +987,6 @@ class FilesController < ApplicationController
     "User",
     "ContentMigration",
     "Quizzes::QuizSubmission",
-    "SisBatch"
   ].freeze
 
   def api_capture
@@ -1198,7 +1094,7 @@ class FilesController < ApplicationController
         homework_service = Services::SubmitHomeworkService.new(@attachment, progress)
 
         begin
-          homework_service.submit(params[:eula_agreement_timestamp], params[:comment])
+          homework_service.submit(params[:comment])
           homework_service.success!
         rescue => e
           error_id = Canvas::Errors.capture_exception(self.class.name, e)[:error_report]
@@ -1266,10 +1162,6 @@ class FilesController < ApplicationController
 
     if @attachment.usage_rights_id.present?
       json_params[:include] << "usage_rights"
-    end
-
-    if @attachment.context.is_a?(Course)
-      json_params[:master_course_status] = setup_master_course_restrictions([@attachment], @attachment.context)
     end
 
     json = attachment_json(@attachment, @current_user, {}, json_params)
@@ -1386,9 +1278,6 @@ class FilesController < ApplicationController
       @attachment.locked = value_to_boolean(params[:locked]) if params.key?(:locked)
       @attachment.hidden = value_to_boolean(params[:hidden]) if params.key?(:hidden)
       @attachment.visibility_level = params[:visibility_level] if params.key?(:visibility_level)
-      if @context.try(:horizon_course?) && params[:estimated_duration_attributes]
-        @attachment.estimated_duration_attributes = params[:estimated_duration_attributes].permit(:id, :minutes, :_destroy)
-      end
 
       @attachment.set_publish_state_for_usage_rights if @attachment.context.is_a?(Group)
       if !@attachment.locked? && @attachment.locked_changed? && @attachment.usage_rights_id.nil? && @context.respond_to?(:usage_rights_required?) && @context.usage_rights_required?
@@ -1452,7 +1341,6 @@ class FilesController < ApplicationController
       end
     end
     if can_do(@attachment, @current_user, :delete)
-      return render_unauthorized_action if editing_restricted?(@attachment)
 
       @attachment.destroy
       respond_to do |format|
@@ -1603,144 +1491,30 @@ class FilesController < ApplicationController
     end
   end
 
-  # Internal: update_word_count
-  #
-  # Update the word count for a submission's attachment. This is an internal endpoint
-  # designed to be called by external document viewers (like DocViewer) to report word
-  # counts back to Canvas.
-  #
-  # @argument attachment_jwt [Required, String]
-  #   JWT token containing the id of the attachment
-  #
-  # @argument word_count [Required, Integer]
-  #   The word count to set on the attachment.
-  #
-  # @example_request
-  #   curl 'https://<canvas>/api/v1/files/update_word_count' \
-  #     -X POST \
-  #     -F 'attachment_jwt=<jwt_token>' \
-  #     -F 'word_count=1234' \
-  #     -H "Authorization: Bearer <access_token>"
-  def update_word_count
-    unless params[:attachment_jwt].present?
-      return render json: { message: "Missing attachment_jwt param" }, status: :bad_request
-    end
-
-    unless params[:word_count].present?
-      return render json: { message: "Missing word_count param" }, status: :bad_request
-    end
-
-    begin
-      id = CanvasSecurity.decode_jwt(params[:attachment_jwt])[:id]
-    rescue CanvasSecurity::InvalidToken, CanvasSecurity::TokenExpired
-      return render json: { message: "Invalid attachment_jwt param" }, status: :bad_request
-    end
-
-    begin
-      word_count = Integer(params[:word_count])
-    rescue
-      return render json: { message: "Invalid word_count param" }, status: :bad_request
-    end
-
-    # We use an explicit find-update here, so it will return a 404 if the attachment cannot be found
-    Attachment.find(id).update!(word_count:)
-    head :no_content
-  end
-
-  def rce_linked_file_instfs_ids
-    user = InstAccessToken.find_user_by_uuid_prefer_local(params[:user_uuid])
-    return render_unauthorized_action unless user&.grants_right?(@current_user, session, :read_full_profile)
-    return render json: { errors: [{ "message" => "No valid file URLs given" }] }, status: :bad_request if params[:file_urls].blank?
-    return render json: { errors: [{ "message" => "Too many file links requested.  A maximum of 100 file links can be processed per request." }] }, status: :unprocessable_content if params[:file_urls].size > 100
-
-    parsed_file_urls = params[:file_urls]&.filter_map do |url|
-      Rails.application.routes.recognize_path(url).merge(url:)
-    rescue ActionController::RoutingError
-      nil
-    end
-    att_ids = parsed_file_urls.pluck(:id, :attachment_id, :file_id).flatten.compact
-    att_list = Attachment.where(id: att_ids).merge(Attachment.not_deleted.or(Attachment.where.not(replacement_attachment_id: nil))).preload(:context, replacement_attachment: :context)
-    att_hash_list = att_list.index_by { |att| att.id.to_s }
-
-    file_context_keys = %i[account_id course_id group_id user_id].freeze
-
-    file_urls_by_context = parsed_file_urls.each_with_object({}) do |parsed_file_url, file_urls|
-      file_id = parsed_file_url[:id] || parsed_file_url[:attachment_id] || parsed_file_url[:file_id]
-      att = att_hash_list[file_id]
-      if att&.replacement_attachment_id
-        parsed_file_url[:id] ||= att.id
-        att = att.replacement_attachment
-      end
-      next unless att
-
-      context_type_id = (file_context_keys & parsed_file_url.keys).first
-      context_type = context_type_id&.to_s&.split("_", 2)&.first
-      context_id = parsed_file_url[context_type_id]
-      context = ((context_type.nil? && context_id.nil?) || (att.context_id.to_s == context_id && att.context_type == context_type.classify)) ? att.context : next
-      parsed_file_url[:attachment] = att
-      file_urls[context] ||= []
-      file_urls[context] << parsed_file_url
-    end
-
-    file_urls_with_metadata = file_urls_by_context.each_with_object({}) do |(context, file_list), file_metadata|
-      next unless context.grants_any_right?(@current_user, session, :manage_files_create, :manage_files_edit, :moderate_user_content, :become_user) &&
-                  context.grants_any_right?(user, session, :manage_files_create, :manage_files_edit)
-
-      file_list.each do |file|
-        att = file[:attachment]
-        list = (att.media_entry_id.present? || att.canvadocable?) ? :canvas_instfs_ids : :instfs_ids
-        file_metadata[list] ||= {}
-        # Check can be removed once NQ is using the display_name field
-        file_metadata[list][file[:url]] = if params[:include_display_name]
-                                            {
-                                              instfs_uuid: att.instfs_uuid,
-                                              display_name: att.display_name,
-                                            }
-                                          else
-                                            att.instfs_uuid
-                                          end
-      end
-    end
-
-    return render json: file_urls_with_metadata.to_json, status: :ok if file_urls_with_metadata.present?
-
-    render json: { errors: [{ "message" => "No valid file URLs given" }] }, status: :unprocessable_content
-  end
-
   def image_thumbnail
     cancel_cache_buster
 
-    # include authenticator fingerprint so we don't redirect to an
-    # authenticated thumbnail url for the wrong user
-    cache_key = if params[:uuid].present?
-                  ["attachment_user_auth_old", params[:uuid], file_authenticator.fingerprint].cache_key
-                else
-                  ["attachment_user_auth", params[:id], file_authenticator.fingerprint].cache_key
-                end
-    authed, attachment = Rails.cache.read(cache_key)
-    unless attachment
-      if params[:uuid].present?
-        attachment = Attachment.active.where(id: params[:id], uuid: params[:uuid]).first if params[:id].present?
-        authed = attachment.present?
-      elsif params[:id].present?
-        attachment = Attachment.active.find_by(id: params[:id])
-        authed = access_allowed(attachment:, user: @current_user, access_type: :download, no_error_on_failure: true) if attachment
-      end
-      if attachment && authed
-        # We assume that if you can see/download the attachment, you can see/download the thumbnail
-        Rails.cache.write(cache_key, [authed, attachment], expires_in: 5.minutes)
-      end
+    # A cached grant could outlive verifier rotation or revoked access.
+    attachment = Attachment.active.find_by(id: params[:id]) if params[:id].present?
+    return redirect_to("/images/no_pic.gif") unless attachment
+
+    if params[:uuid].present? && params[:uuid] != attachment.uuid
+      return redirect_to("/images/no_pic.gif")
+    end
+
+    unless access_allowed(attachment:, user: @current_user, access_type: :download, no_error_on_failure: true)
+      return redirect_to("/images/no_pic.gif")
     end
 
     thumb_opts = { size: params[:size] }
     thumb_opts[:fallback_url] = @access_verifier[:fallback_url] if @access_verifier
-    if authed && attachment.context_type == "User"
+    if attachment.context_type == "User"
       avatar_url = attachment.context&.avatar_image_url
       avatar_params = avatar_url && Rails.application.routes.recognize_path(avatar_url)
       avatar_id = avatar_params && (avatar_params[:file_id] || avatar_params[:attachment_id] || avatar_params[:id])
       thumb_opts[:no_jti] = avatar_id && Shard.integral_id_for(avatar_id) == attachment.id
     end
-    url = authenticated_thumbnail_url(attachment, options: thumb_opts) if attachment && authed
+    url = authenticated_thumbnail_url(attachment, options: thumb_opts)
     if url && attachment.instfs_hosted? && file_location_mode?
       render_file_location(url)
     else
@@ -1757,10 +1531,9 @@ class FilesController < ApplicationController
       raise ActiveRecord::RecordNotFound unless thumbnail
 
       attachment = thumbnail.attachment
-      root_account = attachment&.root_account
-      old_auth = params[:uuid].present? && params[:uuid] == thumbnail.uuid && root_account.present? && !root_account.feature_enabled?(:disable_file_verifier_access)
+      raise ActiveRecord::RecordNotFound unless attachment
 
-      return unless old_auth || access_allowed(attachment:, user: @current_user, access_type: :download)
+      return unless access_allowed(attachment:, user: @current_user, access_type: :download)
 
       safe_send_file thumbnail.full_filename, content_type: thumbnail.content_type
     end

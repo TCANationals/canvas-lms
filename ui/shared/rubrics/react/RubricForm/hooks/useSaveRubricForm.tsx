@@ -18,10 +18,9 @@
 
 import {useMutation} from '@tanstack/react-query'
 import {RubricFormProps} from '../types/RubricForm'
-import {queryClient} from '@instructure/platform-query'
-import {saveRubric} from '../queries/RubricFormQueries'
-import {SaveRubricResponse} from 'features/rubrics/queries/RubricFormQueries'
-import {showFlashSuccess} from '@instructure/platform-alerts'
+import {queryClient} from '@canvas/query'
+import {saveRubric, type SaveRubricResponse} from '../queries/RubricFormQueries'
+import {showFlashSuccess} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('rubrics-form-save')
@@ -54,7 +53,7 @@ export const useSaveRubricForm = ({
     mutationKey: ['save-rubric'],
     onSuccess: async successResponse => {
       showFlashSuccess(I18n.t('Rubric saved successfully'))()
-      handleSaveSuccess(successResponse as SaveRubricResponse)
+      handleSaveSuccess(successResponse)
       const rubricsForContextQueryKey = accountId
         ? `accountRubrics-${accountId}`
         : `courseRubrics-${courseId}`

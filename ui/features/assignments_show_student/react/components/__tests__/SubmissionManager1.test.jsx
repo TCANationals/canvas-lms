@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {CREATE_SUBMISSION} from '@canvas/assignments/graphql/student/Mutations'
 import {SUBMISSION_HISTORIES_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import {SubmissionMocks} from '@canvas/assignments/graphql/student/Submission'
@@ -73,7 +73,7 @@ describe('SubmissionManager', () => {
     expect(getByTestId('attempt-tab')).toBeInTheDocument()
   })
 
-  it('does not render a submit button when peer review mode is OFF', async () => {
+  it('does not render a submit button without an active draft', async () => {
     const props = await mockAssignmentAndSubmission()
     const {queryByText} = render(
       <MockedProvider>
@@ -95,20 +95,6 @@ describe('SubmissionManager', () => {
     )
 
     expect(getByText('Submit Assignment')).toBeInTheDocument()
-  })
-
-  it('does not render submit button for observers', async () => {
-    const props = await mockAssignmentAndSubmission({
-      Submission: SubmissionMocks.onlineUploadReadyToSubmit,
-    })
-    const {queryByText} = renderInContext(
-      {allowChangesToSubmission: false, isObserver: true},
-      <MockedProvider>
-        <SubmissionManager {...props} />
-      </MockedProvider>,
-    )
-
-    expect(queryByText('Submit Assignment')).not.toBeInTheDocument()
   })
 
   it('does not render the submit button if we are not on the latest submission', async () => {

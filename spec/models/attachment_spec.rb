@@ -178,116 +178,6 @@ describe Attachment do
       a.destroy_permanently!
     end
   end
-
-  def configure_canvadocs(opts = {})
-    ps = PluginSetting.where(name: "canvadocs").first_or_create
-    ps.update_attribute :settings, {
-      "api_key" => "blahblahblahblahblah",
-      "base_url" => "http://example.com",
-      "annotations_supported" => true
-    }.merge(opts)
-  end
-
-  context "canvadocs" do
-    before :once do
-      course_model
-      configure_canvadocs
-    end
-
-    before do
-      allow_any_instance_of(Canvadocs::API).to receive(:upload).and_return "id" => 1234
-    end
-
-    it "treats text files equally" do
-      a = attachment_model(content_type: "text/x-ruby-script")
-      allow(Canvadoc).to receive(:mime_types).and_return(["text/plain"])
-      expect(a.canvadocable?).to be_truthy
-    end
-
-    describe "submit_to_canvadocs" do
-      it "submits canvadocable documents" do
-        a = canvadocable_attachment_model
-        a.submit_to_canvadocs
-        expect(a.canvadoc.document_id).not_to be_nil
-      end
-
-      it "works from the bulk uploader" do
-        a1 = canvadocable_attachment_model
-        Attachment.submit_to_canvadocs([a1.id])
-        expect(a1.canvadoc.document_id).not_to be_nil
-      end
-
-      it "doesn't submit non-canvadocable documents" do
-        a = attachment_model
-        a.submit_to_canvadocs
-        expect(a.canvadoc).to be_nil
-      end
-
-      it "submits images when they are in the Student Annotation Documents folder" do
-        att = attachment_model(
-          context: @course,
-          content_type: "image/jpeg",
-          folder: @course.student_annotation_documents_folder
-        )
-        att.submit_to_canvadocs
-        expect(att.canvadoc).not_to be_nil
-      end
-
-      it "does not submit images when they are not in the Student Annotation Documents folder" do
-        att = attachment_model(context: @course, content_type: "image/jpeg")
-        att.submit_to_canvadocs
-        expect(att.canvadoc).to be_nil
-      end
-
-      it "tries again later when upload fails" do
-        allow_any_instance_of(Canvadocs::API).to receive(:upload).and_return(nil)
-        expects_job_with_tag("Attachment#submit_to_canvadocs") do
-          canvadocable_attachment_model.submit_to_canvadocs
-        end
-      end
-
-      it "sends annotatable documents to canvadocs if supported" do
-        a = canvadocable_attachment_model
-        a.submit_to_canvadocs 1, wants_annotation: true
-        expect(a.canvadoc).not_to be_nil
-      end
-
-      it "downgrades Canvadoc upload timeouts to WARN" do
-        canvadocable = canvadocable_attachment_model content_type: "application/pdf"
-        cd_double = double
-        allow(canvadocable).to receive(:canvadoc).and_return(cd_double)
-        expect(canvadocable.canvadoc).not_to be_nil
-        expect(canvadocable.canvadoc).to receive(:upload).and_raise(Canvadoc::UploadTimeout, "test timeout")
-        captured = false
-        allow(Canvas::Errors).to receive(:capture) do |e, _error_data, error_level|
-          if e.is_a?(Canvadoc::UploadTimeout)
-            captured = true
-            expect(error_level).to eq(:warn)
-          end
-        end
-        canvadocable.submit_to_canvadocs 1
-        expect(captured).to be_truthy
-      end
-
-      it "downgrades Canvadocs heavy load errors to WARN" do
-        canvadocable = canvadocable_attachment_model content_type: "application/pdf"
-        cd_double = double
-        allow(canvadocable).to receive(:canvadoc).and_return(cd_double)
-        expect(canvadocable.canvadoc).not_to be_nil
-        expect(canvadocable.canvadoc).to receive(:upload).and_raise(Canvadocs::HeavyLoadError)
-        captured = false
-        allow(Canvas::Errors).to receive(:capture) do |e, _error_data, error_level|
-          if e.is_a?(Canvadocs::HeavyLoadError)
-            captured = true
-            expect(error_level).to eq(:warn)
-          end
-        end
-        canvadocable.submit_to_canvadocs 1
-        expect(captured).to be_truthy
-      end
-    end
-  end
-
   it "sets the uuid" do
     attachment_model
     expect(@attachment.uuid).not_to be_nil
@@ -416,82 +306,6 @@ describe Attachment do
     it "creates with uploaded_data" do
       a = attachment_model(uploaded_data: default_uploaded_data)
       expect(a.filename).to eql("doc.doc")
-    end
-  end
-
-  context "ensure_media_object" do
-    before :once do
-      @course = course_factory
-      @attachment = @course.attachments.build(filename: "foo.mp4")
-      @attachment.content_type = "video"
-    end
-
-    it "is called automatically upon creation" do
-      expect(@attachment).to receive(:ensure_media_object).once
-      @attachment.save!
-    end
-
-    it "creates a media object for videos" do
-      @attachment.update_attribute(:media_entry_id, "maybe")
-      expect(@attachment).to receive(:build_media_object).once.and_return(true)
-      @attachment.save!
-    end
-
-    it "delays the creation of the media object" do
-      now = Time.zone.now
-      allow(Time).to receive(:now).and_return(now)
-      track_jobs do
-        @attachment.save!
-      end
-
-      expect(MediaObject.count).to eq 0
-      job = created_jobs.find { |j| j.tag == "MediaObject.add_media_files" }
-      expect(job.tag).to eq "MediaObject.add_media_files"
-      expect(job.run_at.to_i).to eq (now + 1.minute).to_i
-    end
-
-    it "does not create a media object in a skip_media_object_creation block" do
-      Attachment.skip_media_object_creation do
-        expect(@attachment).not_to receive(:build_media_object)
-        @attachment.save!
-      end
-    end
-
-    it "does not create a media object for images" do
-      @attachment.filename = "foo.png"
-      @attachment.content_type = "image/png"
-      expect(@attachment).to receive(:ensure_media_object).once
-      expect(@attachment).not_to receive(:build_media_object)
-      @attachment.save!
-    end
-
-    it "creates a media object *after* a direct-to-s3 upload" do
-      allowed = false
-      expect(@attachment).to receive(:build_media_object) do
-        raise "not allowed" unless allowed
-      end
-      @attachment.workflow_state = "unattached"
-      @attachment.file_state = "deleted"
-      @attachment.save!
-      allowed = true
-      @attachment.workflow_state = nil
-      @attachment.file_state = "available"
-      @attachment.save!
-    end
-
-    it "disassociates but not delete the associated media object" do
-      @attachment.media_entry_id = "0_feedbeef"
-      @attachment.save!
-
-      media_object = @course.media_objects.build media_id: "0_feedbeef"
-      media_object.attachment_id = @attachment.id
-      media_object.save!
-
-      @attachment.destroy
-
-      media_object.reload
-      expect(media_object).not_to be_deleted
-      expect(media_object.attachment_id).to be_nil
     end
   end
 
@@ -1118,22 +932,11 @@ describe Attachment do
       expect(attachment.computed_visibility_level).to eq("context")
     end
 
-    it "returns the Course setting if 'inherit'" do
-      attachment.update(visibility_level: "inherit")
-
-      course.apply_custom_visibility_configuration("files", "course")
-      course.save!
-      expect(attachment.computed_visibility_level).to eq("context")
-
-      course.apply_custom_visibility_configuration("files", "institution")
-      course.save!
-      attachment.reload
-      expect(attachment.computed_visibility_level).to eq("institution")
-
-      course.apply_custom_visibility_configuration("files", "public")
-      course.save!
-      attachment.reload
-      expect(attachment.computed_visibility_level).to eq("public")
+    it "restricts legacy file flags to the course" do
+      %w[inherit context institution public].each do |level|
+        attachment.update!(visibility_level: level)
+        expect(attachment.computed_visibility_level).to eq("context")
+      end
     end
   end
 
@@ -1164,10 +967,15 @@ describe Attachment do
       expect(a.grants_right?(user, :read)).to be(false)
     end
 
-    it "allows anonymous access for public contexts" do
-      a = attachment_model(context: course_model, visibility_level: "public")
-      @course.offer
-      expect(a.grants_right?(user, :read)).to be(true)
+    it "keeps files out of public and nonmember searches even with legacy public flags" do
+      course.update!(is_public: true, is_public_to_auth_users: true)
+      attachment.update!(visibility_level: "public")
+      [nil, user].each do |outsider|
+        expect(course.grants_right?(outsider, :read)).to be_falsey
+        expect(attachment.grants_right?(outsider, :read)).to be_falsey
+        expect(course.attachments.visible_to(outsider, course)).not_to include(attachment)
+      end
+      expect(course.attachments.visible_to(student, course)).to include(attachment)
     end
 
     it "allows students to read files" do
@@ -1215,7 +1023,7 @@ describe Attachment do
       expect(a.grants_right?(nil, mock_session, :download)).to be(false)
     end
 
-    it "allows user access to anyone if the course is public to auth users (with 'file_access_user_id' and 'file_access_expiration' in the session)" do
+    it "denies signed file access to nonmembers despite legacy institution visibility" do
       mock_session = ActionController::TestSession.new({
                                                          "file_access_user_id" => user.id,
                                                          "file_access_expiration" => 1.hour.from_now.to_i,
@@ -1233,8 +1041,8 @@ describe Attachment do
 
       expect(a.grants_right?(nil, :read)).to be(false)
       expect(a.grants_right?(nil, :download)).to be(false)
-      expect(a.grants_right?(nil, mock_session, :read)).to be(true)
-      expect(a.grants_right?(nil, mock_session, :download)).to be(true)
+      expect(a.grants_right?(nil, mock_session, :read)).to be(false)
+      expect(a.grants_right?(nil, mock_session, :download)).to be(false)
     end
 
     it "does not allow user access based on incorrect 'file_access_user_id' in the session" do
@@ -1312,33 +1120,6 @@ describe Attachment do
         expect(@attachment.grants_right?(@student2, :download)).to be false
       end
 
-      context "with observer" do
-        let(:observer) do
-          observer = user_model
-          observer_enrollment = @course.enroll_user(observer, "ObserverEnrollment")
-          observer_enrollment.update!(associated_user_id: student.id)
-          observer
-        end
-
-        it "allows observers to access attachments on submission comments associated to their observees submissions" do
-          @submission.add_comment(author: @teacher, comment: "comment", attachments: [attachment_model(context: @assignment)])
-          expect(@attachment.grants_right?(observer, :download)).to be true
-
-          @submission.add_comment(author: student, comment: "comment", attachments: [attachment_model(context: @assignment)])
-          expect(@attachment.grants_right?(observer, :download)).to be true
-        end
-
-        it "allows observers to access attachments on submission comments associated to their concluded observees submissions" do
-          @course.enrollments.find_by(user_id: student.id).conclude
-
-          @submission.add_comment(author: @teacher, comment: "comment", attachments: [attachment_model(context: @assignment)])
-          expect(@attachment.grants_right?(observer, :download)).to be true
-
-          @submission.add_comment(author: student, comment: "comment", attachments: [attachment_model(context: @assignment)])
-          expect(@attachment.grants_right?(observer, :download)).to be true
-        end
-      end
-
       it "allows students to access attachments on submissions" do
         attachment_model(context: @assignment)
         @assignment.submit_homework(student, attachments: [@attachment])
@@ -1373,7 +1154,7 @@ describe Attachment do
         expect(attachment2.grants_right?(student, :download)).to be false
       end
 
-      context "submission attachments with an attachment context (LTI submissions?)" do
+      context "submission attachments with an attachment context" do
         before :once do
           @submission = @assignment.submit_homework(student, attachments: [attachment_model(context: @assignment)])
         end
@@ -1565,9 +1346,9 @@ describe Attachment do
     end
 
     it "updates AttachmentAssociations when overwriting" do
-      discussion_topic = @course.discussion_topics.create!(title: "Test Topic")
-      association1 = @a1.attachment_associations.create!(context: discussion_topic)
-      association2 = @a2.attachment_associations.create!(context: discussion_topic)
+      assignment = @course.assignments.create!(title: "Test Assignment")
+      association1 = @a1.attachment_associations.create!(context: assignment)
+      association2 = @a2.attachment_associations.create!(context: assignment)
 
       expect(association1.attachment_id).to eq @a1.id
       expect(association2.attachment_id).to eq @a2.id
@@ -1577,7 +1358,7 @@ describe Attachment do
 
       association1.reload
       expect(association1.attachment_id).to eq @a.id
-      expect(association1.context).to eq discussion_topic
+      expect(association1.context).to eq assignment
 
       association2.reload
       expect(association2.attachment_id).to eq @a2.id
@@ -2332,7 +2113,7 @@ describe Attachment do
       Notification.create!(name: "New Files Added - ended", category: "TestImmediately")
     end
 
-    it "sends a single-file notification" do
+    it "processes a single file without sending email" do
       attachment_model(uploaded_data: stub_file_data("file.txt", nil, "text/html"), content_type: "text/html")
       expect(@attachment.need_notify).to be_truthy
 
@@ -2340,7 +2121,7 @@ describe Attachment do
 
       @attachment.reload
       expect(@attachment.need_notify).not_to be_truthy
-      expect(Message.where(user_id: @student, notification_name: "New File Added").first).not_to be_nil
+      expect(Message.where(user_id: @student, notification_name: "New File Added")).not_to exist
     end
 
     it "does not send to student on hidden files" do
@@ -2349,7 +2130,7 @@ describe Attachment do
       expect(Message.where(user_id: @student, notification_name: "New File Added").first).to be_nil
     end
 
-    it "sends a batch notification" do
+    it "processes a batch without sending email" do
       att1 = attachment_model(uploaded_data: stub_file_data("file1.txt", nil, "text/html"), content_type: "text/html")
       att2 = attachment_model(uploaded_data: stub_file_data("file2.txt", nil, "text/html"), content_type: "text/html")
       att3 = attachment_model(uploaded_data: stub_file_data("file3.txt", nil, "text/html"), content_type: "text/html")
@@ -2358,7 +2139,7 @@ describe Attachment do
       Timecop.freeze(10.minutes.from_now) { Attachment.do_notifications }
 
       [att1, att2, att3].each { |att| expect(att.reload.need_notify).not_to be_truthy }
-      expect(Message.where(user_id: @student, notification_name: "New Files Added").first).not_to be_nil
+      expect(Message.where(user_id: @student, notification_name: "New Files Added")).not_to exist
     end
 
     it "does not notify before a file finishes uploading" do
@@ -2379,7 +2160,7 @@ describe Attachment do
 
       Timecop.freeze(6.minutes.from_now) { Attachment.do_notifications }
       [att1, att2, att3].each { |att| expect(att.reload.need_notify).not_to be_truthy }
-      expect(Message.where(user_id: @student, notification_name: "New Files Added").first).not_to be_nil
+      expect(Message.where(user_id: @student, notification_name: "New Files Added")).not_to exist
     end
 
     it "discards really old pending notifications" do
@@ -2429,7 +2210,7 @@ describe Attachment do
       @attachment.reload
       expect(@attachment.need_notify).not_to be_truthy
       expect(Message.where(user_id: @student, notification_name: "New File Added").first).to be_nil
-      expect(Message.where(user_id: @teacher, notification_name: "New File Added").first).not_to be_nil
+      expect(Message.where(user_id: @teacher, notification_name: "New File Added")).not_to exist
     end
 
     it "does not send notifications to students if the file is unpublished because of usage rights" do
@@ -2447,7 +2228,7 @@ describe Attachment do
       @attachment.reload
       expect(@attachment.need_notify).not_to be_truthy
       expect(Message.where(user_id: @student, notification_name: "New File Added").first).to be_nil
-      expect(Message.where(user_id: @teacher, notification_name: "New File Added").first).not_to be_nil
+      expect(Message.where(user_id: @teacher, notification_name: "New File Added")).not_to exist
     end
 
     it "does not send notifications to students if the files navigation is hidden from student view" do
@@ -2464,7 +2245,7 @@ describe Attachment do
       @attachment.reload
       expect(@attachment.need_notify).not_to be_truthy
       expect(Message.where(user_id: @student, notification_name: "New File Added").first).to be_nil
-      expect(Message.where(user_id: @teacher, notification_name: "New File Added").first).not_to be_nil
+      expect(Message.where(user_id: @teacher, notification_name: "New File Added")).not_to exist
     end
 
     it "does not fail if the attachment context does not have participants" do
@@ -2523,27 +2304,6 @@ describe Attachment do
 
       @assignment = @course.assignments.create!
       @assignment.submit_homework(@user, attachments: [@attachment])
-
-      attachment_model(context: @user, uploaded_data: stub_text_data, filename: "otherfile.txt")
-      @attachment.update_attribute(:size, 1.megabyte)
-
-      quota = Attachment.get_quota(@user)
-      expect(quota[:quota_used]).to eq 1.megabyte
-    end
-
-    it "does not count attachments a student has used for graded discussion replies towards the quota" do
-      course_with_student(active_all: true)
-      attachment_model(context: @user, uploaded_data: stub_text_data, filename: "homework.txt")
-      @attachment.update_attribute(:size, 1.megabyte)
-
-      quota = Attachment.get_quota(@user)
-      expect(quota[:quota_used]).to eq 1.megabyte
-
-      assignment = @course.assignments.create!(title: "asmt")
-      topic = @course.discussion_topics.create!(title: "topic", assignment:)
-      entry = topic.reply_from(user: @student, text: "entry")
-      entry.attachment = @attachment
-      entry.save!
 
       attachment_model(context: @user, uploaded_data: stub_text_data, filename: "otherfile.txt")
       @attachment.update_attribute(:size, 1.megabyte)
@@ -3436,133 +3196,6 @@ describe Attachment do
     end
   end
 
-  describe "kaltura_media?" do
-    before(:once) do
-      course_with_teacher(active_all: true)
-    end
-
-    it "returns false when Kaltura is not configured" do
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return(nil)
-      @attachment = attachment_model(context: @course, media_entry_id: "0_testentry")
-      expect(@attachment.kaltura_media?).to be false
-    end
-
-    it "returns false when media_entry_id is nil" do
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-      @attachment = attachment_model(context: @course, media_entry_id: nil)
-      expect(@attachment.kaltura_media?).to be false
-    end
-
-    it "returns false when media_entry_id is 'maybe'" do
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-      @attachment = attachment_model(context: @course, media_entry_id: "maybe")
-      expect(@attachment.kaltura_media?).to be false
-    end
-
-    it "returns false when media_object_by_media_id is nil" do
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-      @attachment = attachment_model(context: @course, media_entry_id: "0_nonexistent")
-      expect(@attachment.kaltura_media?).to be false
-    end
-
-    it "returns true when Kaltura is configured and media object exists" do
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-      @media_object = @course.media_objects.create!(media_id: "0_feedbeef", attachment: attachment_model(context: @course))
-      @attachment = attachment_model(context: @course, media_entry_id: @media_object.media_id)
-      expect(@attachment.kaltura_media?).to be true
-    end
-  end
-
-  describe "kaltura_media_download_url" do
-    before(:once) do
-      course_with_teacher(active_all: true)
-    end
-
-    it "returns nil when not a Kaltura media file" do
-      allow(CanvasKaltura::ClientV3).to receive_messages(config: nil)
-      attachment = attachment_model(context: @course)
-      expect(attachment.kaltura_media_download_url).to be_nil
-    end
-
-    it "returns nil when no download url exist" do
-      allow(CanvasKaltura::ClientV3).to receive_messages(config: {})
-      media_object = @course.media_objects.create!(media_id: "0_feedbeef", attachment: attachment_model(context: @course))
-      attachment = attachment_model(context: @course, media_entry_id: media_object.media_id)
-
-      kaltura_client = instance_double(CanvasKaltura::ClientV3)
-      allow(CanvasKaltura::ClientV3).to receive_messages(new: kaltura_client)
-      allow(kaltura_client).to receive(:media_download_url)
-        .with("0_feedbeef")
-        .and_return(nil)
-
-      expect(attachment.kaltura_media_download_url).to be_nil
-    end
-
-    it "returns download URL from Kaltura V3" do
-      allow(CanvasKaltura::ClientV3).to receive_messages(config: {})
-      media_object = @course.media_objects.create!(media_id: "0_feedbeef", attachment: attachment_model(context: @course))
-      attachment = attachment_model(context: @course, media_entry_id: media_object.media_id, display_name: "test_video.mp4")
-
-      kaltura_client = instance_double(CanvasKaltura::ClientV3)
-      allow(CanvasKaltura::ClientV3).to receive_messages(new: kaltura_client)
-      allow(kaltura_client).to receive(:media_download_url)
-        .with("0_feedbeef")
-        .and_return("https://kaltura.example.com/download/asset2")
-
-      result = attachment.kaltura_media_download_url
-      expect(result).to include("https://kaltura.example.com/download/asset2")
-      expect(result).to include("filename=test_video.mp4")
-    end
-  end
-
-  describe "kaltura_manifest_file?" do
-    before(:once) do
-      course_with_teacher(active_all: true)
-    end
-
-    it "returns false when not a kaltura media file" do
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return(nil)
-      attachment = attachment_model(context: @course, media_entry_id: "0_feedbeef")
-      expect(attachment.kaltura_manifest_file?).to be false
-    end
-
-    it "returns false when HTTP response is not XML" do
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-      media_object = @course.media_objects.create!(
-        media_id: "0_feedbeef",
-        attachment: attachment_model(context: @course)
-      )
-      attachment = attachment_model(context: @course, media_entry_id: media_object.media_id)
-      allow(attachment).to receive_messages(
-        stored_locally?: false,
-        public_url: "http://example.com/video.mp4"
-      )
-      http_response = instance_double(Net::HTTPPartialContent, read_body: "\x00\x00\x00\x1Cf")
-      allow(CanvasHttp).to receive(:get)
-        .with("http://example.com/video.mp4", { "Range" => "bytes=0-4" })
-        .and_return(http_response)
-      expect(attachment.kaltura_manifest_file?).to be false
-    end
-
-    it "returns true when HTTP response starts with <?xml" do
-      allow(CanvasKaltura::ClientV3).to receive(:config).and_return({})
-      media_object = @course.media_objects.create!(
-        media_id: "0_feedbeef",
-        attachment: attachment_model(context: @course)
-      )
-      attachment = attachment_model(context: @course, media_entry_id: media_object.media_id)
-      allow(attachment).to receive_messages(
-        stored_locally?: false,
-        public_url: "http://example.com/manifest.mpd"
-      )
-      http_response = instance_double(Net::HTTPPartialContent, read_body: "<?xml")
-      allow(CanvasHttp).to receive(:get)
-        .with("http://example.com/manifest.mpd", { "Range" => "bytes=0-4" })
-        .and_return(http_response)
-      expect(attachment.kaltura_manifest_file?).to be true
-    end
-  end
-
   describe "used_in_submission_history?" do
     before do
       course_with_student
@@ -3611,310 +3244,6 @@ describe Attachment do
       )
 
       expect(@att.used_in_submission_history?(@course)).to be true
-    end
-  end
-
-  describe "#should_index_in_pine?" do
-    let(:horizon_course) do
-      course = Course.create!
-      course.update!(horizon_course: true)
-      course.account.enable_feature!(:horizon_course_setting)
-      course
-    end
-    let(:regular_course) { Course.create! }
-    let(:pdf_attachment) do
-      attachment_model(
-        context: horizon_course,
-        content_type: "application/pdf",
-        filename: "test.pdf",
-        file_state: "available"
-      )
-    end
-    let(:pine_client_mock) { class_double(PineClient) }
-
-    before do
-      allow(pine_client_mock).to receive_messages(
-        enabled?: true,
-        allowed_attachment_content_types: ["application/pdf", "text/plain"]
-      )
-      stub_const("PineClient", pine_client_mock)
-    end
-
-    context "returns true when" do
-      it "attachment is available in a horizon course with allowed content type" do
-        expect(pdf_attachment.should_index_in_pine?).to be true
-      end
-    end
-
-    context "returns false when" do
-      it "context is not a Course" do
-        user = User.create!
-        user_attachment = attachment_model(context: user, content_type: "application/pdf")
-        expect(user_attachment.should_index_in_pine?).to be false
-      end
-
-      it "course is not a horizon course" do
-        regular_attachment = attachment_model(
-          context: regular_course,
-          content_type: "application/pdf",
-          file_state: "available"
-        )
-        expect(regular_attachment.should_index_in_pine?).to be false
-      end
-
-      it "PineClient is disabled" do
-        allow(PineClient).to receive(:enabled?).and_return(false)
-        expect(pdf_attachment.should_index_in_pine?).to be false
-      end
-
-      it "file_state is not available" do
-        pdf_attachment.file_state = "deleted"
-        expect(pdf_attachment.should_index_in_pine?).to be false
-      end
-
-      it "content_type is not allowed" do
-        image_attachment = attachment_model(
-          context: horizon_course,
-          content_type: "image/jpeg",
-          file_state: "available"
-        )
-        expect(image_attachment.should_index_in_pine?).to be false
-      end
-    end
-  end
-
-  describe "#index_in_pine" do
-    let(:horizon_course) do
-      course = Course.create!
-      course.update!(horizon_course: true)
-      course.account.enable_feature!(:horizon_course_setting)
-      course
-    end
-    let(:pdf_attachment) do
-      attachment_model(
-        context: horizon_course,
-        content_type: "application/pdf",
-        filename: "test.pdf"
-      )
-    end
-    let(:pine_client_mock) { class_double(PineClient) }
-
-    before do
-      allow(pine_client_mock).to receive_messages(
-        enabled?: true,
-        allowed_attachment_content_types: ["application/pdf", "text/plain"]
-      )
-      stub_const("PineClient", pine_client_mock)
-    end
-
-    it "calls delay with correct parameters and ingest_to_pine" do
-      expect(pdf_attachment).to receive(:delay).with(
-        n_strand: ["horizon_file_ingestion", pdf_attachment.context.global_root_account_id],
-        singleton: "horizon_file_ingestion:#{pdf_attachment.context.global_id}:#{pdf_attachment.id}",
-        max_attempts: 3
-      ).and_return(pdf_attachment)
-      expect(pdf_attachment).to receive(:ingest_to_pine)
-
-      pdf_attachment.index_in_pine
-    end
-  end
-
-  describe "#ingest_to_pine" do
-    let(:course) { Course.create! }
-    let(:public_download_url) { "https://s3.amazonaws.com/bucket/file.pdf" }
-    let(:attachment) { attachment_model(context: course, content_type: "application/pdf", filename: "test.pdf") }
-    let(:pine_client_mock) { class_double(PineClient) }
-
-    before do
-      allow(pine_client_mock).to receive_messages(enabled?: true, ingest_url: true)
-      stub_const("PineClient", pine_client_mock)
-      allow_any_instance_of(Attachment).to receive(:public_download_url).and_return(public_download_url)
-    end
-
-    it "calls PineClient.ingest_url with correct parameters" do
-      expect(pine_client_mock).to receive(:ingest_url) do |**args|
-        expect(args[:url]).to eq(public_download_url)
-        expect(args[:metadata]).to eq({
-                                        course_id: course.id.to_s,
-                                        filename: "test.pdf",
-                                        content_type: "application/pdf"
-                                      })
-        expect(args[:source]).to eq("canvas")
-        expect(args[:source_id]).to eq(attachment.id.to_s)
-        expect(args[:source_type]).to eq("attachment")
-        expect(args[:feature_slug]).to eq("horizon-content-ingestion")
-        expect(args[:root_account_uuid]).to eq(course.root_account.uuid)
-        expect(args[:current_user].uuid).to be_nil
-        expect(args[:current_user].global_id).to be_nil
-        true
-      end
-
-      attachment.ingest_to_pine
-    end
-
-    it "uses system ingestion user with nil uuid and global_id" do
-      expect(pine_client_mock).to receive(:ingest_url) do |**args|
-        user = args[:current_user]
-        expect(user.uuid).to be_nil
-        expect(user.global_id).to be_nil
-        true
-      end
-
-      attachment.ingest_to_pine
-    end
-
-    it "logs error and re-raises on failure" do
-      expect(pine_client_mock).to receive(:ingest_url).and_raise(StandardError.new("API Error"))
-
-      expect(Rails.logger).to receive(:error).with(/Failed to ingest attachment/)
-      expect { attachment.ingest_to_pine }.to raise_error(StandardError, "API Error")
-    end
-
-    it "does not ingest if context is not a Course" do
-      user = User.create!
-      user_attachment = attachment_model(context: user)
-
-      expect(pine_client_mock).not_to receive(:ingest_url)
-
-      user_attachment.ingest_to_pine
-    end
-  end
-
-  describe "Pine deletion" do
-    let(:horizon_course) do
-      course = Course.create!
-      course.update!(horizon_course: true)
-      course.account.enable_feature!(:horizon_course_setting)
-      course
-    end
-    let(:pdf_attachment) do
-      attachment_model(
-        context: horizon_course,
-        content_type: "application/pdf",
-        filename: "test.pdf",
-        file_state: "available"
-      )
-    end
-    let(:pine_client_mock) { class_double(PineClient) }
-    let(:null_user) { Struct.new(:uuid, :global_id).new(uuid: nil, global_id: nil) }
-
-    before do
-      allow(pine_client_mock).to receive_messages(
-        enabled?: true,
-        allowed_attachment_content_types: ["application/pdf", "text/plain"],
-        delete_document: true
-      )
-      stub_const("PineClient", pine_client_mock)
-    end
-
-    describe "#delete_from_pine" do
-      it "calls delay with correct parameters and delete_from_pine_job" do
-        expect(pdf_attachment).to receive(:delay).with(
-          n_strand: ["horizon_file_deletion", pdf_attachment.context.global_root_account_id],
-          singleton: "horizon_file_deletion:#{pdf_attachment.context.global_id}:#{pdf_attachment.id}",
-          max_attempts: 3
-        ).and_return(pdf_attachment)
-        expect(pdf_attachment).to receive(:delete_from_pine_job)
-
-        pdf_attachment.delete_from_pine
-      end
-
-      it "does not raise error if context is not a Course" do
-        user = User.create!
-        user_attachment = attachment_model(context: user)
-
-        expect { user_attachment.delete_from_pine }.not_to raise_error
-      end
-
-      it "logs error but does not raise if delay fails" do
-        allow(pdf_attachment).to receive(:delay).and_raise(StandardError.new("Delayed job error"))
-
-        expect(Rails.logger).to receive(:error).with(/Failed to queue Pine deletion for attachment/)
-        expect { pdf_attachment.delete_from_pine }.not_to raise_error
-      end
-    end
-
-    describe "#delete_from_pine_job" do
-      it "calls PineClient.delete_document with correct parameters" do
-        expect(pine_client_mock).to receive(:delete_document) do |**args|
-          expect(args[:source]).to eq("canvas")
-          expect(args[:source_id]).to eq(pdf_attachment.id.to_s)
-          expect(args[:source_type]).to eq("attachment")
-          expect(args[:feature_slug]).to eq("horizon-content-ingestion")
-          expect(args[:root_account_uuid]).to eq(horizon_course.root_account.uuid)
-          expect(args[:current_user]).to be_a(Struct)
-          expect(args[:current_user].uuid).to be_nil
-          expect(args[:current_user].global_id).to be_nil
-          true
-        end
-
-        pdf_attachment.delete_from_pine_job(null_user)
-      end
-
-      it "uses system deletion user with nil uuid and global_id" do
-        expect(pine_client_mock).to receive(:delete_document) do |**args|
-          user = args[:current_user]
-          expect(user.uuid).to be_nil
-          expect(user.global_id).to be_nil
-          true
-        end
-
-        pdf_attachment.delete_from_pine_job(null_user)
-      end
-
-      it "logs error and re-raises on failure" do
-        expect(pine_client_mock).to receive(:delete_document).and_raise(StandardError.new("API Error"))
-
-        expect(Rails.logger).to receive(:error).with(/Failed to delete attachment/)
-        expect { pdf_attachment.delete_from_pine_job(null_user) }.to raise_error(StandardError, "API Error")
-      end
-    end
-
-    describe "deletion triggers Pine cleanup" do
-      it "calls delete_from_pine when attachment is destroyed" do
-        expect(pdf_attachment).to receive(:delete_from_pine)
-        pdf_attachment.destroy
-      end
-
-      it "does not call delete_from_pine for non-eligible attachments" do
-        user = User.create!
-        user_attachment = attachment_model(context: user, content_type: "application/pdf")
-
-        expect(user_attachment).not_to receive(:delete_from_pine)
-        user_attachment.destroy
-      end
-
-      it "does not call delete_from_pine when PineClient is disabled" do
-        allow(PineClient).to receive(:enabled?).and_return(false)
-
-        expect(pdf_attachment).not_to receive(:delete_from_pine)
-        pdf_attachment.destroy
-      end
-
-      it "only deletes from Pine if file_state was available before deletion" do
-        # Create an attachment that's already deleted
-        deleted_attachment = attachment_model(
-          context: horizon_course,
-          content_type: "application/pdf",
-          filename: "deleted.pdf",
-          file_state: "deleted"
-        )
-
-        # Create an attachment that's hidden
-        hidden_attachment = attachment_model(
-          context: horizon_course,
-          content_type: "application/pdf",
-          filename: "hidden.pdf",
-          file_state: "hidden"
-        )
-
-        # Only the available attachment should trigger Pine deletion
-        expect(pdf_attachment).to receive(:delete_from_pine)
-        expect(deleted_attachment).not_to receive(:delete_from_pine)
-        expect(hidden_attachment).not_to receive(:delete_from_pine)
-
-        Attachment.batch_destroy([pdf_attachment, deleted_attachment, hidden_attachment])
-      end
     end
   end
 

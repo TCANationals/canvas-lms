@@ -18,11 +18,10 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 module Api::V1::ContextModule
-  include CyoeHelper
+
   include Api
   include Api::V1::Json
   include Api::V1::User
-  include Api::V1::ExternalTools::UrlHelpers
   include Api::V1::Locked
   include Api::V1::Assignment
   include ContextModulesHelper
@@ -34,7 +33,6 @@ module Api::V1::ContextModule
   ITEM_TYPE = {
     Assignment: "assignment",
     Attachment: "file",
-    DiscussionTopic: "topic",
     Quiz: "quiz",
     "Quizzes::Quiz": "quiz",
     WikiPage: "page"
@@ -45,10 +43,6 @@ module Api::V1::ContextModule
     hash = api_json(context_module, current_user, session, only: MODULE_JSON_ATTRS)
     hash["require_sequential_progress"] = !!context_module.require_sequential_progress?
     hash["requirement_type"] = context_module.requirement_type
-    if opts.fetch(:can_have_requirement_count, false)
-      hash["requirement_count"] = context_module.requirement_count
-    end
-    hash["publish_final_grade"] = context_module.publish_final_grade?
     hash["prerequisite_module_ids"] = context_module.prerequisites.select { |p| p[:type] == "context_module" }.pluck(:id)
     if progression
       hash["state"] = progression.workflow_state
@@ -56,22 +50,17 @@ module Api::V1::ContextModule
     end
     can_view_published = context_module.grants_right?(current_user, :update) || opts[:can_view_published]
     hash["published"] = context_module.active? if can_view_published
-    tags = context_module.content_tags_visible_to(current_user, opts.slice(:observed_student_ids))
+    tags = context_module.content_tags_visible_to(current_user)
     count = tags.count
     hash["items_count"] = count
     hash["items_url"] = polymorphic_url([:api_v1, context_module.context, context_module, :items])
-
-    if includes.include?("estimated_durations") && opts.fetch(:can_have_estimated_time, false)
-      ests = tags.filter_map { |t| estimated_duration_num(t) }.sum
-      hash["estimated_duration"] = (ests == 0) ? nil : ests.iso8601
-    end
 
     if includes.include?("items") && count <= Api::MAX_PER_PAGE
       if opts[:search_term].present? && !context_module.matches_attribute?(:name, opts[:search_term])
         tags = ContentTag.search_by_attribute(tags, :title, opts[:search_term])
         return nil if tags.count == 0
       end
-      item_includes = includes & ["content_details", "estimated_durations"]
+      item_includes = includes & ["content_details"]
       ActiveRecord::Associations.preload(tags, content: [:current_lookup, :wiki])
       hash["items"] = tags.map do |tag|
         module_item_json(tag, current_user, session, context_module, progression, item_includes, opts)
@@ -125,30 +114,12 @@ module Api::V1::ContextModule
       # course context
     when *Quizzes::Quiz.class_names
       api_url = api_v1_course_quiz_url(context_module.context, content_tag.content)
-    when "DiscussionTopic"
-      api_url = api_v1_course_discussion_topic_url(context_module.context, content_tag.content)
     when "Assignment", "WikiPage", "Attachment"
       api_url = polymorphic_url([:api_v1, context_module.context, content_tag.content])
-    when "ContextExternalTool"
-      if content_tag.content&.tool_id
-        api_url = sessionless_launch_url(context_module.context, id: content_tag.content.id, url: content_tag.url || content_tag.content.url)
-      elsif content_tag.content
-        if content_tag.content_id
-          options = {
-            launch_type: "module_item",
-            module_item_id: content_tag.id
-          }
-          api_url = sessionless_launch_url(context_module.context, options)
-        else
-          api_url = sessionless_launch_url(context_module.context, url: content_tag.url || content_tag.content.url)
-        end
-      else
-        api_url = sessionless_launch_url(context_module.context, url: content_tag.url)
-      end
     end
     hash["url"] = api_url if api_url
 
-    if ["ExternalUrl", "ContextExternalTool"].include?(content_tag.content_type)
+    if content_tag.content_type == "ExternalUrl"
       # add external_url, if applicable
       hash["external_url"] = content_tag.url
       # add new_tab, if applicable
@@ -176,13 +147,6 @@ module Api::V1::ContextModule
 
     hash["content_details"] = content_details(content_tag, current_user) if includes.include?("content_details")
 
-    if opts.fetch(:can_have_estimated_time, false) && includes.include?("estimated_durations")
-      hash["estimated_duration"] = estimated_duration(content_tag)
-    end
-
-    if includes.include?("mastery_paths")
-      hash["mastery_paths"] = conditional_release_json(content_tag, current_user, opts)
-    end
 
     # this is a bit of a hack.
     # of the only param is set, we return only the id, title, and any other
@@ -203,7 +167,6 @@ module Api::V1::ContextModule
     details = {}
     item = content_tag.content
 
-    item = item.assignment if item.is_a?(DiscussionTopic) && item.assignment
     item = item.overridden_for(current_user) if item.respond_to?(:overridden_for)
 
     attrs = %i[usage_rights locked hidden lock_explanation display_name due_at unlock_at lock_at points_possible]
@@ -222,14 +185,5 @@ module Api::V1::ContextModule
     end
 
     details
-  end
-
-  def estimated_duration(content_tag)
-    est = estimated_duration_num(content_tag)
-    est.presence ? est.iso8601 : nil
-  end
-
-  def estimated_duration_num(content_tag)
-    content_tag.estimated_duration.try("duration")
   end
 end

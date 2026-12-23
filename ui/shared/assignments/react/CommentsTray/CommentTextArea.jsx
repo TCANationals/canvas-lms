@@ -20,17 +20,16 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import {IconAttachMediaLine} from '@instructure/ui-icons'
 import {Mutation} from '@apollo/client/react/components'
 import React, {Component} from 'react'
-import {bool} from 'prop-types'
 import {TextArea} from '@instructure/ui-text-area'
 import UploadMedia from '@instructure/canvas-media'
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {Assignment} from '@canvas/assignments/graphql/student/Assignment'
 import {Button, IconButton} from '@instructure/ui-buttons'
 import {CREATE_SUBMISSION_COMMENT} from '@canvas/assignments/graphql/student/Mutations'
 import {DEFAULT_ICON} from '@canvas/mime/react/mimeClassIconHelper'
 import FileList from './FileList'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import {SUBMISSION_COMMENT_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import {submissionCommentAttachmentsUpload} from '@canvas/upload-file'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
@@ -47,9 +46,6 @@ export default class CommentTextArea extends Component {
   static propTypes = {
     assignment: Assignment.shape,
     submission: Submission.shape,
-    reviewerSubmission: Submission.shape,
-    isPeerReviewEnabled: bool,
-    onSendCommentSuccess: () => {},
   }
 
   state = {
@@ -101,7 +97,6 @@ export default class CommentTextArea extends Component {
       variables: {
         submissionId: this.props.submission.id,
         submissionAttempt: this.props.submission.attempt,
-        peerReview: this.props.isPeerReviewEnabled,
       },
     }
   }
@@ -214,7 +209,6 @@ export default class CommentTextArea extends Component {
           fileIds: attachmentIds,
           mediaObjectId: mediaObject.media_object.media_id,
           mediaObjectType: mediaObject.media_object.media_type,
-          reviewerSubmissionId: this.props.reviewerSubmission?.id,
         },
       })
 
@@ -231,7 +225,6 @@ export default class CommentTextArea extends Component {
           }
         },
       )
-      this.props.onSendCommentSuccess?.()
     })
   }
 

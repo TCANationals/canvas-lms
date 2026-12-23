@@ -86,7 +86,6 @@ describe('activeTypeMeetsCriteria', () => {
       meetsUploadCriteria: true,
       meetsUrlCriteria: false,
       meetsStudentAnnotationCriteria: true,
-      meetsBasicLtiLaunchCriteria: false,
     },
   }
 
@@ -108,10 +107,6 @@ describe('activeTypeMeetsCriteria', () => {
 
   test('returns correct value for student_annotation', () => {
     expect(activeTypeMeetsCriteria('student_annotation', submissionMock)).toBe(true)
-  })
-
-  test('returns correct value for basic_lti_launch', () => {
-    expect(activeTypeMeetsCriteria('basic_lti_launch', submissionMock)).toBe(false)
   })
 
   test('returns undefined if submissionDraft is missing', () => {
@@ -138,7 +133,6 @@ describe('multipleTypesDrafted', () => {
   const createSubmission = (criteria: Record<string, boolean | undefined> = {}) =>
     ({
       submissionDraft: {
-        meetsBasicLtiLaunchCriteria: false,
         meetsTextEntryCriteria: false,
         meetsUploadCriteria: false,
         meetsUrlCriteria: false,
@@ -176,7 +170,6 @@ describe('multipleTypesDrafted', () => {
     expect(
       multipleTypesDrafted(
         createSubmission({
-          meetsBasicLtiLaunchCriteria: true,
           meetsTextEntryCriteria: true,
           meetsMediaRecordingCriteria: true,
         }),
@@ -188,7 +181,6 @@ describe('multipleTypesDrafted', () => {
     expect(
       multipleTypesDrafted(
         createSubmission({
-          meetsBasicLtiLaunchCriteria: undefined,
           meetsTextEntryCriteria: undefined,
         }),
       ),
@@ -199,7 +191,7 @@ describe('multipleTypesDrafted', () => {
     expect(
       multipleTypesDrafted(
         createSubmission({
-          meetsBasicLtiLaunchCriteria: true,
+          meetsUrlCriteria: true,
           meetsUploadCriteria: true,
           meetsTextEntryCriteria: undefined,
         }),

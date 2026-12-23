@@ -19,7 +19,7 @@
 import React from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Button} from '@instructure/ui-buttons'
-import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
+import {InstUIModal as Modal} from '@canvas/instui-bindings'
 import axios from '@canvas/axios'
 
 const I18n = createI18nScope('new_user_tutorial')

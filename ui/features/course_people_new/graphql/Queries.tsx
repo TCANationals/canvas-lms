@@ -63,10 +63,6 @@ export const COURSE_PEOPLE_QUERY = gql`
             canBeRemoved
             sisRole
             htmlUrl
-            associatedUser {
-              _id
-              name
-            }
             section {
               _id
               name

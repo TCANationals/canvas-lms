@@ -31,7 +31,6 @@ export default class RolesCollection extends Backbone.Collection {
     'TaEnrollment',
     'TeacherEnrollment',
     'DesignerEnrollment',
-    'ObserverEnrollment',
   ]
 
   declare model: typeof Role

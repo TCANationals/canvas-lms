@@ -16,12 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {assignLocation} from '@canvas/util/globalUtils'
-import {createErrorMessage, handleRegistrationRedirect} from '../helpers'
-
-vi.mock('@canvas/util/globalUtils', () => ({
-  assignLocation: vi.fn(),
-}))
+import {createErrorMessage} from '../helpers'
 
 describe('Helpers', () => {
   describe('createErrorMessage', () => {
@@ -33,29 +28,6 @@ describe('Helpers', () => {
     it('should return an empty array when no text is provided', () => {
       const result = createErrorMessage('')
       expect(result).toEqual([])
-    })
-  })
-
-  describe('handleRegistrationRedirect', () => {
-    it('should redirect to destination if destination is provided', () => {
-      handleRegistrationRedirect({destination: '/dashboard'})
-      expect(assignLocation).toHaveBeenCalledWith('/dashboard')
-    })
-
-    it('should redirect to course URL if course data is provided', () => {
-      handleRegistrationRedirect({
-        course: {
-          course: {
-            id: 123,
-          },
-        },
-      })
-      expect(assignLocation).toHaveBeenCalledWith('/courses/123?registration_success=1')
-    })
-
-    it('should redirect to default URL if no destination or course is provided', () => {
-      handleRegistrationRedirect({})
-      expect(assignLocation).toHaveBeenCalledWith('/?registration_success=1')
     })
   })
 })

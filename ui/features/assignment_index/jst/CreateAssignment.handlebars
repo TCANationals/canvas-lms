@@ -7,13 +7,8 @@
       </label>
       <div class="controls">
         <select type="text" id="{{uniqLabel}}_assignment_type" name="submission_types">
-          {{#if defaultToolName}}
-            <option value="default_external_tool" data-default-tool="true">{{defaultToolName}}</option>
-          {{/if}}
           <option value="none">{{#t "assignment"}}Assignment{{/t}}</option>
-          <option value="discussion_topic">{{#t "discussion_type"}}Discussion{{/t}}</option>
           <option value="online_quiz">{{#t "quiz_type"}}Quiz{{/t}}</option>
-          <option value="external_tool">{{#t "external_tool_type"}}External Tool{{/t}}</option>
           <option value="not_graded">{{#t "not_graded_type"}}Not Graded{{/t}}</option>
         </select>
       </div>
@@ -25,26 +20,15 @@
         {{#t "assignment_name"}}Name:{{/t}}
       </label>
       <div class="controls">
-        {{#if master_course_restrictions.content}}
-          <h3 id="{{uniqLabel}}_assignment_name">{{name}}</h3>
-          <input
-            type="hidden"
-            name="name"
-            value="{{name}}"
-            {{disabledIfIncludes frozenAttributes "title"}}/>
-        {{else}}
-          <input
-            id="{{uniqLabel}}_assignment_name"
-            type={{#if master_course_restrictions.content}}"hidden"{{else}}"text"{{/if}}
-            name="name"
-            value="{{name}}"
-            {{disabledIfIncludes frozenAttributes "title"}}/>
-        {{/if}}
+        <input
+          id="{{uniqLabel}}_assignment_name"
+          type="text"
+          name="name"
+          value="{{name}}"
+          {{disabledIfIncludes frozenAttributes "title"}}/>
       </div>
     </div>
 
-    {{#if hasDueDate}}
-    {{#unless hasSubAssignments}}
     <div class="control-group">
       <label class="control-label" for="{{uniqLabel}}_assignment_due_at">
         {{#t "assignment_due_at"}}Due:{{/t}}
@@ -78,26 +62,21 @@
         </div>
 
       {{else}}
-        <div class="date_field_container {{#if master_course_restrictions.due_dates}}readonly{{/if}}">
-          {{#unless master_course_restrictions.due_dates}}
-            <label class="screenreader-only" id="due_at_label_{{uniqLabel}}">
-              {{#t}}Due At: {{/t}}
-              {{datepickerScreenreaderPrompt}}
-            </label>
-          {{/unless}}
+        <div class="date_field_container">
+          <label class="screenreader-only" id="due_at_label_{{uniqLabel}}">
+            {{#t}}Due At: {{/t}}
+            {{datepickerScreenreaderPrompt}}
+          </label>
           <input
             id="{{uniqLabel}}_assignment_due_at"
             class="datetime_field input-medium"
             type="text"
             name="due_at"
             value="{{datetimeFormatted dueAt format='medium'}}"
-            {{#unless master_course_restrictions.due_dates}}
-              aria-labelledby="due_at_label_{{uniqLabel}}"
-              title="{{accessibleDateFormat}}"
-            {{/unless}}
+            aria-labelledby="due_at_label_{{uniqLabel}}"
+            title="{{accessibleDateFormat}}"
             data-tooltip
             {{disabledIf disableDueAt}}
-            {{#if master_course_restrictions.due_dates}}readonly{{/if}}
           />
             {{#if isInClosedPeriod}}
             <div>
@@ -108,11 +87,8 @@
       {{/ifAny}}
       </div>
     </div>
-    {{/unless}}
-    {{/if}}
 
     {{#if hasPointsPossible}}
-    {{#unless hasSubAssignments}}
     <div class="control-group">
       <label class="control-label" for="{{uniqLabel}}_assignment_points">
         {{#t "assignment_points"}}Points:{{/t}}
@@ -125,30 +101,11 @@
           name="points_possible"
           value="{{n pointsPossible}}"
           {{disabledIfIncludes frozenAttributes "points_possible"}}
-          {{#if master_course_restrictions.points}}readonly{{/if}}
         />
       </div>
     </div>
-    {{/unless}}
     {{/if}}
 
-    {{#if postToSISEnabled}}
-      <fieldset>
-        <div class="control-group">
-          <label class="control-label" id="post_to_sis_label">
-            {{#t}}Sync to {{postToSISName}}:{{/t}}
-          </label>
-          <label>
-            {{checkbox "postToSIS"
-              id="assignment_post_to_sis"
-              name="post_to_sis"
-              aria-labelledby="post_to_sis_label"
-              class="post_to_sis_checkbox"
-            }}
-          </label>
-        </div>
-      </fieldset>
-    {{/if}}
   </div>
 </div>
 <div class="form-controls">

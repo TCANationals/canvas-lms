@@ -18,57 +18,28 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 class ContentTag < ApplicationRecord
-  include Lti::Migratable
-
-  class LastLinkToOutcomeNotDestroyed < StandardError
-  end
 
   TABLED_CONTENT_TYPES = ["Attachment",
                           "Assignment",
                           "WikiPage",
                           "Quizzes::Quiz",
-                          "LearningOutcome",
-                          "DiscussionTopic",
                           "Rubric",
-                          "ContextExternalTool",
-                          "LearningOutcomeGroup",
-                          "AssessmentQuestionBank",
-                          "LiveAssessments::Assessment",
-                          "Lti::MessageHandler"].freeze
+                          "AssessmentQuestionBank"].freeze
   TABLELESS_CONTENT_TYPES = ["ContextModuleSubHeader", "ExternalUrl"].freeze
   CONTENT_TYPES = (TABLED_CONTENT_TYPES + TABLELESS_CONTENT_TYPES).freeze
-  HAS_ITS_OWN_ESTIMATED_DURATION = ["Attachment", "Assignment", "WikiPage", "Quizzes::Quiz", "DiscussionTopic"].freeze
-  CONTENT_TAG_ESTIMATED_DURATION = ["ContextExternalTool", "ExternalUrl"].freeze
-  HAS_ESTIMATED_DURATION = (HAS_ITS_OWN_ESTIMATED_DURATION + CONTENT_TAG_ESTIMATED_DURATION).freeze
 
   include Workflow
   include SearchTermHelper
-
-  include MasterCourses::Restrictor
-
-  restrict_columns :state, [:workflow_state]
-  restrict_columns :content, %i[content_id url new_tab]
 
   belongs_to :content, polymorphic: [], exhaustive: false
   validates :content_type, inclusion: { allow_nil: true, in: CONTENT_TYPES }
   belongs_to :context, polymorphic:
       [:course,
-       :learning_outcome_group,
        :assignment,
        :account,
        { quiz: "Quizzes::Quiz" }]
-  belongs_to :associated_asset,
-             polymorphic: [:learning_outcome_group, lti_resource_link: "Lti::ResourceLink"],
-             polymorphic_prefix: true
   belongs_to :context_module
-  belongs_to :learning_outcome
-  # This allows doing a has_many_through relationship on ContentTags for linked LearningOutcomes. (see LearningOutcomeContext)
-  belongs_to :learning_outcome_content, class_name: "LearningOutcome", foreign_key: :content_id, inverse_of: false
-  has_many :learning_outcome_results
   belongs_to :root_account, class_name: "Account"
-  has_one :estimated_duration, dependent: :destroy, inverse_of: :content_tag
-
-  after_create :clear_stream_items_if_module_is_unpublished
 
   # This allows bypassing loading context for validation if we have
   # context_id and context_type set, but still allows validating when
@@ -76,25 +47,16 @@ class ContentTag < ApplicationRecord
   validates :context, presence: { unless: proc { |tag| tag.context_id && tag.context_type } }
   validates :workflow_state, presence: true
   validates :comments, length: { maximum: maximum_text_length, allow_blank: true }
-  before_save :associate_external_tool
   before_save :default_values
   before_save :set_root_account
   before_save :update_could_be_locked
   after_save :touch_context_module_after_transaction
-  after_save :touch_context_if_learning_outcome
-  after_save :run_submission_lifecycle_manager_for_quizzes_next
-  after_save :clear_discussion_stream_items
-  after_save :send_items_to_stream
-  after_save :clear_total_outcomes_cache
-  after_save :update_course_pace_module_items
   after_save :update_module_item_submissions
-  after_create :update_outcome_contexts
 
   include CustomValidations
 
   validates_as_url :url
 
-  validate :check_for_restricted_content_changes
 
   acts_as_list scope: :context_module
 
@@ -126,7 +88,6 @@ class ContentTag < ApplicationRecord
   scope :assignments_for_module_items, ->(module_items) { not_deleted_assignments.where(id: module_items) }
 
   attr_accessor :skip_touch
-  attr_accessor :reassociate_external_tool
 
   def touch_context_module
     return true if skip_touch.present? || context_module_id.nil?
@@ -158,47 +119,6 @@ class ContentTag < ApplicationRecord
     super
   end
 
-  def touch_context_if_learning_outcome
-    if (tag_type == "learning_outcome_association" || tag_type == "learning_outcome") && skip_touch.blank?
-      context_type.constantize.where(id: context_id).update_all(updated_at: Time.now.utc)
-    end
-  end
-
-  def update_outcome_contexts
-    return unless tag_type == "learning_outcome_association"
-
-    if context_type == "Account" || context_type == "Course"
-      content.add_root_account_id_for_context!(context)
-    end
-  end
-
-  def associate_external_tool
-    return if context.blank? || url.blank? || content_type != "ContextExternalTool"
-
-    if reassociate_external_tool
-      # set only when editing module item to allow changing the url,
-      # which will force a lookup of the new correct tool
-      # IF the url is potentially for a different tool.
-      old_url_host = Addressable::URI.parse(url_was)&.host
-      new_url_host = Addressable::URI.parse(url)&.host
-      if old_url_host != new_url_host
-        set_content_from_external_tool
-      end
-
-      return
-    end
-
-    # happy path
-    return if content.present?
-
-    set_content_from_external_tool
-  end
-
-  def set_content_from_external_tool
-    content = Lti::ToolFinder.from_url(url, context)
-    self.content = content if content
-  end
-
   def default_values
     self.title ||= content.try(:title)
     self.title ||= content.try(:name)
@@ -212,32 +132,6 @@ class ContentTag < ApplicationRecord
 
   def context_code
     super || (context_type && "#{context_type.to_s.underscore}_#{context_id}")
-  end
-
-  def can_set_estimated_duration
-    HAS_ESTIMATED_DURATION.include?(content_type)
-  end
-
-  def estimated_duration
-    if HAS_ITS_OWN_ESTIMATED_DURATION.include?(content_type)
-      content&.estimated_duration || super
-    else
-      super
-    end
-  end
-
-  def estimated_duration=(estimate)
-    if HAS_ITS_OWN_ESTIMATED_DURATION.include?(content_type)
-      content&.estimated_duration = estimate
-    else
-      super
-    end
-  end
-
-  def estimated_duration_minutes
-    return 0 unless estimated_duration
-
-    estimated_duration.duration.to_i / 60
   end
 
   def context_name
@@ -278,7 +172,6 @@ class ContentTag < ApplicationRecord
 
   def graded?
     return true if content_type == "Assignment"
-    return false if content_type == "WikiPage"
     return false unless can_have_assignment?
 
     content && !content.assignment_id.nil?
@@ -288,7 +181,7 @@ class ContentTag < ApplicationRecord
     case content_type_class
     when "assignment"
       content&.can_duplicate?
-    when "discussion_topic", "wiki_page"
+    when "wiki_page"
       true
     else
       false
@@ -296,35 +189,28 @@ class ContentTag < ApplicationRecord
   end
 
   def show_assign_to?
-    ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(content_type) || (content_type == "DiscussionTopic" && (graded? || (!graded? && content&.group_category_id.blank?)))
+    ["Assignment", "Quizzes::Quiz", "WikiPage"].include?(content_type)
   end
 
-  def direct_shareable?
-    content_id.to_i > 0 && direct_share_type
+  COURSE_COPY_SELECTIONS = {
+    "Assignment" => "assignments",
+    "Attachment" => "attachments",
+    "WikiPage" => "pages",
+    "Quizzes::Quiz" => "quizzes",
+    "ContextModule" => "modules",
+    "ContentTag" => "module_items"
+  }.freeze
+
+  def course_copy_selection
+    COURSE_COPY_SELECTIONS[content_type] if content_id.to_i.positive?
   end
 
-  def direct_share_type
-    ContentShare::CLASS_NAME_TO_TYPE[content_type]
-  end
-
-  def direct_share_select_class
-    direct_share_type.pluralize
-  end
-
-  def content_type_class(is_student: false)
+  def content_type_class
     case content_type
     when "Assignment"
-      if content && content.submission_types == "online_quiz"
-        is_student ? "lti-quiz" : "quiz"
-      elsif content && content.submission_types == "discussion_topic"
-        "discussion_topic"
-      elsif content&.quiz_lti?
-        "lti-quiz"
-      else
-        "assignment"
-      end
+      content&.submission_types == "online_quiz" ? "quiz" : "assignment"
     when "Quizzes::Quiz"
-      is_student ? "lti-quiz" : "quiz"
+      "quiz"
     else
       content_type.underscore
     end
@@ -337,7 +223,7 @@ class ContentTag < ApplicationRecord
   end
 
   def can_have_assignment?
-    ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"].include?(content_type)
+    ["Assignment", "Quizzes::Quiz"].include?(content_type)
   end
 
   def assignment
@@ -435,61 +321,14 @@ class ContentTag < ApplicationRecord
     ContentTag.where(context_id: asset, context_type: asset.class.to_s).each(&:destroy)
   end
 
-  def can_destroy?
-    # if it's a learning outcome link...
-    if tag_type == "learning_outcome_association"
-      # and there are no other links to the same outcome in the same context...
-      outcome = content
-      other_link = ContentTag.learning_outcome_links.active
-                             .where(context_type:, context_id:, content_id: outcome)
-                             .where.not(id: self).take
-      unless other_link
-        # and there are alignments to the outcome (in the link's context for
-        # foreign links, in any context for native links)
-        alignment_conditions = { learning_outcome_id: outcome.id }
-        native = outcome.context_type == context_type && outcome.context_id == context_id
-        if native
-          @should_destroy_outcome = true
-        else
-          alignment_conditions[:context_id] = context_id
-          alignment_conditions[:context_type] = context_type
-        end
-
-        @active_alignment_tags = ContentTag.learning_outcome_alignments.active.where(alignment_conditions)
-        if @active_alignment_tags.exists?
-          # then don't let them delete the link
-          return false
-        end
-      end
-    end
-    true
-  end
-
   alias_method :destroy_permanently!, :destroy
   def destroy
-    unless can_destroy?
-      aligned_outcome = @active_alignment_tags.map(&:learning_outcome).first.short_description
-      raise LastLinkToOutcomeNotDestroyed, "Outcome '#{aligned_outcome}' cannot be deleted because it is aligned to content."
-    end
-
     context_module&.remove_completion_requirement(id)
 
     self.workflow_state = "deleted"
     save!
 
-    # for outcome links delete the associated friendly description
-    delete_outcome_friendly_description if content_type == "LearningOutcome"
-
-    run_submission_lifecycle_manager_for_quizzes_next(force: true)
     update_module_item_submissions(change_of_module: false)
-
-    # after deleting the last native link to an unaligned outcome, delete the
-    # outcome. we do this here instead of in LearningOutcome#destroy because
-    # (a) LearningOutcome#destroy *should* only ever be called from here, and
-    # (b) we've already determined other_link and native
-    if @should_destroy_outcome
-      content.destroy
-    end
 
     true
   end
@@ -504,30 +343,10 @@ class ContentTag < ApplicationRecord
     context_module.available_for?(user, opts.merge({ tag: self }))
   end
 
-  def send_items_to_stream
-    if content_type == "DiscussionTopic" && saved_change_to_workflow_state? && workflow_state == "active"
-      content.send_items_to_stream
-    end
-  end
-
-  def clear_discussion_stream_items
-    if content_type == "DiscussionTopic" && saved_change_to_workflow_state? &&
-       ["active", nil].include?(workflow_state_before_last_save) &&
-       workflow_state == "unpublished"
-      content.clear_stream_items
-    end
-  end
-
-  def clear_stream_items_if_module_is_unpublished
-    if content_type == "DiscussionTopic" && context_module&.workflow_state == "unpublished"
-      content.clear_stream_items
-    end
-  end
-
   def self.update_for(asset, exclude_tag: nil)
     tags = ContentTag.where(content_id: asset, content_type: asset.class.to_s).not_deleted
     tags = tags.where("content_tags.id<>?", exclude_tag.id) if exclude_tag
-    tags = tags.select(%i[id tag_type content_type context_module_id]).to_a
+    tags = tags.select(%i[id content_type context_module_id]).to_a
     return if tags.empty?
 
     module_ids = tags.filter_map(&:context_module_id)
@@ -553,19 +372,15 @@ class ContentTag < ApplicationRecord
   end
 
   def sync_title_to_asset_title?
-    tag_type != "learning_outcome_association" && !["ContextExternalTool", "Attachment"].member?(content_type)
+    content_type != "Attachment"
   end
 
   def sync_workflow_state_to_asset?
-    content_type_quiz? || %w[Attachment Assignment WikiPage DiscussionTopic].include?(content_type)
+    content_type_quiz? || %w[Attachment Assignment WikiPage].include?(content_type)
   end
 
   def content_type_quiz?
     Quizzes::Quiz.class_names.include?(content_type)
-  end
-
-  def content_type_discussion?
-    content_type == "DiscussionTopic"
   end
 
   def context_module_action(user, action, points = nil)
@@ -580,10 +395,6 @@ class ContentTag < ApplicationRecord
 
   def content_asset_string
     @content_asset_string ||= "#{content_type.underscore}_#{content_id}"
-  end
-
-  def associated_asset_string
-    @associated_asset_string ||= "#{associated_asset_type.underscore}_#{associated_asset_id}"
   end
 
   def content_asset_string=(val)
@@ -615,13 +426,11 @@ class ContentTag < ApplicationRecord
       ON caa.course_id = content_tags.context_id AND content_tags.context_type = 'Course'
       AND caa.account_id = #{account.id}")
   }
-  scope :learning_outcome_alignments, -> { where(tag_type: "learning_outcome") }
-  scope :learning_outcome_links, -> { where(tag_type: "learning_outcome_association", associated_asset_type: "LearningOutcomeGroup", content_type: "LearningOutcome") }
 
   # Scopes For Differentiated Assignment Filtering:
 
   scope :visible_to_students_in_course_with_da, lambda { |user_ids, course_ids|
-    differentiable_classes = ["Assignment", "DiscussionTopic", "Quiz", "Quizzes::Quiz", "WikiPage"]
+    differentiable_classes = ["Assignment", "Quiz", "Quizzes::Quiz", "WikiPage"]
     visible_module_ids = ModuleVisibility::ModuleVisibilityService
                          .modules_visible_to_students(user_ids:, course_ids:)
                          .map(&:context_module_id)
@@ -632,25 +441,13 @@ class ContentTag < ApplicationRecord
     scope = scope.union(where(content_id: visible_page_ids, context_id: course_ids, context_type: "Course", content_type: "WikiPage"))
 
     scope.union(
-      for_non_differentiable_discussions(course_ids)
-        .merge(DiscussionTopic.visible_to_ungraded_discussion_student_visibilities(user_ids)),
       for_differentiable_assignments(user_ids, course_ids),
-      for_differentiable_discussions(user_ids, course_ids),
       for_differentiable_quizzes(user_ids, course_ids)
     )
   }
 
   scope :for_non_differentiable_classes, lambda { |course_ids, differentiable_classes|
     where(context_id: course_ids, context_type: "Course").where.not(content_type: differentiable_classes)
-  }
-
-  scope :for_non_differentiable_discussions, lambda { |course_ids|
-    joins("JOIN #{DiscussionTopic.quoted_table_name} as discussion_topics ON discussion_topics.id = content_tags.content_id")
-      .where("content_tags.context_id IN (?)
-             AND content_tags.context_type = 'Course'
-             AND content_tags.content_type = 'DiscussionTopic'
-             AND discussion_topics.assignment_id IS NULL",
-             course_ids)
   }
 
   scope :for_differentiable_quizzes, lambda { |user_ids, course_ids|
@@ -663,87 +460,7 @@ class ContentTag < ApplicationRecord
     where(content_id: visible_assignment_ids, context_id: course_ids, context_type: "Course", content_type: "Assignment")
   }
 
-  scope :for_differentiable_discussions, lambda { |user_ids, course_ids|
-    unfiltered_discussion_ids = where(content_type: "DiscussionTopic").pluck(:content_id)
-    assignment_ids = DiscussionTopic.where(id: unfiltered_discussion_ids).where.not(assignment_id: nil).pluck(:assignment_id)
-    visible_assignment_ids = AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(user_ids:, course_ids:, assignment_ids:).map(&:assignment_id)
-    discussion_topic_ids = DiscussionTopic.where(assignment_id: visible_assignment_ids).pluck(:id)
-    joins("JOIN #{DiscussionTopic.quoted_table_name} ON discussion_topics.id = content_tags.content_id
-          AND content_tags.content_type = 'DiscussionTopic'")
-      .where(content_id: discussion_topic_ids, context_id: course_ids, context_type: "Course", content_type: "DiscussionTopic")
-  }
-
-  scope :can_have_assignment, -> { where(content_type: ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"]) }
-
-  # only intended for learning outcome links
-  def self.outcome_title_order_by_clause
-    best_unicode_collation_key("learning_outcomes.short_description")
-  end
-
-  def self.order_by_outcome_title
-    eager_load(:learning_outcome_content).order(outcome_title_order_by_clause)
-  end
-
-  # Used to either Just-In-Time migrate a ContentTag to fully support 1.3 or
-  # as part of a backfill job to migrate existing 1.3 ContentTags to fully
-  # support 1.3. Fully support in this case means the associated resource link
-  # has the LTI 1.1 resource_link_id stored on it. Will only migrate tags that
-  # are module items that are associated with ContextExternalTools.
-  # @see Lti::Migratable
-  def migrate_to_1_3_if_needed!(tool)
-    return if !tool&.use_1_3? || associated_asset_lti_resource_link&.lti_1_1_id.present?
-
-    return unless context_module_id.present? && content_type == ContextExternalTool.to_s
-
-    # Updating a 1.3 module item
-    if associated_asset_lti_resource_link.present? && content&.use_1_3?
-      associated_asset_lti_resource_link.update!(lti_1_1_id: tool.opaque_identifier_for(self))
-    # Migrating a 1.1 module item
-    elsif !content&.use_1_3?
-      rl = Lti::ResourceLink.create_with(context, tool, nil, url, lti_1_1_id: tool.opaque_identifier_for(self))
-      update!(associated_asset: rl, content: tool)
-    end
-  end
-
-  # filtered by context during migrate_content_to_1_3
-  # @see Lti::Migratable
-  def self.directly_associated_items(tool_id)
-    ContentTag.nondeleted.where(tag_type: :context_module, content_type: ContextExternalTool, content_id: tool_id)
-  end
-
-  # filtered by context during migrate_content_to_1_3
-  # @see Lti::Migratable
-  def self.indirectly_associated_items(_tool_id)
-    # TODO: this does not account for content tags that _are_ linked to a
-    # tool and the tag has a content_id, but the content_id doesn't match
-    # the current tool
-    ContentTag.nondeleted.where(tag_type: :context_module, content_id: nil)
-  end
-
-  # @param [Array<Integer>] ids The IDs of the resources to fetch for this batch
-  # @see Lti::Migratable
-  def self.fetch_direct_batch(ids, &)
-    ContentTag
-      .where(id: ids)
-      .preload(:associated_asset, :context)
-      .find_each(&)
-  end
-
-  # @param [Integer] tool_id The ID of the LTI 1.1 tool that the resource is indirectly
-  # associated with
-  # @param [Array<Integer>] ids The IDs of the resources to fetch for this batch
-  # @see Lti::Migratable
-  def self.fetch_indirect_batch(tool_id, new_tool_id, ids)
-    ContentTag
-      .where(id: ids)
-      .preload(:associated_asset, :context)
-      .find_each do |item|
-      possible_tool = Lti::ToolFinder.from_url(item.url, item.context, exclude_tool_id: new_tool_id)
-      next if possible_tool.nil? || possible_tool.id != tool_id
-
-      yield item
-    end
-  end
+  scope :can_have_assignment, -> { where(content_type: ["Assignment", "Quizzes::Quiz"]) }
 
   def visible_to_user?(user, opts = nil, session = nil)
     return false unless context_module
@@ -756,30 +473,11 @@ class ContentTag < ApplicationRecord
 
     if assignment
       assignment.visible_to_user?(user)
-    elsif content_type_quiz?
+    elsif content_type_quiz? || content_type == "WikiPage"
       content.visible_to_user?(user)
     else
       true
     end
-  end
-
-  def mark_as_importing!(migration)
-    @importing_migration = migration
-  end
-
-  def check_for_restricted_content_changes
-    if !new_record? && title_changed? && !@importing_migration && content.respond_to?(:is_child_content?) &&
-       content.is_child_content? && content.editing_restricted?(:content)
-      errors.add(:title, "cannot change title - associated content locked by Master Course")
-    end
-  end
-
-  def run_submission_lifecycle_manager_for_quizzes_next(force: false)
-    # Quizzes next should ideally only ever be attached to an
-    # assignment.  Let's ignore any other contexts.
-    return unless context_type == "Assignment"
-
-    SubmissionLifecycleManager.recompute(context) if content.try(:quiz_lti?) && (force || workflow_state != "deleted")
   end
 
   def set_root_account
@@ -793,59 +491,8 @@ class ContentTag < ApplicationRecord
                            end
   end
 
-  def quiz_lti
-    @quiz_lti ||= (has_attribute?(:content_type) && content_type == "Assignment") ? content&.quiz_lti? : false
-  end
-
-  def to_json(options = {})
-    super({ methods: :quiz_lti }.merge(options))
-  end
-
-  def as_json(options = {})
-    super({ methods: :quiz_lti }.merge(options))
-  end
-
-  def clear_total_outcomes_cache
-    return unless tag_type == "learning_outcome_association" && associated_asset_type == "LearningOutcomeGroup"
-
-    clear_context = (context_type == "LearningOutcomeGroup") ? nil : context
-    Outcomes::LearningOutcomeGroupChildren.new(clear_context).clear_total_outcomes_cache
-  end
-
-  def delete_outcome_friendly_description
-    OutcomeFriendlyDescription.active.find_by(context:, learning_outcome_id: content_id)&.destroy
-  end
-
-  def update_course_pace_module_items
-    return unless tag_type == "context_module"
-
-    course = context.is_a?(Course) ? context : context.try(:course)
-    return unless course&.enable_course_paces
-
-    course.course_paces.published.find_each do |course_pace|
-      cpmi = course_pace.course_pace_module_items.find_by(module_item_id: id)
-      cpmi ||= course_pace.course_pace_module_items.create(module_item_id: id, duration: 0) unless deleted?
-      # Course paces takes over how and when assignment overrides are managed so if we are deleting an assignment from
-      # a module we need to reset it back to an untouched state with regards to overrides.
-      if deleted?
-        cpmi&.destroy
-        cpmi&.module_item&.assignment&.assignment_overrides&.destroy_all
-      elsif !cpmi.valid?
-        cpmi&.destroy
-      end
-
-      # Republish the course pace if changes were made
-      if deleted? ||
-         cpmi.destroyed? ||
-         cpmi.previously_new_record? ||
-         saved_change_to_position?
-        course_pace.create_publish_progress
-      end
-    end
-  end
-
   def update_module_item_submissions(change_of_module: true)
-    valid_types = ["Assignment", "Quizzes::Quiz", "DiscussionTopic"]
+    valid_types = ["Assignment", "Quizzes::Quiz"]
 
     return unless tag_type == "context_module" && valid_types.include?(content_type)
 
@@ -859,12 +506,7 @@ class ContentTag < ApplicationRecord
       SubmissionLifecycleManager.recompute(content, update_grades: true)
     elsif content.assignment
       content.assignment.clear_cache_key(:availability)
-      create_sub_assignment_submissions = false
-      if content.assignment.checkpoints_parent?
-        create_sub_assignment_submissions = true
-      end
-
-      SubmissionLifecycleManager.recompute(content.assignment, update_grades: true, create_sub_assignment_submissions:)
+      SubmissionLifecycleManager.recompute(content.assignment, update_grades: true)
     end
   end
 

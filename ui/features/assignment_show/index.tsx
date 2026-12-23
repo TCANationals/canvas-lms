@@ -27,19 +27,13 @@ import PublishButtonView from '@canvas/publish-button-view'
 import SpeedgraderLinkView from './backbone/views/SpeedgraderLinkView'
 import vddTooltip from '@canvas/due-dates/react/vddTooltip'
 import MarkAsDone from '@canvas/util/jquery/markAsDone'
-import CyoeStats from '@canvas/conditional-release-stats/react/index'
 import '@canvas/jquery/jquery.instructure_forms'
-import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
-import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
-import AssignmentAssetProcessorEula from '@canvas/assignments/react/AssignmentAssetProcessorEula'
 import StudentGroupFilter from '@canvas/student-group-filter'
 import SpeedGraderLink from '@canvas/speed-grader-link'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import {setupSubmitHandler} from '@canvas/assignments/jquery/reuploadSubmissionsHelper'
 import ready from '@instructure/ready'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
-import {captureException} from '@sentry/browser'
 import {
   RubricAssignmentContainer,
   RubricSelfAssessmentSettingsWrapper,
@@ -48,9 +42,6 @@ import {
   mapRubricUnderscoredKeysToCamelCase,
   mapRubricAssociationUnderscoredKeysToCamelCase,
 } from '@canvas/rubrics/react/utils'
-import {PeerReviewWidget} from '@canvas/assignments/react/PeerReviewWidget'
-import {queryClient} from '@instructure/platform-query'
-import {QueryClientProvider} from '@tanstack/react-query'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
 import type {Root} from 'react-dom/client'
@@ -94,9 +85,6 @@ ready(() => {
     comment.innerHTML = formattedComment
   })
 
-  const lockManager = new LockManager()
-  lockManager.init({itemType: 'assignment', page: 'show'})
-  renderCoursePacingNotice()
 })
 
 let studentGroupSelectionRequestTrackers: Array<{selectedStudentGroupId: string}> = []
@@ -161,51 +149,6 @@ function renderStudentGroupFilter() {
   )
 }
 
-function renderCoursePacingNotice() {
-  const $mountPoint = document.getElementById('course_paces_due_date_notice')
-
-  if ($mountPoint) {
-    import('@canvas/due-dates/react/CoursePacingNotice')
-      .then(CoursePacingNoticeModule => {
-        const renderNotice = CoursePacingNoticeModule.renderCoursePacingNotice
-        renderNotice($mountPoint, ENV.COURSE_ID)
-      })
-      .catch(ex => {
-        console.error('Failed loading CoursePacingNotice', ex)
-        captureException(ex)
-      })
-  }
-}
-
-ready(() => {
-  // Attach the immersive reader button if enabled
-  const immersive_reader_mount_point = document.getElementById('immersive_reader_mount_point')
-  const immersive_reader_mobile_mount_point = document.getElementById(
-    'immersive_reader_mobile_mount_point',
-  )
-  if (immersive_reader_mount_point || immersive_reader_mobile_mount_point) {
-    import('@canvas/immersive-reader/ImmersiveReader')
-      .then(({initializeReaderButton}) => {
-        const content = () => document.querySelector('.description')?.innerHTML
-        const title = document.querySelector('.title')?.textContent
-
-        if (immersive_reader_mount_point) {
-          initializeReaderButton(immersive_reader_mount_point, {content, title})
-        }
-
-        if (immersive_reader_mobile_mount_point) {
-          initializeReaderButton(immersive_reader_mobile_mount_point, {
-            content,
-            title,
-          })
-        }
-      })
-      .catch(e => {
-        console.log('Error loading immersive readers.', e)
-      })
-  }
-})
-
 const promiseToGetModuleSequenceFooter = import('@canvas/module-sequence-footer')
 $(() => {
   const $el = $('#assignment_publish_button')
@@ -225,11 +168,9 @@ $(() => {
     pbv.render()
 
     pbv.on('publish', () => {
-      $('#moderated_grading_button').show()
       $('#speed-grader-link-container').removeClass('hidden')
     })
     pbv.on('unpublish', () => {
-      $('#moderated_grading_button').hide()
       $('#speed-grader-link-container').addClass('hidden')
     })
   }
@@ -305,25 +246,6 @@ $(() =>
   }),
 )
 
-function openSendTo(event: JQuery.ClickEvent | null, open = true) {
-  if (event) event.preventDefault()
-
-  createOrUpdateRoot(
-    'direct-share-mount-point',
-    // @ts-expect-error
-    <DirectShareUserModal
-      open={open}
-      sourceCourseId={ENV.COURSE_ID}
-      contentShare={{content_type: 'assignment', content_id: ENV.ASSIGNMENT_ID}}
-      onDismiss={() => {
-        unmountRoot('direct-share-mount-point')
-        openSendTo(null, false)
-        $('.al-trigger').focus()
-      }}
-    />,
-  )
-}
-
 function openCopyTo(event: JQuery.ClickEvent | null, open = true) {
   if (event) event.preventDefault()
 
@@ -343,7 +265,6 @@ function openCopyTo(event: JQuery.ClickEvent | null, open = true) {
 }
 
 $(() => {
-  $('.direct-share-send-to-menu-item').click(openSendTo)
   $('.direct-share-copy-to-menu-item').click(openCopyTo)
 })
 
@@ -389,8 +310,6 @@ $(() => {
         currentUserId={ENV.current_user_id!}
         // @ts-expect-error
         rubricSelfAssessmentFFEnabled={ENV.rubric_self_assessment_ff_enabled}
-        // @ts-expect-error
-        aiRubricsEnabled={ENV.ai_rubrics_enabled}
       />,
     )
   }
@@ -399,22 +318,6 @@ $(() => {
     'enhanced-rubric-self-assessment-edit',
     <RubricSelfAssessmentSettingsWrapper assignmentId={String(ENV.ASSIGNMENT_ID)} />,
   )
-})
-
-$(() => {
-  const peerReviewMountPoint = document.getElementById('peer-review-assignment-widget-mount-point')
-
-  if (peerReviewMountPoint) {
-    createOrUpdateRoot(
-      'peer-review-assignment-widget-mount-point',
-      <QueryClientProvider client={queryClient}>
-        <PeerReviewWidget
-          assignmentId={String(ENV.ASSIGNMENT_ID)}
-          courseId={String(ENV.COURSE_ID)}
-        />
-      </QueryClientProvider>,
-    )
-  }
 })
 
 $(() => {
@@ -432,31 +335,6 @@ $(() => {
 
   // @ts-expect-error
   setupSubmitHandler(ENV.USER_ASSET_STRING)
-
-  $('#edit_assignment_form').bind(
-    'assignment_updated',
-    (_, data: {assignment?: {peer_reviews?: boolean}}) => {
-      if (data.assignment && data.assignment.peer_reviews) {
-        $('.assignment_peer_reviews_link').slideDown()
-      } else {
-        $('.assignment_peer_reviews_link').slideUp()
-      }
-    },
-  )
-})
-
-$(() => {
-  const graphsRoot = document.getElementById('crs-graphs')
-  const detailsParent = document.getElementById('not_right_side')
-  CyoeStats.init(graphsRoot, detailsParent)
-  if (document.getElementById('assignment_external_tools')) {
-    AssignmentExternalTools.attach(
-      document.getElementById('assignment_external_tools'),
-      'assignment_view',
-      parseInt(String(ENV.COURSE_ID), 10),
-      parseInt(String(ENV.ASSIGNMENT_ID), 10),
-    )
-  }
 })
 
 ready(() => {
@@ -468,13 +346,3 @@ ready(() => {
     $('#accessibility_warning').addClass('screenreader-only')
   })
 })
-
-if (ENV.FEATURES.lti_asset_processor) {
-  ready(() => {
-    createOrUpdateRoot(
-      'assignment_asset_processor_eula',
-      // @ts-expect-error
-      <AssignmentAssetProcessorEula launches={ENV.ASSET_PROCESSOR_EULA_LAUNCH_URLS} />,
-    )
-  })
-}

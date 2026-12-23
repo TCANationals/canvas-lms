@@ -32,11 +32,11 @@ import {makeBulkItemRequests} from '../../../../queries/makeBulkItemRequests'
 import {deleteItem} from '../../../../queries/deleteItem'
 import {UnauthorizedError} from '../../../../../utils/apiUtils'
 
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import * as Sentry from '@sentry/react'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashSuccess: vi.fn(() => vi.fn()),

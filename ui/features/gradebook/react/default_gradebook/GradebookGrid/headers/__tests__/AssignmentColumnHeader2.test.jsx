@@ -19,9 +19,7 @@
 import React from 'react'
 import {render, cleanup, waitFor, fireEvent} from '@testing-library/react'
 
-import AsyncComponents from '../../../AsyncComponents'
 import AssignmentColumnHeader from '../AssignmentColumnHeader'
-import MessageStudentsWhoDialog from '../../../../shared/MessageStudentsWhoDialog'
 import {getMenuContent, getMenuItem} from './ColumnHeaderSpecHelpers'
 
 describe('GradebookGrid AssignmentColumnHeader', () => {
@@ -87,7 +85,6 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
       },
       allStudents: [...students],
       assignment: {
-        anonymizeStudents: false,
         courseId: '1201',
         htmlUrl: 'http://localhost/assignments/2301',
         id: '2301',
@@ -117,7 +114,6 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
         selected: 'points',
         showGradingSchemeOption: true,
       },
-      getCurrentlyShownStudents: () => students.slice(0, 2),
       hideGradesAction: {
         hasGradesOrPostableComments: true,
         hasGradesOrCommentsToHide: true,
@@ -429,91 +425,6 @@ describe('GradebookGrid AssignmentColumnHeader', () => {
     test('links to SpeedGrader for the current assignment', () => {
       const menuItem = getMenuItem(menuContent, 'SpeedGrader')
       expect(menuItem.href).toContain('/courses/1201/gradebook/speed_grader?assignment_id=2301')
-    })
-  })
-
-  describe('"Options" > "Message Students Who" action', () => {
-    let loadMessageStudentsWhoDialogPromise
-
-    beforeEach(() => {
-      loadMessageStudentsWhoDialogPromise = Promise.resolve(MessageStudentsWhoDialog)
-      vi
-        .spyOn(AsyncComponents, 'loadMessageStudentsWhoDialog')
-        .mockReturnValue(loadMessageStudentsWhoDialogPromise)
-      vi.spyOn(MessageStudentsWhoDialog, 'show').mockImplementation(() => {})
-      mountAndOpenOptionsMenu()
-    })
-
-    afterEach(() => {
-      vi.restoreAllMocks()
-    })
-
-    test('is always present', () => {
-      expect(menuContent).not.toBeNull()
-      const menuItem = getMenuItem(menuContent, 'Message Students Who')
-      expect(menuItem).toBeInTheDocument()
-    })
-
-    test('is disabled when anonymizing students', async () => {
-      props.assignment.anonymizeStudents = true
-      expect(menuContent).not.toBeNull()
-      const menuItem = getMenuItem(menuContent, 'Message Students Who')
-      await waitFor(() => {
-        expect(menuItem).toHaveAttribute('aria-disabled', 'true')
-      })
-    })
-
-    test('is not disabled when submissions are loaded', () => {
-      expect(menuContent).not.toBeNull()
-      const menuItem = getMenuItem(menuContent, 'Message Students Who')
-      expect(menuItem).not.toHaveAttribute('aria-disabled')
-    })
-
-    describe('when clicked', () => {
-      test('does not restore focus to the "Options" menu trigger', () => {
-        expect(menuContent).not.toBeNull()
-        const menuItem = getMenuItem(menuContent, 'Message Students Who')
-        fireEvent.click(menuItem)
-        expect(document.activeElement).not.toBe(getOptionsMenuTrigger())
-      })
-
-      test('includes a callback for restoring focus upon dialog close', async () => {
-        expect(menuContent).not.toBeNull()
-        const menuItem = getMenuItem(menuContent, 'Message Students Who')
-        fireEvent.click(menuItem)
-        await loadMessageStudentsWhoDialogPromise
-        const [, onClose] =
-          MessageStudentsWhoDialog.show.mock.calls[
-            MessageStudentsWhoDialog.show.mock.calls.length - 1
-          ]
-        onClose()
-        expect(document.activeElement).toBe(getOptionsMenuTrigger())
-      })
-
-      test('includes non-test students in the "settings" hash', async () => {
-        expect(menuContent).not.toBeNull()
-        const menuItem = getMenuItem(menuContent, 'Message Students Who')
-        fireEvent.click(menuItem)
-        await loadMessageStudentsWhoDialogPromise
-        const [settings] =
-          MessageStudentsWhoDialog.show.mock.calls[
-            MessageStudentsWhoDialog.show.mock.calls.length - 1
-          ]
-        expect(settings.students).toHaveLength(2)
-      })
-
-      test('excludes test students from the "settings" hash', async () => {
-        students[0].isTestStudent = true
-        expect(menuContent).not.toBeNull()
-        const menuItem = getMenuItem(menuContent, 'Message Students Who')
-        fireEvent.click(menuItem)
-        await loadMessageStudentsWhoDialogPromise
-        const [settings] =
-          MessageStudentsWhoDialog.show.mock.calls[
-            MessageStudentsWhoDialog.show.mock.calls.length - 1
-          ]
-        expect(settings.students.map(student => student.name)).toEqual(['Betty Ford'])
-      })
     })
   })
 

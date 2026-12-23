@@ -25,16 +25,10 @@ class AssessmentQuestionBank < ApplicationRecord
   belongs_to :context, polymorphic: [:account, :course]
   has_many :assessment_questions, -> { order("assessment_questions.name, assessment_questions.position, assessment_questions.created_at") }
   has_many :assessment_question_bank_users
-  has_many :learning_outcome_alignments, -> { where("content_tags.tag_type='learning_outcome' AND content_tags.workflow_state<>'deleted'").preload(:learning_outcome) }, as: :content, inverse_of: :content, class_name: "ContentTag"
   has_many :quiz_groups, class_name: "Quizzes::QuizGroup"
   before_save :infer_defaults
-  after_save :update_alignments
   validates :title, length: { maximum: maximum_string_length, allow_nil: true }
   resolves_root_account through: :context
-
-  include MasterCourses::Restrictor
-
-  restrict_columns :content, [:title]
 
   workflow do
     state :active
@@ -96,40 +90,6 @@ class AssessmentQuestionBank < ApplicationRecord
     self.title = t(:default_title, "No Name - %{course}", course: context.name) if title.blank?
   end
 
-  def alignments=(alignments)
-    # empty string from controller or empty hash
-    outcomes = if alignments.empty?
-                 []
-               else
-                 context.linked_learning_outcomes.where(id: alignments.keys.map(&:to_i)).to_a
-               end
-
-    # delete alignments that aren't in the list anymore
-    if outcomes.empty?
-      learning_outcome_alignments.update_all(workflow_state: "deleted")
-    else
-      learning_outcome_alignments
-        .where.not(learning_outcome_id: outcomes)
-        .update_all(workflow_state: "deleted")
-    end
-
-    # add/update current alignments
-    unless outcomes.empty?
-      alignments.each do |outcome_id, mastery_score|
-        matching_outcome = outcomes.detect { |outcome| outcome.id == outcome_id.to_i }
-        next unless matching_outcome
-
-        matching_outcome.align(self, context, mastery_score:)
-      end
-    end
-  end
-
-  def update_alignments
-    return unless saved_change_to_workflow_state? && deleted?
-
-    LearningOutcome.update_alignments(self, context, [])
-  end
-
   def bookmark_for(user, do_bookmark: true)
     if do_bookmark
       assessment_question_bank_users.where(user:).first_or_create!
@@ -159,13 +119,6 @@ class AssessmentQuestionBank < ApplicationRecord
     self.workflow_state = "deleted"
     self.deleted_at = Time.now.utc
     save
-  end
-
-  # clear out all questions so that the bank can be replaced. this is currently
-  # used by the respondus API.
-  def clear_for_replacement
-    assessment_questions.destroy_all
-    quiz_groups.destroy_all
   end
 
   scope :active, -> { where("assessment_question_banks.workflow_state<>'deleted'") }

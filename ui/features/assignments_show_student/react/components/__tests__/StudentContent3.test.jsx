@@ -17,10 +17,9 @@
  */
 
 import React from 'react'
-import {render, waitFor} from '@testing-library/react'
+import {render} from '@testing-library/react'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {mockAssignmentAndSubmission} from '@canvas/assignments/graphql/studentMocks'
-import {initializeReaderButton} from '@canvas/immersive-reader/ImmersiveReader'
 import injectGlobalAlertContainers from '@canvas/util/react/testing/injectGlobalAlertContainers'
 import StudentContent from '../StudentContent'
 import ContextModuleApi from '../../apis/ContextModuleApi'
@@ -30,12 +29,6 @@ injectGlobalAlertContainers()
 vi.mock('../AttemptSelect')
 
 vi.mock('../../apis/ContextModuleApi')
-
-vi.mock('../../../../../shared/immersive-reader/ImmersiveReader', () => {
-  return {
-    initializeReaderButton: vi.fn(),
-  }
-})
 
 describe('Assignment Student Content View', () => {
   let oldEnv
@@ -112,134 +105,6 @@ describe('Assignment Student Content View', () => {
       expect(
         getByText('This assignment is part of an unpublished module and is not available yet.'),
       ).toBeInTheDocument()
-    })
-  })
-
-  describe('Unavailable peer review', () => {
-    it('is rendered when peerReviewModeEnabled is true and peerReviewAvailable is false', async () => {
-      const props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = true
-      props.assignment.env.peerReviewAvailable = false
-      props.reviewerSubmission = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            anonymousUser: null,
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-          },
-        ],
-      }
-      const {getByText} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(
-        getByText('There are no submissions available to review just yet.'),
-      ).toBeInTheDocument()
-      expect(getByText('Please check back soon.')).toBeInTheDocument()
-    })
-
-    it('is not rendered when peerReviewModeEnabled is true and peerReviewAvailable is true', async () => {
-      const props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = false
-      props.assignment.env.peerReviewAvailable = true
-      const {queryByText} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(
-        queryByText('There are no submissions available to review just yet.'),
-      ).not.toBeInTheDocument()
-      expect(queryByText('Please check back soon.')).not.toBeInTheDocument()
-    })
-
-    it('is not rendered when peerReviewModeEnabled is false', async () => {
-      const props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = false
-      const {queryByText} = render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-      expect(
-        queryByText('There are no submissions available to review just yet.'),
-      ).not.toBeInTheDocument()
-      expect(queryByText('Please check back soon.')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('Immersive Reader', () => {
-    let element
-    let props
-
-    beforeEach(async () => {
-      props = await mockAssignmentAndSubmission({
-        Assignment: {
-          description: 'description',
-          name: 'name',
-        },
-      })
-    })
-
-    afterEach(() => {
-      element?.remove()
-      initializeReaderButton.mockClear()
-    })
-
-    it('sets up Immersive Reader if it finds the mount point', async () => {
-      element = document.createElement('div')
-      element.id = 'immersive_reader_mount_point'
-      document.documentElement.append(element)
-
-      render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-
-      await waitFor(() => {
-        expect(initializeReaderButton).toHaveBeenCalledWith(element, {
-          content: expect.anything(Function),
-          title: 'name',
-        })
-
-        expect(initializeReaderButton.mock.calls[0][1].content()).toEqual('description')
-      })
-    })
-
-    it('sets up Immersive Reader if it finds the mobile mount point', async () => {
-      element = document.createElement('div')
-      element.id = 'immersive_reader_mobile_mount_point'
-      document.documentElement.append(element)
-
-      render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-
-      await waitFor(() => {
-        expect(initializeReaderButton).toHaveBeenCalledWith(element, {
-          content: expect.anything(Function),
-          title: 'name',
-        })
-
-        expect(initializeReaderButton.mock.calls[0][1].content()).toEqual('description')
-      })
-    })
-
-    it('does not set up Immersive Reader if neither mount point is present', async () => {
-      render(
-        <MockedQueryProvider>
-          <StudentContent {...props} />
-        </MockedQueryProvider>,
-      )
-
-      await new Promise(resolve => setTimeout(resolve, 0))
-      expect(initializeReaderButton).not.toHaveBeenCalled()
     })
   })
 })

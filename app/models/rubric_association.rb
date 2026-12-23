@@ -37,7 +37,6 @@ class RubricAssociation < ApplicationRecord
 
   belongs_to :context, polymorphic: [:course, :account]
   has_many :rubric_assessments
-  has_many :assessment_requests
 
   has_a_broadcast_policy
 
@@ -50,20 +49,12 @@ class RubricAssociation < ApplicationRecord
   after_create :update_rubric
   before_save :update_old_rubric
   after_destroy :update_rubric
-  after_destroy :update_alignments
   after_save :assert_uniqueness
-  after_save :link_to_assessments
-  after_save :update_alignments
 
   before_create :touch_association
   before_update :touch_association, if: :will_save_change_to_rubric_id? # apparently we change the rubric sometimes
   before_destroy :touch_association
   serialize :summary_data
-
-  with_options if: -> { auditable? && @updating_user.present? } do
-    before_save :record_save_audit_event
-    before_destroy :record_deletion_audit_event
-  end
 
   ValidAssociationModels = {
     "Course" => ::Course,
@@ -121,30 +112,10 @@ class RubricAssociation < ApplicationRecord
         next if ra == self
 
         ra.rubric_assessments.update_all(rubric_association_id: nil)
-        ra.assessment_requests.update_all(rubric_association_id: nil)
-        LearningOutcomeResult.where(association_object: ra).destroy_all
         ra.destroy_permanently!
       end
     end
   end
-
-  # Link the rubric association to any existing assessment_requests (i.e. peer-reviews) that haven't been completed and
-  # aren't currently linked to a rubric association. This routine is needed when an assignment is completed and
-  # submissions were already sent when peer-review links and a *then* a rubric is created.
-  def link_to_assessments
-    # this is implemented as an after_save (and not an after_create) in order to have it run after assert_uniqueness
-    return unless previously_new_record?
-
-    # Go up to the assignment and loop through all submissions.
-    # Update each submission's assessment_requests with a link to this rubric association
-    # but only if not already associated
-    if association_id && association_type == "Assignment"
-      association_object.submissions.each do |sub|
-        sub.assessment_requests.where(rubric_association_id: nil).update_all(rubric_association_id: id, workflow_state: "assigned")
-      end
-    end
-  end
-  protected :link_to_assessments
 
   def assignment
     if association_object.is_a?(Assignment)
@@ -152,14 +123,6 @@ class RubricAssociation < ApplicationRecord
     else
       nil
     end
-  end
-
-  def update_alignments
-    return unless assignment
-
-    outcome_ids = deleted? ? [] : rubric.learning_outcome_alignments.map(&:learning_outcome_id)
-    LearningOutcome.update_alignments(assignment, context, outcome_ids)
-    true
   end
 
   def touch_association
@@ -197,7 +160,6 @@ class RubricAssociation < ApplicationRecord
     raise "assessor and assessee required" unless assessor && assessee
 
     context.grants_right?(assessor, :manage_grades) ||
-      assessment_requests.incomplete.for_assessee(assessee).pluck(:assessor_id).include?(assessor.id) ||
       user_can_self_assess_for?(assessor:, assessee:, assessment_type:)
   end
 
@@ -206,12 +168,6 @@ class RubricAssociation < ApplicationRecord
       assignment&.rubric_self_assessment_enabled? &&
       assessor == assessee &&
       rubric_assessments.where(assessment_type: "self_assessment", user_id: assessor).empty?
-  end
-
-  def user_did_assess_for?(assessor: nil, assessee: nil)
-    raise "assessor and assessee required" unless assessor && assessee
-
-    assessment_requests.complete.for_assessee(assessee).for_assessor(assessor).any?
   end
 
   set_policy do
@@ -226,19 +182,14 @@ class RubricAssociation < ApplicationRecord
   end
 
   def update_assignment_points
-    if use_for_grading && !skip_updating_points_possible && association_object.respond_to?(:points_possible=) && rubric&.points_possible && association_object.points_possible != rubric.points_possible
-      association_object.points_possible = rubric.points_possible
-      association_object.save
-    end
+    return unless use_for_grading && !skip_updating_points_possible && association_object.respond_to?(:points_possible=)
+    return unless rubric&.points_possible && association_object.points_possible != rubric.points_possible
+    return if rubric.reference_only?
+
+    association_object.points_possible = rubric.points_possible
+    association_object.save
   end
   protected :update_assignment_points
-
-  def remind_user(assessee)
-    assessment_request = assessment_requests.where(user_id: assessee).first
-    assessment_request ||= assessment_requests.build(user: assessee)
-    assessment_request.send_reminder! if assessment_request.assigned?
-    assessment_request
-  end
 
   def update_rubric
     return if skip_updating_rubric_association_count
@@ -248,7 +199,7 @@ class RubricAssociation < ApplicationRecord
   protected :update_rubric
 
   def unsubmitted_users
-    context.students - rubric_assessments.map(&:user) - assessment_requests.map(&:user)
+    context.students - rubric_assessments.map(&:user)
   end
 
   def self.generate(current_user, rubric, context, params)
@@ -276,9 +227,6 @@ class RubricAssociation < ApplicationRecord
       update_if_existing:
     )
     association.rubric = rubric
-    if association.rubric_id_changed? && association_object.is_a?(Assignment)
-      association_object.mark_downstream_changes(["rubric"])
-    end
     association.context = context
     association.skip_updating_points_possible = params.delete :skip_updating_points_possible
     association.update(params)
@@ -287,22 +235,25 @@ class RubricAssociation < ApplicationRecord
   end
 
   def assessments_unique_per_asset?(assessment_type)
-    association_object.is_a?(Assignment) && purpose == "grading" && assessment_type == "grading"
+    association_object.is_a?(Assignment) && purpose == "grading" && assessment_type.to_s == "grading"
   end
-
-  def assessment_points(criterion, data)
-    if criterion.learning_outcome_id && !context.feature_enabled?(:outcome_extra_credit)
-      [criterion.points, data[:points].to_f].min
-    else
-      data[:points].to_f
-    end
-  end
-  protected :assessment_points
 
   def assess(opts = {})
-    # TODO: what if this is for a group assignment?  Seems like it should
-    # give all students for the group assignment the same rubric assessment
-    # results.
+    artifact = opts[:artifact]
+    if artifact.is_a?(Submission) && assessments_unique_per_asset?(opts.dig(:assessment, :assessment_type))
+      # Serialize even legacy first writes so they cannot create duplicate
+      # grading assessments while another grader is checking the same asset.
+      artifact.with_grading_revision(opts[:grading_revision], serialize_creation: true) do
+        assessment = perform_assessment(opts)
+        artifact.reload
+        assessment
+      end
+    else
+      perform_assessment(opts)
+    end
+  end
+
+  def perform_assessment(opts)
     association = self
     params = opts[:assessment]
     raise "User required for assessing" unless opts[:user]
@@ -314,12 +265,11 @@ class RubricAssociation < ApplicationRecord
       opts[:artifact] = association_object.find_or_create_submission(opts[:artifact].user)
     end
 
-    if association_object.is_a?(Assignment) && !association_object.grade_group_students_individually
+    if assessments_unique_per_asset?(params[:assessment_type]) && !association_object.grade_group_students_individually
       group, students_to_assess = association_object.group_students(opts[:artifact].student)
       if group
-        provisional_grader = opts[:artifact].is_a?(ModeratedGrading::ProvisionalGrade) && opts[:assessor]
         artifacts_to_assess = students_to_assess.map do |student|
-          association_object.find_asset_for_assessment(self, student, provisional_grader:).first
+          association_object.find_asset_for_assessment(self, student).first
         end
       else
         artifacts_to_assess = [opts[:artifact]]
@@ -331,7 +281,6 @@ class RubricAssociation < ApplicationRecord
     ratings = []
     score = nil
     replace_ratings = false
-    has_score = false
     rubric.criteria_object.each do |criterion|
       data = params[:"criterion_#{criterion.id}"]
       rating = {}
@@ -340,14 +289,13 @@ class RubricAssociation < ApplicationRecord
       replace_ratings = true
       has_score = data[:points].present?
       rating[:id] = data[:rating_id]
-      rating[:points] = assessment_points(criterion, data) if has_score
+      rating[:points] = data[:points].to_f if has_score
 
       if !has_score && opts[:get_score_from_rating] && !association.hide_points
         rating[:points] = criterion.ratings.find { |r| r.description == data[:description] }&.points
       end
 
       rating[:criterion_id] = criterion.id
-      rating[:learning_outcome_id] = criterion.learning_outcome_id
       if criterion.ignore_for_scoring
         rating[:ignore_for_scoring] = true
       elsif has_score
@@ -357,7 +305,6 @@ class RubricAssociation < ApplicationRecord
       rating[:description] = data[:description]
       rating[:comments_enabled] = true
       rating[:comments] = data[:comments]
-      rating[:above_threshold] = rating[:points] > criterion.mastery_points if criterion.mastery_points && rating[:points]
       criterion.ratings.each_with_index do |r, index|
         next unless ((r.points.to_f - rating[:points].to_f).abs < Float::EPSILON) ||
                     (criterion.criterion_use_range && r.points.to_f > rating[:points].to_f && criterion.ratings[index + 1].try(:points).to_f < rating[:points].to_f)
@@ -365,7 +312,7 @@ class RubricAssociation < ApplicationRecord
         rating[:description] ||= r.description
         rating[:id] ||= r.id
       end
-      save_comment = data[:save_comment] == "1" && params[:assessment_type] != "peer_review"
+      save_comment = data[:save_comment] == "1" && params[:assessment_type].to_s == "grading"
       if rating[:comments].present? && save_comment
         self.summary_data ||= {}
         self.summary_data[:saved_comments] ||= {}
@@ -398,17 +345,11 @@ class RubricAssociation < ApplicationRecord
       assessment.set_graded_anonymously if opts[:graded_anonymously]
       assessment.hide_points = association.hide_points
       assessment.save
-      if artifact.is_a?(ModeratedGrading::ProvisionalGrade)
-        artifact.submission.touch
-      end
       assessment_to_return = assessment if assessment.artifact == opts[:artifact]
     end
     assessment_to_return
   end
-
-  def auditable?
-    assignment&.auditable?
-  end
+  private :perform_assessment
 
   def restrict_quantitative_data?(user = nil, check_extra_permissions: false)
     return false if user.nil? || assignment.nil?
@@ -423,32 +364,6 @@ class RubricAssociation < ApplicationRecord
   end
 
   private
-
-  def record_save_audit_event
-    existing_association = assignment.active_rubric_association? ? assignment.rubric_association : nil
-    event_type = existing_association.present? ? "rubric_updated" : "rubric_created"
-    payload = if event_type == "rubric_created"
-                { id: rubric_id }
-              else
-                { id: [existing_association.rubric_id, rubric_id] }
-              end
-
-    AnonymousOrModerationEvent.create!(
-      assignment:,
-      event_type:,
-      payload:,
-      user: @updating_user
-    )
-  end
-
-  def record_deletion_audit_event
-    AnonymousOrModerationEvent.create!(
-      assignment:,
-      event_type: "rubric_deleted",
-      payload: { id: rubric_id },
-      user: @updating_user
-    )
-  end
 
   def set_root_account_id
     self.root_account_id ||=

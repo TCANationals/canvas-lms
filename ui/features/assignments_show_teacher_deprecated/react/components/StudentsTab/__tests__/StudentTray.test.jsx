@@ -73,23 +73,6 @@ describe('student tray actions options', () => {
   /* These are lame but will expand later when the tray respects permissions
      for whether user can do these things.
    */
-  it('renders Message Student link', () => {
-    const user = mockUser()
-    const submission = mockSubmission({score: null, nodes: [user]})
-    const assignment = mockAssignment({
-      submissions: {
-        nodes: [submission],
-      },
-    })
-    user.submission = submission
-
-    const {getByText} = render(
-      <StudentTray assignment={assignment} student={user} trayOpen={true} />,
-    )
-    const messageStudentButton = closest(getByText('Message Student'), 'button')
-    expect(messageStudentButton).toBeTruthy()
-  })
-
   it('renders Submit for Student link', () => {
     const user = mockUser()
     const submission = mockSubmission({score: null, nodes: [user]})

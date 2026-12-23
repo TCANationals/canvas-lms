@@ -18,13 +18,13 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {captureException} from '@sentry/react'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {
   showFlashAlert,
   showFlashError,
   showFlashSuccess,
   showFlashWarning,
-} from '@instructure/platform-alerts'
+} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {getFilesEnv} from '../../../../utils/filesEnvUtils'
 import {

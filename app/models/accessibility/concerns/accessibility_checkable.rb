@@ -26,15 +26,13 @@ module Accessibility
     # for what methods a scannable resource must provide.
     #
     # IMPORTANT: If you need to add a new method that differs between resource types
-    # (Assignment, DiscussionTopic, WikiPage, Syllabus, etc.), it MUST be defined here.
+    # (Assignment, WikiPage, Syllabus, etc.), it MUST be defined here.
     # This ensures all scannable resources follow the same interface and prevents
     # fragmentation of the accessibility scanning logic across different models.
     #
     # Current implementations:
     # - Assignment (via model inclusion)
-    # - DiscussionTopic (via model inclusion)
     # - WikiPage (via model inclusion)
-    # - Announcement (inherits from DiscussionTopic)
     # - SyllabusResource (wrapper around Course, via direct inclusion)
     #
     # To add a new scannable resource:
@@ -44,14 +42,13 @@ module Accessibility
     #
     # MIGRATION STRATEGY:
     # Currently, only SyllabusResource uses this interface directly. Other models
-    # (Assignment, WikiPage, DiscussionTopic) still use their legacy implementations.
+    # (Assignment, WikiPage) still use their legacy implementations.
     # The plan is to gradually migrate each model to use this standardized interface:
     #
     # Step 1 (COMPLETED): Create wrapper for special cases (SyllabusResource for Course.syllabus_body)
     # Step 2a (FUTURE): Create wrappers for existing models:
     #   - Accessibility::AssignmentResource.new(assignment)
     #   - Accessibility::WikiPageResource.new(wiki_page)
-    #   - Accessibility::DiscussionTopicResource.new(discussion_topic)
     # Step 2b (ALTERNATIVE): Inject this concern directly into AR models (Assignment, WikiPage, etc.)
     #   - This would keep accessibility logic separate in concern files
     #   - Avoids polluting the main AR model files with accessibility-specific code

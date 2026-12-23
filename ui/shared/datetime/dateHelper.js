@@ -18,7 +18,7 @@
 
 import {isUndefined, each} from 'es-toolkit/compat'
 import * as tz from '@instructure/moment-utils'
-import {datetimeString, dateString, discussionsDatetimeString} from './date-functions'
+import {datetimeString, dateString} from './date-functions'
 
 const DateHelper = {
   parseDates(object, datesToParse) {
@@ -31,10 +31,6 @@ const DateHelper = {
 
   formatDatetimeForDisplay(date, format = 'medium') {
     return datetimeString(date, {format, timezone: ENV.CONTEXT_TIMEZONE})
-  },
-
-  formatDatetimeForDiscussions(datetime, format = '', timezone = ENV.TIMEZONE) {
-    return discussionsDatetimeString(datetime, {format, timezone})
   },
 
   formatDateForDisplay(date, format = 'medium', timezone = ENV.CONTEXT_TIMEZONE) {

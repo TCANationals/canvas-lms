@@ -111,21 +111,13 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamp :deleted_at
       t.references :parent_account, foreign_key: { to_table: :accounts }, index: false
       t.string :sis_source_id, limit: 255
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
-      t.references :current_sis_batch, index: false
       t.references :root_account, null: false, foreign_key: { to_table: :accounts, deferrable: :immediate }, index: false
-      t.references :last_successful_sis_batch, index: false
       t.string :membership_types, limit: 255
       t.string :default_time_zone, limit: 255
       t.string :external_status, default: "active", limit: 255
       t.bigint :storage_quota
       t.bigint :default_storage_quota
       t.string :allowed_services, limit: 255
-      t.text :turnitin_pledge
-      t.text :turnitin_comments
-      t.string :turnitin_account_id, limit: 255
-      t.string :turnitin_salt, limit: 255
-      t.string :turnitin_crypted_secret, limit: 255
       t.boolean :show_section_name_as_course_name, default: false
       t.boolean :allow_sis_import, default: false
       t.string :equella_endpoint, limit: 255
@@ -134,25 +126,12 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :default_locale, limit: 255
       t.text :stuck_sis_fields
       t.bigint :default_user_storage_quota
-      t.string :lti_guid, limit: 255
       t.bigint :default_group_storage_quota
-      t.string :turnitin_host, limit: 255
       t.string :integration_id, limit: 255
-      t.string :lti_context_id, limit: 255, index: { unique: true }
       t.string :brand_config_md5, limit: 32, index: { where: "brand_config_md5 IS NOT NULL" }
-      t.string :turnitin_originality, limit: 255
-      t.string :account_calendar_subscription_type,
-               default: "manual",
-               null: false,
-               limit: 255,
-               index: { where: "account_calendar_subscription_type <> 'manual'" }
-      t.references :latest_outcome_import,
-                   foreign_key: { to_table: :outcome_imports },
-                   index: { where: "latest_outcome_import_id IS NOT NULL" }
       t.references :course_template,
                    foreign_key: { to_table: :courses },
                    index: { where: "course_template_id IS NOT NULL" }
-      t.boolean :account_calendar_visible, default: false, null: false
       t.references :grading_standard, foreign_key: true, index: { where: "grading_standard_id IS NOT NULL" }
 
       t.replica_identity_index
@@ -185,24 +164,18 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :is_public
       t.boolean :allow_student_wiki_edits
       t.timestamps precision: nil
-      t.boolean :show_public_context_messages
       t.text :syllabus_body, limit: 16_777_215
-      t.boolean :allow_student_forum_attachments, default: false
       t.string :default_wiki_editing_roles, limit: 255
       t.references :wiki, foreign_key: true, index: { where: "wiki_id IS NOT NULL" }
-      t.boolean :allow_student_organized_groups, default: true
       t.string :course_code, limit: 255
       t.string :default_view, limit: 255
-      t.references :abstract_course, foreign_key: true, index: { where: "abstract_course_id IS NOT NULL" }
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
       t.references :enrollment_term, null: false, foreign_key: { deferrable: :immediate }
       t.string :sis_source_id, limit: 255
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
       t.boolean :open_enrollment
       t.bigint :storage_quota
       t.text :tab_configuration
       t.boolean :allow_wiki_comments
-      t.text :turnitin_comments
       t.boolean :self_enrollment
       t.string :license, limit: 255
       t.boolean :indexed
@@ -217,21 +190,12 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :self_enrollment_limit
       t.string :integration_id, limit: 255
       t.string :time_zone, limit: 255
-      t.string :lti_context_id, limit: 255, index: { unique: true }
-      t.bigint :turnitin_id, unique: true
-      t.boolean :show_announcements_on_home_page
-      t.integer :home_page_announcement_limit
-      t.references :latest_outcome_import,
-                   foreign_key: { to_table: :outcome_imports },
-                   index: { where: "latest_outcome_import_id IS NOT NULL" }
-      t.string :grade_passback_setting, limit: 255
       t.boolean :template, default: false, null: false
       t.boolean :homeroom_course, default: false, null: false, index: { where: "homeroom_course" }
       t.boolean :sync_enrollments_from_homeroom, default: false, null: false, index: { where: "sync_enrollments_from_homeroom" }
       t.references :homeroom_course, index: { where: "homeroom_course_id IS NOT NULL" }
       t.timestamp :deleted_at, precision: 6
       t.datetime :archived_at
-      t.boolean :horizon_course, null: false, default: false
       t.boolean :content_library, null: false, default: false
 
       t.replica_identity_index
@@ -251,56 +215,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index :archived_at, where: "archived_at IS NOT NULL"
     end
 
-    create_table :course_reports do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :course, foreign_key: true, null: false
-      t.references :user, foreign_key: true, null: false
-      t.references :attachment, foreign_key: true, index: { where: "attachment_id IS NOT NULL" }
-
-      t.string :workflow_state, default: "created", null: false
-      t.string :report_type, null: false
-      t.text :parameters
-      t.text :message
-      t.bigint :job_ids, array: true, default: [], null: false
-
-      t.timestamp :start_at
-      t.timestamp :end_at
-      t.timestamps
-
-      t.replica_identity_index
-    end
-
-    create_table :sis_batches do |t|
-      t.references :account, null: false, index: false
-      t.timestamp :ended_at
-      t.string :workflow_state, null: false, limit: 255
-      t.text :data
-      t.timestamps precision: nil
-      t.references :attachment
-      t.integer :progress
-      t.text :processing_errors, limit: 16_777_215
-      t.text :processing_warnings, limit: 16_777_215
-      t.boolean :batch_mode
-      t.references :batch_mode_term,
-                   foreign_key: { to_table: :enrollment_terms },
-                   index: { where: "batch_mode_term_id IS NOT NULL" }
-      t.text :options
-      t.references :user, foreign_key: true, index: { where: "user_id IS NOT NULL" }
-      t.timestamp :started_at
-      t.string :diffing_data_set_identifier, limit: 255
-      t.boolean :diffing_remaster
-      t.references :generated_diff, index: false
-      t.references :errors_attachment, foreign_key: { to_table: :attachments }
-      t.integer :change_threshold
-      t.boolean :diffing_threshold_exceeded, default: false, null: false
-      t.bigint :job_ids, array: true, default: [], null: false
-
-      t.index [:account_id, :created_at], name: "index_sis_batches_account_id_created_at"
-      t.index %i[account_id diffing_data_set_identifier created_at],
-              name: "index_sis_batches_diffing"
-      t.index %i[account_id workflow_state created_at], name: "index_sis_batches_workflow_state_for_accounts"
-    end
-
     create_table :users do |t|
       t.string :name, limit: 255
       t.string :sortable_name, limit: 255
@@ -316,7 +230,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :school_position, limit: 255
       t.string :short_name, limit: 255
       t.timestamp :deleted_at
-      t.boolean :show_user_services, default: true
       t.integer :reminder_time_for_due_dates, default: 172_800
       t.integer :reminder_time_for_grading, default: 0
       t.bigint :storage_quota
@@ -327,18 +240,13 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :avatar_state, limit: 255
       t.string :locale, limit: 255
       t.string :browser_locale, limit: 255
-      t.integer :unread_conversations_count, default: 0
       t.text :stuck_sis_fields
       t.boolean :public
       t.string :otp_secret_key_enc, limit: 255
       t.string :otp_secret_key_salt, limit: 255
       t.references :otp_communication_channel, index: false
       t.string :initial_enrollment_type, limit: 255
-      t.integer :crocodoc_id
       t.timestamp :last_logged_out
-      t.string :lti_context_id, limit: 255, index: { unique: true }
-      t.bigint :turnitin_id, index: { unique: true, where: "turnitin_id IS NOT NULL" }
-      t.text :lti_id, index: { unique: true, name: "index_users_on_unique_lti_id" }
       t.string :pronouns
       t.bigint :root_account_ids, array: true, null: false, default: []
       t.references :merged_into_user,
@@ -360,33 +268,15 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
     end
 
     # most the rest is alphabetical, with a "natural" sort order (so that for example quizzes comes before quiz_submissions)
-    create_table :abstract_courses do |t|
-      t.string :sis_source_id, limit: 255, index: true
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
-      t.references :account, null: false, foreign_key: true
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.string :short_name, limit: 255
-      t.string :name, limit: 255
-      t.timestamps precision: nil
-      t.references :enrollment_term, null: false, foreign_key: true
-      t.string :workflow_state, null: false, limit: 255
-      t.text :stuck_sis_fields
-
-      t.index [:root_account_id, :sis_source_id]
-    end
-
     create_table :access_tokens do |t|
       t.references :developer_key, null: false, index: false
       t.references :user, foreign_key: true
       t.timestamp :last_used_at
-      t.timestamp :expires_at
       t.string :purpose, limit: 255
       t.timestamps precision: nil
       t.string :crypted_token, limit: 255, index: { unique: true }
       t.string :token_hint, limit: 255
       t.text :scopes
-      t.boolean :remember_access
-      t.string :crypted_refresh_token, limit: 255, index: { unique: true }
       t.string :workflow_state, default: "active", null: false, index: true
       t.references :root_account, null: false, index: false
       t.references :real_user,
@@ -413,17 +303,11 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :updated_by, foreign_key: { to_table: :users }, index: { where: "updated_by_id IS NOT NULL" }
       t.timestamps
       t.references :accessibility_resource_scan, null: false, foreign_key: true
-      t.references :discussion_topic,
-                   foreign_key: true,
-                   index: { where: "discussion_topic_id IS NOT NULL" }
-      t.references :announcement,
-                   foreign_key: { to_table: :discussion_topics },
-                   index: { where: "announcement_id IS NOT NULL" }
       t.boolean :is_syllabus, default: false, null: false
 
       t.check_constraint "rule_type IN (#{rule_types})", name: "chk_rule_type_enum"
       t.check_constraint "workflow_state IN ('active', 'resolved', 'dismissed')", name: "chk_workflow_state_enum"
-      t.polymorphic_check_constraint :context, %w[wiki_page assignment attachment discussion_topic announcement], sort: false
+      t.polymorphic_check_constraint :context, %w[wiki_page assignment attachment], sort: false
 
       t.replica_identity_index
     end
@@ -455,94 +339,15 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :resource_workflow_state, default: "unpublished", null: false, index: true
       t.integer :issue_count, default: 0, null: false, index: true
       t.timestamp :resource_updated_at, index: { where: "resource_updated_at IS NOT NULL" }
-      t.references :discussion_topic,
-                   foreign_key: true,
-                   index: { where: "discussion_topic_id IS NOT NULL" }
-      t.references :announcement,
-                   foreign_key: { to_table: :discussion_topics },
-                   index: { where: "announcement_id IS NOT NULL" }
       t.boolean :is_syllabus, default: false, null: false
 
       t.check_constraint "workflow_state IN ('queued', 'in_progress', 'completed', 'failed')",
                          name: "chk_workflow_state_enum"
       t.check_constraint "resource_workflow_state IN ('unpublished', 'published')",
                          name: "chk_resource_workflow_state_enum"
-      t.polymorphic_check_constraint :context, %w[wiki_page assignment attachment discussion_topic announcement], sort: false
+      t.polymorphic_check_constraint :context, %w[wiki_page assignment attachment], sort: false
 
       t.replica_identity_index
-    end
-
-    create_table :account_notifications do |t|
-      t.string :subject, limit: 255
-      t.string :icon, default: "warning", limit: 255
-      t.text :message
-      t.references :account, null: false, foreign_key: true, index: false
-      t.references :user, null: false, foreign_key: true
-      t.timestamp :start_at, null: false
-      t.timestamp :end_at, null: false
-      t.timestamps precision: nil
-      t.string :required_account_service, limit: 255
-      t.integer :months_in_display_cycle
-      t.boolean :domain_specific, default: false, null: false
-      t.boolean :send_message, default: false, null: false
-      t.timestamp :messages_sent_at
-      t.string :workflow_state, default: "active", null: false, limit: 255
-
-      t.index %i[account_id end_at start_at], name: "index_account_notifications_by_account_and_timespan"
-    end
-
-    create_table :account_notification_roles do |t|
-      t.references :account_notification, null: false, foreign_key: true, index: false
-      t.references :role,
-                   foreign_key: true,
-                   index: { where: "role_id IS NOT NULL", name: "index_account_notification_roles_only_on_role_id" }
-      t.string :workflow_state, default: "active", null: false, limit: 255
-
-      t.index [:account_notification_id, :role_id],
-              unique: true,
-              name: "index_account_notification_roles_on_role_id"
-    end
-
-    create_table :account_reports do |t|
-      t.references :user, null: false, foreign_key: true
-      t.text :message
-      t.references :account, null: false, foreign_key: true, index: false
-      t.references :attachment, foreign_key: true
-      t.string :workflow_state, default: "created", null: false, limit: 255
-      t.string :report_type, limit: 255
-      t.integer :progress
-      t.timestamps precision: nil
-      t.text :parameters
-      t.integer :current_line
-      t.integer :total_lines
-      t.timestamp :start_at
-      t.timestamp :end_at
-      t.bigint :job_ids, array: true, default: [], null: false
-
-      t.index %i[account_id report_type created_at],
-              order: { created_at: :desc },
-              name: "index_account_reports_latest_of_type_per_account"
-    end
-
-    create_table :account_report_runners do |t|
-      t.references :account_report, null: false, foreign_key: true
-      t.string :workflow_state, null: false, default: "created", limit: 255
-      t.string :batch_items, array: true, default: []
-      t.timestamps precision: nil
-      t.timestamp :started_at
-      t.timestamp :ended_at
-      t.bigint :job_ids, array: true, default: [], null: false
-
-      t.index :created_at
-    end
-
-    create_table :account_report_rows do |t|
-      t.references :account_report, null: false, foreign_key: true
-      t.references :account_report_runner, null: false, foreign_key: true
-      t.integer :row_number
-      t.string :row, array: true, default: []
-      t.timestamp :created_at, null: false, index: true
-      t.string :file, index: true
     end
 
     create_table :account_users do |t|
@@ -551,128 +356,9 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps precision: nil
       t.references :role, null: false, foreign_key: true
       t.string :workflow_state, default: "active", null: false, index: true
-      t.references :sis_batch, index: { where: "sis_batch_id IS NOT NULL" }
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
 
       t.replica_identity_index
-    end
-
-    create_table :ai_conversations do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :account, foreign_key: { to_table: :accounts }, null: false
-      t.references :course, null: false, foreign_key: true
-      t.references :user, null: false, foreign_key: true
-      t.references :ai_experience, null: false, foreign_key: true
-      t.string :llm_conversation_id, null: false, limit: 255
-      t.string :workflow_state, null: false, default: "active", limit: 255
-      t.timestamps
-
-      t.check_constraint "workflow_state IN ('active', 'completed', 'deleted')", name: "chk_workflow_state_enum"
-
-      t.replica_identity_index
-      t.index :llm_conversation_id, unique: true
-    end
-
-    create_table :ai_experiences do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :account, foreign_key: { to_table: :accounts }, null: false
-      t.references :course, null: false, foreign_key: true, index: false
-      t.string :title, null: false, limit: 255
-      t.text :description, limit: 65_536
-      t.text :facts, limit: 65_536
-      t.text :learning_objective, null: false, limit: 65_536
-      t.text :pedagogical_guidance, null: false, limit: 65_536
-      t.string :workflow_state, null: false, default: "unpublished", limit: 255
-      t.timestamps
-      t.string :llm_conversation_context_id, limit: 255, index: { where: "llm_conversation_context_id IS NOT NULL" }
-
-      t.replica_identity_index
-      t.index [:root_account_id, :workflow_state]
-      t.index [:course_id, :workflow_state]
-    end
-
-    create_table :alerts do |t|
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.text :recipients, null: false
-      t.integer :repetition
-      t.timestamps precision: nil
-    end
-
-    create_table :alert_criteria do |t|
-      t.references :alert, foreign_key: true, index: { where: "alert_id IS NOT NULL" }
-      t.string :criterion_type, limit: 255
-      t.float :threshold
-    end
-
-    create_table :allocation_rules do |t|
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.references :course, null: false, foreign_key: true
-      t.references :assignment, null: false, foreign_key: true, index: false
-      t.references :assessor, null: false, foreign_key: { to_table: :users }
-      t.references :assessee, null: false, foreign_key: { to_table: :users }
-      t.boolean :must_review, default: true, null: false
-      t.boolean :review_permitted, default: true, null: false
-      t.boolean :applies_to_assessor, default: true, null: false
-      t.string :workflow_state, default: "active", null: false
-      t.timestamps
-
-      t.check_constraint "workflow_state IN ('active', 'deleted')", name: "chk_workflow_state_enum"
-
-      t.replica_identity_index
-      t.index %i[assignment_id assessor_id must_review review_permitted],
-              name: "index_allocation_rules_on_asgnt_assr_must_review_permitted"
-    end
-
-    create_table :anonymous_or_moderation_events do |t|
-      t.references :assignment, null: false, foreign_key: true
-      t.references :user, foreign_key: true
-      t.references :submission, foreign_key: true
-      t.references :canvadoc, foreign_key: true
-      t.string :event_type, null: false
-      t.jsonb :payload, null: false, default: {}
-      t.timestamps precision: nil
-      t.references :context_external_tool,
-                   foreign_key: { name: "fk_rails_f492821432" },
-                   index: { where: "context_external_tool_id IS NOT NULL",
-                            name: "index_ame_on_context_external_tool_id" }
-      t.references :quiz,
-                   foreign_key: { name: "fk_rails_a862303024" },
-                   index: { where: "quiz_id IS NOT NULL" }
-    end
-
-    create_table :appointment_groups do |t|
-      t.string :title, limit: 255
-      t.text :description
-      t.string :location_name, limit: 255
-      t.string :location_address, limit: 255
-      t.string :context_code, limit: 255
-      t.string :sub_context_code, limit: 255
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.timestamp :start_at
-      t.timestamp :end_at
-      t.integer :participants_per_appointment
-      t.integer :max_appointments_per_participant # nil means no limit
-      t.integer :min_appointments_per_participant, default: 0
-      t.string :participant_visibility, limit: 255
-      t.boolean :allow_observer_signup, null: false, default: false
-    end
-
-    create_table :appointment_group_contexts do |t|
-      t.references :appointment_group
-      t.string :context_code, limit: 255
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.timestamps precision: nil
-    end
-
-    create_table :appointment_group_sub_contexts do |t|
-      t.references :appointment_group
-      t.bigint :sub_context_id
-      t.string :sub_context_type, limit: 255
-      t.string :sub_context_code, limit: 255
-      t.timestamps precision: nil
     end
 
     create_table :assessment_question_banks do |t|
@@ -709,26 +395,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :root_account, foreign_key: { to_table: :accounts }
 
       t.index [:assessment_question_bank_id, :position], name: "question_bank_id_and_position"
-    end
-
-    create_table :assessment_requests do |t|
-      t.references :rubric_assessment
-      t.references :user, null: false, foreign_key: true
-      t.references :asset, null: false, foreign_key: { to_table: :submissions }, index: false
-      t.string :asset_type, null: false, limit: 255
-      t.bigint :assessor_asset_id, null: false
-      t.string :assessor_asset_type, null: false, limit: 255
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.string :uuid, limit: 255
-      t.references :rubric_association, foreign_key: true
-      t.references :assessor, null: false, foreign_key: { to_table: :users }
-      t.references :peer_review_sub_assignment, foreign_key: { to_table: :assignments }
-
-      t.index [:assessor_asset_id, :assessor_asset_type], name: "aa_id_and_aa_type"
-      t.index [:asset_id, :asset_type]
-      t.index [:workflow_state, :asset_id],
-              name: "index_assessment_requests_on_workflow_state_and_asset_id"
     end
 
     create_table :asset_user_accesses do |t|
@@ -806,11 +472,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :grading_standard
       t.timestamps null: true, precision: nil
       t.integer :submissions_downloads, default: 0
-      t.integer :peer_review_count, default: 0
-      t.timestamp :peer_reviews_due_at
-      t.boolean :peer_reviews_assigned, default: false, null: false
-      t.boolean :peer_reviews, default: false, null: false
-      t.boolean :automatic_peer_reviews, default: false, null: false
       t.boolean :all_day, default: false, null: false
       t.date :all_day_date
       t.boolean :could_be_locked, default: false, null: false
@@ -818,41 +479,19 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :position
       t.string :migration_id, limit: 255
       t.boolean :grade_group_students_individually, default: false, null: false
-      t.boolean :anonymous_peer_reviews, default: false, null: false
       t.string :time_zone_edited, limit: 255
-      t.boolean :turnitin_enabled, default: false, null: false
       t.string :allowed_extensions, limit: 255
-      t.text :turnitin_settings
       t.boolean :muted, default: false, null: false
       t.references :group_category, foreign_key: true, index: { where: "group_category_id IS NOT NULL" }
       t.boolean :freeze_on_copy, default: false, null: false
       t.boolean :copied, default: false, null: false
       t.boolean :only_visible_to_overrides, default: false, null: false
-      t.boolean :post_to_sis, default: false, null: false
       t.string :integration_id, limit: 255
       t.text :integration_data
-      t.bigint :turnitin_id, index: { unique: true, where: "turnitin_id IS NOT NULL" }
-      t.boolean :moderated_grading, default: false, null: false
-      t.timestamp :grades_published_at
       t.boolean :omit_from_final_grade, default: false, null: false
-      t.boolean :vericite_enabled, default: false, null: false
-      t.boolean :intra_group_peer_reviews, default: false, null: false
-      t.string :lti_context_id, index: { unique: true }
-      t.boolean :anonymous_instructor_annotations, default: false, null: false
       t.references :duplicate_of,
                    index: { where: "duplicate_of_id IS NOT NULL" },
                    foreign_key: { to_table: :assignments }
-      t.boolean :anonymous_grading, default: false
-      t.boolean :graders_anonymous_to_graders, default: false
-      t.integer :grader_count, default: 0
-      t.boolean :grader_comments_visible_to_graders, default: true
-      t.references :grader_section,
-                   foreign_key: { to_table: :course_sections },
-                   index: { where: "grader_section_id IS NOT NULL" }
-      t.references :final_grader,
-                   foreign_key: { to_table: :users },
-                   index: { where: "final_grader_id IS NOT NULL" }
-      t.boolean :grader_names_visible_to_final_grader, default: true
       t.timestamp :duplication_started_at, index: { where: "duplication_started_at IS NOT NULL AND workflow_state = 'duplicating'" }
       t.timestamp :importing_started_at, index: { where: "importing_started_at IS NOT NULL AND workflow_state = 'importing'" }
       t.integer :allowed_attempts
@@ -868,14 +507,9 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :important_dates, default: false, null: false, index: { where: "important_dates" }
       t.boolean :hide_in_gradebook, default: false, null: false
       t.string :ab_guid, array: true, default: [], null: false
-      t.references :parent_assignment, foreign_key: { to_table: :assignments }
       t.string :type, null: false, limit: 255, default: "Assignment"
-      t.string :sub_assignment_tag, limit: 255
-      t.boolean :has_sub_assignments, null: false, default: false
       t.boolean :rubric_self_assessment_enabled, null: false, default: false
       t.boolean :suppress_assignment, default: false, null: false
-      t.boolean :peer_review_submission_required, null: false, default: true
-      t.boolean :peer_review_across_sections, null: false, default: true
 
       t.index [:context_id, :context_type]
       t.index [:sis_source_id, :root_account_id], where: "sis_source_id IS NOT NULL", unique: true
@@ -884,27 +518,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_assignments_duplicating_on_started_at"
       t.index %i[context_id grading_standard_id grading_type],
               name: "index_assignments_on_context_grading_standard_grading_type"
-      t.index :parent_assignment_id,
-              unique: true,
-              where: "type = 'PeerReviewSubAssignment' AND workflow_state != 'deleted'",
-              name: "index_assignments_on_parent_assignment_peer_review_unique"
-      t.index :type,
-              where: "type = 'SubAssignment' AND parent_assignment_id IS NULL AND workflow_state != 'deleted'",
-              name: "index_assignments_on_null_parent_for_subassignments"
-    end
-
-    create_table :assignment_configuration_tool_lookups do |t|
-      t.references :assignment, null: false, foreign_key: true
-      t.bigint :tool_id
-      t.string :tool_type, null: false, limit: 255
-      t.string :subscription_id
-      t.string :tool_product_code
-      t.string :tool_vendor_code
-      t.string :tool_resource_type_code
-      t.string :context_type, default: "Account", null: false
-
-      t.index %i[tool_id tool_type assignment_id], unique: true, name: "index_tool_lookup_on_tool_assignment_id"
-      t.index %i[tool_product_code tool_vendor_code tool_resource_type_code], name: "index_resource_codes_on_assignment_configuration_tool_lookups"
     end
 
     create_table :assignment_overrides do |t|
@@ -934,16 +547,13 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :context_module, foreign_key: true, index: { where: "context_module_id IS NOT NULL" }
       t.boolean :unassign_item, default: false, null: false
       t.references :wiki_page, foreign_key: true, index: { where: "wiki_page_id IS NOT NULL" }
-      t.references :discussion_topic, foreign_key: true, index: { where: "discussion_topic_id IS NOT NULL" }
       t.references :attachment, foreign_key: true, index: { where: "attachment_id IS NOT NULL" }
-      t.references :parent_override, foreign_key: { to_table: :assignment_overrides }, index: { where: "parent_override_id IS NOT NULL" }
 
       t.check_constraint <<~SQL.squish, name: "chk_require_context"
         workflow_state='deleted' OR
         assignment_id IS NOT NULL OR
         quiz_id IS NOT NULL OR context_module_id IS NOT NULL OR
         wiki_page_id IS NOT NULL OR
-        discussion_topic_id IS NOT NULL OR
         attachment_id IS NOT NULL
       SQL
 
@@ -959,10 +569,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               unique: true,
               where: "wiki_page_id IS NOT NULL AND workflow_state = 'active' AND set_id IS NOT NULL",
               name: "index_assignment_overrides_on_wiki_page_id_and_set"
-      t.index %i[discussion_topic_id set_id set_type],
-              unique: true,
-              where: "discussion_topic_id IS NOT NULL AND workflow_state = 'active' AND set_id IS NOT NULL",
-              name: "index_assignment_overrides_on_discussion_topic_id_and_set"
       t.index %i[attachment_id set_id set_type],
               unique: true,
               where: "attachment_id IS NOT NULL AND workflow_state = 'active' AND set_id IS NOT NULL",
@@ -979,7 +585,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :root_account, foreign_key: { to_table: :accounts }
       t.references :context_module, foreign_key: true, index: false
       t.references :wiki_page, foreign_key: true, index: { where: "wiki_page_id IS NOT NULL" }
-      t.references :discussion_topic, foreign_key: true, index: { where: "discussion_topic_id IS NOT NULL" }
       t.references :attachment, foreign_key: true, index: { where: "attachment_id IS NOT NULL" }
 
       t.index [:assignment_id, :user_id], unique: true, where: "workflow_state = 'active'"
@@ -992,10 +597,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               unique: true,
               where: "wiki_page_id IS NOT NULL AND workflow_state = 'active'",
               name: "index_aos_on_active_wiki_page_and_user"
-      t.index [:discussion_topic_id, :user_id],
-              unique: true,
-              where: "discussion_topic_id IS NOT NULL AND workflow_state = 'active'",
-              name: "index_aos_on_active_discussion_topic_and_user"
       t.index [:attachment_id, :user_id],
               unique: true,
               where: "attachment_id IS NOT NULL AND workflow_state = 'active'",
@@ -1138,7 +739,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :event_source, null: false
       t.string :event_type, null: false
       t.string :request_id, null: false
-      t.references :sis_batch
       t.references :user, foreign_key: true
       t.timestamp :created_at, null: false
     end
@@ -1225,7 +825,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.text :login_attribute
       t.string :idp_entity_id, limit: 255
       t.integer :position
-      t.boolean :parent_registration, default: false, null: false
       t.string :workflow_state, default: "active", null: false, limit: 255, index: true
       t.boolean :jit_provisioning, default: false, null: false
       t.string :metadata_uri, limit: 255, index: { where: "metadata_uri IS NOT NULL" }
@@ -1233,29 +832,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.text :internal_ca
       # this field will be removed after VERIFY_NONE is removed entirely
       t.boolean :verify_tls_cert_opt_in, default: false, null: false
-    end
-
-    create_table :auto_grade_results do |t|
-      t.references :submission, null: false, foreign_key: true, index: false
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.integer :attempt, null: false, check: { constraint_name: "chk_attempt_positive", expression: "attempt > 0" }
-      t.jsonb :grade_data, null: false
-      t.string :error_message, limit: 255, default: nil
-      t.integer :grading_attempts, null: false, default: 0, check: { constraint_name: "chk_grading_attempts_positive", expression: "grading_attempts > 0" }
-      t.timestamps
-
-      t.replica_identity_index
-      t.index [:submission_id, :attempt], unique: true
-    end
-
-    create_table :blackout_dates do |t|
-      t.references :context, polymorphic: true, index: { name: "index_blackout_dates_on_context_type_and_context_id" }, null: false
-      t.date :start_date, :end_date, null: false
-      t.string :event_title, limit: 255, null: false
-      t.timestamps precision: 6
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-
-      t.replica_identity_index
     end
 
     create_table :block_editors do |t|
@@ -1286,14 +862,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index %i[id root_account_id template_type], unique: true, name: "index_block_editor_templates_on_id_and_type"
     end
 
-    create_table :bookmarks_bookmarks do |t|
-      t.references :user, null: false, foreign_key: true
-      t.text :name, null: false
-      t.text :url, null: false
-      t.integer :position
-      t.text :json
-    end
-
     create_table :brand_configs, id: false do |t|
       t.primary_keys [:md5]
 
@@ -1309,112 +877,10 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :parent_md5, limit: 255
     end
 
-    create_table :calendar_events do |t|
-      t.string :title, limit: 255
-      t.text :description, limit: 16_777_215
-      t.text :location_name
-      t.text :location_address
-      t.timestamp :start_at, index: { where: "workflow_state<>'deleted'" }
-      t.timestamp :end_at
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.references :user, foreign_key: true
-      t.boolean :all_day
-      t.date :all_day_date
-      t.timestamp :deleted_at
-      t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
-      t.string :context_code, limit: 255, index: true
-      t.string :migration_id, limit: 255
-      t.string :time_zone_edited, limit: 255
-      t.references :parent_calendar_event, foreign_key: { to_table: :calendar_events }
-      t.string :effective_context_code, limit: 255, index: { where: "effective_context_code IS NOT NULL" }
-      t.integer :participants_per_appointment
-      t.boolean :override_participants_per_appointment
-      t.text :comments
-      t.string :timetable_code, limit: 255
-      t.references :web_conference, foreign_key: true, index: { where: "web_conference_id IS NOT NULL" }
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.boolean :important_dates, default: false, null: false, index: { where: "important_dates" }
-      t.string :rrule, limit: 255
-      t.uuid :series_uuid, index: true
-      t.boolean :series_head
-      t.boolean :blackout_date, default: false, null: false
-
-      t.index [:context_id, :context_type]
-      t.index %i[context_id context_type timetable_code], where: "timetable_code IS NOT NULL", unique: true, name: "index_calendar_events_on_context_and_timetable_code"
-    end
-
-    create_table :canvadocs do |t|
-      t.string :document_id, limit: 255, index: { unique: true }
-      t.string :process_state, limit: 255
-      t.references :attachment, null: false, foreign_key: true
-      t.timestamps precision: nil
-      t.boolean :has_annotations
-    end
-
-    create_table :canvadocs_annotation_contexts do |t|
-      t.references :attachment, foreign_key: true, index: false, null: false
-      t.references :submission, null: false, foreign_key: true
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }
-      t.string :launch_id, null: false
-      t.integer :submission_attempt
-      t.timestamps precision: nil
-
-      t.index %i[attachment_id submission_attempt submission_id],
-              name: "index_attachment_attempt_submission",
-              unique: true
-      t.index [:attachment_id, :submission_id],
-              where: "submission_attempt IS NULL",
-              name: "index_attachment_submission",
-              unique: true
-    end
-
-    create_table :canvadocs_submissions do |t|
-      t.references :canvadoc
-      t.references :submission, null: false
-
-      t.index [:submission_id, :canvadoc_id],
-              where: "canvadoc_id IS NOT NULL",
-              name: "unique_submissions_and_canvadocs",
-              unique: true
-    end
-
     create_table :canvas_metadata do |t|
       t.string :key, null: false, index: { unique: true }
       t.jsonb :payload, null: false
       t.timestamps precision: nil
-    end
-
-    create_table :collaborations do |t|
-      t.string :collaboration_type, limit: 255
-      t.string :document_id, limit: 255
-      t.references :user, foreign_key: true
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.string :url, limit: 255
-      t.string :uuid, limit: 255
-      t.text :data
-      t.timestamps precision: nil
-      t.text :description
-      t.string :title, null: false, limit: 255
-      t.string :workflow_state, default: "active", null: false, limit: 255
-      t.timestamp :deleted_at
-      t.string :context_code, limit: 255
-      t.string :type, limit: 255
-      t.uuid :resource_link_lookup_uuid
-      t.references :root_account, foreign_key: { to_table: :accounts }
-
-      t.index [:context_id, :context_type]
-    end
-
-    create_table :collaborators do |t|
-      t.references :user, foreign_key: true
-      t.references :collaboration, foreign_key: true
-      t.timestamps precision: nil
-      t.string :authorized_service_user_id, limit: 255
-      t.references :group, foreign_key: true
     end
 
     create_table :comment_bank_items do |t|
@@ -1466,97 +932,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_communication_channels_on_user_id_and_path_and_path_type"
     end
 
-    create_table :conditional_release_rules do |t|
-      t.references :course, foreign_key: true
-      t.references :trigger_assignment, foreign_key: { to_table: :assignments }
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_rules_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index [:root_account_id, :course_id], where: "deleted_at IS NULL", name: "index_cr_rules_on_account_and_course"
-    end
-
-    create_table :conditional_release_scoring_ranges do |t|
-      t.references :rule,
-                   foreign_key: { to_table: :conditional_release_rules },
-                   index: { where: "deleted_at IS NULL", name: "index_cr_scoring_ranges_on_rule_id" },
-                   null: false
-      t.decimal :lower_bound
-      t.decimal :upper_bound
-      t.integer :position
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_scoring_ranges_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index :rule_id
-    end
-
-    create_table :conditional_release_assignment_sets do |t|
-      t.references :scoring_range,
-                   foreign_key: { to_table: :conditional_release_scoring_ranges },
-                   index: { where: "deleted_at IS NULL", name: "index_cr_assignment_sets_on_scoring_range_id" },
-                   null: false
-      t.integer :position
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_assignment_sets_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index :scoring_range_id
-    end
-
-    create_table :conditional_release_assignment_set_associations do |t|
-      t.references :assignment_set,
-                   foreign_key: { to_table: :conditional_release_assignment_sets },
-                   index: { name: "index_crasa_on_assignment_set_id", where: "assignment_set_id IS NOT NULL" }
-      t.references :assignment,
-                   foreign_key: true,
-                   index: { where: "deleted_at IS NULL", name: "index_cr_assignment_set_associations_on_set" }
-      t.integer :position
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_assignment_set_associations_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index [:assignment_id, :assignment_set_id],
-              unique: true,
-              where: "deleted_at IS NULL",
-              name: "index_cr_assignment_set_associations_on_assignment_and_set"
-      t.index :assignment_id, name: "index_crasa_on_assignment_id", where: "assignment_id IS NOT NULL"
-    end
-
-    create_table :conditional_release_assignment_set_actions do |t|
-      t.string :action, null: false
-      t.string :source, null: false
-      t.references :student, null: false, index: false
-      t.references :actor, null: false, index: false
-      t.references :assignment_set, index: false
-      t.timestamp :deleted_at
-      t.references :root_account,
-                   foreign_key: { to_table: :accounts },
-                   null: false,
-                   index: { name: "index_cr_assignment_set_actions_on_root_account_id" }
-      t.timestamps precision: nil
-
-      t.index :assignment_set_id,
-              where: "deleted_at IS NULL",
-              name: "index_cr_assignment_set_actions_on_assignment_set_id"
-      t.index %i[assignment_set_id student_id created_at],
-              order: { created_at: :desc },
-              where: "deleted_at IS NULL",
-              name: "index_cr_assignment_set_actions_on_set_and_student"
-    end
-
     create_table :content_exports do |t|
       t.references :user, foreign_key: true, index: { where: "user_id IS NOT NULL" }
       t.references :attachment, foreign_key: true
@@ -1591,9 +966,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
                    index: { where: "exported_attachment_id IS NOT NULL" }
       t.references :source_course, index: { where: "source_course_id IS NOT NULL" }
       t.string :migration_type, limit: 255
-      t.references :child_subscription,
-                   foreign_key: { to_table: :master_courses_child_subscriptions },
-                   index: { where: "child_subscription_id IS NOT NULL" }
       t.references :root_account, foreign_key: { to_table: :accounts }
       t.references :asset_map_attachment, index: { where: "asset_map_attachment_id IS NOT NULL" }, foreign_key: { to_table: :attachments }
 
@@ -1631,21 +1003,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index %i[context_id context_type user_id content_type], name: "index_content_participation_counts_uniquely", unique: true
     end
 
-    create_table :content_shares do |t|
-      t.text :name, null: false
-      t.timestamps precision: nil
-      t.references :user, null: false, foreign_key: true, index: false
-      t.references :content_export, null: false
-      t.references :sender, foreign_key: { to_table: :users }, index: { where: "sender_id IS NOT NULL" }
-      t.string :read_state, limit: 255, null: false
-      t.string :type, limit: 255, null: false
-      t.references :root_account
-
-      t.index %i[user_id content_export_id sender_id],
-              unique: true,
-              name: "index_content_shares_on_user_and_content_export_and_sender_ids"
-    end
-
     create_table :content_tags do |t|
       t.bigint :content_id
       t.string :content_type, limit: 255
@@ -1661,9 +1018,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :position
       t.integer :indent
       t.string :migration_id, limit: 255
-      t.references :learning_outcome, foreign_key: true, index: { where: "learning_outcome_id IS NOT NULL" }
       t.string :context_code, limit: 255
-      t.float :mastery_score
       t.references :rubric_association, index: false
       t.string :workflow_state, default: "active", null: false, limit: 255
       t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
@@ -1689,47 +1044,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_content_tags_on_context_id_and_content_id_for_accounts"
     end
 
-    create_table :context_external_tools do |t|
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.string :domain, limit: 255
-      t.string :url, limit: 4.kilobytes
-      t.text :shared_secret, null: false
-      t.text :consumer_key, null: false, index: true
-      t.string :name, null: false, limit: 255
-      t.text :description
-      t.text :settings
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.string :migration_id, limit: 255
-      t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
-      t.string :tool_id, limit: 255, index: true
-      t.boolean :not_selectable, default: false, null: false
-      t.string :app_center_id, limit: 255
-      t.boolean :allow_membership_service_access, default: false, null: false
-      t.references :developer_key
-      t.references :root_account, null: false, index: false
-      t.boolean :is_rce_favorite, default: false, null: false
-      t.string :identity_hash, limit: 64, index: { where: "identity_hash <> 'duplicate'" }
-      t.text :lti_version, null: false, limit: 8, default: "1.1"
-      t.string :unified_tool_id, limit: 255
-      t.boolean :unified_tool_id_needs_update, default: false, null: false
-      t.timestamp :unified_tool_id_last_updated_at, precision: 6
-      t.references :lti_registration, index: { where: "lti_registration_id IS NOT NULL" }
-      t.boolean :asset_processor_eula_required
-
-      t.replica_identity_index
-      t.index [:context_id, :context_type]
-      t.index %i[context_id context_type migration_id], where: "migration_id IS NOT NULL", name: "index_external_tools_on_context_and_migration_id"
-    end
-
-    create_table :context_external_tool_placements do |t|
-      t.string :placement_type, limit: 255
-      t.references :context_external_tool, null: false, foreign_key: true, index: { name: "external_tool_placements_tool_id" }
-
-      t.index [:placement_type, :context_external_tool_id], unique: true, name: "external_tool_placements_type_and_tool_id"
-    end
-
     create_table :context_modules do |t|
       t.bigint :context_id, null: false
       t.string :context_type, null: false, limit: 255
@@ -1744,7 +1058,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :migration_id, limit: 255
       t.boolean :require_sequential_progress
       t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
-      t.text :completion_events
       t.integer :requirement_count
       t.references :root_account, foreign_key: { to_table: :accounts }
 
@@ -1769,99 +1082,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index [:user_id, :context_module_id], unique: true, name: "index_cmp_on_user_id_and_module_id"
     end
 
-    create_table :conversations do |t|
-      # for quick lookups so we know whether or not we need to create a new one
-      t.string :private_hash, limit: 255, index: { unique: true }
-      t.boolean :has_attachments, default: false, null: false
-      t.boolean :has_media_objects, default: false, null: false
-      t.text :tags
-      t.text :root_account_ids
-      t.string :subject, limit: 255
-      t.references :context, polymorphic: { limit: 255 }, index: false
-      t.timestamp :updated_at
-    end
-
-    create_table :conversation_batches do |t|
-      t.string :workflow_state, null: false, limit: 255
-      t.references :user, null: false, foreign_key: true, index: false
-      t.text :recipient_ids
-      t.references :root_conversation_message, null: false, foreign_key: { to_table: :conversation_messages }
-      t.text :conversation_message_ids
-      t.text :tags
-      t.timestamps precision: nil
-      t.references :context, polymorphic: { limit: 255 }, index: false
-      t.string :subject, limit: 255
-      t.boolean :group
-
-      t.index [:user_id, :workflow_state]
-    end
-
-    create_table :conversation_messages do |t|
-      t.references :conversation, foreign_key: true, index: false
-      t.references :author
-      t.timestamp :created_at
-      t.boolean :generated
-      t.text :body
-      t.text :forwarded_message_ids
-      t.string :media_comment_id, limit: 255
-      t.string :media_comment_type, limit: 255
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.bigint :asset_id
-      t.string :asset_type, limit: 255
-      t.text :attachment_ids
-      t.boolean :has_attachments
-      t.boolean :has_media_objects
-      t.text :root_account_ids
-      t.boolean :automated, default: false, null: false
-      t.text :inbox_settings_ooo_hash
-      t.timestamp :updated_at, null: false, precision: 6, default: -> { "now()" }
-
-      t.index [:conversation_id, :created_at]
-    end
-
-    create_table :conversation_message_participants do |t|
-      t.references :conversation_message,
-                   foreign_key: true,
-                   index: { name: "index_conversation_message_participants_on_message_id" }
-      t.references :conversation_participant, index: false
-      t.text :tags
-      t.references :user, index: false
-      t.string :workflow_state, limit: 255
-      t.timestamp :deleted_at, index: true
-      t.text :root_account_ids
-      t.timestamps null: false, default: -> { "now()" }
-
-      t.index [:conversation_participant_id, :conversation_message_id], name: "index_cmp_on_cpi_and_cmi"
-      t.index [:user_id, :conversation_message_id], name: "index_conversation_message_participants_on_uid_and_message_id", unique: true
-    end
-
-    create_table :conversation_participants do |t|
-      t.references :conversation, null: false, index: false
-      t.references :user, null: false, index: {
-        where: "workflow_state = 'unread'",
-        name: "index_conversation_participants_unread_on_user_id"
-      }
-      t.timestamp :last_message_at
-      t.boolean :subscribed, default: true
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamp :last_authored_at
-      t.boolean :has_attachments, default: false, null: false
-      t.boolean :has_media_objects, default: false, null: false
-      t.integer :message_count, default: 0
-      t.string :label, limit: 255
-      t.text :tags
-      t.timestamp :visible_last_authored_at
-      t.text :root_account_ids
-      t.string :private_hash, limit: 255
-      t.timestamp :updated_at
-
-      t.index [:user_id, :last_message_at]
-      t.index [:conversation_id, :user_id], unique: true
-      t.index [:private_hash, :user_id], where: "private_hash IS NOT NULL", unique: true
-      t.index :visible_last_authored_at, name: "index_conversation_participants_on_visible_last_authored_at"
-    end
-
     create_table :course_account_associations do |t|
       t.references :course, null: false, foreign_key: true, index: false
       t.references :account, null: false, foreign_key: true, index: false
@@ -1875,39 +1095,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index %i[course_id course_section_id account_id], unique: true, name: "index_caa_on_course_id_and_section_id_and_account_id"
     end
 
-    create_table :course_paces do |t|
-      t.references :course, null: false, foreign_key: true
-      t.references :course_section, index: false
-      t.references :user, index: false
-      t.string :workflow_state, default: "unpublished", null: false, limit: 255
-      t.date :end_date
-      t.boolean :exclude_weekends, null: false, default: true
-      t.boolean :hard_end_dates, null: false, default: false
-      t.timestamps precision: 6
-      t.timestamp :published_at
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.string :migration_id
-      t.string :selected_days_to_skip, array: true, default: %w[sat sun], null: false
-      t.text :assignments_weighting
-      t.integer :time_to_complete_calendar_days
-
-      t.replica_identity_index
-      t.index :course_id, unique: true, where: "course_section_id IS NULL AND user_id IS NULL AND workflow_state='active'", name: "course_paces_unique_primary_plan_index"
-      t.index :course_section_id, unique: true, where: "workflow_state='active'"
-      t.index [:course_id, :user_id], unique: true, where: "workflow_state='active'"
-    end
-
-    create_table :course_pace_module_items do |t|
-      t.references :course_pace, foreign_key: true
-      t.integer :duration, null: false, default: 0
-      t.references :module_item, foreign_key: { to_table: :content_tags }
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.timestamps precision: 6
-      t.string :migration_id
-
-      t.replica_identity_index
-    end
-
     create_table :course_score_statistics do |t|
       t.references :course, null: false, foreign_key: true, index: { unique: true }
       t.decimal :average, precision: 8, scale: 2, null: false
@@ -1917,7 +1104,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
 
     create_table :course_sections do |t|
       t.string :sis_source_id, limit: 255
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
       t.references :course, null: false, foreign_key: true
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
       t.references :enrollment_term, foreign_key: true
@@ -2006,29 +1192,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_custom_gradebook_column_data_unique_column_and_user"
     end
 
-    create_table :delayed_messages do |t|
-      t.references :notification, index: false
-      t.references :notification_policy, foreign_key: true
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.references :communication_channel, foreign_key: true, index: false
-      t.string :frequency, limit: 255
-      t.string :workflow_state, limit: 255
-      t.timestamp :batched_at
-      t.timestamps null: true, precision: nil
-      t.timestamp :send_at, index: { name: "by_sent_at" }
-      t.text :link
-      t.text :name_of_topic
-      t.text :summary
-      t.references :root_account, index: false
-      t.references :notification_policy_override,
-                   foreign_key: true,
-                   index: { where: "notification_policy_override_id IS NOT NULL" }
-
-      t.index [:workflow_state, :send_at], name: "ws_sa"
-      t.index %i[communication_channel_id root_account_id workflow_state send_at], name: "ccid_raid_ws_sa"
-      t.index :send_at, where: "workflow_state = 'pending'", name: "index_delayed_messages_pending"
-    end
 
     create_table :delayed_notifications do |t|
       t.references :notification, null: false, index: false
@@ -2040,49 +1203,23 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
     end
 
     create_table :developer_keys do |t|
-      t.string :api_key, limit: 255
       t.string :email, limit: 255
       t.string :user_name, limit: 255
       t.references :account, index: false
       t.timestamps precision: nil
       t.references :user, index: false
       t.string :name, limit: 255
-      t.string :redirect_uri, limit: 255
       t.string :icon_url, limit: 255
-      t.string :sns_arn, limit: 255
-      t.boolean :trusted
-      t.boolean :force_token_reuse
       t.string :workflow_state, default: "active", null: false, limit: 255
-      t.boolean :replace_tokens
-      t.boolean :auto_expire_tokens, default: false, null: false
-      t.string :redirect_uris, array: true, default: [], null: false, limit: 4096
       t.text :notes
       t.integer :access_token_count, default: 0, null: false
-      t.string :vendor_code, index: true
-      t.boolean :visible, default: false, null: false
       t.text :scopes
       t.boolean :require_scopes, default: false, null: false
       t.boolean :test_cluster_only, default: false, null: false
-      t.jsonb :public_jwk
       t.boolean :internal_service, default: false, null: false
-      t.text :oidc_initiation_url
-      t.string :public_jwk_url
-      t.boolean :is_lti_key, default: false, null: false
       t.boolean :allow_includes, default: false, null: false
       t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :client_credentials_audience
-      t.references :service_user, foreign_key: { to_table: :users }, index: { where: "service_user_id IS NOT NULL" }
-      t.references :lti_registration,
-                   index: { where: "lti_registration_id IS NOT NULL" },
-                   foreign_key: { to_table: :lti_registrations },
-                   null: true
-      t.string :client_type, null: false, default: "confidential"
       t.string :allowed_audiences, array: true, default: [], null: false, limit: 4096
-      t.string :authorized_flows, array: true, default: [], null: false, limit: 255
-      t.string :unified_tool_id, limit: 255
-
-      t.check_constraint "authorized_flows <@ ARRAY['service_user_client_credentials']::varchar[]", name: "chk_authorized_flows_enum"
-
       t.replica_identity_index
     end
 
@@ -2095,239 +1232,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
 
       t.replica_identity_index
       t.index %i[account_id developer_key_id], name: "index_dev_key_bindings_on_account_id_and_developer_key_id", unique: true
-    end
-
-    create_table :discussion_entries do |t|
-      t.text :message
-      t.references :discussion_topic, foreign_key: true, index: false
-      t.references :user, foreign_key: true
-      t.references :parent, foreign_key: { to_table: :discussion_entries }
-      t.timestamps precision: nil
-      t.references :attachment, index: false
-      t.string :workflow_state, default: "active", limit: 255
-      t.timestamp :deleted_at
-      t.string :migration_id, limit: 255
-      t.references :editor, foreign_key: { to_table: :users }, index: { where: "editor_id IS NOT NULL" }
-      t.references :root_entry, foreign_key: { to_table: :discussion_entries }, index: false
-      t.integer :depth
-      t.integer :rating_count
-      t.integer :rating_sum
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.boolean :legacy, default: true, null: false
-      t.boolean :include_reply_preview, default: false, null: false
-      t.boolean :is_anonymous_author, default: false, null: false
-      t.references :quoted_entry, foreign_key: { to_table: :discussion_entries }
-      t.datetime :edited_at, precision: 6
-      t.string :pin_type
-      t.references :pinned_by, foreign_key: { to_table: :users }
-      t.string :lti_id, limit: 255
-
-      t.replica_identity_index
-      t.index %i[root_entry_id workflow_state created_at], name: "index_discussion_entries_root_entry"
-      t.index %i[discussion_topic_id updated_at created_at], name: "index_discussion_entries_for_topic"
-      t.index [:user_id, :discussion_topic_id],
-              where: "workflow_state <> 'deleted'",
-              name: "index_discussion_entries_active_on_user_id_and_topic"
-    end
-
-    create_table :discussion_entry_participants do |t|
-      t.references :discussion_entry, null: false, foreign_key: true, index: false
-      t.references :user, null: false, foreign_key: true
-      t.string :workflow_state, null: false, limit: 255
-      t.boolean :forced_read_state
-      t.integer :rating
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :report_type, limit: 255
-      t.timestamp :read_at
-      t.timestamps null: false, default: -> { "now()" }
-
-      t.replica_identity_index
-      t.index [:discussion_entry_id, :user_id], name: "index_entry_participant_on_entry_id_and_user_id", unique: true
-    end
-
-    create_table :discussion_entry_versions do |t|
-      t.references :discussion_entry, null: false, foreign_key: true
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.references :user, foreign_key: true
-      t.bigint :version
-      t.text :message
-      t.timestamps precision: 6
-
-      t.replica_identity_index
-    end
-
-    create_table :discussion_topics do |t|
-      t.string :title, limit: 255
-      t.text :message, limit: 16_777_215
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.string :type, limit: 255
-      t.references :user, foreign_key: true
-      t.string :workflow_state, null: false, limit: 255, index: true
-      t.timestamp :last_reply_at
-      t.timestamps precision: nil
-      t.timestamp :delayed_post_at
-      t.timestamp :posted_at
-      t.references :assignment, foreign_key: true
-      t.references :attachment, foreign_key: true, index: { where: "attachment_id IS NOT NULL" }
-      t.timestamp :deleted_at
-      t.references :root_topic, foreign_key: { to_table: :discussion_topics }
-      t.boolean :could_be_locked, default: false, null: false
-      t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
-      t.string :context_code, limit: 255
-      t.integer :position
-      t.string :migration_id, limit: 255
-      t.references :old_assignment, foreign_key: { to_table: :assignments }, index: { where: "old_assignment_id IS NOT NULL" }
-      t.timestamp :subtopics_refreshed_at
-      t.references :last_assignment, index: false
-      t.references :external_feed, foreign_key: true, index: { where: "external_feed_id IS NOT NULL" }
-      t.references :editor, foreign_key: { to_table: :users }, index: { where: "editor_id IS NOT NULL" }
-      t.boolean :podcast_enabled, default: false, null: false
-      t.boolean :podcast_has_student_posts, default: false, null: false
-      t.boolean :require_initial_post, default: false, null: false
-      t.string :discussion_type, limit: 255
-      t.timestamp :lock_at
-      t.boolean :pinned, default: false, null: false
-      t.boolean :locked, default: false, null: false
-      t.references :group_category, foreign_key: true, index: { where: "group_category_id IS NOT NULL" }
-      t.boolean :allow_rating, default: false, null: false
-      t.boolean :only_graders_can_rate, default: false, null: false
-      t.boolean :sort_by_rating, default: false, null: false
-      t.timestamp :todo_date
-      t.boolean :is_section_specific, default: false, null: false
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :anonymous_state, limit: 255
-      t.boolean :is_anonymous_author, default: false, null: false
-      t.integer :reply_to_entry_required_count, null: false, default: 0
-      t.timestamp :unlock_at, precision: 6
-      t.boolean :only_visible_to_overrides, null: false, default: false
-      t.boolean :summary_enabled, default: false, null: false
-      t.timestamp :edited_at, precision: 6
-      t.string :sort_order, null: false, default: DiscussionTopic::SortOrder::DESC
-      t.boolean :sort_order_locked, null: false, default: false
-      t.boolean :expanded, null: false, default: false
-      t.boolean :expanded_locked, null: false, default: false
-      t.integer :ordered_pinned_posts, array: true, default: []
-
-      t.replica_identity_index
-      t.index [:context_id, :position]
-      t.index [:id, :type]
-      t.index %i[context_id context_type root_topic_id], unique: true, name: "index_discussion_topics_unique_subtopic_per_context"
-      t.index [:context_id, :last_reply_at], name: "index_discussion_topics_on_context_and_last_reply_at"
-      t.index "LOWER(title) #{trgm}.gin_trgm_ops", name: "index_gin_trgm_discussion_topics_title", using: :gin
-    end
-
-    create_table :discussion_topic_insights do |t|
-      t.references :discussion_topic, foreign_key: true, index: false, null: false
-      t.references :user, foreign_key: true, null: false
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :workflow_state, null: false, default: "created"
-      t.timestamps
-
-      t.replica_identity_index
-      t.index %i[discussion_topic_id created_at], order: { created_at: :desc }, name: "index_discussion_topic_insights_latest"
-    end
-
-    create_table :discussion_topic_insight_entries do |t|
-      t.references :discussion_topic_insight, foreign_key: true, null: false, index: { name: "idx_on_discussion_topic_insight_id_d7375ce0ba" }
-      t.references :discussion_topic, foreign_key: true, index: false, null: false
-      t.references :discussion_entry, foreign_key: true, null: false
-      t.references :discussion_entry_version, foreign_key: true, null: false, index: { name: "idx_on_discussion_entry_version_id_7c6cf01a1b" }
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.string :locale, null: false, limit: 255
-      t.string :dynamic_content_hash, null: false, limit: 64
-
-      t.jsonb :ai_evaluation, null: false, default: {}
-
-      t.references :ai_evaluation_human_reviewer, foreign_key: { to_table: :users }, index: { name: "idx_on_ai_evaluation_human_reviewer_id_51e74ff825" }
-      t.boolean :ai_evaluation_human_feedback_liked, null: false, default: false
-      t.boolean :ai_evaluation_human_feedback_disliked, null: false, default: false
-      t.string :ai_evaluation_human_feedback_notes, null: false, default: "", limit: 1024
-
-      t.timestamps
-
-      t.replica_identity_index
-      t.index %i[discussion_topic_id discussion_entry_id dynamic_content_hash], unique: true, name: "index_discussion_topic_insight_entries_lookup"
-      t.index %i[discussion_topic_id locale discussion_entry_id created_at], order: { created_at: :desc }, name: "index_discussion_topic_insight_entries_latest"
-    end
-
-    create_table :discussion_topic_materialized_views, id: false do |t|
-      t.primary_keys [:discussion_topic_id]
-
-      t.references :discussion_topic, null: false, foreign_key: true, index: false
-      t.text :json_structure
-      t.text :participants_array
-      t.text :entry_ids_array
-
-      t.timestamps precision: nil
-      t.timestamp :generation_started_at
-    end
-
-    create_table :discussion_topic_participants do |t|
-      t.references :discussion_topic, null: false, foreign_key: true, index: false
-      t.references :user, null: false, foreign_key: true
-      t.integer :unread_entry_count, default: 0, null: false
-      t.string :workflow_state, null: false, limit: 255
-      t.boolean :subscribed
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.timestamps null: false, default: -> { "now()" }
-      t.string :sort_order, null: false, default: DiscussionTopic::SortOrder::INHERIT
-      t.boolean :expanded
-      t.boolean :summary_enabled, null: false, default: false
-      t.string :preferred_language
-      t.boolean :show_pinned_entries, null: false, default: true
-      t.boolean :has_unread_pinned_entry, null: false, default: false
-
-      t.replica_identity_index
-      t.index [:discussion_topic_id, :user_id], name: "index_topic_participant_on_topic_id_and_user_id", unique: true
-    end
-
-    create_table :discussion_topic_section_visibilities do |t|
-      t.references :discussion_topic, null: false, foreign_key: true, index: { name: "idx_discussion_topic_section_visibility_on_topic" }
-      t.references :course_section, null: false, foreign_key: true, index: { name: "idx_discussion_topic_section_visibility_on_section" }
-      t.timestamps precision: nil
-      t.string :workflow_state, null: false, limit: 255
-    end
-
-    create_table :discussion_topic_summaries do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.replica_identity_index
-      t.references :discussion_topic, null: false, foreign_key: true, index: { name: "index_summaries_on_topic_id" }
-      t.string :llm_config_version, null: false, limit: 255
-      t.string :dynamic_content_hash, null: false, limit: 255
-      t.timestamps
-      t.text :summary
-      t.integer :input_tokens
-      t.integer :output_tokens
-      t.float :generation_time
-      t.references :parent, foreign_key: { to_table: :discussion_topic_summaries }
-      t.string :locale
-      t.references :user, foreign_key: true
-      t.string :user_input, limit: 255
-
-      t.index %i[discussion_topic_id
-                 llm_config_version
-                 dynamic_content_hash
-                 parent_id
-                 created_at],
-              name: "index_summaries_for_lookup",
-              order: { created_at: :desc }
-    end
-
-    create_table :discussion_topic_summary_feedback do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.replica_identity_index
-      t.references :discussion_topic_summary, null: false, foreign_key: true, index: false
-      t.references :user, null: false, foreign_key: true
-      t.boolean :liked, default: false, null: false
-      t.boolean :disliked, default: false, null: false
-      t.boolean :summary_disabled, null: false, default: false
-      t.timestamps
-
-      t.index %i[discussion_topic_summary_id user_id], unique: true, name: "index_feedback_on_summary_id_and_user_id"
-
-      t.check_constraint "NOT (liked AND disliked)", name: "chk_liked_disliked_disjunction"
     end
 
     create_table :enrollment_dates_overrides do |t|
@@ -2367,7 +1271,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :name, limit: 255
       t.string :term_code, limit: 255
       t.string :sis_source_id, limit: 255
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
       t.timestamp :start_at
       t.timestamp :end_at
       t.boolean :accepting_enrollments
@@ -2396,87 +1299,33 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :uuid, limit: 255, index: true
       t.string :workflow_state, null: false, limit: 255, index: true
       t.timestamps precision: nil
-      t.references :associated_user, foreign_key: { to_table: :users }, index: { where: "associated_user_id IS NOT NULL" }
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
       t.timestamp :start_at
       t.timestamp :end_at
       t.references :course_section, null: false, foreign_key: true, index: false
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
       t.timestamp :completed_at
       t.boolean :self_enrolled
-      t.string :grade_publishing_status, default: "unpublished", limit: 255
-      t.timestamp :last_publish_attempt_at
       t.text :stuck_sis_fields
-      t.text :grade_publishing_message
       t.boolean :limit_privileges_to_course_section, default: false, null: false
       t.timestamp :last_activity_at
       t.integer :total_activity_time
       t.references :role, null: false, foreign_key: true, index: false
       t.references :sis_pseudonym
       t.timestamp :last_attended_at
-      t.references :temporary_enrollment_source_user, foreign_key: { to_table: :users }, index: false
-      t.references :temporary_enrollment_pairing, foreign_key: true, index: { where: "temporary_enrollment_pairing_id IS NOT NULL" }
       t.datetime :archived_at
 
       t.replica_identity_index
       t.index [:course_id, :workflow_state]
       t.index [:root_account_id, :course_id]
-      t.index %i[user_id type role_id course_section_id associated_user_id],
-              where: "associated_user_id IS NOT NULL",
-              name: "index_enrollments_on_user_type_role_section_associated_user",
-              unique: true
       t.index %i[user_id type role_id course_section_id],
-              where: "associated_user_id IS NULL ",
               name: "index_enrollments_on_user_type_role_section",
               unique: true
       t.index [:course_id, :user_id]
       t.index [:role_id, :user_id]
       t.index [:course_section_id, :id]
       t.index [:course_id, :id]
-      t.index %i[temporary_enrollment_source_user_id user_id type role_id course_section_id],
-              where: "temporary_enrollment_source_user_id IS NOT NULL",
-              name: "index_enrollments_on_temp_enrollment_user_type_role_section",
-              unique: true
       t.index [:user_id, :course_section_id],
               name: "index_on_user_id_and_course_section_id"
-    end
-
-    create_table :eportfolios do |t|
-      t.references :user, null: false, foreign_key: true
-      t.string :name, limit: 255
-      t.boolean :public
-      t.timestamps precision: nil
-      t.string :uuid, limit: 255
-      t.string :workflow_state, default: "active", null: false, limit: 255
-      t.timestamp :deleted_at
-      t.string :spam_status, index: true
-    end
-
-    create_table :eportfolio_categories do |t|
-      t.references :eportfolio, null: false, foreign_key: true
-      t.string :name, limit: 255
-      t.integer :position
-      t.string :slug, limit: 255
-      t.timestamps precision: nil
-    end
-
-    create_table :eportfolio_entries do |t|
-      t.references :eportfolio, null: false, foreign_key: true
-      t.references :eportfolio_category, null: false, foreign_key: true
-      t.integer :position
-      t.string :name, limit: 255
-      t.boolean :allow_comments
-      t.boolean :show_comments
-      t.string :slug, limit: 255
-      t.text :content, limit: 16_777_215
-      t.timestamps precision: nil
-    end
-
-    create_table :epub_exports do |t|
-      t.references :content_export, :course, :user, foreign_key: true
-      t.string :workflow_state, default: "created", limit: 255
-      t.timestamps precision: nil
-      t.string :type, limit: 255
     end
 
     create_table :error_reports do |t|
@@ -2501,33 +1350,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index :created_at, name: "error_reports_created_at"
     end
 
-    create_table :estimated_durations do |t|
-      t.interval :duration
-
-      t.references :context,
-                   polymorphic: %i[discussion_topic assignment attachment quiz wiki_page content_tag],
-                   foreign_key: true,
-                   index: { unique: true },
-                   null: false,
-                   check_constraint: false
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.timestamps
-      t.references :external_tool,
-                   foreign_key: { to_table: :context_external_tools },
-                   index: {
-                     where: "external_tool_id IS NOT NULL",
-                     unique: true
-                   }
-
-      # check constraint columns are in a different order than the columns themselves
-      t.polymorphic_check_constraint :context,
-                                     %i[assignment attachment content_tag discussion_topic wiki_page quiz external_tool],
-                                     null: false,
-                                     sort: false
-
-      t.replica_identity_index
-    end
-
     create_table :event_stream_failures do |t|
       t.string :operation, null: false, limit: 255
       t.string :event_stream, null: false, limit: 255
@@ -2536,51 +1358,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.text :exception
       t.text :backtrace
       t.timestamps precision: nil
-    end
-
-    create_table :external_feeds do |t|
-      t.references :user, foreign_key: true, index: { where: "user_id IS NOT NULL" }
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.integer :consecutive_failures
-      t.integer :failures
-      t.timestamp :refresh_at
-      t.string :title, limit: 255
-      t.string :url, null: false, limit: 255
-      t.string :header_match, limit: 255
-      t.timestamps precision: nil
-      t.string :verbosity, limit: 255
-      t.string :migration_id, limit: 255
-
-      t.index [:context_id, :context_type]
-      t.index %i[context_id context_type url verbosity], unique: true, where: "header_match IS NULL", name: "index_external_feeds_uniquely_1"
-      t.index %i[context_id context_type url header_match verbosity], unique: true, where: "header_match IS NOT NULL", name: "index_external_feeds_uniquely_2"
-    end
-
-    create_table :external_feed_entries do |t|
-      t.references :user, foreign_key: true, index: { where: "user_id IS NOT NULL" }
-      t.references :external_feed, null: false, foreign_key: true
-      t.text :title
-      t.text :message
-      t.string :source_name, limit: 255
-      t.text :source_url
-      t.timestamp :posted_at
-      t.string :workflow_state, null: false, limit: 255
-      t.text :url, index: true
-      t.bigint :asset_id
-      t.string :asset_type, limit: 255
-      t.string :uuid, limit: 255, index: true
-      t.timestamps precision: nil
-    end
-
-    create_table :external_integration_keys do |t|
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.string :key_value, null: false, limit: 255
-      t.string :key_type, null: false, limit: 255
-      t.timestamps precision: nil
-
-      t.index %i[context_id context_type key_type], name: "index_external_integration_keys_unique", unique: true
     end
 
     create_table :favorites do |t|
@@ -2734,15 +1511,11 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :name, limit: 255
       t.string :role, limit: 255, index: true
       t.timestamp :deleted_at
-      t.string :self_signup, limit: 255
       t.integer :group_limit
-      t.string :auto_leader, limit: 255
       t.timestamps null: true, precision: nil
       t.string :sis_source_id
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.references :sis_batch, foreign_key: true
       t.boolean :non_collaborative, default: false, null: false
-      t.datetime :self_signup_end_at
 
       t.replica_identity_index
       t.index [:context_id, :context_type], name: "index_group_categories_on_context"
@@ -2757,24 +1530,18 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.bigint :context_id, null: false
       t.string :context_type, null: false, limit: 255
       t.integer :max_membership
-      t.boolean :is_public
       t.references :account, null: false, foreign_key: true
-      t.references :wiki, foreign_key: true, index: { where: "wiki_id IS NOT NULL" }
       t.timestamp :deleted_at
-      t.string :join_level, limit: 255
       t.string :default_view, default: "feed", limit: 255
       t.string :migration_id, limit: 255
       t.bigint :storage_quota
       t.string :uuid, null: false, limit: 255, index: { unique: true }
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
       t.string :sis_source_id, limit: 255
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
       t.text :stuck_sis_fields
       t.references :group_category, foreign_key: true
       t.text :description
       t.references :avatar_attachment, index: false
-      t.references :leader, foreign_key: { to_table: :users }, index: { where: "leader_id IS NOT NULL" }
-      t.string :lti_context_id, limit: 255
       t.boolean :non_collaborative, default: false, null: false
 
       t.replica_identity_index
@@ -2789,8 +1556,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps precision: nil
       t.references :user, null: false, foreign_key: true
       t.string :uuid, null: false, limit: 255, index: { unique: true }
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
-      t.boolean :moderator
       t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
 
       t.replica_identity_index
@@ -2805,30 +1570,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :course, foreign_key: true
     end
 
-    create_table :inbox_settings do |t|
-      t.string :user_id, index: true, null: false
-      t.boolean :use_signature, default: false, null: false
-      t.string :signature, limit: 255
-      t.boolean :use_out_of_office, default: false, null: false
-      t.datetime :out_of_office_first_date
-      t.datetime :out_of_office_last_date
-      t.string :out_of_office_subject, limit: 255
-      t.string :out_of_office_message, limit: 255
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.replica_identity_index
-      t.timestamps
-    end
-
-    create_table :ignores do |t|
-      t.references :asset, polymorphic: { limit: 255 }, null: false, index: false
-      t.references :user, null: false, foreign_key: true
-      t.string :purpose, null: false, limit: 255
-      t.boolean :permanent, null: false, default: false
-      t.timestamps precision: nil
-
-      t.index %i[asset_id asset_type user_id purpose], unique: true, name: "index_ignores_on_asset_and_user_id_and_purpose"
-    end
-
     create_table :late_policies do |t|
       t.references :course, null: false, foreign_key: true, index: { unique: true }
       t.boolean :missing_submission_deduction_enabled, null: false, default: false
@@ -2840,777 +1581,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.decimal :late_submission_minimum_percent, precision: 5, scale: 2, null: false, default: 0
       t.timestamps precision: nil
       t.references :root_account, foreign_key: { to_table: :accounts }
-    end
-
-    create_table :learning_outcomes do |t|
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.string :short_description, null: false, limit: 255
-      t.string :context_code, limit: 255
-      t.text :description
-      t.text :data
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.string :migration_id, limit: 255
-      t.string :vendor_guid, limit: 255, index: true
-      t.string :low_grade, limit: 255
-      t.string :high_grade, limit: 255
-      t.string :display_name, limit: 255
-      t.string :calculation_method, limit: 255
-      t.integer :calculation_int, limit: 2
-      t.string :vendor_guid_2, limit: 255, index: true
-      t.string :migration_id_2, limit: 255
-      t.references :outcome_import, index: false
-      t.bigint :root_account_ids, array: true
-      t.references :copied_from_outcome, index: { where: "copied_from_outcome_id IS NOT NULL" }
-      t.timestamp :archived_at, precision: 6, default: nil
-
-      t.index [:context_id, :context_type]
-    end
-
-    create_table :learning_outcome_groups do |t|
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.string :title, null: false, limit: 255
-      t.references :learning_outcome_group, foreign_key: true, index: { where: "learning_outcome_group_id IS NOT NULL" }
-      t.references :root_learning_outcome_group,
-                   foreign_key: { to_table: :learning_outcome_groups },
-                   index: { where: "root_learning_outcome_group_id IS NOT NULL" }
-      t.string :workflow_state, null: false, limit: 255
-      t.text :description
-      t.timestamps precision: nil
-      t.string :migration_id, limit: 255
-      t.string :vendor_guid, limit: 255, index: true
-      t.string :low_grade, limit: 255
-      t.string :high_grade, limit: 255
-      t.string :vendor_guid_2, limit: 255
-      t.string :migration_id_2, limit: 255
-      t.references :outcome_import, index: false
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.references :source_outcome_group,
-                   index: { where: "source_outcome_group_id IS NOT NULL" },
-                   foreign_key: { to_table: :learning_outcome_groups }
-      t.timestamp :archived_at, precision: 6, default: nil
-
-      t.index [:context_id, :context_type]
-      t.index %i[context_type context_id vendor_guid_2], name: "index_learning_outcome_groups_on_context_and_vendor_guid"
-    end
-
-    create_table :learning_outcome_question_results do |t|
-      t.references :learning_outcome_result, index: { name: "index_LOQR_on_learning_outcome_result_id" }
-      t.references :learning_outcome, index: false
-      t.bigint :associated_asset_id
-      t.string :associated_asset_type, limit: 255
-      t.float :score
-      t.float :possible
-      t.boolean :mastery
-      t.float :percent
-      t.integer :attempt
-      t.text :title
-      t.float :original_score
-      t.float :original_possible
-      t.boolean :original_mastery
-      t.timestamp :assessed_at
-      t.timestamps precision: nil
-      t.timestamp :submitted_at
-      t.references :root_account, foreign_key: { to_table: :accounts }
-    end
-
-    create_table :learning_outcome_results do |t|
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.string :context_code, limit: 255
-      t.bigint :association_id
-      t.string :association_type, limit: 255
-      t.references :content_tag, foreign_key: true
-      t.references :learning_outcome, foreign_key: true, index: { where: "learning_outcome_id IS NOT NULL" }
-      t.boolean :mastery
-      t.references :user, foreign_key: true, index: false
-      t.float :score
-      t.timestamps precision: nil
-      t.integer :attempt
-      t.float :possible
-      t.float :original_score
-      t.float :original_possible
-      t.boolean :original_mastery
-      t.bigint :artifact_id
-      t.string :artifact_type, limit: 255
-      t.timestamp :assessed_at
-      t.string :title, limit: 255
-      t.float :percent
-      t.bigint :associated_asset_id
-      t.string :associated_asset_type, limit: 255
-      t.timestamp :submitted_at
-      t.boolean :hide_points, default: false, null: false
-      t.boolean :hidden, default: false, null: false
-      t.string :user_uuid, limit: 255
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.string :workflow_state, default: "active", null: false
-
-      t.index %i[user_id content_tag_id association_id association_type associated_asset_id associated_asset_type],
-              unique: true,
-              name: "index_learning_outcome_results_association"
-      t.index [:artifact_id, :artifact_type], name: "lor_artifact_id_idx"
-    end
-
-    create_table :live_assessments_assessments do |t|
-      t.string :key, null: false, limit: 255
-      t.string :title, null: false, limit: 255
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.timestamps precision: nil
-
-      t.index %i[context_id context_type key], unique: true, name: "index_live_assessments"
-    end
-
-    create_table :live_assessments_results do |t|
-      t.references :user, null: false
-      t.references :assessor, null: false, foreign_key: { to_table: :users }
-      t.references :assessment, null: false, foreign_key: { to_table: :live_assessments_assessments }, index: false
-      t.boolean :passed, null: false
-      t.timestamp :assessed_at, null: false
-
-      t.index [:assessment_id, :user_id]
-    end
-
-    create_table :live_assessments_submissions do |t|
-      t.references :user, null: false, foreign_key: true
-      t.references :assessment, null: false, foreign_key: { to_table: :live_assessments_assessments }, index: false
-      t.float :possible
-      t.float :score
-      t.timestamp :assessed_at
-      t.timestamps precision: nil
-
-      t.index [:assessment_id, :user_id], unique: true
-    end
-
-    create_table :llm_responses do |t|
-      t.references :associated_assignment, foreign_key: { to_table: :assignments }, null: false
-      t.references :user, null: false, foreign_key: true
-      t.string :prompt_name, null: false, limit: 255
-      t.string :prompt_model_id, null: false, limit: 255
-      t.jsonb :prompt_dynamic_content
-      t.text :raw_response, null: false
-      t.integer :input_tokens, null: false
-      t.integer :output_tokens, null: false
-      t.float :response_time, null: false
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.timestamps
-
-      t.replica_identity_index
-      t.index [:prompt_name, :prompt_model_id]
-    end
-
-    create_table :lti_assets do |t|
-      t.uuid :uuid, null: false, index: { unique: true }
-      t.references :attachment
-      t.references :submission, foreign_key: true
-      t.string :workflow_state, limit: 255, null: false, default: "active"
-      t.timestamps
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :sha256_checksum, limit: 64
-      t.integer :submission_attempt
-      t.references :discussion_entry_version,
-                   foreign_key: { on_delete: :nullify },
-                   index: {
-                     unique: true,
-                     where: "discussion_entry_version_id IS NOT NULL",
-                     name: "index_lti_assets_unique_discussion_entry_version_id"
-                   }
-
-      t.check_constraint <<~SQL.squish, name: "chk_one_asset_locator_present"
-        (
-          (attachment_id IS NOT NULL)::int +
-          (submission_attempt IS NOT NULL)::int +
-          (discussion_entry_version_id IS NOT NULL)::int
-        ) <= 1
-      SQL
-
-      t.replica_identity_index
-      t.index %i[submission_id attachment_id],
-              unique: true,
-              where: "submission_id IS NOT NULL and attachment_id IS NOT NULL",
-              name: "index_lti_assets_unique_submission_id_and_attachment_id"
-
-      t.index %i[submission_id submission_attempt],
-              unique: true,
-              where: "submission_id IS NOT NULL and submission_attempt IS NOT NULL",
-              name: "index_lti_assets_unique_submission_id_and_submission_attempt"
-    end
-
-    create_table :lti_asset_processors do |t|
-      t.string :url, limit: 4.kilobytes
-      t.string :title, limit: 255
-      t.string :text, limit: 255
-      t.jsonb :custom
-      t.jsonb :icon
-      t.jsonb :window
-      t.jsonb :iframe
-      t.jsonb :report
-      t.references :assignment, null: false, foreign_key: true
-      t.references :context_external_tool, null: false, foreign_key: true
-      t.string :workflow_state, limit: 255, null: false
-      t.timestamps
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :migration_id, limit: 255
-
-      t.replica_identity_index
-      t.index [:assignment_id, :migration_id],
-              where: "(migration_id IS NOT NULL)",
-              name: "index_lti_asset_processors_on_assignment_and_migration_id"
-    end
-
-    create_table :lti_asset_processor_eula_acceptances do |t|
-      t.references :user, null: false, foreign_key: true
-      t.boolean :accepted, default: false, null: false
-      t.timestamp :timestamp, null: false
-      t.references :context_external_tool, null: false, foreign_key: true, index: { name: "idx_on_context_external_tool_id_236cb0425a" }
-
-      t.string :workflow_state, limit: 255, null: false, default: "active"
-      t.timestamps
-
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.replica_identity_index
-      t.index %i[user_id context_external_tool_id], where: "workflow_state = 'active'", name: "idx_on_user_id_context_external_tool_id_bee0622bb7"
-    end
-
-    create_table :lti_asset_reports do |t|
-      t.string :report_type, null: false
-      t.timestamp :timestamp, null: false
-      t.string :title
-      t.string :comment
-      t.string :indication_color, limit: 255
-      t.string :indication_alt, limit: 255
-      t.string :processing_progress, null: false
-      t.string :error_code
-      t.integer :priority, null: false
-      t.jsonb :extensions, null: false, default: {}
-      t.references :lti_asset, null: false, foreign_key: true
-      t.references :lti_asset_processor, null: false, foreign_key: true
-      t.string :workflow_state, limit: 255, null: false
-      t.timestamps
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :result, limit: 255, default: nil
-      t.boolean :visible_to_owner, null: false, default: false
-
-      t.replica_identity_index
-      t.index %i[lti_asset_id lti_asset_processor_id report_type],
-              unique: true,
-              where: "workflow_state = 'active'",
-              name: "idx_on_lti_asset_id_lti_asset_processor_id_report_t_a649bf83c5"
-    end
-
-    create_table :lti_context_controls do |t|
-      t.boolean :available, null: false, default: true
-      t.string :path, null: false, limit: 4096, index: true
-      t.references :deployment, foreign_key: { to_table: :context_external_tools }, null: false
-      t.references :registration, null: false
-      t.references :context, polymorphic: %i[account course], foreign_key: true, null: false
-      t.references :created_by, foreign_key: { to_table: :users }, index: { where: "created_by_id IS NOT NULL" }
-      t.references :updated_by, foreign_key: { to_table: :users }, index: { where: "updated_by_id IS NOT NULL" }
-      t.string :workflow_state, limit: 48, null: false, default: "active"
-      t.timestamps
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.replica_identity_index
-      t.index [:account_id, :deployment_id],
-              unique: true,
-              name: "index_lti_context_controls_on_account_and_deployment",
-              where: "account_id IS NOT NULL"
-      t.index [:course_id, :deployment_id],
-              unique: true,
-              name: "index_lti_context_controls_on_course_and_deployment",
-              where: "course_id IS NOT NULL"
-    end
-
-    create_table :lti_import_histories do |t|
-      t.string :target_lti_id, null: false, limit: 255
-      t.string :source_lti_id, null: false, limit: 255
-      t.timestamps
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.replica_identity_index
-      t.index %i[target_lti_id source_lti_id], unique: true, name: "index_lti_import_histories_on_target_source"
-    end
-
-    create_table :lti_ims_registrations do |t|
-      t.jsonb :lti_tool_configuration, null: false
-      t.references :developer_key, null: false, foreign_key: true
-      t.text :redirect_uris, array: true, default: [], null: false
-      t.text :initiate_login_uri, null: false
-      t.string :client_name, null: false
-      t.text :jwks_uri, null: false
-      t.text :logo_uri
-      t.string :contacts, array: true, default: [], null: false, limit: 255
-      t.text :client_uri
-      t.text :policy_uri
-      t.text :tos_uri
-      t.text :scopes, array: true, default: [], null: false
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.timestamps precision: 6
-      t.string :guid
-      t.jsonb :registration_overlay, default: {}
-      t.references :lti_registration,
-                   index: { where: "lti_registration_id IS NOT NULL" },
-                   foreign_key: { to_table: :lti_registrations },
-                   null: true
-      t.string :workflow_state, limit: 255, default: "active"
-      t.string :unified_tool_id, limit: 255
-      t.string :registration_url, limit: 4096
-
-      t.replica_identity_index
-    end
-
-    create_table :lti_line_items do |t|
-      t.float :score_maximum, null: false
-      t.string :label, null: false
-      t.string :resource_id, index: true
-      t.string :tag, index: true
-      t.references :lti_resource_link, foreign_key: true
-      t.references :assignment, null: false, foreign_key: true
-      t.timestamps precision: nil
-      t.bigint :client_id, null: false, index: true
-      t.string :workflow_state, default: "active", null: false, index: true
-      t.jsonb :extensions, default: {}
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.boolean :coupled, default: true, null: false
-      t.timestamp :end_date_time
-      t.datetime :start_date_time
-
-      t.replica_identity_index
-    end
-
-    create_table :lti_links do |t|
-      t.string :resource_link_id, null: false, index: { unique: true }
-      t.string :vendor_code, null: false
-      t.string :product_code, null: false
-      t.string :resource_type_code, null: false
-      t.bigint :linkable_id
-      t.string :linkable_type
-      t.text :custom_parameters
-      t.text :resource_url
-      t.timestamps precision: nil
-
-      t.index [:linkable_id, :linkable_type]
-    end
-
-    create_table :lti_message_handlers do |t|
-      t.string :message_type, null: false, limit: 255
-      t.string :launch_path, null: false, limit: 255
-      t.text :capabilities
-      t.text :parameters
-      t.references :resource_handler,
-                   null: false,
-                   foreign_key: { to_table: :lti_resource_handlers },
-                   index: false
-      t.timestamps precision: nil
-      t.references :tool_proxy, foreign_key: { to_table: :lti_tool_proxies }
-
-      t.index [:resource_handler_id, :message_type],
-              name: "index_lti_message_handlers_on_resource_handler_and_type",
-              unique: true
-    end
-
-    create_table :lti_notice_handlers do |t|
-      t.belongs_to :account, null: false, index: false, foreign_key: true
-      t.string :notice_type, null: false, limit: 255
-      t.string :url, null: false, limit: 4.kilobytes
-      t.string :workflow_state, null: false, default: "active", limit: 255
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :context_external_tool, null: false, foreign_key: true
-      t.timestamps
-      t.integer :max_batch_size
-
-      t.replica_identity_index
-      t.index %i[account_id context_external_tool_id], name: "idx_on_account_id_context_external_tool_id_6c0590594f"
-    end
-
-    create_table :lti_overlays do |t|
-      t.belongs_to :registration, null: false
-      t.belongs_to :account, null: false, index: false, foreign_key: true
-      t.belongs_to :updated_by, foreign_key: { to_table: :users }
-      t.string :workflow_state, null: false, default: "active", limit: 255
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.jsonb :data, null: false, default: {}
-      t.timestamps
-
-      t.replica_identity_index
-      t.index %i[account_id registration_id], unique: true
-    end
-
-    create_table :lti_overlay_versions do |t|
-      t.belongs_to :account, null: false, foreign_key: true
-      t.belongs_to :lti_overlay, null: false, foreign_key: { to_table: :lti_overlays }
-      t.belongs_to :created_by, foreign_key: { to_table: :users }
-      t.jsonb :diff, null: false
-      t.timestamps
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.boolean :caused_by_reset, default: false, null: false
-
-      t.replica_identity_index
-    end
-
-    create_table :lti_product_families do |t|
-      t.string :vendor_code, null: false, limit: 255
-      t.string :product_code, null: false, limit: 255
-      t.string :vendor_name, null: false, limit: 255
-      t.text :vendor_description
-      t.string :website, limit: 255
-      t.string :vendor_email, limit: 255
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }
-      t.timestamps precision: nil
-      t.references :developer_key, index: false
-
-      t.index %i[product_code vendor_code root_account_id developer_key_id],
-              unique: true,
-              name: "product_family_uniqueness"
-    end
-
-    create_table :lti_registrations, if_not_exists: true do |t|
-      t.boolean :internal_service, null: false, default: false
-      t.belongs_to :account, null: false, foreign_key: true
-      t.belongs_to :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.belongs_to :created_by, foreign_key: { to_table: :users }, index: { if_not_exists: true }
-      t.belongs_to :updated_by, foreign_key: { to_table: :users }, index: { if_not_exists: true }
-      t.string :name, null: false, index: true, limit: 255
-      t.string :admin_nickname, limit: 255
-      t.string :vendor, limit: 255
-      t.string :workflow_state, default: "active", null: false, limit: 255
-      t.timestamps
-      t.text :description, limit: 2048, default: nil
-      t.references :template_registration,
-                   foreign_key: false, # this is almost always cross-shard
-                   index: { where: "template_registration_id IS NOT NULL" }
-
-      t.replica_identity_index
-    end
-
-    create_table :lti_registration_account_bindings do |t|
-      t.belongs_to :registration, null: false
-      t.belongs_to :account, null: false, foreign_key: true
-      t.belongs_to :created_by, foreign_key: { to_table: :users }
-      t.belongs_to :updated_by, foreign_key: { to_table: :users }
-      t.string :workflow_state, null: false, default: "off"
-
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :developer_key_account_binding, foreign_key: true, index: { name: "index_lrab_on_developer_key_account_binding_id" }
-      t.replica_identity_index
-      t.timestamps
-
-      t.index %i[account_id registration_id], name: "index_lti_reg_bindings_on_account_id_and_registration_id", unique: true
-    end
-
-    create_table :lti_registration_history_entries do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :lti_registration, null: false
-      t.references :created_by, foreign_key: { to_table: :users }
-      t.jsonb :diff, null: false
-      t.text :update_type, null: false
-      t.text :comment
-      t.timestamps
-      t.jsonb :old_configuration
-      t.jsonb :new_configuration
-      t.jsonb :old_context_controls
-      t.jsonb :new_context_controls
-
-      t.replica_identity_index
-    end
-
-    create_table :lti_registration_update_requests do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.timestamps
-      t.uuid :uuid
-      t.references :lti_registration, null: false, foreign_key: false
-      t.jsonb :lti_ims_registration
-      t.jsonb :canvas_lti_configuration
-      t.references :created_by, foreign_key: { to_table: :users }
-      t.references :updated_by, foreign_key: { to_table: :users }
-      t.date :accepted_at
-      t.date :rejected_at
-      t.boolean :reinstall, null: false, default: false
-      t.boolean :tool_initiated, null: false, default: false
-      t.string :comment, limit: 500
-
-      t.check_constraint "(lti_ims_registration IS NOT NULL AND canvas_lti_configuration IS NULL) OR " \
-                         "(lti_ims_registration IS NULL AND canvas_lti_configuration IS NOT NULL)",
-                         name: "registration_config_mutually_exclusive"
-
-      t.replica_identity_index
-    end
-
-    create_table :lti_resource_handlers do |t|
-      t.string :resource_type_code, null: false, limit: 255
-      t.string :placements, limit: 255
-      t.string :name, null: false, limit: 255
-      t.text :description
-      t.text :icon_info
-      t.references :tool_proxy,
-                   null: false,
-                   foreign_key: { to_table: :lti_tool_proxies },
-                   index: false
-      t.timestamps precision: nil
-
-      t.index [:tool_proxy_id, :resource_type_code],
-              name: "index_lti_resource_handlers_on_tool_proxy_and_type_code",
-              unique: true
-    end
-
-    create_table :lti_resource_links do |t|
-      t.timestamps precision: nil
-      t.references :context_external_tool, null: false, foreign_key: { to_table: :context_external_tools }
-      t.string :workflow_state, default: "active", null: false, index: true
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.bigint :context_id, null: false
-      t.string :context_type, limit: 255, null: false
-      t.jsonb :custom
-      t.uuid :lookup_uuid, null: false
-      t.uuid :resource_link_uuid, null: false, index: { unique: true }
-      t.string :url
-      t.string :lti_1_1_id
-      t.string :title
-
-      t.replica_identity_index
-      t.index [:context_id, :context_type], name: "index_lti_resource_links_by_context_id_context_type"
-      t.index %i[lookup_uuid context_id context_type],
-              unique: true,
-              name: "index_lti_resource_links_unique_lookup_uuid_on_context"
-    end
-
-    create_table :lti_resource_placements do |t|
-      t.string :placement, null: false, limit: 255
-      t.timestamps precision: nil
-      t.references :message_handler,
-                   foreign_key: { to_table: :lti_message_handlers },
-                   index: { where: "message_handler_id IS NOT NULL" }
-
-      t.index [:placement, :message_handler_id],
-              unique: true,
-              where: "message_handler_id IS NOT NULL",
-              name: "index_resource_placements_on_placement_and_message_handler"
-    end
-
-    create_table :lti_results do |t|
-      t.float :result_score
-      t.float :result_maximum
-      t.text :comment
-      t.string :activity_progress
-      t.string :grading_progress
-      t.references :lti_line_item, null: false, foreign_key: true
-      t.references :submission, foreign_key: true
-      t.references :user, null: false, foreign_key: true
-      t.timestamps precision: nil
-      t.string :workflow_state, default: "active", null: false, index: true
-      t.jsonb :extensions, default: {}
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.replica_identity_index
-      t.index %i[lti_line_item_id user_id], unique: true
-    end
-
-    create_table :lti_tool_configurations do |t|
-      t.references :developer_key, null: false, foreign_key: true, index: { unique: true }
-      t.timestamps precision: nil
-      t.string :disabled_placements, array: true, default: []
-      t.string :privacy_level
-      t.string :unified_tool_id, limit: 255
-      t.references :lti_registration, foreign_key: true, index: { where: "lti_registration_id IS NOT NULL" }
-      t.string :title, limit: 255
-      t.text :description, limit: 4_000
-      t.string :target_link_uri, limit: 4_000
-      t.string :domain, limit: 4_000
-      t.string :tool_id, limit: 255
-      t.string :public_jwk_url, limit: 4_000
-      t.string :oidc_initiation_url, limit: 4_000
-      t.jsonb :oidc_initiation_urls, default: {}, null: false
-      t.jsonb :custom_fields, default: {}, null: false
-      t.jsonb :launch_settings, default: {}, null: false
-      t.jsonb :placements, default: [], null: false
-      t.jsonb :public_jwk
-      t.text :scopes, array: true, default: [], null: false
-      t.text :redirect_uris, array: true, default: [], null: false
-    end
-
-    create_table :lti_tool_consumer_profiles do |t|
-      t.text :services
-      t.text :capabilities
-      t.string :uuid, null: false, index: { unique: true }
-      t.references :developer_key, null: false, foreign_key: true, index: { unique: true }
-      t.timestamps precision: nil
-    end
-
-    create_table :lti_tool_proxies do |t|
-      t.text :shared_secret, null: false
-      t.string :guid, null: false, limit: 255, index: true
-      t.string :product_version, null: false, limit: 255
-      t.string :lti_version, null: false, limit: 255
-      t.references :product_family, null: false, foreign_key: { to_table: :lti_product_families }
-      t.bigint :context_id, null: false
-      t.string :workflow_state, null: false, limit: 255
-      t.text :raw_data, null: false
-      t.timestamps precision: nil
-      # NOTE: I think the original migration didn't want this to remain the
-      # default, but they didn't remove it properly, so it still is.
-      t.string :context_type, null: false, default: "Account", limit: 255
-      t.string :name, limit: 255
-      t.text :description
-      t.text :update_payload
-      t.text :registration_url
-      t.string :subscription_id
-      t.references :migrated_to_context_external_tool,
-                   foreign_key: { to_table: :context_external_tools, on_delete: :nullify },
-                   index: {
-                     where: "migrated_to_context_external_tool_id IS NOT NULL"
-                   }
-    end
-
-    create_table :lti_tool_proxy_bindings do |t|
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.references :tool_proxy, null: false, foreign_key: { to_table: :lti_tool_proxies }
-      t.timestamps precision: nil
-      t.boolean :enabled, null: false, default: true
-
-      t.index %i[context_id context_type tool_proxy_id], name: "index_lti_tool_proxy_bindings_on_context_and_tool_proxy", unique: true
-    end
-
-    create_table :lti_tool_settings do |t|
-      t.references :tool_proxy, index: false
-      t.bigint :context_id
-      t.string :context_type, limit: 255
-      t.text :resource_link_id
-      t.text :custom
-      t.timestamps precision: nil
-      t.string :product_code
-      t.string :vendor_code
-      t.string :resource_type_code
-      t.text :custom_parameters
-      t.text :resource_url
-
-      t.index %i[resource_link_id context_type context_id tool_proxy_id], name: "index_lti_tool_settings_on_link_context_and_tool_proxy", unique: true
-    end
-
-    create_table :master_courses_child_content_tags do |t|
-      # mainly for bulk loading on import
-      t.references :child_subscription,
-                   null: false,
-                   foreign_key: { to_table: :master_courses_child_subscriptions },
-                   index: { name: "index_child_content_tags_on_subscription" }
-      t.references :content,
-                   polymorphic: { limit: 255 },
-                   null: false,
-                   index: { unique: true, name: "index_child_content_tags_on_content" }
-      t.text :downstream_changes
-      t.string :migration_id, index: { name: "index_child_content_tags_on_migration_id" }
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.timestamps null: false, default: -> { "now()" }
-
-      t.index [:child_subscription_id, :migration_id],
-              opclass: { migration_id: :text_pattern_ops },
-              name: "index_mc_child_content_tags_on_sub_and_migration_id_pattern_ops"
-    end
-
-    create_table :master_courses_child_subscriptions do |t|
-      t.references :master_template, null: false, foreign_key: { to_table: :master_courses_master_templates }
-      # we may have to drop this foreign key at some point for cross-shard subscriptions
-      t.references :child_course,
-                   foreign_key: { to_table: :courses },
-                   null: false,
-                   index: { name: "index_child_subscriptions_on_child_course_id" }
-      t.string :workflow_state, null: false, limit: 255
-      # we can use this to keep track of which subscriptions are new
-      # vs. which ones have been getting regular updates and we can use a selective copy for
-      t.boolean :use_selective_copy, null: false, default: false
-      t.timestamps precision: nil
-      t.references :root_account, foreign_key: { to_table: :accounts }
-
-      t.index [:master_template_id, :child_course_id],
-              unique: true,
-              where: "workflow_state <> 'deleted'",
-              name: "index_mc_child_subscriptions_on_template_id_and_course_id"
-    end
-
-    create_table :master_courses_master_content_tags do |t|
-      t.references :master_template, null: false, foreign_key: { to_table: :master_courses_master_templates }
-      # should we add a workflow state and make this soft-deletable?
-      # maybe someday if we decide to use these to define the template content aets
-      t.references :content, polymorphic: { limit: 255 }, null: false, index: false
-      # when we export an object for a master migration we'll set this column on the tag
-      # when we update the content we'll erase this
-      # so now we'll know what's been updated since the last successful export
-      t.references :current_migration,
-                   foreign_key: { to_table: :master_courses_master_migrations },
-                   index: { where: "current_migration_id IS NOT NULL",
-                            name: "index_master_content_tags_on_current_migration_id" }
-      t.text :restrictions # we might not leave this at settings/content
-      t.string :migration_id, index: { unique: true, name: "index_master_content_tags_on_migration_id" }
-      t.boolean :use_default_restrictions, default: false, null: false
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.timestamps null: false, default: -> { "now()" }
-
-      t.index %i[master_template_id content_type content_id],
-              unique: true,
-              name: "index_master_content_tags_on_template_id_and_content"
-    end
-
-    create_table :master_courses_master_migrations do |t|
-      t.references :master_template, null: false, foreign_key: { to_table: :master_courses_master_templates }
-      t.references :user, index: false # exports use a bunch of terrible user-dependent stuff
-      # we can just use serialized columns here to store the rest of the data
-      # instead of a million rows
-      # since we won't really be needing any of it separately
-      t.text :export_results # we can store the initial export details here
-      t.timestamp :exports_started_at
-      t.timestamp :imports_queued_at
-      t.string :workflow_state, null: false, limit: 255
-      t.timestamps precision: nil
-      t.timestamp :imports_completed_at
-      t.text :comment
-      t.boolean :send_notification, default: false, null: false
-      t.text :migration_settings
-      t.references :root_account, foreign_key: { to_table: :accounts }
-    end
-
-    create_table :master_courses_master_templates do |t|
-      t.references :course, null: false, foreign_key: true
-      t.boolean :full_course, null: false, default: true # we may not ever get around to allowing selective collection sets out but just in case
-      t.string :workflow_state, limit: 255
-      t.timestamps precision: nil
-      # due to paranoia about race conditions around trying to make multiple migrations at once
-      # we'll lock the template before we create the migration
-      # and mark this column with the new migration unless there's already a currently running one, in which case we'll abort
-      t.references :active_migration,
-                   foreign_key: { to_table: :master_courses_master_migrations },
-                   index: { where: "active_migration_id IS NOT NULL" }
-      t.text :default_restrictions
-      t.boolean :use_default_restrictions_by_type, default: false, null: false
-      t.text :default_restrictions_by_type
-      t.references :root_account, foreign_key: { to_table: :accounts }
-
-      t.index :course_id,
-              unique: true,
-              where: "full_course AND workflow_state <> 'deleted'",
-              name: "index_master_templates_unique_on_course_and_full"
-    end
-
-    create_table :master_courses_migration_results do |t|
-      t.references :master_migration,
-                   null: false,
-                   foreign_key: { to_table: :master_courses_master_migrations },
-                   index: false
-      t.references :content_migration, null: false, foreign_key: true
-      t.references :child_subscription, null: false, foreign_key: { to_table: :master_courses_child_subscriptions }
-      t.string :import_type, null: false
-      t.string :state, null: false
-      t.text :results
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.timestamps null: false, default: -> { "now()" }
-
-      t.index [:master_migration_id, :state],
-              name: "index_mc_migration_results_on_master_mig_id_and_state"
-      t.index [:master_migration_id, :content_migration_id],
-              unique: true,
-              name: "index_mc_migration_results_on_master_and_content_migration_ids"
     end
 
     create_table :media_objects do |t|
@@ -3631,11 +1601,8 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :attachment
       t.integer :total_size
       t.string :old_media_id, limit: 255, index: true
-      t.string :auto_caption_status, limit: 255
       t.string :auto_caption_media_id, limit: 255
 
-      t.check_constraint "auto_caption_status IN ('complete', 'processing', 'failed_initial_validation', 'failed_handoff', 'failed_request', 'non_english_captions', 'failed_captions', 'failed_to_pull')",
-                         name: "chk_auto_caption_status_enum"
 
       t.index [:context_id, :context_type]
     end
@@ -3652,16 +1619,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
 
       t.index [:media_object_id, :locale], name: "media_object_id_locale"
       t.index [:attachment_id, :locale], where: "attachment_id IS NOT NULL", unique: true
-    end
-
-    create_table :mentions do |t|
-      t.references :discussion_entry, null: false, foreign_key: true
-      t.references :user, null: false, foreign_key: true
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :workflow_state, default: "active", null: false, limit: 255
-      t.timestamps precision: 6
-
-      t.replica_identity_index
     end
 
     create_table :messages do |t|
@@ -3695,46 +1652,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index :created_at
     end
 
-    create_table :microsoft_sync_groups do |t|
-      t.references :course, foreign_key: true, index: { unique: true }, null: false
-      t.string :workflow_state, null: false, default: "pending"
-      t.string :job_state
-      t.timestamp :last_synced_at
-      t.timestamp :last_manually_synced_at
-      t.text :last_error
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.timestamps precision: 6
-      t.string :ms_group_id
-      t.references :last_error_report, index: false
-      t.text :debug_info
-
-      t.replica_identity_index
-    end
-
-    create_table :microsoft_sync_partial_sync_changes do |t|
-      t.references :course, null: false, foreign_key: true
-      t.references :user, null: false, foreign_key: true
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.string :enrollment_type, null: false
-      t.timestamps precision: 6
-
-      t.replica_identity_index
-      t.index %i[course_id user_id enrollment_type],
-              unique: true,
-              name: "index_microsoft_sync_partial_sync_changes_course_user_enroll"
-    end
-
-    create_table :microsoft_sync_user_mappings do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :user, null: false, foreign_key: true, index: false
-      t.string :aad_id
-      t.timestamps precision: 6
-      t.boolean :needs_updating, default: false, null: false
-
-      t.replica_identity_index
-      t.index [:user_id, :root_account_id], unique: true, name: "index_microsoft_sync_user_mappings_ra_id_user_id"
-    end
-
     create_table :migration_issues do |t|
       t.references :content_migration, null: false, foreign_key: true
       t.text :description
@@ -3744,68 +1661,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :error_report, index: false
       t.text :error_message
       t.timestamps precision: nil
-    end
-
-    create_table :moderation_graders do |t|
-      t.string :anonymous_id, limit: 5, null: false
-      t.references :assignment, null: false, foreign_key: true
-      t.references :user, null: false, foreign_key: true, index: false
-      t.timestamps precision: nil
-      t.boolean :slot_taken, default: true, null: false
-
-      t.index [:assignment_id, :anonymous_id], unique: true
-      t.index [:user_id, :assignment_id], unique: true
-    end
-
-    create_table :moderated_grading_provisional_grades do |t|
-      t.string :grade, limit: 255
-      t.float :score
-      t.timestamp :graded_at
-      t.references :scorer, null: false, foreign_key: { to_table: :users }
-      t.references :submission, null: false, foreign_key: true
-      t.timestamps precision: nil
-      t.boolean :final, null: false, default: false
-      t.references :source_provisional_grade,
-                   foreign_key: { to_table: :moderated_grading_provisional_grades,
-                                  name: "provisional_grades_source_provisional_grade_fk" },
-                   index: { where: "source_provisional_grade_id IS NOT NULL",
-                            name: "index_provisional_grades_on_source_grade" }
-      t.boolean :graded_anonymously
-
-      t.index :submission_id,
-              unique: true,
-              where: "final = TRUE",
-              name: "idx_mg_provisional_grades_unique_submission_when_final"
-      t.index [:submission_id, :scorer_id],
-              unique: true,
-              name: "idx_mg_provisional_grades_unique_sub_scorer_when_not_final",
-              where: "final = FALSE"
-    end
-
-    create_table :moderated_grading_selections do |t|
-      t.references :assignment, null: false, foreign_key: true, index: false
-      t.references :student, null: false, foreign_key: {  to_table: :users }
-      t.references :selected_provisional_grade,
-                   foreign_key: { to_table: :moderated_grading_provisional_grades },
-                   index: { where: "selected_provisional_grade_id IS NOT NULL",
-                            name: "index_moderated_grading_selections_on_selected_grade" }
-      t.timestamps precision: nil
-
-      t.index [:assignment_id, :student_id],
-              unique: true,
-              name: "idx_mg_selections_unique_on_assignment_and_student"
-    end
-
-    create_table :notification_endpoints do |t|
-      t.references :access_token, null: false, foreign_key: true
-      t.string :token, null: false, limit: 255
-      t.string :arn, null: false, limit: 255
-      t.timestamps precision: nil
-      t.string :workflow_state, default: "active", null: false, index: true
-
-      t.index [:access_token_id, :arn],
-              where: "workflow_state='active'",
-              unique: true
     end
 
     create_table :notifications do |t|
@@ -3832,7 +1687,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :workflow_state, default: "active", null: false
       t.timestamps
 
-      t.check_constraint "type IN ('custom', 'product', 'client_id', 'lti_advantage', 'service_user_key', 'token', 'user', 'tool', 'session', 'ip')", name: "chk_type_enum"
+      t.check_constraint "type IN ('custom', 'client_id', 'service_user_key', 'token', 'user', 'session', 'ip')", name: "chk_type_enum"
       t.check_constraint "workflow_state IN ('active', 'deleted')", name: "chk_workflow_state_enum"
 
       t.index %i[type identifier], name: "index_on_client_identifier"
@@ -3841,80 +1696,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.replica_identity_index
     end
 
-    create_table :notification_policies do |t|
-      t.references :notification
-      t.references :communication_channel, null: false, foreign_key: true, index: false
-      t.string :frequency, default: "immediately", null: false, limit: 255
-      t.timestamps precision: nil
-
-      t.index [:communication_channel_id, :notification_id], unique: true, name: "index_notification_policies_on_cc_and_notification_id"
-    end
-
-    create_table :notification_policy_overrides do |t|
-      t.references :context,
-                   polymorphic: { default: "Course" },
-                   null: false,
-                   index: { name: "index_notification_policy_overrides_on_context" }
-      t.references :communication_channel, null: false, foreign_key: true
-      t.references :notification, index: false
-      t.string :workflow_state, default: "active", null: false
-      t.string :frequency
-      t.timestamps precision: nil
-
-      t.index %i[communication_channel_id notification_id],
-              name: "index_notification_policies_overrides_on_cc_id_and_notification"
-      t.index %i[context_id context_type communication_channel_id notification_id],
-              where: "notification_id IS NOT NULL",
-              unique: true,
-              name: "index_notification_policies_overrides_uniq_context_notification"
-      t.index %i[context_id context_type communication_channel_id],
-              where: "notification_id IS NULL",
-              unique: true,
-              name: "index_notification_policies_overrides_uniq_context_and_cc"
-    end
-
-    create_table :oauth_requests do |t|
-      t.string :token, limit: 255
-      t.string :secret, limit: 255
-      t.string :user_secret, limit: 255
-      t.string :return_url, limit: 4.kilobytes
-      t.string :workflow_state, limit: 255
-      t.references :user, foreign_key: true, index: { where: "user_id IS NOT NULL" }
-      t.string :original_host_with_port, limit: 255
-      t.string :service, limit: 255
-      t.timestamps precision: nil
-    end
-
-    create_table :observer_alert_thresholds do |t|
-      t.string :alert_type, null: false
-      t.string :threshold
-      t.string :workflow_state, default: "active", null: false
-      t.timestamps precision: nil
-      t.references :user, null: false, foreign_key: true
-      t.references :observer, null: false, foreign_key: { to_table: :users }
-
-      t.index %i[alert_type user_id observer_id], unique: true, name: "observer_alert_thresholds_on_alert_type_and_observer_and_user"
-    end
-
-    create_table :observer_alerts do |t|
-      t.references :observer_alert_threshold, null: false, foreign_key: true
-      t.references :context, polymorphic: true, index: { name: "index_observer_alerts_on_context_type_and_context_id" }
-      t.string :alert_type, null: false
-      t.string :workflow_state, default: "unread", null: false
-      t.timestamp :action_date, null: false
-      t.string :title, null: false
-      t.timestamps precision: nil
-      t.references :user, null: false, foreign_key: true
-      t.references :observer, null: false, foreign_key: { to_table: :users }
-    end
-
-    create_table :observer_pairing_codes do |t|
-      t.references :user, null: false, foreign_key: true
-      t.string :code, null: false, limit: 10
-      t.timestamp :expires_at, null: false, index: true
-      t.string :workflow_state, default: "active", null: false
-      t.timestamps precision: nil
-    end
 
     create_table :one_time_passwords do |t|
       t.references :user, null: false, foreign_key: true, index: false
@@ -3923,123 +1704,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps precision: nil
 
       t.index [:user_id, :code], unique: true
-    end
-
-    create_table :originality_reports do |t|
-      t.references :attachment
-      t.float :originality_score
-      t.references :originality_report_attachment, index: false
-      t.text :originality_report_url
-      t.text :originality_report_lti_url
-      t.timestamps precision: nil
-      t.references :submission, null: false, foreign_key: true
-      t.string :workflow_state, null: false, default: "pending"
-      t.text :link_id
-      t.text :error_message
-      t.timestamp :submission_time, index: true
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.replica_identity_index
-    end
-
-    create_table :outcome_calculation_methods do |t|
-      t.references :context,
-                   polymorphic: { limit: 255 },
-                   null: false,
-                   index: { unique: true, name: "index_outcome_calculation_methods_on_context" }
-      t.integer :calculation_int, limit: 2
-      t.string :calculation_method, null: false, limit: 255
-      t.string :workflow_state, null: false, default: "active"
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }
-      t.timestamps precision: nil
-    end
-
-    create_table :outcome_friendly_descriptions do |t|
-      t.references :context, polymorphic: { limit: 255 }, null: false, index: false
-      t.string :workflow_state, null: false, default: "active"
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.text :description, null: false
-      t.timestamps precision: nil
-      t.references :learning_outcome, null: false, foreign_key: true
-
-      t.index %i[context_type context_id learning_outcome_id], unique: true, name: "index_outcome_friendly_description_on_context_and_outcome"
-    end
-
-    create_table :outcome_imports do |t|
-      t.string :workflow_state, null: false
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false
-      t.references :user, foreign_key: true
-      t.references :attachment, foreign_key: true
-      t.integer :progress
-      t.timestamp :ended_at
-      t.timestamps precision: nil
-      t.json :data
-      t.references :learning_outcome_group, index: false
-
-      t.index %i[context_type context_id]
-    end
-
-    create_table :outcome_import_errors do |t|
-      t.references :outcome_import, null: false, foreign_key: true
-      t.string :message, null: false, limit: 255
-      t.timestamps precision: nil
-      t.integer :row
-      t.boolean :failure, default: false, null: false
-    end
-
-    create_table :outcome_proficiencies do |t|
-      t.timestamps precision: nil
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.bigint :context_id, null: false
-      t.string :context_type, limit: 255, null: false
-      t.string :workflow_state, default: "active", null: false
-
-      t.index [:context_id, :context_type],
-              unique: true,
-              where: "context_id IS NOT NULL"
-    end
-
-    create_table :outcome_proficiency_ratings do |t|
-      t.references :outcome_proficiency, null: false, foreign_key: true
-      t.string :description, null: false, limit: 255
-      t.float :points, null: false
-      t.boolean :mastery, null: false
-      t.string :color, null: false
-      t.timestamps precision: nil
-      t.references :root_account, foreign_key: { to_table: :accounts }
-      t.string :workflow_state, default: "active", null: false
-
-      t.index [:outcome_proficiency_id, :points],
-              name: "index_outcome_proficiency_ratings_on_proficiency_and_points"
-    end
-
-    create_table :outcome_rollups do |t|
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
-      t.references :course, null: false, foreign_key: true, index: false
-      t.references :user, null: false, foreign_key: true
-      t.references :outcome, null: false, foreign_key: { to_table: :learning_outcomes }
-      t.string :calculation_method, null: false
-      t.float :aggregate_score, null: false
-      t.timestamp :last_calculated_at, null: false
-      t.string :workflow_state, default: "active", null: false
-      t.timestamps
-
-      t.check_constraint "calculation_method IN ('average', 'decaying_average', 'highest', 'latest', 'n_mastery', 'standard_decaying_average', 'weighted_average')", name: "chk_calculation_method_enum"
-      t.check_constraint "workflow_state IN ('active', 'deleted')", name: "chk_workflow_state_enum"
-
-      t.replica_identity_index
-      t.index %i[course_id user_id outcome_id], unique: true, name: "index_outcome_rollups_on_course_user_outcome"
-    end
-
-    create_table :page_comments do |t|
-      t.text :message
-      t.bigint :page_id
-      t.string :page_type, limit: 255
-      t.references :user, foreign_key: true
-      t.timestamps precision: nil
-
-      t.index [:page_id, :page_type]
     end
 
     create_table :page_views, id: false do |t|
@@ -4075,85 +1739,11 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index [:user_id, :created_at]
     end
 
-    create_table :parallel_importers do |t|
-      t.references :sis_batch, null: false, foreign_key: true
-      t.string :workflow_state, null: false, limit: 255
-      t.bigint :index, null: false
-      t.bigint :batch_size, null: false
-      t.timestamps precision: nil
-      t.timestamp :started_at
-      t.timestamp :ended_at
-      t.string :importer_type, null: false, limit: 255
-      t.references :attachment, null: false, foreign_key: true
-      t.integer :rows_processed, default: 0, null: false
-      t.bigint :job_ids, array: true, default: [], null: false
-    end
-
-    create_table :planner_notes do |t|
-      t.timestamp :todo_date, null: false
-      t.string :title, null: false
-      t.text :details
-      t.references :user, null: false, foreign_key: true
-      t.references :course, index: false
-      t.string :workflow_state, null: false
-      t.timestamps precision: nil
-      t.references :linked_object, polymorphic: true, index: false
-
-      t.index %i[user_id linked_object_id linked_object_type],
-              where: "linked_object_id IS NOT NULL AND workflow_state<>'deleted'",
-              unique: true,
-              name: "index_planner_notes_on_user_id_and_linked_object"
-    end
-
-    create_table :planner_overrides do |t|
-      t.references :plannable, polymorphic: true, null: false, index: false
-      t.references :user, null: false, foreign_key: true
-      t.string :workflow_state
-      t.boolean :marked_complete, null: false, default: false
-      t.timestamp :deleted_at
-      t.timestamps precision: nil
-      t.boolean :dismissed, default: false, null: false
-
-      t.index %i[plannable_type plannable_id user_id], unique: true, name: "index_planner_overrides_on_plannable_and_user"
-    end
-
     create_table :plugin_settings do |t|
       t.string :name, default: "", null: false, limit: 255, index: true
       t.text :settings
       t.timestamps precision: nil
       t.boolean :disabled
-    end
-
-    create_table :polling_polls do |t|
-      t.string :question, limit: 255
-      t.string :description, limit: 255
-      t.timestamps precision: nil
-      t.references :user, null: false, foreign_key: true
-    end
-
-    create_table :polling_poll_choices do |t|
-      t.string :text, limit: 255
-      t.boolean :is_correct, null: false, default: false
-      t.references :poll, null: false, foreign_key: { to_table: :polling_polls }
-      t.timestamps precision: nil
-      t.integer :position
-    end
-
-    create_table :polling_poll_sessions do |t|
-      t.boolean :is_published, null: false, default: false
-      t.boolean :has_public_results, null: false, default: false
-      t.references :course, null: false, foreign_key: true
-      t.references :course_section, foreign_key: true
-      t.references :poll, null: false
-      t.timestamps precision: nil
-    end
-
-    create_table :polling_poll_submissions do |t|
-      t.references :poll, null: false, foreign_key: { to_table: :polling_polls }
-      t.references :poll_choice, null: false, foreign_key: { to_table: :polling_poll_choices }
-      t.references :user, null: false, foreign_key: true
-      t.timestamps precision: nil
-      t.references :poll_session, null: false, foreign_key: { to_table: :polling_poll_sessions }
     end
 
     create_table :post_policies do |t|
@@ -4222,11 +1812,8 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps precision: nil
       t.boolean :password_auto_generated
       t.timestamp :deleted_at
-      t.references :sis_batch, foreign_key: true, index: { where: "sis_batch_id IS NOT NULL" }
       t.string :sis_user_id, limit: 255
-      t.string :sis_ssha, limit: 255
       t.references :communication_channel, index: false
-      t.references :sis_communication_channel
       t.text :stuck_sis_fields
       t.string :integration_id, limit: 255
       t.references :authentication_provider, foreign_key: true, index: { where: "authentication_provider_id IS NOT NULL" }
@@ -4365,14 +1952,10 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :assignment_group, index: false
       t.string :hide_results, limit: 255
       t.string :ip_filter, limit: 255
-      t.boolean :require_lockdown_browser, default: false, null: false
-      t.boolean :require_lockdown_browser_for_results, default: false, null: false
       t.boolean :one_question_at_a_time, default: false, null: false
       t.boolean :cant_go_back, default: false, null: false
       t.timestamp :show_correct_answers_at
       t.timestamp :hide_correct_answers_at
-      t.boolean :require_lockdown_browser_monitor, default: false, null: false
-      t.text :lockdown_browser_monitor_data
       t.boolean :only_visible_to_overrides, default: false, null: false
       t.boolean :one_time_results, default: false, null: false
       t.boolean :show_correct_answers_last_attempt, default: false, null: false
@@ -4392,13 +1975,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :migration_id, limit: 255
       t.references :assessment_question_bank, index: false
       t.references :root_account, foreign_key: { to_table: :accounts }
-    end
-
-    create_table :quiz_migration_alerts do |t|
-      t.references :migration, polymorphic: true, index: false
-      t.references :user, null: false, foreign_key: true
-      t.references :course, null: false, foreign_key: true
-      t.timestamps precision: 6
     end
 
     create_table :quiz_questions do |t|
@@ -4512,15 +2088,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps null: true, precision: nil
     end
 
-    create_table :report_snapshots do |t|
-      t.string :report_type, limit: 255
-      t.text :data, limit: 16_777_215
-      t.timestamps precision: nil
-      t.references :account, foreign_key: true, index: { where: "account_id IS NOT NULL" }
-
-      t.index %i[report_type account_id created_at], name: "index_on_report_snapshots"
-    end
-
     create_table :roles do |t|
       t.string :name, null: false, limit: 255, index: true
       t.string :base_role_type, null: false, limit: 255
@@ -4599,7 +2166,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :bookmarked, default: true
       t.string :context_code, limit: 255, index: true
       t.boolean :hide_points, default: false
-      t.boolean :hide_outcome_results, default: false
       t.references :root_account
       t.string :workflow_state, default: "active", null: false
 
@@ -4649,7 +2215,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :order, null: false
       t.decimal :points, null: false
       t.boolean :criterion_use_range, null: false, default: false
-      t.references :learning_outcome, foreign_key: { to_table: :learning_outcomes }
       t.decimal :mastery_points
       t.boolean :ignore_for_scoring, null: false, default: false
       t.string :workflow_state, null: false, default: "active", limit: 255
@@ -4687,17 +2252,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.replica_identity_index
       t.index [:post_comments_at, :post_comments_ran_at], name: "index_scheduled_posts_on_pending_comments"
       t.index [:post_grades_at, :post_grades_ran_at], name: "index_scheduled_posts_on_pending_grades"
-    end
-
-    create_table :scheduled_smart_alerts do |t|
-      t.string :context_type, null: false
-      t.string :alert_type, null: false
-      t.bigint :context_id, null: false
-      t.timestamp :due_at, null: false, index: true
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }
-      t.timestamps precision: nil
-
-      t.index %i[context_type context_id alert_type root_account_id], name: "index_unique_scheduled_smart_alert"
     end
 
     create_table :scores do |t|
@@ -4773,41 +2327,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.foreign_key :brand_configs, column: :brand_config_md5, primary_key: :md5
     end
 
-    create_table :sis_batch_errors do |t|
-      t.references :sis_batch, null: false, foreign_key: true
-      t.references :root_account, null: false, foreign_key: { to_table: :accounts }
-      t.text :message, null: false
-      t.text :backtrace
-      t.string :file, limit: 255
-      t.boolean :failure, default: false, null: false
-      t.integer :row
-      t.timestamp :created_at, null: false, index: true
-      t.text :row_info
-    end
-
-    create_table :sis_batch_roll_back_data do |t|
-      t.references :sis_batch, null: false, foreign_key: true
-      t.references :context, polymorphic: { limit: 255 }, null: false, index: false
-      t.string :previous_workflow_state, null: false, limit: 255
-      t.string :updated_workflow_state, null: false, limit: 255
-      t.boolean :batch_mode_delete, null: false, default: false
-      t.string :workflow_state, null: false, limit: 255, default: "active", index: true
-      t.timestamps precision: nil
-
-      t.index %i[updated_workflow_state previous_workflow_state],
-              name: "index_sis_batch_roll_back_context_workflow_states"
-    end
-
-    create_table :sis_post_grades_statuses do |t|
-      t.references :course, null: false, foreign_key: true
-      t.references :course_section, foreign_key: true
-      t.references :user, foreign_key: true
-      t.string :status, null: false, limit: 255
-      t.string :message, null: false, limit: 255
-      t.timestamp :grades_posted_at, null: false
-      t.timestamps precision: nil
-    end
-
     create_table :standard_grade_statuses do |t|
       t.string :color, limit: 7, null: false
       t.string :status_name, null: false
@@ -4872,7 +2391,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :submission_comments_count
       t.integer :attempt
       t.references :media_object, foreign_key: true, index: { where: "media_object_id IS NOT NULL" }
-      t.text :turnitin_data
       t.timestamp :cached_due_date, index: true
       t.boolean :excused
       t.boolean :graded_anonymously
@@ -4880,22 +2398,18 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.decimal :points_deducted, precision: 6, scale: 2
       t.references :grading_period, foreign_key: true, index: { where: "grading_period_id IS NOT NULL" }
       t.bigint :seconds_late_override
-      t.string :lti_user_id
       t.string :anonymous_id, limit: 5
       t.timestamp :last_comment_at
       t.integer :extra_attempts
       t.timestamp :posted_at
-      t.boolean :cached_quiz_lti, default: false, null: false
       t.string :cached_tardiness, limit: 16
       t.references :course, foreign_key: true, index: false, null: false
       t.references :root_account, foreign_key: { to_table: :accounts }
       t.boolean :redo_request, default: false, null: false
-      t.uuid :resource_link_lookup_uuid
       t.references :proxy_submitter, foreign_key: { to_table: :users }
       t.references :custom_grade_status, foreign_key: true, index: { where: "custom_grade_status_id IS NOT NULL" }
       t.string :sticker, limit: 255
       t.integer :body_word_count
-      t.string :lti_id, limit: 255
       t.references :real_submitter,
                    foreign_key: { to_table: :users, on_delete: :nullify },
                    index: { where: "real_submitter_id IS NOT NULL" }
@@ -4946,7 +2460,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :group_comment_id, limit: 255
       t.timestamps precision: nil
       t.text :attachment_ids
-      t.references :assessment_request, index: false
       t.string :media_comment_id, limit: 255
       t.string :media_comment_type, limit: 255
       t.bigint :context_id
@@ -4955,7 +2468,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :anonymous
       t.boolean :teacher_only_comment, default: false
       t.boolean :hidden, default: false
-      t.references :provisional_grade, foreign_key: { to_table: :moderated_grading_provisional_grades }, index: { where: "provisional_grade_id IS NOT NULL" }
       t.boolean :draft, default: false, null: false, index: true
       t.timestamp :edited_at
       t.integer :attempt, index: true
@@ -4973,9 +2485,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :active_submission_type
       # This is actually the media_id e.g. m-123456 rather than the media_object.id
       t.string :media_object_id
-      t.references :context_external_tool, index: false
-      t.text :lti_launch_url
-      t.uuid :resource_link_lookup_uuid
     end
 
     create_table :submission_draft_attachments do |t|
@@ -4985,28 +2494,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index [:submission_draft_id, :attachment_id],
               name: "index_submission_draft_and_attachment_unique",
               unique: true
-    end
-
-    create_table :submission_texts do |t|
-      t.references :submission, null: false, foreign_key: true
-      t.references :attachment, foreign_key: true
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.text :text, null: false, limit: 16_777_215
-      t.integer :attempt, null: false, check: { constraint_name: "chk_attempt_positive", expression: "attempt > 0" }
-      t.boolean :contains_images, null: false, default: false
-      t.timestamps
-      t.string :submission_type
-
-      t.replica_identity_index
-      t.index %i[submission_id attachment_id attempt],
-              unique: true,
-              name: "index_on_sub_attempt_attach",
-              where: "attachment_id IS NOT NULL"
-      t.index %I[submission_id attempt],
-              unique: true,
-              name: "index_on_sub_attempt",
-              where: "attachment_id IS NULL"
     end
 
     create_table :submission_versions do |t|
@@ -5033,8 +2520,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
            SELECT MAX(submission_comments.created_at) FROM submission_comments
             WHERE submission_comments.submission_id=submissions.id AND
             submission_comments.author_id <> submissions.user_id AND
-            submission_comments.draft <> 't' AND
-            submission_comments.provisional_grade_id IS NULL
+            submission_comments.draft <> 't'
         ) WHERE id = NEW.submission_id;
         RETURN NEW;
       END;
@@ -5049,8 +2535,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
            SELECT MAX(submission_comments.created_at) FROM submission_comments
             WHERE submission_comments.submission_id=submissions.id AND
             submission_comments.author_id <> submissions.user_id AND
-            submission_comments.draft <> 't' AND
-            submission_comments.provisional_grade_id IS NULL
+            submission_comments.draft <> 't'
         ) WHERE id = OLD.submission_id;
         RETURN OLD;
       END;
@@ -5065,13 +2550,13 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       CREATE TRIGGER submission_comment_after_insert_set_last_comment_at__tr
         AFTER INSERT ON #{SubmissionComment.quoted_table_name}
         FOR EACH ROW
-        WHEN (NEW.draft <> 't' AND NEW.provisional_grade_id IS NULL)
+        WHEN (NEW.draft <> 't')
         EXECUTE PROCEDURE #{connection.quote_table_name("submission_comment_after_save_set_last_comment_at__tr_fn")}()
     SQL
 
     execute(<<~SQL.squish)
       CREATE TRIGGER submission_comment_after_update_set_last_comment_at__tr
-        AFTER UPDATE OF draft, provisional_grade_id ON #{SubmissionComment.quoted_table_name}
+        AFTER UPDATE OF draft ON #{SubmissionComment.quoted_table_name}
         FOR EACH ROW
         EXECUTE PROCEDURE #{connection.quote_table_name("submission_comment_after_save_set_last_comment_at__tr_fn")}()
     SQL
@@ -5080,7 +2565,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       CREATE TRIGGER submission_comment_after_delete_set_last_comment_at__tr
         AFTER DELETE ON #{SubmissionComment.quoted_table_name}
         FOR EACH ROW
-        WHEN (OLD.draft <> 't' AND OLD.provisional_grade_id IS NULL)
+        WHEN (OLD.draft <> 't')
         EXECUTE PROCEDURE #{connection.quote_table_name("submission_comment_after_delete_set_last_comment_at__tr_fn")}()
     SQL
 
@@ -5103,17 +2588,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               unique: true,
               where: "database_server_id IS NULL AND name IS NULL",
               name: "index_switchman_shards_unique_primary_db_and_shard"
-    end
-
-    create_table :temporary_enrollment_pairings, if_not_exists: true do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, null: false, index: false
-      t.string :workflow_state, null: false, default: "active", limit: 255
-      t.timestamps
-      t.references :created_by, foreign_key: { to_table: :users }
-      t.references :deleted_by, foreign_key: { to_table: :users }
-      t.text :ending_enrollment_state
-
-      t.replica_identity_index
     end
 
     create_table :terms_of_service_contents do |t|
@@ -5169,20 +2643,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index [:user_id, :account_id], unique: true
     end
 
-    create_table :user_lmgb_outcome_orderings do |t|
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-      t.references :user, null: false, foreign_key: true
-      t.references :course, null: false, foreign_key: true
-      t.references :learning_outcome, null: false, foreign_key: true
-      t.integer :position, null: false
-      t.timestamps precision: 6
-
-      t.replica_identity_index
-      t.index %i[learning_outcome_id user_id course_id],
-              unique: true,
-              name: "index_user_lmgb_outcome_orderings"
-    end
-
     create_table :user_merge_data do |t|
       t.references :user, null: false, foreign_key: true
       t.references :from_user, null: false
@@ -5208,30 +2668,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               name: "index_user_merge_data_records_on_context_id_and_context_type"
     end
 
-    create_table :user_observers do |t|
-      t.references :user, null: false, foreign_key: true, index: false
-      t.references :observer, null: false, foreign_key: { to_table: :users }
-      t.string :workflow_state, default: "active", null: false, limit: 255, index: true
-      t.timestamps precision: nil
-      t.references :sis_batch, index: { where: "sis_batch_id IS NOT NULL" }
-      t.references :root_account, null: false, index: false
-
-      t.index %i[user_id observer_id root_account_id],
-              unique: true,
-              name: "index_user_observers_on_user_id_and_observer_id_and_ra"
-    end
-
-    create_table :user_past_lti_ids do |t|
-      t.references :user, null: false, foreign_key: true
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.string :user_uuid, null: false, limit: 255, index: true
-      t.text :user_lti_id, null: false
-      t.string :user_lti_context_id, limit: 255, index: true
-
-      t.index %i[user_id context_id context_type], name: "user_past_lti_ids_index", unique: true
-    end
-
     create_table :user_preference_values do |t|
       t.references :user, null: false, foreign_key: true, index: false
       t.string :key, null: false
@@ -5252,33 +2688,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :pronunciation, limit: 255
     end
 
-    create_table :user_profile_links do |t|
-      t.string :url, limit: 4.kilobytes
-      t.string :title, limit: 255
-      t.references :user_profile, foreign_key: true, index: { where: "user_profile_id IS NOT NULL" }
-      t.timestamps precision: nil
-    end
-
-    create_table :user_services do |t|
-      t.references :user, null: false, foreign_key: true
-      t.text :token
-      t.string :secret, limit: 255
-      t.string :protocol, limit: 255
-      t.string :service, null: false, limit: 255
-      t.timestamps precision: nil
-      t.string :service_user_url, limit: 255
-      t.string :service_user_id, null: false, limit: 255
-      t.string :service_user_name, limit: 255
-      t.string :service_domain, limit: 255
-      t.string :crypted_password, limit: 255
-      t.string :password_salt, limit: 255
-      t.string :type, limit: 255
-      t.string :workflow_state, null: false, limit: 255
-      t.string :last_result_id, limit: 255
-      t.timestamp :refresh_at
-      t.boolean :visible
-    end
-
     create_table :versions do |t|
       t.bigint :versionable_id
       t.string :versionable_type, limit: 255
@@ -5295,44 +2704,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamp :viewed_at, null: false
 
       t.index [:user_id, :submission_comment_id], name: "index_viewed_submission_comments_user_comment", unique: true
-    end
-
-    create_table :web_conferences do |t|
-      t.string :title, null: false, limit: 255
-      t.string :conference_type, null: false, limit: 255
-      t.string :conference_key, limit: 255
-      t.bigint :context_id, null: false
-      t.string :context_type, null: false, limit: 255
-      t.string :user_ids, limit: 255
-      t.string :added_user_ids, limit: 255
-      t.references :user, foreign_key: true
-      t.timestamp :started_at
-      t.text :description
-      t.float :duration
-      t.timestamps precision: nil
-      t.string :uuid, limit: 255
-      t.string :invited_user_ids, limit: 255
-      t.timestamp :ended_at
-      t.timestamp :start_at
-      t.timestamp :end_at
-      t.string :context_code, limit: 255
-      t.string :type, limit: 255
-      t.text :settings
-      t.boolean :recording_ready
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.replica_identity_index
-      t.index [:context_id, :context_type]
-    end
-
-    create_table :web_conference_participants do |t|
-      t.references :user, foreign_key: true
-      t.references :web_conference, foreign_key: true
-      t.string :participation_type, limit: 255
-      t.timestamps precision: nil
-      t.references :root_account, foreign_key: { to_table: :accounts }, index: false, null: false
-
-      t.replica_identity_index
     end
 
     create_table :wikis do |t|
@@ -5357,9 +2728,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :could_be_locked
       t.references :cloned_item, foreign_key: true, index: { where: "cloned_item_id IS NOT NULL" }
       t.string :migration_id, limit: 255
-      t.references :assignment, foreign_key: true
-      t.references :old_assignment, foreign_key: { to_table: :assignments }
-      t.timestamp :todo_date
       t.bigint :context_id, null: false
       t.string :context_type, null: false
       t.references :root_account, foreign_key: { to_table: :accounts }
@@ -5370,7 +2738,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :only_visible_to_overrides, null: false, default: false
 
       t.index [:context_id, :context_type]
-      t.index [:wiki_id, :todo_date], where: "todo_date IS NOT NULL"
       t.index %i[context_id context_type id]
     end
 

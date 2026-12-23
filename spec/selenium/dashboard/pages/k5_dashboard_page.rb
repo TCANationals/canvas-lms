@@ -33,26 +33,6 @@ module K5DashboardPageObject
     "[data-testid='add-student-btn']"
   end
 
-  def announcement_button_selector
-    "//a[*//. = 'Announcement']"
-  end
-
-  def announcement_content_text_selector(content_text)
-    "div:contains('#{content_text}')"
-  end
-
-  def announcement_edit_button_selector
-    "a[cursor='pointer']"
-  end
-
-  def announcement_on_card_xpath_selector(announcement_title)
-    "//div[@class = 'ic-DashboardCard']//span[text() = '#{announcement_title}']"
-  end
-
-  def announcement_title_xpath_selector(announcement_title)
-    "//h3/a[text() = '#{announcement_title}']|//h3[text() = '#{announcement_title}']"
-  end
-
   def assignment_edit_button_selector
     ".edit_assignment_link"
   end
@@ -169,14 +149,6 @@ module K5DashboardPageObject
     "#tab-tab-homeroom"
   end
 
-  def items_due_selector(subject_title)
-    "//*[@aria-label = '#{subject_title}']//*[@data-testid = 'number-due-today']"
-  end
-
-  def items_missing_selector(subject_title)
-    "//*[@aria-label = '#{subject_title}']//*[@data-testid = 'number-missing']"
-  end
-
   def k5_tablist_selector
     "[role='tablist']"
   end
@@ -199,10 +171,6 @@ module K5DashboardPageObject
 
   def manage_home_button_selector
     "[data-testid = 'manage-home-button'"
-  end
-
-  def missing_item_href_selector(course_id, assignment_id)
-    "//*[contains(@href, '/courses/#{course_id}/assignments/#{assignment_id}')]"
   end
 
   def modules_tab_selector
@@ -233,30 +201,6 @@ module K5DashboardPageObject
     "[aria-label='Create Subject']"
   end
 
-  def next_announcement_button_selector
-    "button:contains('Next announcement')"
-  end
-
-  def no_recent_announcements_selector
-    "[data-testid='no-recent-announcements']"
-  end
-
-  def nothing_due_selector(subject_course_title)
-    "//*[@aria-label = '#{subject_course_title}']//*[text() = 'Nothing due today']"
-  end
-
-  def observed_student_label_selector
-    "[data-testid='observed-student-label']"
-  end
-
-  def observed_student_dropdown_selector
-    "[data-testid='observed-student-dropdown']"
-  end
-
-  def pairing_code_input_selector
-    "[placeholder='Pairing code']"
-  end
-
   def pairing_modal_selector
     "[aria-label='Pair with student']"
   end
@@ -265,24 +209,12 @@ module K5DashboardPageObject
     "//button[contains(@id,'DF6B91')]"
   end
 
-  def planner_assignment_header_selector
-    ".Grouping-styles__overlay"
-  end
-
-  def previous_announcement_button_selector
-    "button:contains('Previous announcement')"
-  end
-
   def resources_tab_selector
     "#tab-tab-resources"
   end
 
   def selected_color_input_selector
     "[name='course[course_color]']"
-  end
-
-  def schedule_tab_selector
-    "#tab-tab-schedule"
   end
 
   def student_view_button_selector
@@ -311,24 +243,6 @@ module K5DashboardPageObject
     f(add_paired_student_selector)
   end
 
-  def announcement_button
-    fxpath(announcement_button_selector)
-  end
-
-  def announcement_content_text(content_text)
-    fj(announcement_content_text_selector(content_text))
-  end
-
-  def announcement_edit_pencil
-    f(announcement_edit_button_selector)
-  end
-
-  def announcement_title(announcement_title)
-    wait_for(method: nil, timeout: 1) do
-      fxpath(announcement_title_xpath_selector(announcement_title))
-    end
-  end
-
   def assignment_edit_button
     f(assignment_edit_button_selector)
   end
@@ -355,10 +269,6 @@ module K5DashboardPageObject
 
   def course_card(course_title)
     f("div[title='#{course_title}']")
-  end
-
-  def course_card_announcement(course_title)
-    fxpath(announcement_on_card_xpath_selector(course_title))
   end
 
   def course_color_preview
@@ -513,40 +423,12 @@ module K5DashboardPageObject
     fxpath(new_course_modal_create_selector)
   end
 
-  def next_announcement_button
-    ffj(next_announcement_button_selector)
-  end
-
-  def no_recent_announcements
-    f(no_recent_announcements_selector)
-  end
-
-  def nothing_due(subject_course_title)
-    fxpath(nothing_due_selector(subject_course_title))
-  end
-
-  def observed_student_label
-    f(observed_student_label_selector)
-  end
-
-  def observed_student_dropdown
-    f(observed_student_dropdown_selector)
-  end
-
-  def pairing_code_input
-    f(pairing_code_input_selector)
-  end
-
   def pairing_modal
     f(pairing_modal_selector)
   end
 
   def pink_color_button
     fxpath(pink_color_button_selector)
-  end
-
-  def previous_announcement_button
-    ffj(previous_announcement_button_selector)
   end
 
   def resources_tab
@@ -557,20 +439,8 @@ module K5DashboardPageObject
     f(selected_color_input_selector)
   end
 
-  def schedule_tab
-    f(schedule_tab_selector)
-  end
-
   def student_view_button
     f(student_view_button_selector)
-  end
-
-  def subject_items_due(subject_title)
-    fxpath(items_due_selector(subject_title))
-  end
-
-  def subject_items_missing(subject_title)
-    fxpath(items_missing_selector(subject_title))
   end
 
   def subject_title_link(subject_title)
@@ -587,18 +457,6 @@ module K5DashboardPageObject
 
   #----------------------- Actions & Methods -------------------------
   #----------------------- Click Items -------------------------------
-
-  def click_announcement_button
-    announcement_button.click
-  end
-
-  def click_announcement_edit_pencil
-    announcement_edit_pencil.click
-  end
-
-  def click_announcement_title(announcement_title)
-    announcement_title(announcement_title).click
-  end
 
   def click_assignments_link
     assignments_link.click
@@ -617,10 +475,6 @@ module K5DashboardPageObject
     wait_for_ajaximations
   end
 
-  def click_duetoday_subject_item(title)
-    subject_items_due(title).click
-  end
-
   def click_group_join_button(button_selector)
     button_selector.click
   end
@@ -636,10 +490,6 @@ module K5DashboardPageObject
 
   def click_manage_groups_button
     manage_groups_button.click
-  end
-
-  def click_missing_subject_item(title)
-    subject_items_missing(title).click
   end
 
   def click_nav_tray_close
@@ -663,10 +513,6 @@ module K5DashboardPageObject
     new_course_modal_create.click
   end
 
-  def click_next_announcement_button(button_number)
-    next_announcement_button[button_number].click
-  end
-
   def click_observed_student_option(student_name)
     click_option(observed_student_dropdown_selector, student_name)
   end
@@ -678,10 +524,6 @@ module K5DashboardPageObject
 
   def click_pink_color_button
     pink_color_button.click
-  end
-
-  def click_previous_announcement_button(button_number)
-    previous_announcement_button[button_number].click
   end
 
   def click_student_view_button
@@ -720,10 +562,6 @@ module K5DashboardPageObject
     resources_tab.click
   end
 
-  def select_schedule_tab
-    schedule_tab.click
-  end
-
   #------------------------------Retrieve Text----------------------#
 
   def group_titles_text_list
@@ -735,14 +573,6 @@ module K5DashboardPageObject
   end
 
   #----------------------------Element Management---------------------#
-
-  def announcement_button_exists?
-    element_exists?(announcement_button_selector, xpath: true)
-  end
-
-  def announcement_title_exists?(announcement_heading)
-    element_exists?(announcement_title_xpath_selector(announcement_heading), xpath: true)
-  end
 
   def assignment_link_exists?(course_id, assignment_id)
     element_exists?(assignment_url_selector(course_id, assignment_id))

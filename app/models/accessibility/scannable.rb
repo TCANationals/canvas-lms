@@ -27,10 +27,6 @@ module Accessibility
                    on: [:create, :update],
                    if: :accessibility_automatic_scanning_enabled?
 
-      after_commit :normalize_graded_discussion_topic_scan,
-                   on: :update,
-                   if: -> { accessibility_automatic_scanning_enabled? && needs_normalizing? }
-
       after_commit :trigger_accessibility_scan_on_create,
                    on: :create,
                    if: -> { accessibility_automatic_scanning_enabled? && should_run_accessibility_scan? }
@@ -125,36 +121,6 @@ module Accessibility
 
     def reset_a11y_content_changed_flag
       @capture_changed_a11y_attributes = Set.new
-    end
-
-    # We only ever need to normalize if the resource we update is a
-    # Discussion Topic and the attribute that changed was the assignment_id
-    # This indicates that the graded? state was toggled on the discussion topic
-    # Currently, this is only needed for Discussion Topics,
-    # However, if we need to extend this, consider moving it to an abstract level
-    def needs_normalizing?
-      a11y_checker_enabled? &&
-        (is_a?(Course) ? a11y_checker_additional_resources? : context.try(:a11y_checker_additional_resources?)) &&
-        any_completed_accessibility_scan? &&
-        !deleted? &&
-        is_a?(DiscussionTopic) &&
-        !is_announcement &&
-        @capture_changed_a11y_attributes&.include?(:assignment_id)
-    end
-
-    # Because of the multiple saves in one transaction,
-    # We cannot determine how we toggled the graded discussion because of stale data
-    # We would have to reload the object, which leads to all sorts of problems
-    # That's why we're doing this in the after_commit hook
-    # Using fresh data from the database
-    def normalize_graded_discussion_topic_scan
-      topic = DiscussionTopic.find(id)
-
-      if topic.graded?
-        AccessibilityResourceScan.for_resource(topic).destroy_all
-      else
-        Accessibility::ResourceScannerService.call(resource: topic)
-      end
     end
   end
 end

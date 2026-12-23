@@ -120,7 +120,7 @@ module AuthenticationMethods
     request_method = (request.method.casecmp("HEAD") == 0) ? "GET" : request.method.upcase
 
     if developer_key.try(:require_scopes)
-      scope_patterns = @access_token.url_scopes_for_method(request_method).concat(AccessToken.always_allowed_scopes)
+      scope_patterns = @access_token.url_scopes_for_method(request_method)
       if scope_patterns.any? { |scope| scope =~ request.path }
         unless developer_key.try(:allow_includes)
           filter_includes(:include)
@@ -144,7 +144,6 @@ module AuthenticationMethods
   def load_pseudonym_from_access_token
     tokens_allowed = token_auth_allowed? if Account.site_admin.feature_enabled?(:enable_file_access_with_api_tokens)
     return unless api_request? || tokens_allowed ||
-                  (params[:controller] == "oauth2_provider" && params[:action] == "destroy") ||
                   (params[:controller] == "login" && params[:action] == "session_token")
 
     token_string = AuthenticationMethods.access_token(request)
@@ -172,7 +171,6 @@ module AuthenticationMethods
 
       RequestContext::Generator.add_meta_header("at", @access_token.global_id)
       RequestContext::Generator.add_meta_header("dk", @access_token.global_developer_key_id) if @access_token.developer_key_id
-      RequestContext::Generator.add_meta_header("utid", @access_token.developer_key.unified_tool_id) if @access_token.developer_key&.unified_tool_id
     end
   end
 
@@ -217,24 +215,7 @@ module AuthenticationMethods
             logger.info "[AUTH] Invalidating session: Session created before user logged out."
             invalidate_session
             return
-          end
 
-          if @current_pseudonym &&
-             session[:cas_session] &&
-             @current_pseudonym.cas_ticket_expired?(session[:cas_session])
-
-            logger.info "[AUTH] Invalidating session: CAS ticket expired - #{session[:cas_session]}."
-            invalidate_session
-            return
-          end
-
-          if @current_pseudonym &&
-             session[:oidc_id_token_iss] &&
-             Pseudonym.oidc_session_expired?(session)
-
-            logger.info "[AUTH] Invalidating session: OIDC token expired."
-            invalidate_session
-            return
           end
 
           if @current_pseudonym.suspended?
@@ -252,6 +233,20 @@ module AuthenticationMethods
       end
 
       @current_user = @current_pseudonym&.user
+    end
+
+    # Check the authenticating identity before masquerading. A token must
+    # not let a participant outlive the deployment that issued the session.
+    principal = @real_current_pseudonym || @current_pseudonym
+    if principal && (ContestHubSession.student?(principal.unique_id) || (@pseudonym_session && session[:contesthub_session]))
+      unless ContestHubSession.active?(principal.unique_id, session[:contesthub_session])
+        logger.info "[AUTH] Invalidating session: ContestHub deployment access denied."
+        @current_user = @current_pseudonym = @real_current_user = @real_current_pseudonym = nil
+        raise AccessTokenError if @access_token || @authenticated_with_jwt
+
+        invalidate_session
+        return
+      end
     end
 
     logger.info "[AUTH] inital load: pseud -> #{@current_pseudonym&.id}, user -> #{@current_user&.id}"

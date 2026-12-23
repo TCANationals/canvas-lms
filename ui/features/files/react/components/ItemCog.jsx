@@ -25,7 +25,6 @@ import ReactDOM from 'react-dom'
 import preventDefault from '@canvas/util/preventDefault'
 import customPropTypes from '@canvas/files/react/modules/customPropTypes'
 import filesEnv from '@canvas/files/react/modules/filesEnv'
-import File from '@canvas/files/backbone/models/File'
 import Folder from '@canvas/files/backbone/models/Folder'
 import UsageRightsDialog from '@canvas/files/react/components/UsageRightsDialog'
 import openMoveDialog from '../../openMoveDialog'
@@ -42,7 +41,6 @@ class ItemCog extends React.Component {
     model: customPropTypes.filesystemObject,
     modalOptions: PropTypes.object.isRequired,
     onCopyToClick: PropTypes.func,
-    onSendToClick: PropTypes.func,
     externalToolsForContext: PropTypes.arrayOf(PropTypes.object),
     userCanEditFilesForContext: PropTypes.bool,
     userCanDeleteFilesForContext: PropTypes.bool,
@@ -55,10 +53,6 @@ class ItemCog extends React.Component {
 
     this.settingsCogBtnRef = React.createRef()
   }
-
-  isMasterCourseRestricted = () =>
-    this.props.model.get('is_master_course_child_content') &&
-    this.props.model.get('restricted_by_master_course')
 
   downloadFile = (file, args) => {
     window.location = file[0].get('url')
@@ -105,35 +99,6 @@ class ItemCog extends React.Component {
   }
 
   render() {
-    let externalToolMenuItems
-    if (this.props.model instanceof File) {
-      externalToolMenuItems = this.props.externalToolsForContext.map(tool => {
-        if (this.props.model.externalToolEnabled(tool)) {
-          return (
-            <li key={tool.title} role="presentation">
-              <a
-                href={`${tool.base_url}&files[]=${this.props.model.id}`}
-                role="menuitem"
-                tabIndex="-1"
-              >
-                {tool.title}
-              </a>
-            </li>
-          )
-        } else {
-          return (
-            <li key={tool.title} role="presentation">
-              <a href="#" className="disabled" role="menuitem" tabIndex="-1" aria-disabled="true">
-                {tool.title}
-              </a>
-            </li>
-          )
-        }
-      })
-    } else {
-      externalToolMenuItems = []
-    }
-
     const wrap = (fn, params = {}) =>
       preventDefault(_event => {
         const singularContextType =
@@ -193,19 +158,6 @@ class ItemCog extends React.Component {
         if (this.props.userCanEditFilesForContext) {
           if (ENV.context_asset_string?.startsWith('course_')) {
             menuItems.push(
-              <li key="send-to" role="presentation">
-                <a
-                  href="#"
-                  onClick={() => {
-                    this.props.onSendToClick(this.props.model)
-                  }}
-                  role="menuitem"
-                  tabIndex="-1"
-                >
-                  {I18n.t('Send To...')}
-                </a>
-              </li>,
-
               <li key="copy-to" role="presentation">
                 <a
                   href="#"
@@ -224,78 +176,76 @@ class ItemCog extends React.Component {
       }
     }
 
-    if (!this.isMasterCourseRestricted()) {
-      if (this.props.userCanEditFilesForContext) {
-        // Rename Link
+    if (this.props.userCanEditFilesForContext) {
+      // Rename Link
+      menuItems.push(
+        <li key="rename" role="presentation">
+          <a
+            href="#"
+            onClick={preventDefault(this.props.startEditingName)}
+            data-testid="editName"
+            role="menuitem"
+            tabIndex="-1"
+          >
+            {I18n.t('Rename')}
+          </a>
+        </li>,
+      )
+      if (!isAccessRestricted) {
+        // Move Link
         menuItems.push(
-          <li key="rename" role="presentation">
+          <li key="move-to" role="presentation">
             <a
               href="#"
-              onClick={preventDefault(this.props.startEditingName)}
-              data-testid="editName"
+              onClick={wrap(openMoveDialog, {
+                clearSelectedItems: this.props.clearSelectedItems,
+                onMove: this.props.onMove,
+              })}
+              data-testid="move"
               role="menuitem"
               tabIndex="-1"
             >
-              {I18n.t('Rename')}
+              {I18n.t('Move To...')}
             </a>
           </li>,
         )
-        if (!isAccessRestricted) {
-          // Move Link
-          menuItems.push(
-            <li key="move-to" role="presentation">
-              <a
-                href="#"
-                onClick={wrap(openMoveDialog, {
-                  clearSelectedItems: this.props.clearSelectedItems,
-                  onMove: this.props.onMove,
-                })}
-                data-testid="move"
-                role="menuitem"
-                tabIndex="-1"
-              >
-                {I18n.t('Move To...')}
-              </a>
-            </li>,
-          )
-        }
-        // Manage Usage Rights Link
-        if (this.props.usageRightsRequiredForContext) {
-          menuItems.push(
-            <li key="manageUsageRights" className="ItemCog__OpenUsageRights" role="presentation">
-              <a
-                href="#"
-                onClick={preventDefault(this.openUsageRightsDialog)}
-                data-testid="usageRights"
-                role="menuitem"
-                tabIndex="-1"
-              >
-                {I18n.t('Manage Usage Rights')}
-              </a>
-            </li>,
-          )
-        }
       }
-
-      if (this.props.userCanDeleteFilesForContext) {
-        // Delete Link
+      // Manage Usage Rights Link
+      if (this.props.usageRightsRequiredForContext) {
         menuItems.push(
-          <li key="delete" role="presentation">
+          <li key="manageUsageRights" className="ItemCog__OpenUsageRights" role="presentation">
             <a
               href="#"
-              onClick={wrap(this.deleteItem)}
-              data-testid="deleteLink"
+              onClick={preventDefault(this.openUsageRightsDialog)}
+              data-testid="usageRights"
               role="menuitem"
               tabIndex="-1"
             >
-              {I18n.t('Delete')}
+              {I18n.t('Manage Usage Rights')}
             </a>
           </li>,
         )
       }
     }
 
-    if (menuItems.concat(externalToolMenuItems).length === 0) {
+    if (this.props.userCanDeleteFilesForContext) {
+      // Delete Link
+      menuItems.push(
+        <li key="delete" role="presentation">
+          <a
+            href="#"
+            onClick={wrap(this.deleteItem)}
+            data-testid="deleteLink"
+            role="menuitem"
+            tabIndex="-1"
+          >
+            {I18n.t('Delete')}
+          </a>
+        </li>,
+      )
+    }
+
+    if (menuItems.length === 0) {
       return null
     }
 
@@ -325,7 +275,7 @@ class ItemCog extends React.Component {
           aria-expanded="false"
           tabIndex="0"
         >
-          {menuItems.concat(externalToolMenuItems)}
+          {menuItems}
         </ul>
       </div>
     )

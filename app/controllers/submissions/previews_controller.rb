@@ -29,8 +29,6 @@ module Submissions
         version: params.fetch(:version, nil)
       )
 
-      return render_unauthorized_action if anonymize_students?
-
       super
     end
   end

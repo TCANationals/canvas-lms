@@ -438,10 +438,10 @@ describe "RCE Next toolbar features", :ignore_js_errors do
 
       it "list button in overflow menu should indicate active when appropriate" do
         click_lists_toolbar_quickaction
-        expect(lists_toolbar_splitbutton).to contain_css(".tox-tbtn--enabled")
+        expect(lists_toolbar_quickaction.attribute("aria-pressed")).to eq "true"
 
         click_lists_toolbar_quickaction
-        expect(lists_toolbar_splitbutton).not_to contain_css(".tox-tbtn--enabled")
+        expect(lists_toolbar_quickaction.attribute("aria-pressed")).to eq "false"
       end
 
       it "alignment button in overflow menu should indicate active when appropriate" do

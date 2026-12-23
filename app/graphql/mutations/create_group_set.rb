@@ -37,16 +37,11 @@ class Mutations::CreateGroupSet < Mutations::GroupSetBase
       # Add all desired settings to group category
       options = {
         name: input[:name],
-        self_signup: input[:self_signup],
-        auto_leader_type: input[:auto_leader_type],
         group_limit: input[:group_limit],
         non_collaborative: input[:non_collaborative],
         create_group_count: get_group_count(input[:create_group_count]),
         create_group_member_count: input[:create_group_member_count],
         group_by_section: input[:group_by_section],
-        enable_auto_leader: input[:enable_auto_leader],
-        enable_self_signup: input[:enable_self_signup],
-        restrict_self_signup: input[:restrict_self_signup],
         assign_async: input[:assign_async],
         assign_unassigned_members: input[:assign_unassigned_members],
       }

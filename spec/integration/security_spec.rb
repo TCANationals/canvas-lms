@@ -22,6 +22,37 @@ require "nokogiri"
 require "rotp"
 
 describe "security" do
+  describe "retired ePortfolio endpoints" do
+    it "does not expose private pages, feeds or API listings to anonymous visitors" do
+      %w[/eportfolios/1 /feeds/eportfolios/1.atom /api/v1/users/1/eportfolios].each do |path|
+        get path
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    it "does not expose the dashboard, moderation or exports even to account admins" do
+      user_session(account_admin_user(account: Account.default))
+      ["/dashboard/eportfolios", "/accounts/#{Account.default.id}/eportfolio_moderation", "/eportfolios/1/export.json?compile=1"].each do |path|
+        get path
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    it "does not route portfolio writes, comment creation or API moderation" do
+      routes = CanvasRails::Application.routes
+      {
+        post: %w[/eportfolios /eportfolios/1/entries/2/comments /eportfolios/1/reorder_categories],
+        patch: %w[/eportfolios/1 /eportfolios/1/categories/2 /eportfolios/1/entries/2],
+        put: %w[/api/v1/eportfolios/1/moderate /api/v1/eportfolios/1/restore /api/v1/users/1/eportfolios],
+        delete: %w[/api/v1/eportfolios/1 /eportfolios/1/entries/2/comments/3]
+      }.each do |method, paths|
+        paths.each do |path|
+          expect { routes.recognize_path(path, method:) }.to raise_error(ActionController::RoutingError)
+        end
+      end
+    end
+  end
+
   describe "session fixation" do
     it "changes the cookie session id after logging in" do
       u = user_with_pseudonym active_user: true,
@@ -507,7 +538,7 @@ describe "security" do
       expect(session[:used_remember_me_token]).to be_truthy
 
       # accessing sensitive areas of canvas require a fresh login
-      get "/conversations?become_user_id=#{@student.id}"
+      get "/?become_user_id=#{@student.id}"
       expect(response).to redirect_to user_masquerade_url(@student)
 
       follow_redirect!
@@ -521,7 +552,7 @@ describe "security" do
       expect(session[:used_remember_me_token]).not_to be_truthy
 
       post "/users/#{@student.id}/masquerade"
-      expect(response).to redirect_to conversations_url
+      expect(response).to redirect_to root_url
 
       follow_redirect!
       expect(response).to be_successful
@@ -591,10 +622,6 @@ describe "security" do
         get "/accounts/#{Account.default.id}/settings"
         expect(response).to be_successful
 
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-        expect(response.body).not_to match(/Recently Logged-In Users/)
-
         add_permission :read_roster
 
         get "/accounts/#{Account.default.id}/users"
@@ -602,10 +629,6 @@ describe "security" do
 
         get "/accounts/#{Account.default.id}/settings"
         expect(response).to be_successful
-
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-        expect(response.body).to match(/Recently Logged-In Users/)
       end
 
       it "read_course_list" do
@@ -616,39 +639,11 @@ describe "security" do
         get "/accounts/#{Account.default.id}/settings"
         expect(response).to be_successful
 
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-        expect(response.body).not_to match(/Recently Started Courses/)
-        expect(response.body).not_to match(/Recently Ended Courses/)
-
         add_permission :read_course_list
 
         get "/accounts/#{Account.default.id}"
         expect(response).to be_successful
         expect(response.body).to match(/Courses/)
-
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-        expect(response.body).to match(/Recently Started Courses/)
-        expect(response.body).to match(/Recently Ended Courses/)
-      end
-
-      it "view_statistics" do
-        get "/accounts/#{Account.default.id}/statistics"
-        assert_status(401)
-
-        get "/accounts/#{Account.default.id}/settings"
-        expect(response).to be_successful
-        expect(response.body).not_to match(/Statistics/)
-
-        add_permission :view_statistics
-
-        get "/accounts/#{Account.default.id}/statistics"
-        expect(response).to be_successful
-
-        get "/accounts/#{Account.default.id}/settings"
-        expect(response).to be_successful
-        expect(response.body).to match(/Statistics/)
       end
 
       it "view_jobs" do

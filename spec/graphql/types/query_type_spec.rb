@@ -114,36 +114,6 @@ describe Types::QueryType do
     end
   end
 
-  context "OutcomeCalculationMethod" do
-    it "works" do
-      @course = Course.create! name: "TEST"
-      @admin = account_admin_user(account: @course.account)
-      @calc_method = outcome_calculation_method_model(@course.account)
-
-      expect(
-        CanvasSchema.execute(
-          "{ outcomeCalculationMethod(id: #{@calc_method.id}) { _id } }",
-          context: { current_user: @admin }
-        ).dig("data", "outcomeCalculationMethod", "_id")
-      ).to eq @calc_method.id.to_s
-    end
-  end
-
-  context "OutcomeProficiency" do
-    it "works" do
-      @course = Course.create! name: "TEST"
-      @admin = account_admin_user(account: @course.account)
-      @proficiency = outcome_proficiency_model(@course.account)
-
-      expect(
-        CanvasSchema.execute(
-          "{ outcomeProficiency(id: #{@proficiency.id}) { _id } }",
-          context: { current_user: @admin }
-        ).dig("data", "outcomeProficiency", "_id")
-      ).to eq @proficiency.id.to_s
-    end
-  end
-
   context "sisId" do
     let_once(:generic_sis_id) { "di_ecruos_sis" }
     let_once(:course) { Course.create!(name: "TEST", sis_source_id: generic_sis_id, account:) }
@@ -282,22 +252,6 @@ describe Types::QueryType do
     end
   end
 
-  context "LearningOutcome" do
-    it "works" do
-      @course = Course.create! name: "TEST"
-      @admin = account_admin_user(account: @course.account)
-
-      outcome_with_rubric(context: @course)
-
-      expect(
-        CanvasSchema.execute(
-          "{ learningOutcome(id: #{@outcome.id}) { _id } }",
-          context: { current_user: @admin }
-        ).dig("data", "learningOutcome", "_id")
-      ).to eq @outcome.id.to_s
-    end
-  end
-
   context "internalSetting" do
     before :once do
       @setting = Setting.create!(name: "sadmississippi_num_strands", value: 10)
@@ -425,263 +379,6 @@ describe Types::QueryType do
     end
   end
 
-  context "myInboxSettings" do
-    before do
-      Account.site_admin.enable_feature!(:inbox_settings)
-      Inbox::Repositories::InboxSettingsRepository.save_inbox_settings(
-        user_id:,
-        root_account_id:,
-        use_signature: true,
-        signature: "John Doe",
-        use_out_of_office: true,
-        out_of_office_first_date: nil,
-        out_of_office_last_date: nil,
-        out_of_office_subject: "Out of office",
-        out_of_office_message: "Out of office for a week"
-      )
-    end
-
-    let(:account) { Account.create! }
-    let(:course) { account.courses.create! }
-    let(:teacher) { course.enroll_teacher(User.create!, enrollment_state: "active").user }
-    let(:user_id) { teacher.id }
-    let(:context) { { current_user: teacher, domain_root_account: account } }
-    let(:root_account_id) { account.id }
-
-    it "works" do
-      settings = CanvasSchema.execute(
-        "{ myInboxSettings {
-          userId,
-          useSignature,
-          signature
-          useOutOfOffice,
-          outOfOfficeFirstDate,
-          outOfOfficeLastDate,
-          outOfOfficeSubject,
-          outOfOfficeMessage
-        } }",
-        context:
-      ).dig("data", "myInboxSettings")
-
-      expect(settings["userId"]).to eq user_id.to_s
-      expect(settings["useSignature"]).to be true
-      expect(settings["signature"]).to eq "John Doe"
-      expect(settings["useOutOfOffice"]).to be true
-      expect(settings["outOfOfficeFirstDate"]).to be_nil
-      expect(settings["outOfOfficeLastDate"]).to be_nil
-      expect(settings["outOfOfficeSubject"]).to eq "Out of office"
-      expect(settings["outOfOfficeMessage"]).to eq "Out of office for a week"
-    end
-  end
-
-  context "accountNotifications" do
-    before(:once) do
-      @account = Account.default
-      @admin = account_admin_user(account: @account)
-      @student = student_in_course(account: @account, active_all: true).user
-      @teacher = teacher_in_course(account: @account, active_all: true).user
-    end
-
-    def create_notification(opts = {})
-      AccountNotification.create!(
-        {
-          account: @account,
-          subject: "Test Notification",
-          message: "<p>Test message</p>",
-          start_at: 1.day.ago,
-          end_at: 30.days.from_now,
-          user: @admin
-        }.merge(opts)
-      )
-    end
-
-    def execute_query(context_user = @student, account_id = nil)
-      query = <<~GQL
-        query {
-          accountNotifications#{"(accountId: \"#{account_id}\")" if account_id} {
-            id
-            _id
-            subject
-            message
-            startAt
-            endAt
-            accountName
-            siteAdmin
-            notificationType
-          }
-        }
-      GQL
-      CanvasSchema.execute(query, context: { current_user: context_user, domain_root_account: @account })
-    end
-
-    describe "fetching notifications" do
-      it "returns empty array when no notifications exist" do
-        result = execute_query(@student)
-        expect(result.dig("data", "accountNotifications")).to eq []
-      end
-
-      it "returns empty array for unauthenticated users" do
-        result = execute_query(nil)
-        expect(result.dig("data", "accountNotifications")).to eq []
-      end
-
-      it "returns active notifications for authenticated users" do
-        notification = create_notification
-        result = execute_query(@student)
-        notifications = result.dig("data", "accountNotifications")
-
-        expect(notifications.length).to eq 1
-        expect(notifications[0]["subject"]).to eq "Test Notification"
-        expect(notifications[0]["_id"]).to eq notification.id.to_s
-      end
-
-      it "excludes expired notifications" do
-        create_notification(start_at: 2.days.ago, end_at: 1.day.ago)
-        result = execute_query(@student)
-        expect(result.dig("data", "accountNotifications")).to eq []
-      end
-
-      it "excludes future notifications" do
-        create_notification(start_at: 1.day.from_now)
-        result = execute_query(@student)
-        expect(result.dig("data", "accountNotifications")).to eq []
-      end
-
-      it "includes currently active notifications" do
-        active_notification = create_notification(
-          start_at: 1.hour.ago,
-          end_at: 1.hour.from_now
-        )
-        result = execute_query(@student)
-        notifications = result.dig("data", "accountNotifications")
-
-        expect(notifications.length).to eq 1
-        expect(notifications[0]["_id"]).to eq active_notification.id.to_s
-      end
-    end
-
-    describe "role-based filtering" do
-      before(:once) do
-        @student_notification = create_notification(subject: "Student Only")
-        @student_role = Role.get_built_in_role("StudentEnrollment", root_account_id: @account.root_account.id)
-        AccountNotificationRole.create!(
-          account_notification: @student_notification,
-          role: @student_role
-        )
-
-        @teacher_notification = create_notification(subject: "Teacher Only")
-        @teacher_role = Role.get_built_in_role("TeacherEnrollment", root_account_id: @account.root_account.id)
-        AccountNotificationRole.create!(
-          account_notification: @teacher_notification,
-          role: @teacher_role
-        )
-
-        @all_users_notification = create_notification(subject: "All Users")
-      end
-
-      it "shows role-specific notifications to users with that role" do
-        result = execute_query(@student)
-        notifications = result.dig("data", "accountNotifications")
-        subjects = notifications.pluck("subject")
-
-        expect(subjects).to include("Student Only")
-        expect(subjects).to include("All Users")
-        expect(subjects).not_to include("Teacher Only")
-      end
-
-      it "shows teacher notifications to teachers" do
-        result = execute_query(@teacher)
-        notifications = result.dig("data", "accountNotifications")
-        subjects = notifications.pluck("subject")
-
-        expect(subjects).to include("Teacher Only")
-        expect(subjects).to include("All Users")
-        expect(subjects).not_to include("Student Only")
-      end
-
-      it "shows all notifications when no role restrictions" do
-        result = execute_query(@teacher)
-        notifications = result.dig("data", "accountNotifications")
-
-        expect(notifications.any? { |n| n["subject"] == "All Users" }).to be true
-      end
-    end
-
-    describe "dismissed notifications" do
-      before(:once) do
-        @notification1 = create_notification(subject: "Notification 1")
-        @notification2 = create_notification(subject: "Notification 2")
-      end
-
-      it "excludes dismissed notifications" do
-        @student.set_preference(:closed_notifications, [@notification1.id])
-
-        result = execute_query(@student)
-        notifications = result.dig("data", "accountNotifications")
-
-        expect(notifications.length).to eq 1
-        expect(notifications[0]["subject"]).to eq "Notification 2"
-      end
-
-      it "shows all notifications when none are dismissed" do
-        result = execute_query(@student)
-        notifications = result.dig("data", "accountNotifications")
-
-        expect(notifications.length).to eq 2
-      end
-
-      it "excludes multiple dismissed notifications" do
-        @student.set_preference(:closed_notifications, [@notification1.id, @notification2.id])
-
-        result = execute_query(@student)
-        notifications = result.dig("data", "accountNotifications")
-
-        expect(notifications).to eq []
-      end
-    end
-
-    describe "with account_id parameter" do
-      before(:once) do
-        @other_account = Account.create!(name: "Other Account")
-        @other_notification = AccountNotification.create!(
-          account: @other_account,
-          subject: "Other Account Notification",
-          message: "Message",
-          start_at: 1.day.ago,
-          end_at: 30.days.from_now,
-          user: @admin
-        )
-      end
-
-      it "returns notifications for specified account" do
-        result = execute_query(@admin, @other_account.id)
-        notifications = result.dig("data", "accountNotifications")
-
-        expect(notifications.length).to eq 1
-        expect(notifications[0]["subject"]).to eq "Other Account Notification"
-      end
-
-      it "returns empty array when account not found" do
-        result = execute_query(@student, "99999999")
-        expect(result.dig("data", "accountNotifications")).to eq []
-      end
-    end
-
-    describe "notification ordering" do
-      it "orders notifications by end date descending" do
-        create_notification(subject: "First", end_at: 10.days.from_now)
-        create_notification(subject: "Second", end_at: 20.days.from_now)
-        create_notification(subject: "Third", end_at: 15.days.from_now)
-
-        result = execute_query(@student)
-        notifications = result.dig("data", "accountNotifications")
-        subjects = notifications.pluck("subject")
-
-        expect(subjects).to eq %w[Second Third First]
-      end
-    end
-  end
-
   context "courseInstructorsConnection" do
     before(:once) do
       @course1 = Course.create!(name: "Course 1", workflow_state: "available")
@@ -701,20 +398,12 @@ describe Types::QueryType do
       @student = user_factory(name: "Student")
       @course1.enroll_student(@student, enrollment_state: "active")
       @course2.enroll_student(@student, enrollment_state: "active")
-
-      @observer = user_factory(name: "Observer")
-      @observed_user = user_factory(name: "Observed Student")
-      @course1.enroll_student(@observed_user, enrollment_state: "active")
-      @course2.enroll_student(@observed_user, enrollment_state: "active")
-      @course3.enroll_student(@observed_user, enrollment_state: "active")
-      @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @observed_user.id, enrollment_state: "active")
-      @course2.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @observed_user.id, enrollment_state: "active")
     end
 
     let(:query) do
       <<~GQL
-        query($courseIds: [ID!]!, $observedUserId: ID) {
-          courseInstructorsConnection(courseIds: $courseIds, observedUserId: $observedUserId) {
+        query($courseIds: [ID!]!) {
+          courseInstructorsConnection(courseIds: $courseIds) {
             nodes {
               user {
                 _id
@@ -763,51 +452,6 @@ describe Types::QueryType do
 
       instructors = result.dig("data", "courseInstructorsConnection", "nodes")
       expect(instructors).to be_empty
-    end
-
-    it "returns instructors for observed user's courses when observer" do
-      result = CanvasSchema.execute(
-        query,
-        variables: {
-          courseIds: [@course1.id.to_s, @course2.id.to_s, @course3.id.to_s],
-          observedUserId: @observed_user.id.to_s
-        },
-        context: { current_user: @observer }
-      )
-
-      instructors = result.dig("data", "courseInstructorsConnection", "nodes")
-      expect(instructors.length).to eq(2)
-      instructor_names = instructors.pluck("user").pluck("name").sort
-      expect(instructor_names).to eq(["Instructor 1", "Instructor 2"])
-    end
-
-    it "returns empty result for invalid observed user id" do
-      result = CanvasSchema.execute(
-        query,
-        variables: {
-          courseIds: [@course1.id.to_s],
-          observedUserId: "999999"
-        },
-        context: { current_user: @observer }
-      )
-
-      instructors = result.dig("data", "courseInstructorsConnection", "nodes")
-      expect(instructors).to be_empty
-    end
-
-    it "only returns instructors for courses observer is authorized to see" do
-      result = CanvasSchema.execute(
-        query,
-        variables: {
-          courseIds: [@course1.id.to_s, @course2.id.to_s, @course3.id.to_s],
-          observedUserId: @observed_user.id.to_s
-        },
-        context: { current_user: @observer }
-      )
-
-      nodes = result.dig("data", "courseInstructorsConnection", "nodes")
-      course_ids = nodes.flat_map { |node| node["enrollments"].pluck("course").pluck("_id") }.sort
-      expect(course_ids).to eq([@course1.id.to_s, @course2.id.to_s])
     end
 
     it "deduplicates instructors with multiple section enrollments in the same course" do
@@ -1670,153 +1314,16 @@ describe Types::QueryType do
     end
   end
 
-  context "peerReviewSubAssignment query" do
+  context "assignment query" do
     before(:once) do
       @course = Course.create!(name: "Test Course")
       @teacher = teacher_in_course(course: @course, active_all: true).user
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-
-      @parent_assignment = @course.assignments.create!(
-        title: "Parent Assignment",
-        peer_reviews: true,
-        peer_review_count: 2
-      )
-      @peer_review_sub_assignment = peer_review_model(parent_assignment: @parent_assignment)
-    end
-
-    let(:query) do
-      <<~GQL
-        query($id: ID!) {
-          peerReviewSubAssignment(id: $id) {
-            _id
-            name
-            parentAssignmentId
-          }
-        }
-      GQL
-    end
-
-    def execute_query(query_string = query, user = @teacher, id = @peer_review_sub_assignment.id.to_s, other_context = {})
-      CanvasSchema.execute(
-        query_string,
-        variables: { id: },
-        context: { current_user: user }.merge(other_context)
-      )
-    end
-
-    context "with valid id" do
-      it "returns peer review sub assignment" do
-        result = execute_query
-
-        assignment = result.dig("data", "peerReviewSubAssignment")
-        expect(assignment["_id"]).to eq @peer_review_sub_assignment.id.to_s
-        expect(assignment["name"]).to eq @peer_review_sub_assignment.name
-        expect(assignment["parentAssignmentId"]).to eq @parent_assignment.id.to_s
-      end
-
-      it "works with relay id format" do
-        relay_id = GraphQLHelpers.relay_or_legacy_id_prepare_func("PeerReviewSubAssignment").call(@peer_review_sub_assignment.id.to_s)
-        result = execute_query(query, @teacher, relay_id)
-
-        assignment = result.dig("data", "peerReviewSubAssignment")
-        expect(assignment["_id"]).to eq @peer_review_sub_assignment.id.to_s
-      end
-    end
-
-    context "when feature flag is disabled" do
-      before do
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "returns nil" do
-        result = execute_query
-
-        expect(result.dig("data", "peerReviewSubAssignment")).to be_nil
-      end
-    end
-
-    context "with invalid permissions" do
-      before(:once) do
-        @other_course = Course.create!(name: "Other Course")
-        @other_teacher = teacher_in_course(course: @other_course, active_all: true).user
-      end
-
-      it "returns nil for user without access" do
-        result = execute_query(query, @other_teacher)
-
-        expect(result.dig("data", "peerReviewSubAssignment")).to be_nil
-      end
-    end
-
-    context "with non-existent id" do
-      it "returns nil" do
-        result = execute_query(query, @teacher, "999999")
-
-        expect(result.dig("data", "peerReviewSubAssignment")).to be_nil
-      end
-    end
-
-    context "querying inherited fields" do
-      it "resolves fields inherited from AssignmentType" do
-        extended_query = <<~GQL
-          query($id: ID!) {
-            peerReviewSubAssignment(id: $id) {
-              _id
-              name
-              pointsPossible
-              courseId
-              state
-            }
-          }
-        GQL
-
-        result = execute_query(extended_query, @teacher, @peer_review_sub_assignment.id.to_s, request: ActionDispatch::TestRequest.create)
-
-        peer_review_sub_assignment = result.dig("data", "peerReviewSubAssignment")
-        expect(peer_review_sub_assignment["_id"]).to eq @peer_review_sub_assignment.id.to_s
-        expect(peer_review_sub_assignment["name"]).to eq @peer_review_sub_assignment.name
-        expect(peer_review_sub_assignment["pointsPossible"]).to eq @peer_review_sub_assignment.points_possible
-        expect(peer_review_sub_assignment["courseId"]).to eq @course.id.to_s
-        expect(peer_review_sub_assignment["state"]).to eq @peer_review_sub_assignment.workflow_state
-      end
-
-      context "overridden fields" do
-        it "returns html_url pointing to parent assignment" do
-          extended_query = <<~GQL
-            query($id: ID!) {
-              peerReviewSubAssignment(id: $id) {
-                htmlUrl
-                parentAssignment {
-                  htmlUrl
-                }
-              }
-            }
-          GQL
-
-          result = execute_query(extended_query, @teacher, @peer_review_sub_assignment.id.to_s, request: ActionDispatch::TestRequest.create)
-
-          peer_review_sub_assignment = result.dig("data", "peerReviewSubAssignment")
-          parent_assignment = peer_review_sub_assignment["parentAssignment"]
-          expect(peer_review_sub_assignment["htmlUrl"]).to eq(parent_assignment["htmlUrl"])
-        end
-      end
-    end
-  end
-
-  context "assignment query with includeTypes parameter" do
-    before(:once) do
-      @course = Course.create!(name: "Test Course")
-      @teacher = teacher_in_course(course: @course, active_all: true).user
-      @course.enable_feature!(:peer_review_allocation_and_grading)
 
       @course.offer!
-      @parent_assignment = @course.assignments.create!(
-        title: "Parent Assignment",
-        peer_reviews: true,
-        peer_review_count: 2,
+      @assignment = @course.assignments.create!(
+        title: "Assignment",
         submission_types: "online_text_entry"
       )
-      @peer_review_sub_assignment = peer_review_model(parent_assignment: @parent_assignment)
     end
 
     let(:base_query) do
@@ -1825,25 +1332,6 @@ describe Types::QueryType do
           assignment(id: $id) {
             _id
             name
-            assignmentType
-            parentAssignmentId
-          }
-        }
-      GQL
-    end
-
-    let(:query_with_include_types) do
-      <<~GQL
-        query($id: ID!, $includeTypes: [AssignmentTypeEnum!]) {
-          assignment(id: $id, includeTypes: $includeTypes) {
-            _id
-            name
-            assignmentType
-            parentAssignmentId
-            parentAssignment {
-              _id
-              name
-            }
           }
         }
       GQL
@@ -1857,110 +1345,12 @@ describe Types::QueryType do
       )
     end
 
-    context "default behavior (backward compatible)" do
+    context "with a legacy ID" do
       it "returns Assignment when queried by assignment ID" do
-        result = execute_query(base_query, @teacher, { id: @parent_assignment.id.to_s })
+        result = execute_query(base_query, @teacher, { id: @assignment.id.to_s })
 
         assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @parent_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "ASSIGNMENT"
-        expect(assignment["parentAssignmentId"]).to be_nil
-      end
-
-      it "returns nil when queried by PRSA ID without includeTypes" do
-        result = execute_query(base_query, @teacher, { id: @peer_review_sub_assignment.id.to_s })
-
-        expect(result.dig("data", "assignment")).to be_nil
-      end
-
-      it "defaults to Assignment when includeTypes is empty" do
-        result = execute_query(
-          query_with_include_types,
-          @teacher,
-          { id: @parent_assignment.id.to_s, includeTypes: [] }
-        )
-
-        assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @parent_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "ASSIGNMENT"
-      end
-    end
-
-    context "with includeTypes: [PEER_REVIEW_SUB_ASSIGNMENT]" do
-      it "returns PRSA when queried by PRSA ID" do
-        result = execute_query(
-          query_with_include_types,
-          @teacher,
-          { id: @peer_review_sub_assignment.id.to_s, includeTypes: ["PEER_REVIEW_SUB_ASSIGNMENT"] }
-        )
-
-        assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @peer_review_sub_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "PEER_REVIEW_SUB_ASSIGNMENT"
-        expect(assignment["parentAssignmentId"]).to eq @parent_assignment.id.to_s
-        expect(assignment.dig("parentAssignment", "_id")).to eq @parent_assignment.id.to_s
-      end
-
-      it "returns nil when queried by Assignment ID" do
-        result = execute_query(
-          query_with_include_types,
-          @teacher,
-          { id: @parent_assignment.id.to_s, includeTypes: ["PEER_REVIEW_SUB_ASSIGNMENT"] }
-        )
-
-        expect(result.dig("data", "assignment")).to be_nil
-      end
-    end
-
-    context "with includeTypes: [ASSIGNMENT, PEER_REVIEW_SUB_ASSIGNMENT]" do
-      it "returns Assignment when queried by Assignment ID" do
-        result = execute_query(
-          query_with_include_types,
-          @teacher,
-          { id: @parent_assignment.id.to_s, includeTypes: %w[ASSIGNMENT PEER_REVIEW_SUB_ASSIGNMENT] }
-        )
-
-        assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @parent_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "ASSIGNMENT"
-        expect(assignment["parentAssignmentId"]).to be_nil
-        expect(assignment["parentAssignment"]).to be_nil
-      end
-
-      it "returns PRSA when queried by PRSA ID" do
-        result = execute_query(
-          query_with_include_types,
-          @teacher,
-          { id: @peer_review_sub_assignment.id.to_s, includeTypes: %w[ASSIGNMENT PEER_REVIEW_SUB_ASSIGNMENT] }
-        )
-
-        assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @peer_review_sub_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "PEER_REVIEW_SUB_ASSIGNMENT"
-        expect(assignment["parentAssignmentId"]).to eq @parent_assignment.id.to_s
-      end
-    end
-
-    context "when feature flag is disabled" do
-      before do
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "returns nil for PRSA even with includeTypes" do
-        result = execute_query(
-          query_with_include_types,
-          @teacher,
-          { id: @peer_review_sub_assignment.id.to_s, includeTypes: ["PEER_REVIEW_SUB_ASSIGNMENT"] }
-        )
-
-        expect(result.dig("data", "assignment")).to be_nil
-      end
-
-      it "still returns Assignment normally" do
-        result = execute_query(base_query, @teacher, { id: @parent_assignment.id.to_s })
-
-        assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @parent_assignment.id.to_s
+        expect(assignment["_id"]).to eq @assignment.id.to_s
       end
     end
 
@@ -1972,9 +1362,9 @@ describe Types::QueryType do
 
       it "returns nil for user without access" do
         result = execute_query(
-          query_with_include_types,
+          base_query,
           @other_teacher,
-          { id: @peer_review_sub_assignment.id.to_s, includeTypes: ["PEER_REVIEW_SUB_ASSIGNMENT"] }
+          { id: @assignment.id.to_s }
         )
 
         expect(result.dig("data", "assignment")).to be_nil
@@ -1983,16 +1373,15 @@ describe Types::QueryType do
 
     context "with sisId parameter" do
       before(:once) do
-        @parent_assignment.update!(sis_source_id: "SIS_ASSIGNMENT_123")
+        @assignment.update!(sis_source_id: "SIS_ASSIGNMENT_123")
       end
 
-      it "returns assignment by sisId (ignores includeTypes for SIS lookup)" do
+      it "returns assignment by sisId" do
         query = <<~GQL
           query($sisId: String!) {
-            assignment(sisId: $sisId, includeTypes: [ASSIGNMENT, PEER_REVIEW_SUB_ASSIGNMENT]) {
+            assignment(sisId: $sisId) {
               _id
               name
-              assignmentType
             }
           }
         GQL
@@ -2000,24 +1389,13 @@ describe Types::QueryType do
         result = execute_query(query, @teacher, { sisId: "SIS_ASSIGNMENT_123" })
 
         assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @parent_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "ASSIGNMENT"
+        expect(assignment["_id"]).to eq @assignment.id.to_s
       end
     end
 
     context "with non-existent ID" do
       it "returns nil for non-existent assignment ID" do
         result = execute_query(base_query, @teacher, { id: "999999999" })
-
-        expect(result.dig("data", "assignment")).to be_nil
-      end
-
-      it "returns nil for non-existent PRSA ID with includeTypes" do
-        result = execute_query(
-          query_with_include_types,
-          @teacher,
-          { id: "999999999", includeTypes: ["PEER_REVIEW_SUB_ASSIGNMENT"] }
-        )
 
         expect(result.dig("data", "assignment")).to be_nil
       end
@@ -2029,48 +1407,21 @@ describe Types::QueryType do
       end
 
       it "allows students to query Assignment" do
-        result = execute_query(base_query, @student, { id: @parent_assignment.id.to_s })
+        result = execute_query(base_query, @student, { id: @assignment.id.to_s })
 
         assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @parent_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "ASSIGNMENT"
-      end
-
-      it "allows students to query PRSA with includeTypes" do
-        result = execute_query(
-          query_with_include_types,
-          @student,
-          { id: @peer_review_sub_assignment.id.to_s, includeTypes: ["PEER_REVIEW_SUB_ASSIGNMENT"] }
-        )
-
-        assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @peer_review_sub_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "PEER_REVIEW_SUB_ASSIGNMENT"
+        expect(assignment["_id"]).to eq @assignment.id.to_s
       end
     end
 
     context "with Relay global ID format" do
       it "accepts Relay global ID for Assignment" do
-        relay_id = CanvasSchema.id_from_object(@parent_assignment, Types::AssignmentType, nil)
+        relay_id = CanvasSchema.id_from_object(@assignment, Types::AssignmentType, nil)
 
         result = execute_query(base_query, @teacher, { id: relay_id })
 
         assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @parent_assignment.id.to_s
-      end
-
-      it "accepts Relay global ID for PRSA with includeTypes" do
-        relay_id = CanvasSchema.id_from_object(@peer_review_sub_assignment, Types::AssignmentType, nil)
-
-        result = execute_query(
-          query_with_include_types,
-          @teacher,
-          { id: relay_id, includeTypes: ["PEER_REVIEW_SUB_ASSIGNMENT"] }
-        )
-
-        assignment = result.dig("data", "assignment")
-        expect(assignment["_id"]).to eq @peer_review_sub_assignment.id.to_s
-        expect(assignment["assignmentType"]).to eq "PEER_REVIEW_SUB_ASSIGNMENT"
+        expect(assignment["_id"]).to eq @assignment.id.to_s
       end
     end
   end

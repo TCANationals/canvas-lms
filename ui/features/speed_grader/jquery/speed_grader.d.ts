@@ -18,17 +18,11 @@
 
 import {z} from 'zod'
 import type JQuery from 'jquery'
-import {ZSubmissionOriginalityData, ZVericiteOriginalityData} from '@canvas/grading/grading.d'
-import type {SubmissionOriginalityData} from '@canvas/grading/grading.d'
 import PostPolicies from '../react/PostPolicies/index'
-import AssessmentAuditTray from '../react/AssessmentAuditTray'
 
 // fields marked as z.null() can be improved in subsequent commits
 
 export const ZSubmissionType = z.union([
-  z.literal('ams'),
-  z.literal('basic_lti_launch'),
-  z.literal('discussion_topic'),
   z.literal('media_recording'),
   z.literal('online_quiz'),
   z.literal('online_text_entry'),
@@ -41,7 +35,7 @@ export const ZSubmissionType = z.union([
 export type SubmissionType = z.infer<typeof ZSubmissionType>
 
 export const ZAttachment = z.object({
-  canvadoc_url: z.string().nullable(),
+  document_preview_url: z.string().nullable(),
   comment_id: z.string().nullable(),
   content_type: z.string(),
   created_at: z.string(),
@@ -49,8 +43,6 @@ export const ZAttachment = z.object({
   filename: z.string(),
   id: z.string(),
   mime_class: z.string(),
-  provisional_canvadoc_url: z.string().nullable(),
-  provisional_crocodoc_url: z.string().nullable(),
   submitter_id: z.string(),
   updated_at: z.string(),
   upload_status: z.union([z.literal('pending'), z.literal('failed'), z.literal('success')]),
@@ -73,7 +65,6 @@ export const ZRubricAssessmentData = z.object({
   id: z.string(),
   points: z.number(),
   criterion_id: z.string(),
-  learning_outcome_id: z.string(),
   comments: z.string(),
   comments_enabled: z.boolean(),
   description: z.string(),
@@ -82,7 +73,6 @@ export const ZRubricAssessmentData = z.object({
 export const ZRubricAssessment = z.object({
   id: z.string(),
   assessor_id: z.string(),
-  anonymous_assessor_id: z.string(),
   assessment_type: z.string(),
   assessor_name: z.string().nullable(),
   updated_at: z.string(),
@@ -90,20 +80,6 @@ export const ZRubricAssessment = z.object({
 })
 
 export type RubricAssessment = z.infer<typeof ZRubricAssessment>
-
-export const ZProvisionalGrade = z.object({
-  anonymous_grader_id: z.string().nullable(),
-  grade: z.string().nullable(),
-  provisional_grade_id: z.string(),
-  readonly: z.boolean(),
-  scorer_id: z.string().nullable(),
-  scorer_name: z.string().nullable(),
-  selected: z.boolean().nullable(),
-  score: z.number().nullish(),
-  rubric_assessments: z.array(ZRubricAssessment),
-})
-
-export type ProvisionalGrade = z.infer<typeof ZProvisionalGrade>
 
 export const ZGradingType = z.union([
   z.literal('points'),
@@ -118,7 +94,7 @@ export type GradingType = z.infer<typeof ZGradingType>
 
 // lacks submission_history
 const ZBaseSubmission = z.object({
-  anonymous_id: z.string().optional(),
+  grading_revision: z.string().optional(),
   assignment_id: z.string(),
   attachments: z.array(ZAttachment).optional(),
   attempt: z.number().nullable(),
@@ -128,12 +104,6 @@ const ZBaseSubmission = z.object({
   entered_grade: z.string().nullish(),
   entered_score: z.string().nullish(),
   excused: z.boolean().nullable(),
-  external_tool_url: z.string().nullable(),
-  final_provisional_grade: z
-    .object({
-      grade: z.string(),
-    })
-    .optional(),
   from_enrollment_type: z.string().optional(),
   grade_matches_current_submission: z.boolean().nullish(),
   grade: z.string().nullable(),
@@ -141,8 +111,6 @@ const ZBaseSubmission = z.object({
   grader_id: z.string().optional(),
   grading_period_id: z.string().nullable(),
   grading_type: ZGradingType.optional(),
-  has_originality_report: z.boolean().optional(),
-  has_originality_score: z.boolean().optional(),
   has_postable_comments: z.boolean().optional(),
   id: z.string(),
   late_policy_status: z.string().nullish(),
@@ -150,28 +118,22 @@ const ZBaseSubmission = z.object({
   missing: z.boolean(),
   points_deducted: z.string().nullable(),
   posted_at: z.string().nullish(),
-  provisional_grade_id: z.string().optional(),
-  provisional_grades: z.array(ZProvisionalGrade).optional(),
   proxy_submitter_id: z.string().nullable(),
   proxy_submitter: z.boolean().nullish(),
   redo_request: z.boolean(),
-  resource_link_lookup_uuid: z.string().nullish(),
   score: z.number().nullish(),
   seconds_late: z.number().optional(),
   show_grade_in_dropdown: z.boolean().optional(),
   submission_comments: z.lazy(() => z.array(ZSubmissionComment).optional()),
   submission_type: ZSubmissionType.nullable(),
   submitted_at: z.date().nullable(),
-  turnitin_data: ZSubmissionOriginalityData.optional(),
   updated_at: z.string(),
   url: z.string().optional(),
   user_id: z.string(),
-  vericite_data: ZVericiteOriginalityData.optional(), // not used in SpeedGrader
   version: z.number().optional(),
   word_count: z.null(),
   workflow_state: z.string(),
   versioned_attachments: z.array(ZVersionedAttachment).optional(),
-  'partially_submitted?': z.boolean().optional(),
 })
 
 export const ZHistoricalSubmission = ZBaseSubmission
@@ -187,7 +149,6 @@ export const ZSubmissionHistoryEntry = z.object({
   entered_grade: z.string().nullish(),
   entered_score: z.string().nullish(),
   excused: z.boolean().optional(),
-  external_tool_url: z.string().optional(),
   from_enrollment_type: z.string().optional(),
   grade_matches_current_submission: z.boolean().nullish(),
   grade: z.string().optional(),
@@ -203,7 +164,6 @@ export const ZSubmissionHistoryEntry = z.object({
   proxy_submitter_id: z.string().optional(),
   proxy_submitter: z.boolean().nullish(),
   redo_request: z.boolean().optional(),
-  resource_link_lookup_uuid: z.string().optional(),
   score: z.number().nullish(),
   seconds_late: z.number().optional(),
   submission: ZHistoricalSubmission,
@@ -229,7 +189,6 @@ export const ZStudent = z.object({
   section_ids: z.array(z.string()),
   short_name: z.string(),
   sortable_name: z.string(),
-  sis_import_id: z.string().nullish(), // not used in SpeedGrader
   sis_user_id: z.string().nullish(), // not used in SpeedGrader
   uuid: z.string(),
 })
@@ -260,23 +219,11 @@ export const ZAssignment = z.object({
   html_url: z.string(), // not used in SpeedGrader
   allowed_extensions: z.array(z.string()), // not used in SpeedGrader
   annotatable_attachment_id: z.string().nullable(),
-  anonymous_grading: z.boolean(),
-  anonymous_instructor_annotations: z.boolean(),
-  anonymous_peer_reviews: z.boolean(),
-  assessment_requests: z.array(z.unknown()),
   assignment_group_id: z.string(),
-  automatic_peer_reviews: z.boolean(), // not used in SpeedGrader
   can_duplicate: z.boolean(),
   course_id: z.string(),
-  due_date_required: z.boolean(),
-  final_grader_id: z.string().nullable(),
   grade_group_students_individually: z.boolean(), // not used in SpeedGrader
   graded_submissions_exist: z.boolean(),
-  grader_comments_visible_to_graders: z.boolean(),
-  grader_count: z.number(),
-  grader_names_visible_to_final_grader: z.boolean(),
-  graders_anonymous_to_graders: z.boolean(),
-  grades_published: z.boolean(),
   grading_standard_id: z.string().nullable(),
   grading_type: z.union([z.literal('points'), z.literal('percent'), z.literal('letter_grade')]),
   group_category_id: z.string().nullable(),
@@ -286,13 +233,10 @@ export const ZAssignment = z.object({
   important_dates: z.boolean(),
   integration_data: z.object({}),
   integration_id: z.string().nullable(),
-  intra_group_peer_reviews: z.boolean(),
   is_quiz_assignment: z.boolean(),
   lock_at: z.string().nullable(),
   locked_for_user: z.boolean(),
-  lti_context_id: z.string(),
   max_name_length: z.number(),
-  moderated_grading: z.boolean(),
   module_ids: z.array(z.string()).nullable(),
   module_positions: z.array(z.number()),
   muted: z.boolean(),
@@ -302,15 +246,9 @@ export const ZAssignment = z.object({
   original_assignment_id: z.string().nullable(),
   original_assignment_name: z.string().nullable(),
   original_course_id: z.string().nullable(),
-  original_lti_resource_link_id: z.string().nullable(),
-  original_quiz_id: z.string().nullable(),
-  peer_reviews: z.boolean(),
   points_possible: z.number(),
   position: z.number(),
-  post_to_sis: z.boolean(),
   published: z.boolean(),
-  require_lockdown_browser: z.boolean(),
-  secure_params: z.string(),
   sis_assignment_id: z.string().nullable(),
   submission_types: z.array(z.string()),
   submissions_download_url: z.string(),
@@ -323,7 +261,6 @@ export const ZAssignment = z.object({
 export type Assignment = z.infer<typeof ZAssignment>
 
 export const ZEnrollment = z.object({
-  associated_user_id: z.string().nullable(), // not used in SpeedGrader
   course_id: z.string(),
   course_integration_id: z.string().nullable(), // not used in SpeedGrader
   course_section_id: z.string(),
@@ -340,7 +277,6 @@ export const ZEnrollment = z.object({
   section_integration_id: z.string().nullable(), // not used in SpeedGrader
   sis_account_id: z.string().nullable(),
   sis_course_id: z.string().nullable(),
-  sis_import_id: z.string().nullish(), // not used in SpeedGrader
   sis_section_id: z.string().nullable(),
   sis_user_id: z.string().nullish(), // not used in SpeedGrader
   start_at: z.string().nullable(),
@@ -365,7 +301,6 @@ export const ZEnrollment = z.object({
 export type Enrollment = z.infer<typeof ZEnrollment>
 
 export const ZSubmissionComment = z.object({
-  anonymous_id: z.string(),
   attachments: z.array(ZAttachment),
   attempt: z.number().nullable(),
   author: z.object({
@@ -398,7 +333,6 @@ export const ZSubmissionComment = z.object({
 export type SubmissionComment = z.infer<typeof ZSubmissionComment>
 
 export const ZSubmissionState = z.union([
-  z.literal('not_gradeable'),
   z.literal('not_graded'),
   z.literal('graded'),
   z.literal('resubmitted'),
@@ -440,16 +374,7 @@ interface Window {
   jsonData: SpeedGraderStore
 }
 
-export const ZProvisionalCrocodocUrl = z.object({
-  attachment_id: z.string(),
-  canvadoc_url: z.string().nullable(),
-})
-
-export type ProvisionalCrocodocUrl = z.infer<typeof ZProvisionalCrocodocUrl>
-
 export const ZStudentSubmissionData = z.object({
-  anonymous_id: z.string(),
-  anonymous_name_position: z.number(),
   avatar_path: z.string(),
   enrollments: z.array(
     z.object({
@@ -459,8 +384,6 @@ export const ZStudentSubmissionData = z.object({
   fake_student: z.boolean().nullable(),
   id: z.string(),
   index: z.number(),
-  needs_provisional_grade: z.boolean(),
-  provisional_crocodoc_urls: z.array(ZProvisionalCrocodocUrl),
   redo_request: z.boolean(),
   rubric_assessments: z.array(ZRubricAssessment),
   submission_state: ZSubmissionState,
@@ -480,16 +403,7 @@ export type SpeedGrader = {
   addCommentDeletionHandler: (commentElement: JQuery, comment: SubmissionComment) => void
   addCommentSubmissionHandler: (commentElement: JQuery, comment: SubmissionComment) => void
   addSubmissionComment: (comment?: boolean, studentId?: string) => void
-  onProvisionalGradesFetched: (data: {
-    needs_provisional_grade: boolean
-    provisional_grades: ProvisionalGrade[]
-    updated_at: string
-    final_provisional_grade: {
-      grade: string
-    }
-  }) => void
   anyUnpostedComment: () => boolean
-  assessmentAuditTray?: AssessmentAuditTray | null
   attachmentIframeContents: (attachment: Attachment) => string
   beforeLeavingSpeedgrader: (event: BeforeUnloadEvent) => void
   changeToSection: (sectionId: string | string[] | 'all') => void
@@ -499,7 +413,6 @@ export type SpeedGrader = {
   domReady: () => void
   resetReassignButton: () => void
   updateHistoryForCurrentStudent: (behavior: 'push' | 'replace') => void
-  fetchProvisionalGrades: () => void
   displayExpirationWarnings: (aggressiveWarnings: number[], count: number, message: string) => void
   setGradeReadOnly: (readOnly: boolean) => void
   showStudent: () => void
@@ -514,15 +427,11 @@ export type SpeedGrader = {
   goToStudent: (studentIdentifier: any, historyBehavior?: 'push' | 'replace' | null) => void
   handleGradingError: (error: GradingError) => void
   handleStatePopped: (event: PopStateEvent) => void
-  handleSGMessages: (MessageEvent) => void
   getStudentNameAndGrade: (student?: StudentWithSubmission) => string
   handleStudentChanged: (historyBehavior: 'push' | 'replace' | null) => void
   postPolicies?: PostPolicies
   reassignAssignment: () => void
   refreshFullRubric: () => void
-  selectProvisionalGrade: (gradeId?: string, existingGrade?: boolean) => void
-  setCurrentStudentRubricAssessments: () => void
-  setReadOnly: (readOnly: boolean) => void
   renderSubmissionPreview: () => void
   renderComment: (
     commentData: SubmissionComment,
@@ -530,17 +439,7 @@ export type SpeedGrader = {
   ) => JQuery | undefined
   showSubmission: () => void
   showSubmissionDetails: () => void
-  tearDownAssessmentAuditTray?: () => void
-  renderLtiLaunch: (
-    $iframe_holder: JQuery,
-    lti_retrieve_url: string,
-    submission: HistoricalSubmission,
-  ) => void
   setCurrentStudentAvatar: () => void
-  setActiveProvisionalGradeFields: (options?: {
-    grade?: null | Partial<ProvisionalGrade>
-    label?: string | null
-  }) => void
   handleSubmissionSelectionChange: () => void
   isGradingTypePercent: () => boolean
   jsonReady: () => void
@@ -549,9 +448,7 @@ export type SpeedGrader = {
   next: () => void
   prev: () => void
   refreshSubmissionsToView: () => void
-  renderProvisionalGradeSelector: (options?: {showingNewStudent?: boolean}) => void
   revertFromFormSubmit: (options?: {draftComment?: boolean; errorSubmitting?: boolean}) => void
-  setUpAssessmentAuditTray: () => void
   setUpRubricAssessmentContainerWrapper: () => void
   saveRubricAssessment: (
     rubricAssessmentData: {[key: string]: string | boolean | number},
@@ -559,7 +456,7 @@ export type SpeedGrader = {
   ) => void
   shouldParseGrade: () => boolean
   showDiscussion: () => void
-  showRubric: (options?: {validateEnteredData?: boolean}) => void
+  showRubric: () => void
   updateSelectMenuStatus: (student: any) => void
   renderCommentAttachment: (
     comment: SubmissionComment,
@@ -568,6 +465,7 @@ export type SpeedGrader = {
   ) => JQuery
   updateStatsInHeader: () => void
   setOrUpdateSubmission: (submission: any) => {
+    submission: Submission
     rubric_assessments: {
       id: string
     }[]
@@ -579,43 +477,11 @@ export type SpeedGrader = {
   addCommentTextAreaFocus: () => void
   gradeFocus: () => void
   updateWordCount: (count?: number | null) => void
-  populateTurnitin: (
-    submission: HistoricalSubmission,
-    assetString: string,
-    turnitinAsset_: SubmissionOriginalityData,
-    $turnitinScoreContainer: JQuery,
-    $turnitinInfoContainer_: JQuery,
-    isMostRecent: boolean,
-  ) => void
-  populateVeriCite: (
-    submission: HistoricalSubmission,
-    assetString: string,
-    vericiteAsset: SubmissionOriginalityData,
-    $vericiteScoreContainer: JQuery,
-    $vericiteInfoContainer: JQuery,
-    isMostRecent: boolean,
-  ) => void
-  current_prov_grade_index?: string
   getGradeToShow: (submission: Submission) => Grade
-  setupProvisionalGraderDisplayNames: () => void
-  handleProvisionalGradeSelected: (params: {
-    selectedGrade?: {
-      provisional_grade_id: string
-    }
-    isNewGrade: boolean
-  }) => void
   compareStudentsBy: (
     f: (student1: StudentWithSubmission) => number,
   ) => (studentA: StudentWithSubmission, studentB: StudentWithSubmission) => any
-  plagiarismIndicator: (options: {
-    plagiarismAsset: SubmissionOriginalityData
-    reportUrl?: null | string
-    tooltip: string
-  }) => JQuery
-  loadSubmissionPreview: (
-    attachment: Attachment | null,
-    submission: HistoricalSubmission | null,
-  ) => void
+  loadSubmissionPreview: (attachment: Attachment | null) => void
   hasUnsubmittedRubric: (originalRubric: any) => boolean
   refreshGrades: (
     callback: (submission: Submission) => void,
@@ -627,9 +493,6 @@ export type SpeedGrader = {
     retryDelay?: number,
   ) => void
   setState: (state: any) => void
-  submittedAtText: string
-  renderAmsGrading: (submission: HistoricalSubmission) => void
-  unmountAmsGrading: () => void
 }
 
 export type Grade = {
@@ -640,11 +503,7 @@ export type Grade = {
 
 export type GradingError = {
   errors?: {
-    error_code:
-      | 'ASSIGNMENT_LOCKED'
-      | 'MAX_GRADERS_REACHED'
-      | 'PROVISIONAL_GRADE_INVALID_SCORE'
-      | 'PROVISIONAL_GRADE_MODIFY_SELECTED'
+    error_code: 'ASSIGNMENT_LOCKED'
   }
 }
 
@@ -680,33 +539,9 @@ export const ZSpeedGraderStudent = z.object({
 
 export type SpeedGraderStudentType = z.infer<typeof ZSpeedGraderStudent>
 
-export const ZTurnItInSettings = z.object({
-  exclude_biblio: z.string(),
-  exclude_quoted: z.string(),
-  exclude_type: z.string(),
-  exclude_value: z.string(),
-  internet_check: z.string(),
-  journal_check: z.string(),
-  originality_report_visibility: z.string(),
-  s_paper_check: z.string(),
-  submit_papers_to: z.string(),
-})
-
-export type TurnItInSettingsType = z.infer<typeof ZTurnItInSettings>
-
 export const ZQuiz = z.object({anonymous_submissions: z.boolean()})
 
 export type Quiz = z.infer<typeof ZQuiz>
-
-export const ZAssignedAssessments = z.object({
-  anonymizedUser: z.object({displayName: z.string(), _id: z.string()}).nullable(),
-  anonymousId: z.string().nullable(),
-  assetId: z.string(),
-  assetSubmissionType: z.string().nullable(),
-  workflowState: z.string(),
-})
-
-export type AssignedAssessments = z.infer<typeof ZAssignedAssessments>
 
 export const ZSpeedGraderContext = z.object({
   active_course_sections: z.array(z.object({id: z.string(), name: z.string()})),
@@ -728,14 +563,8 @@ export const ZSpeedGraderResponse = z
     allowed_attempts: z.number().nullable(),
     allowed_extensions: z.array(z.unknown()), // not used in SpeedGrader
     annotatable_attachment_id: z.string().nullable(),
-    anonymize_graders: z.boolean(),
-    anonymize_students: z.boolean(),
-    anonymous_grading: z.boolean(),
     anonymous_participants: z.boolean(),
-    anonymous_instructor_annotations: z.boolean(),
-    anonymous_peer_reviews: z.boolean(),
     assignment_group_id: z.string(),
-    automatic_peer_reviews: z.boolean(), // not used in SpeedGrader
     cloned_item_id: z.string().nullable(), // not used in SpeedGrader
     context_id: z.string(),
     context_type: z.string(),
@@ -747,71 +576,45 @@ export const ZSpeedGraderResponse = z
     due_at: z.string().nullable(),
     duplicate_of_id: z.string().nullable(), // not used in SpeedGrader
     duplication_started_at: z.string().nullable(), // not used in SpeedGrader
-    final_grader_id: z.string().nullable(),
     freeze_on_copy: z.boolean(), // not used in SpeedGrader
     grade_group_students_individually: z.boolean(), // not used in SpeedGrader
-    grader_comments_visible_to_graders: z.boolean(),
-    grader_count: z.number(),
-    grader_names_visible_to_final_grader: z.boolean(),
-    grader_section_id: z.string().nullable(), // not used in SpeedGrader
-    graders_anonymous_to_graders: z.boolean(),
-    grades_published_at: z.null(),
     grading_standard_id: z.string().nullable(), // not used in SpeedGrader
     grading_type: z.string(),
     group_category_id: z.string().nullable(), // not used in SpeedGrader
     group_category: z.null(), // not used in SpeedGrader
     GROUP_GRADING_MODE: z.boolean(),
     HAS_GROUPS: z.boolean(),
-    has_sub_assignments: z.boolean(), // not used in SpeedGrader
+    // not used in SpeedGrader
     hide_in_gradebook: z.boolean(), // not used in SpeedGrader
     id: z.string(),
     important_dates: z.boolean(), // not used in SpeedGrader
     importing_started_at: z.null(), // not used in SpeedGrader
     integration_data: z.object({}), // not used in SpeedGrader
     integration_id: z.string().nullable(),
-    intra_group_peer_reviews: z.boolean(), // not used in SpeedGrader
-    line_item_resource_id: z.string().nullable(), // not used in SpeedGrader
-    line_item_tag: z.null(), // not used in SpeedGrader
     lock_at: z.null(), // not used in SpeedGrader
-    lti_context_id: z.string(), // not used in SpeedGrader
-    lti_resource_link_custom_params: z.null(), // not used in SpeedGrader
-    lti_resource_link_lookup_uuid: z.string().nullish(), // not used in SpeedGrader
-    lti_resource_link_url: z.null(), // not used in SpeedGrader
     mastery_score: z.null(), // not used in SpeedGrader
     max_score: z.null(), // not used in SpeedGrader
     migrate_from_id: z.string().nullable(), // not used in SpeedGrader
     migration_id: z.string().nullable(), // not used in SpeedGrader
     min_score: z.null(),
-    moderated_grading: z.boolean(),
     muted: z.boolean(),
     omit_from_final_grade: z.boolean(),
     only_visible_to_overrides: z.boolean(), // not used in SpeedGrader
-    parent_assignment_id: z.string().nullable(), // not used in SpeedGrader
-    peer_review_count: z.number(), // not used in SpeedGrader
-    peer_reviews_assigned: z.boolean(), // not used in SpeedGrader
-    peer_reviews_due_at: z.null(), // not used in SpeedGrader
-    peer_reviews: z.boolean(), // not used in SpeedGrader
     points_possible: z.number(),
     position: z.number(),
     post_manually: z.boolean(), // not used in SpeedGrader
-    post_to_sis: z.boolean(), // not used in SpeedGrader
-    quiz_lti: z.boolean(),
     root_account_id: z.string(),
     settings: z.null(),
     sis_source_id: z.string().nullable(), // not used in SpeedGrader
-    sub_assignment_tag: z.null(), // not used in SpeedGrader
+    // not used in SpeedGrader
     submission_types: z.string(),
     submissions_downloads: z.number(), // not used in SpeedGrader
     submissions: z.array(ZSubmission),
     time_zone_edited: z.string(), // not used in SpeedGrader
     title: z.string(),
     too_many_quiz_submissions: z.boolean(),
-    turnitin_enabled: z.boolean(),
-    turnitin_id: z.string().nullable(),
-    turnitin_settings: ZTurnItInSettings,
     unlock_at: z.null(), // not used in SpeedGrader
     updated_at: z.string(),
-    vericite_enabled: z.boolean(),
     workflow_state: z.string(),
   })
   .strict()

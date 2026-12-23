@@ -188,184 +188,19 @@ describe('fileTypeUtils', () => {
   })
 
   describe('mediaPlayerURLFromFile', () => {
-    it("creates url from input file's embedded_iframe_url", () => {
-      const file = {
-        embedded_iframe_url: '/media_objects_iframe/m-media_object_id',
-        type: 'video/mov',
-      }
-      const url = mediaPlayerURLFromFile(file, 'https://mycanvas.com')
-      expect(url).toBe('/media_objects_iframe/m-media_object_id?type=video')
+    it('uses only the attachment ID without forwarding a verifier', () => {
+      expect(mediaPlayerURLFromFile({id: '123', type: 'video/mp4', url: 'https://example.org/video?verifier=secret'}))
+        .toBe('/media_attachments_iframe/123?type=video&embedded=true')
     })
 
-    it('does not repeat type if already included in embedded_iframe_url', () => {
-      const file = {
-        embedded_iframe_url: '/media_objects_iframe/m-media_object_id?type=video',
-        type: 'video/mov',
-      }
-      const url = mediaPlayerURLFromFile(file, 'https://mycanvas.com')
-      expect(url).toBe('/media_objects_iframe/m-media_object_id?type=video')
+    it('uses local object IDs when no attachment ID is available', () => {
+      expect(mediaPlayerURLFromFile({media_entry_id: 'm-recording', type: 'audio/webm'}))
+        .toBe('/media_objects_iframe/m-recording?type=audio')
     })
 
-    it("creates url from file's media_entry_id", () => {
-      const file = {
-        media_entry_id: 'm-media_id',
-        content_type: 'audio/mp3',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe('/media_objects_iframe/m-media_id?type=audio')
-    })
-
-    it("creates url from file's url", () => {
-      const file = {
-        'content-type': 'video/mov',
-        url: 'http://origin/path/to/file',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe('/media_objects_iframe?mediahref=/path/to/file&type=video')
-    })
-
-    it("returns undefined if the file isn't media", () => {
-      const file = {
-        'content-type': 'text/palin',
-        url: 'http://origin/path/to/file',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe(undefined)
-    })
-
-    it("includes the file verifier if it's part of the file's url", () => {
-      const file = {
-        'content-type': 'video/mov',
-        url: 'http://origin/path/to/file?verifier=xyzzy',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe('/media_objects_iframe?mediahref=/path/to/file&verifier=xyzzy&type=video')
-    })
-
-    it('throws error if content_type is invalid', () => {
-      const file = {
-        type: undefined,
-      }
-      expect(() => mediaPlayerURLFromFile(file)).toThrow('Invalid content type')
-    })
-
-    it('throws error if href is not string when checking verifier', () => {
-      const file = {
-        'content-type': 'video/mov',
-        href: 123,
-      }
-      // @ts-expect-error
-      expect(() => mediaPlayerURLFromFile(file)).toThrow('Invalid URL')
-    })
-
-    it('handles file with no id and no media_entry_id but valid audio content_type', () => {
-      const file = {
-        'content-type': 'audio/mp3',
-        url: 'http://origin/audio.mp3',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe('/media_objects_iframe?mediahref=/audio.mp3&type=audio')
-    })
-
-    it('handles file with no embedded_iframe_url but is video without verifier', () => {
-      const file = {
-        'content-type': 'video/mp4',
-        url: 'http://origin/video.mp4',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe('/media_objects_iframe?mediahref=/video.mp4&type=video')
-    })
-
-    it('throws error if file url is not a string', () => {
-      const file = {
-        'content-type': 'video/mp4',
-        url: 42,
-      }
-      // @ts-expect-error
-      expect(() => mediaPlayerURLFromFile(file)).toThrow('Invalid URL')
-    })
-
-    it('uses attachment route if id is present', () => {
-      const file = {
-        id: '123',
-        type: 'video/mov',
-        uuid: 'abc',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe('/media_attachments_iframe/123?type=video&embedded=true')
-    })
-
-    it('adds the uuid if the context is User', () => {
-      const file = {
-        id: '123',
-        type: 'video/mov',
-        contextType: 'User',
-        uuid: 'abc',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe('/media_attachments_iframe/123?type=video&embedded=true&verifier=abc')
-    })
-
-    it("adds the uuid if the window location doesn't match the RCE location origin and the feature flag is on", () => {
-      RCEGlobals.getFeatures = jest.fn().mockReturnValue({
-        file_verifiers_for_quiz_links: true,
-      })
-      const file = {
-        id: '123',
-        type: 'video/mov',
-        contextType: 'Course',
-        uuid: 'abc',
-      }
-      const url = mediaPlayerURLFromFile(file, 'http://quizzes')
-      expect(url).toBe('/media_attachments_iframe/123?type=video&embedded=true&verifier=abc')
-    })
-
-    it("doesn't add the uuid if the window location doesn't match the RCE location origin and the feature flag is off", () => {
-      RCEGlobals.getFeatures = jest.fn().mockReturnValue({
-        file_verifiers_for_quiz_links: false,
-      })
-      const file = {
-        id: '123',
-        type: 'video/mov',
-        contextType: 'Course',
-        uuid: 'abc',
-      }
-      const url = mediaPlayerURLFromFile(file, 'http://quizzes')
-      expect(url).toBe('/media_attachments_iframe/123?type=video&embedded=true')
-    })
-
-    it('uses the file verifier if present', () => {
-      const file = {
-        id: '123',
-        type: 'video/mov',
-        url: 'host?verifier=something',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe(
-        '/media_attachments_iframe/123?type=video&embedded=true&verifier=something',
-      )
-    })
-
-    it("includes the file verifier if it's part of the file's url", () => {
-      RCEGlobals.getFeatures = jest.fn().mockReturnValue({
-        file_verifiers_for_quiz_links: true,
-      })
-      const file = {
-        id: '123',
-        'content-type': 'video/mov',
-        url: 'http://origin/path/to/file?verifier=xyzzy',
-      }
-      const url = mediaPlayerURLFromFile(file, 'https://mycanvas.com')
-      expect(url).toBe('/media_attachments_iframe/123?type=video&embedded=true&verifier=xyzzy')
-    })
-
-    it('uses media_object route if no attachmentId exists', () => {
-      const file = {
-        media_entry_id: 'm-media_id',
-        type: 'video/mov',
-      }
-      const url = mediaPlayerURLFromFile(file)
-      expect(url).toBe('/media_objects_iframe/m-media_id?type=video')
+    it('does not turn arbitrary URLs or paths into embeds', () => {
+      expect(mediaPlayerURLFromFile({type: 'video/mp4', url: 'https://example.org/movie.mp4'})).toBeUndefined()
+      expect(mediaPlayerURLFromFile({type: 'video/mp4', media_entry_id: '../private'})).toBeUndefined()
     })
   })
 })

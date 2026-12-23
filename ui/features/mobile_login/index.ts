@@ -16,11 +16,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {useScope as createI18nScope} from '@canvas/i18n'
-import {loadSignupDialog} from '@canvas/signup-dialog'
 import ready from '@instructure/ready'
 
-const I18n = createI18nScope('pseudonyms_mobile_login')
 
 const eventToBindTo = 'click' as const
 
@@ -37,28 +34,6 @@ interface AjaxOptions {
 }
 
 ready(() => {
-  function setupParentSignup(): void {
-    const element = document.querySelector<HTMLAnchorElement>('#coenrollment_link a')
-    if (element) {
-      element.addEventListener(eventToBindTo, (e: MouseEvent) => {
-        e.preventDefault()
-        const template = element.getAttribute('data-template')
-        const path = element.getAttribute('data-path')
-        loadSignupDialog
-          .then(
-            (
-              signupDialog: (template: string | null, title: string, path: string | null) => void,
-            ) => {
-              signupDialog(template, I18n.t('parent_signup', 'Parent Signup'), path)
-            },
-          )
-          .catch((error: unknown) => {
-            throw new Error('Error loading signup dialog: ' + String(error))
-          })
-      })
-    }
-  }
-
   function setupForgotPassword(): void {
     const $front_back_container = document.querySelector<HTMLElement>('#f1_container')
     const $flip_to_back = document.querySelector<HTMLElement>('.flip-to-back')
@@ -184,5 +159,4 @@ ready(() => {
   }
 
   setupForgotPassword()
-  setupParentSignup()
 })

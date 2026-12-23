@@ -20,10 +20,6 @@ import template from '../../jst/groupUser.handlebars'
 import {GroupUserMenu} from '../../react/GroupUserMenu'
 import React from 'react'
 import {legacyRender} from '@canvas/react'
-import $ from 'jquery'
-import {useScope as createI18nScope} from '@canvas/i18n'
-
-const I18n = createI18nScope('GroupUsersView')
 
 export default class GroupUserView extends View {
   static initClass() {
@@ -90,10 +86,7 @@ export default class GroupUserView extends View {
           <GroupUserMenu
             userId={userId}
             userName={userName}
-            isLeader={this.isLeader()}
             onRemoveFromGroup={this.removeUserFromGroup.bind(this)}
-            onSetAsLeader={this.setAsLeader.bind(this)}
-            onRemoveAsLeader={this.removeAsLeader.bind(this)}
             onMoveTo={this.moveTo.bind(this)}
           />,
           groupUserMenuSelector,
@@ -106,50 +99,6 @@ export default class GroupUserView extends View {
   removeUserFromGroup(userId) {
     // @ts-expect-error - Backbone View property
     this.parentView.removeUserFromGroup(userId)
-  }
-
-  // @ts-expect-error - Legacy Backbone typing
-  setAsLeader(userId) {
-    // @ts-expect-error - Backbone View property
-    const group = this.model.get('group')
-
-    group.save(
-      {leader: {id: userId}},
-      {
-        success: () => {
-          $.screenReaderFlashMessage(
-            // @ts-expect-error - Backbone View property
-            I18n.t('%{user} is now group leader', {user: this.model.get('name')}),
-          )
-
-          setTimeout(() => {
-            $(`[data-userid='${userId}']`).focus()
-          }, 0)
-        },
-      },
-    )
-  }
-
-  // @ts-expect-error - Legacy Backbone typing
-  removeAsLeader(userId) {
-    // @ts-expect-error - Backbone View property
-    const group = this.model.get('group')
-
-    group.save(
-      {leader: null},
-      {
-        success: () => {
-          $.screenReaderFlashMessage(
-            // @ts-expect-error - Backbone View property
-            I18n.t('Removed %{user} as group leader', {user: this.model.get('name')}),
-          )
-
-          setTimeout(() => {
-            $(`[data-userid='${userId}']`).focus()
-          }, 0)
-        },
-      },
-    )
   }
 
   // @ts-expect-error - Legacy Backbone typing
@@ -176,13 +125,7 @@ export default class GroupUserView extends View {
     result.shouldMarkInactive =
       // @ts-expect-error - Backbone View property
       this.options.markInactiveStudents && this.model.attributes.is_inactive
-    result.isLeader = this.isLeader()
     return result
-  }
-
-  isLeader() {
-    // @ts-expect-error - Backbone View property
-    return this.model.get('group')?.get('leader')?.id === this.model.get('id')
   }
 }
 GroupUserView.initClass()

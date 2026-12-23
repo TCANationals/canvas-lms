@@ -18,7 +18,6 @@
 
 import $ from 'jquery'
 import 'jquery-migrate'
-import '@canvas/rails-flash-notifications'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import rubric_assessment from '../rubric_assessment'
 
@@ -90,49 +89,6 @@ describe('RubricAssessment', () => {
     })
   })
 
-  describe('checkScoreAdjustment', () => {
-    let flashWarning
-
-    beforeEach(() => {
-      flashWarning = vi.fn()
-      $.flashWarning = flashWarning
-    })
-
-    it('displays a flash warning when rawPoints has been adjusted', () => {
-      const $criterion = $(`
-        <div class="criterion" id="criterion_1">
-          <div class="description_title">Some Criterion</div>
-          <input type="hidden" name="rubric_assessment[criterion_1][points]" value="12" />
-        </div>
-      `)
-      document.body.appendChild($criterion[0])
-
-      const rating = {points: 12, criterion_id: 1}
-      const rawData = {'rubric_assessment[criterion_1][points]': '15'}
-
-      rubric_assessment.checkScoreAdjustment($criterion, rating, rawData)
-      expect(flashWarning).toHaveBeenCalledWith(
-        'Extra credit not permitted on outcomes, score adjusted to maximum possible for Some Criterion',
-      )
-    })
-
-    it('does not display a flash warning when rawPoints has not been adjusted', () => {
-      const $criterion = $(`
-        <div class="criterion" id="criterion_1">
-          <div class="description_title">Some Criterion</div>
-          <input type="hidden" name="rubric_assessment[criterion_1][points]" value="12" />
-        </div>
-      `)
-      document.body.appendChild($criterion[0])
-
-      const rating = {points: 12, criterion_id: 1}
-      const rawData = {'rubric_assessment[criterion_1][points]': '12'}
-
-      rubric_assessment.checkScoreAdjustment($criterion, rating, rawData)
-      expect(flashWarning).not.toHaveBeenCalled()
-    })
-  })
-
   describe('getCriteriaAssessmentId', () => {
     it('returns undefined if id is null', () => {
       expect(rubric_assessment.getCriteriaAssessmentId(null)).toBeUndefined()
@@ -159,6 +115,33 @@ describe('RubricAssessment', () => {
       fakeENV.teardown()
     })
 
+    it('retains a clicked reference rating and its label without adding its points', () => {
+      const $rubric = createRubric(`
+        <div class="criterion" id="criterion_1"><input class="criterion_points" value="3" /></div>
+        <div class="criterion ignore_criterion_for_scoring" id="criterion_2">
+          <div class="rating"><span class="points">5</span><span class="description">Great</span></div>
+          <input class="criterion_points" />
+        </div>
+        <span class="rubric_total"></span>
+      `).addClass('assessing').appendTo(document.body)
+      // Give jQuery :visible the layout dimensions that JSDOM does not compute.
+      $rubric.find('.criterion').each(function () {
+        Object.defineProperty(this, 'offsetWidth', {value: 100})
+      })
+      vi.useFakeTimers()
+      try {
+        rubric_assessment.init()
+        $rubric.find('.rating .description').trigger('click')
+        expect($rubric.find('.rubric_total').text()).toBe('3')
+        expect(rubric_assessment.assessmentData($rubric)).toMatchObject({
+          'rubric_assessment[criterion_2][points]': 5,
+          'rubric_assessment[criterion_2][description]': 'Great',
+        })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('returns the user ID if assessment_user_id exists in the environment', () => {
       ENV.RUBRIC_ASSESSMENT.assessment_user_id = '123'
       const data = rubric_assessment.assessmentData(createRubric())
@@ -171,35 +154,6 @@ describe('RubricAssessment', () => {
       expect(data['rubric_assessment[user_id]']).toBe('234')
     })
 
-    it('returns the anonymous ID if anonymous_id exists in the environment', () => {
-      ENV.RUBRIC_ASSESSMENT.anonymous_id = '7a8c1'
-      const data = rubric_assessment.assessmentData(createRubric())
-      expect(data['rubric_assessment[anonymous_id]']).toBe('7a8c1')
-    })
-
-    it('returns the anonymous ID if one exists in the submitted rubric', () => {
-      const rubric = createRubric(`<div class="anonymous_id">81bc2</div>`)
-      const data = rubric_assessment.assessmentData(rubric)
-      expect(data['rubric_assessment[anonymous_id]']).toBe('81bc2')
-    })
-
-    it('returns the user ID if both flavors of ID are available', () => {
-      const rubric = createRubric(`
-        <div class="user_id">100</div>
-        <div class="anonymous_id">81bc2</div>
-      `)
-      const data = rubric_assessment.assessmentData(rubric)
-      expect(data['rubric_assessment[user_id]']).toBe('100')
-    })
-
-    it('omits the anonymous ID if both flavors of ID are available', () => {
-      const rubric = createRubric(`
-        <div class="user_id">100</div>
-        <div class="anonymous_id">81bc2</div>
-      `)
-      const data = rubric_assessment.assessmentData(rubric)
-      expect(data['rubric_assessment[anonymous_id]']).toBeUndefined()
-    })
   })
 
   describe('populateRubric', () => {
@@ -211,7 +165,6 @@ describe('RubricAssessment', () => {
       $rubric = $(`
         <div class="rubric" id="this_is_not_actually_used">
           <div class="user_id"></div>
-          <div class="anonymous_id"></div>
         </div>
       `)
     })
@@ -231,25 +184,10 @@ describe('RubricAssessment', () => {
       expect($rubric.find('.user_id').text()).toBe('432')
     })
 
-    it('populates the anonymous_id element with ENV.anonymous_id if present', () => {
-      ENV.RUBRIC_ASSESSMENT.anonymous_id = 'vcx12'
-      rubric_assessment.populateRubric($rubric, {})
-      expect($rubric.find('.anonymous_id').text()).toBe('vcx12')
-    })
-
-    it('populates the anonymous_id element with the value from the passed-in data if present', () => {
-      rubric_assessment.populateRubric($rubric, {anonymous_id: 'vv191'})
-      expect($rubric.find('.anonymous_id').text()).toBe('vv191')
-    })
-
-    it('populates the user_id element if both flavors of ID are available', () => {
-      rubric_assessment.populateRubric($rubric, {user_id: '77', anonymous_id: 'vv191'})
+    it('populates the user_id element when the user ID is provided', () => {
+      rubric_assessment.populateRubric($rubric, {user_id: '77'})
       expect($rubric.find('.user_id').text()).toBe('77')
     })
 
-    it('does not populate the anonymous_id element if both flavors of ID are available', () => {
-      rubric_assessment.populateRubric($rubric, {user_id: '77', anonymous_id: 'vv191'})
-      expect($rubric.find('.anonymous_id').text()).toBe('')
-    })
   })
 })

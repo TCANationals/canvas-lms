@@ -1336,8 +1336,6 @@ tr:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Kayıt Dönem Idleri"
-    eportfolio_moderation: 
-      title: "E-Portfolyo Moderasyonu"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1743,7 +1741,6 @@ tr:
         edit_institution_email: "Kullanıcılar kurumları tarafından atanan eposta adreslerini silebilirler"
         enable_alerts: "Uyarılar (beta)"
         enable_course_catalog: "Bu kök hesapta \"Bu dersi herkese açık dersler listesi\" işareti etkinleştirilmiş olarak aranabilir ders listesi göster."
-        enable_eportfolios: ePortfolyolar
         enable_inbox_auto_response: "Gelen Kutusu Otomatik Yanıtını Etkinleştir"
         enable_inbox_signature_block: "Gelen Kutusu İmza Bloğunu Etkinleştir"
         enable_limited_access_for_students: "Bu hesap için öğrenciler için sınırlı erişimi etkinleştir"
@@ -2549,7 +2546,6 @@ tr:
   add_recipient_ff135ed7: "Alıcı Ekle"
   add_recipient_s_by_42f57d3a: "Alıcıları şuna göre ekle"
   add_remove_in_courses_d65aaee3: "derslerde ekle / kaldır"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Bu portfolyoya bölüm ekleyin, silin veya yeniden ayarlayın"
   add_requirement_357585bc: "Gereksinim Ekle"
   add_review_2fb1590c: "Değerlendirme Ekle"
   add_role_3dc4d273: "Rol Ekle"
@@ -2674,8 +2670,6 @@ tr:
   administration_nickname_f45ea9a3: "Yönetim Takma Adı:"
   administrative_links_816228e2: "Yönetim Bağlantıları"
   administrator_f325c186: Yönetici
-  administrators_and_author_only_flagged_as_possible_42345cba: "Yalnızca yöneticiler ve yazar (olası spam olarak işaretlendi)"
-  administrators_and_author_only_marked_as_spam_184becce: "Yalnızca yöneticiler ve yazar (spam olarak işaretlendi)"
   admins_3e1dce15: Yöneticiler
   admins_add_remove_26811ce5: "Yöneticiler - ekle / sil"
   advanced_36b35b8: Gelişmiş
@@ -3375,7 +3369,6 @@ tr:
   allows_user_to_view_the_course_statistics_button_i_f44b2c7a: "Kullanıcının Ders Ayarları’ndaki Ders İstatistikleri (Course Statistics) düğmesini görüntülemesine izin verir."
   allows_user_to_view_the_delete_this_course_button_92a4c832: "Kullanıcının Bu Dersi Sil (Delete this Course) düğmesini görüntülemesine izin verir."
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Kullanıcının Ders Gezinmesi’ndeki Tartışmalar (Discussions) bağlantısını görüntülemesine izin verir."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Kullanıcının ePortfolyo Moderasyonu sayfasını görüntülemesine ve ePortfolyo istenmeyen (spam) içeriklerini yönetmesine izin verir."
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: "Kullanıcının tüm öğrenci gruplarının grup ana sayfalarını görüntülemesine izin verir."
   allows_user_to_view_the_new_announcement_button_in_4f1a0a2b: "Kullanıcının Ana Sayfa’da Yeni Duyuru (New Announcement) düğmesini görüntülemesine izin verir."
   allows_user_to_view_the_outcomes_calculation_tab_a_def5fecb: "Kullanıcının Sonuçlar Hesaplama (Outcomes Calculation) sekmesini görüntülemesine ve ders düzeyinde yeterlik hesaplamalarını ayarlamasına izin verir."
@@ -3400,11 +3393,8 @@ tr:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Kullanıcının erişmesine, etkileşimde bulunmasına ve kullanmasına the Ask Your Data feature of Intelligent Insights. olanak tanır"
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Kullanıcıların Akıllı İçgörüler'in Verilerinize Sor özelliğine erişmesine izin verir."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Kullanıcıların, Öğrenci Öğrenme Yeterlik Not Defteri'nde (Student Learning Mastery Gradebook) öğrenci ve veli görünümü için kazanımlara (outcomes) kullanıcı dostu açıklamalar eklemesine izin verir."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Kullanıcıların başlangıç tarihi, bitiş tarihi ve rolle geçici bir kayıt (temporary enrollment) eklemesine izin verir."
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Kullanıcıların conference_selection yerleşim (placement) türüyle LTI araçları eklemesine izin verir."
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Kullanıcıların artık kullanılmayan kazanımları ve kazanım gruplarını arşivlemesine izin verir."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Kullanıcıların geçici bir kaydı silmesine izin verir."
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Kullanıcıların mevcut bir geçici kaydı düzenlemesine izin verir."
   allows_users_to_edit_conferences_2d3c960c: "Canlı derslerin düzenlenmesine izin ver."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Kullanıcıların Not Defteri'nde “Launch SpeedGrader Filtered by Stude...book” seçeneğini etkinleştirmesine izin verir; etkinleştirildiğinde SpeedGrader yalnızca seçili gruptaki öğrencileri yükler."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Kullanıcıların Canvas medyası için akışkan transkripti etkinleştirmesine ve RCE içeriğine eklenen medya için altyazı talep etmesine olanak tanır."
@@ -4165,11 +4155,6 @@ tr:
   assign_module_to_individuals_or_sections_bd638c03: "Modülü kişilere veya şubelere ata."
   assign_reviews_3fb2932a: "Ödev Değerlendirmeleri"
   assign_reviews_on_date_7e48ec50: "Şu Tarihte Gözden Geçirme Ata"
-  assign_temporary_enrollments_bdaaa58a: "Geçici kayıtları ata"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Geçici kayıtları %{recipient} kişisine ata"
-    other: "Geçici kayıtları %{count} kullanıcıya ata"
-    zero: "Geçici kayıtları %{recipient} kişisine ata"
   assign_this_assignment_ac3ca379: "Bu Ödevi Ata"
   assign_this_module_a4685e57: "Bu Modülü Ata"
   assign_this_quiz_e7d789f: "Bu Sınavı Ata"
@@ -5605,12 +5590,9 @@ tr:
   bold_34b9d97e: Kalın
   bolivia_591_9b8a7a5c: "Bolivya (+591)"
   bookmark_bank_46d729be: "%{bank}Sık kullanılanlara ekle"
-  bookmark_id_4dbb3ed3: "Yer İşareti ID"
   bookmark_service: 
     default_title: "Başlık Yok"
   bookmark_this_question_bank_dc414a82: "Bu Soru Bankasını Sık Kullanılanlara Ekle"
-  bookmarks_5b5b81c9: "Yer İşaretleri"
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Canvas'ta ilgili kullanıcı tarafından kaydedilen yer işaretleri."
   boone_assignment_submission_87d53fc0: "Boone Ödev Gönderimi"
   bosnian_6603d3e6: "%x kez yükseltildi"
   boston_students_access_report_bd285b2e: "Boston Öğrenci Erişim Raporu"
@@ -6394,7 +6376,6 @@ tr:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "Bu denemeyi iptal etmek, bu denemede yapılan tüm çalışmaları kalıcı olarak silecektir. Devam etmek ve çalışmanızı silmek istiyor musunuz?"
   cancelled_move_of_item_6fc9a757: "%{item} taşıma işlemi iptal edildi"
   cannot_access_group_in_concluded_course_90a8db52: "Sonlandırılmış derste gruplara erişilemez"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Sonlandırılmış bir derse geçici kayıt eklenemez"
   cannot_add_role_name_name_already_in_use_a523639c: "%{name} rol adı eklenemiyor: zaten kullanılıyor"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Bölüm özelliği eklenmemiş tartışmaya bölüm eklenemez"
   cannot_autograde_at_this_time_a146ad9d: "Bu sefer otomatik notlandırma yapılamaz"
@@ -6421,7 +6402,6 @@ tr:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Kapalı notlandırma peryodu içinde olduğundan üzerine yazmanın son tarihi değiştirilemez"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Son teslim tarihi kapalı notlandırma peryodu içinde bir tarihle değiştirilemez"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Son teslim tarihi kapalı notlandırma peryodu içinde olduğunda değiştirilemez"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Etkin olmayan bir rolle geçici kayıt oluşturulamaz"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "Canvas Career dersi için randevu grubu oluşturulamaz"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "sonlandırılmış bir ders için randevu grubu oluşturulamaz"
   cannot_create_block_templates_4c96287d: "Blok şablonları oluşturulamaz."
@@ -7234,7 +7214,6 @@ tr:
   collapse_threads_ef7ca000: "İleti Dizilerini Daralt"
   collapse_tutorial_tray_66ee7dc1: "Yönerge yan menüsünü daralt"
   collapsed_510aa02a: Daraltılmış
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "ePortfolyo kaynakları toplanıyor. ePortfolyonuzda çok sayıda dosya varsa bu biraz zaman alabilir."
   colombia_57_c6c75620: "Kolombia (+57)"
   color_a363e1b0: Renk
   color_changed_2eeff43f: "Renk değiştirildi"
@@ -7661,7 +7640,6 @@ tr:
   configure_tool_app_3b1bb50b: "%{tool} Uygulaması Yapılandırılsın mı?"
   configure_toolname_app_651371be: "%{toolName} Uygulamasını Yapılandır"
   confirm_6556b3a6: Onayla
-  confirm_as_spam_2f8b7105: "Spam olarak onayla"
   confirm_changes_fe60b7ff: "Değişiklikleri Onayla"
   confirm_communication_channel_81c48d08: "İletişim Kanalını Onayla"
   confirm_contact_method_29d6fe4b: "İleitşim yöntemini onayla"
@@ -9077,16 +9055,9 @@ tr:
     other: "%{count}kaydedilmemiş değişiklik"
   count_unsynced_changes_1fc147e5: "%{count}"
   count_users_374d6e47: "(%{count} Kullanıcı)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "Bir kullanıcı geçici kayıtlara atanmak için hazır."
-    other: "%{count} kullanıcı geçici kayıtlara atanmak için hazır"
-    zero: "Hazır kullanıcı yok, aşağıdaki yinelenenler arasından bir kullanıcı seçin."
   count_users_available_e7f67e76: 
     one: "1 mevcut kullanıcı"
     other: "%{count}mevcut kullanıcı"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{enroll}, %{user}den geçici derse kayıt alacak"
-    other: "%{count}kullanıcı %{user}den geçici derse kayıt daveti alacak"
   count_weeks_11fbd2dc: 
     one: "1 hafta"
     other: "%{count}hafta"
@@ -10210,12 +10181,10 @@ tr:
   create_a_parent_account_d0fa0a50: "Veli Hesabı Oluştur"
   create_a_student_account_1d21a00: "Öğrenci Hesabı Oluştur"
   create_a_teacher_account_212622b9: "Öğretmen Hesabı Oluştur"
-  create_a_temporary_enrollment_167f05f1: "Geçici Kayıt Oluştur"
   create_account_263ec6: "Hesap Oluştur"
   create_allocation_rules_for_peer_reviews_821e718c: "Akran Değerlendirmeleri için Atama Kuralları Oluştur"
   create_an_account_b6439234: "bir hesap oluşturun."
   create_an_ba36d171: Oluştur
-  create_an_eportfolio_1841e34a: "Bir ePortfolyo Oluştur"
   create_announcement_7ebf0845: "Duyuru Oluştur"
   create_announcements_above_1c36202b: "Bir duyuru oluşturun"
   create_anonymous_discussion_topics_d573e88e: "Anonim tartışma konuları oluştur"
@@ -10293,8 +10262,6 @@ tr:
   create_subject_86de5618: "Konu Oluştur"
   create_tag_b0b3d96f: "Etiket Oluştur"
   create_teacher_account_a7ea06e7: "Öğretmen Hesabı Oluştur"
-  create_temporary_enrollment_68eff9e8: "Geçici kayıt oluştur"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "%{name} için Geçici Kayıt Eşleştirmesi Oluştur"
   create_theme_based_on_40651ed3: "Şunu baz alarak tema oluşturun"
   create_update_delete_view_245d1ed: "oluştur / güncelle / sil / görüntüle"
   create_users_view: 
@@ -10323,7 +10290,6 @@ tr:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Yeni ödev akışı henüz grup oluşturmayı desteklemiyor. Eski ödevler sayfasına geçilsin mi?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Gönderileri Dışa Aktar oluşturma şimdiki ve geçmiş tüm derslerinizdeki ödev gönderilerini zip dosyası olarak indirmenizi sağlar. Dosya boyutu büyükse, indirmek zaman alabilir. Bu sayfadan ayrılıp sonra tekrar buraya gelebilirsiniz."
   creating_conference_95b59116: "Konferans oluşturuluyor"
-  creating_eportfolio_1df183f3: "ePortfolyo oluşturuluyor"
   creating_folder_fcac662b: "Klasör oluşturuluyor"
   creating_key_8a026e61: "Anahtar oluşturuluyor"
   creating_new_course_62cd27bb: "Yeni ders oluşturuluyor..."
@@ -10376,7 +10342,6 @@ tr:
     copy_course: "Dersi Kopyala"
     developer_keys: "Geliştirici Anahtarları"
     discussions: Tartışmalar
-    eportfolio_welcome: "ePortfolyonuza Hoşgeldiniz"
     error_reports: "Hata Raporları"
     files: Dosyalar
     grades: Notlar
@@ -11008,7 +10973,6 @@ tr:
       Bir gönderim dosyasını silmek genellikle yalnızca bir öğrenci uygunsuz veya gizli materyal paylaştığında yapılır.
       
       Bu işlem geri alınamaz. %{file} dosyasını silmek istediğinizden emin misiniz?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Bir kullanıcıyı silmek, tüm ePortfolyolarını yok eder. Alternatif olarak, ePortfolyolar görünürlüklerini değiştirmek için tek tek 'spam' veya 'güvenli' olarak işaretlenebilir."
   deleting_allocations_4a3b4f82: "Tahsisler siliniyor."
   deleting_app_9b50f706: "Uygulama siliniyor"
   deleting_assignment_22d5851d: "ödev siliniyor"
@@ -11766,7 +11730,6 @@ tr:
   displayname_loading_in_progress_2be325fd: "%{displayName} yükleniyor"
   displayname_loading_pending_3aa2723e: "%{displayName} yükleme beklemede"
   displayname_loading_success_8177d735: "%{displayName} yükleme başarılı"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Öğrenme Ajanını ayrı bir sekmede başlatmak için bir buton gösterir."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Tartışma Çevirisi ve Tartışma Fikirleri için anket bağlantısı gösterir"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: "Bir derste bağlantı doğrulayıcıyı çalıştıran ve sorun bulunmayan öğretim elemanları için konfeti gösterir."
   displays_confetti_for_users_that_turn_in_an_assign_3e67e13c: "Belirlenen son teslim tarihinden önce ödev teslim eden kullanıcılar için konfeti gösterir."
@@ -12740,17 +12703,14 @@ tr:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Özetin odaklanmasını istediğiniz alanları veya konuları girin"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Gitmek istediğiniz tarihi girin."
   enter_the_description_91ececc1: "Açıklamayı girin"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Geçici olarak kaydetmek istediğiniz kullanıcıların e-posta adreslerini girin"
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Eklemek istediğiniz kullanıcıların e-posta adreslerini girin; virgül veya satır sonuyla ayırın"
   enter_the_grade_41d5c97d: "Notu girin"
   enter_the_high_water_mark_value_optional_2308ae75: "Yüksek su işareti değerini girin (isteğe bağlı)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Hız sınırı için tanımlayıcıyı girin (örn. UTID, istemci ID)"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Eklemek istediğiniz kullanıcıların giriş ID'lerini girin; virgül veya satır sonuyla ayırın"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Geçici olarak kaydetmek istediğiniz kullanıcıların giriş ID'lerini girin"
   enter_the_name_c86bd140: "Adı girin"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Çıkış hızı değerini girin (isteğe bağlı)"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Eklemek istediğiniz kullanıcıların ÖBS ID'lerini girin; virgül veya satır sonuyla ayırın"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Geçici olarak kaydetmek istediğiniz kullanıcıların ÖBS ID'lerini girin"
   enter_url_e8bb8a33: "URL girin"
   enter_user_id_e36217a2: "Kullanıcı ID girin"
   enter_web_url_483c2cbb: "Web URL girin"
@@ -12767,287 +12727,6 @@ tr:
   environment_68aed6d3: Ortam
   environment_confirmation_2f5e2438: "Ortam Onayı"
   environment_confirmation_for_featureoption_839839c6: "%{featureOption} için ortam onayı"
-  eportfolio: 
-    buttons: 
-      done_editing: "Düzenleme Tamamlandı"
-      manage_sections: "Bölümleri Yönet"
-    confirm_delete_message: "Bu mesajı silmek istediğinize emin misiniz?"
-    confirm_delete_page: "Bu sayfa ve tüm içeriği silinsin mi?"
-    confirm_delete_section: "Bu bölüm ve tüm sayfaları silinsin mi?"
-    default_description: "Bu benim %{course} için gönderdiğim %{assignment}."
-    eportfolio_settings: "ePortfolyo Ayarları"
-    errors: 
-      compiling: "Eportfolyonuz derlenirken bir hata oluştu. Lütfen kısa bir süre sonra tekrar deneyin."
-      missing_file: "Lütfen bir dosya seçin"
-      name_required: "İsim zorunludur"
-      name_too_long: "İsim çok uzun"
-      section_name_invalid: "Bölüm ismi geçersiz"
-      section_name_too_long: "Bölüm ismi çok uzun"
-      upload_failed: "Yükleme Başarısız."
-    first_category: "Ana Sayfa"
-    first_entry: 
-      content: "Henüz birşey girilmedi"
-      title: Hoşgeldiniz
-    links: 
-      manage_pages: "Düzenlemek için tıklayın, yeniden sıralamak için sürükleyin"
-    titles: 
-      add_submission: "Göndermek için Sayfa Ekle"
-      download_eportfolio: "ePortfolyo İndir"
-      section_list: "Sıraya Koymak için Sürükleyin, Düzenlemek için Tıklayın"
-  eportfolio_3c009f9c: ePortfolyo
-  eportfolio_categories: 
-    default_name: "Yeni Sayfa"
-    errors: 
-      missing_page: "Bu sayfa bulunamadı"
-  eportfolio_category: 
-    default_section: "Bölüm Adı"
-  eportfolio_deprecation_notice_be0d441e: "ePortfolyo Kullanımdan Kaldırma Duyurusu"
-  eportfolio_entries: 
-    errors: 
-      not_found: Bulunamadı
-    notices: 
-      missing_page: "Bu sayfa bulunamadı"
-  eportfolio_entry: 
-    atom_author: "ePortfolyo Girdisi"
-    click_through: "Sayfa içeriğini görmek için tıklayın"
-    default_content: "Henüz İçerik Eklenmedi"
-    default_name: "Sayfa Adı"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Eportfolyo Moderasyonu"
-  eportfolio_moderation_feb0ffd3: "ePortfolyo Moderasyonu"
-  eportfolio_moderation_legacy_8aba311: "ePortfolyo Moderasyonu (Eski)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "ePortfolyo Raporu"
-  eportfolio_settings_75ba1f9a: "ePortfolyo Ayarları"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Görsel/Dosya Yükleme"
-        html: "HTML/Gömülü İçerik"
-        rich_text: "Zengin Metin İçeriği"
-        submission: "Ders Gönderimi"
-    crumb: ePortfolyolar
-    edit_link_text: "%{edit_icon} Bu Sayfayı Düzenle"
-    eportfolio: 
-      entry_count: 
-        one: "*1* sayfa"
-        other: "*%{count}* sayfa"
-      updated_at: "en son güncelleme %{updated_at}"
-    help_link_text: "%{help_icon} Nasıl Yaparım...?"
-    manage_pages_link_text: "Sayfaları Düzenle/Yönet"
-    manage_sections_link_text: "Bölümleri Düzenle"
-    notices: 
-      created: "ePortfolio başarıyla oluşturuldu"
-      deleted: "ePortfolio başarıyla silindi"
-      updated: "ePortfolio başarıyla güncellendi"
-      zipping: "Dosya sıkıştırma süreci devam ediyor..."
-    page_list: 
-      buttons: 
-        done_editing: "Düzenleme Tamamlandı"
-      default_page_name: "Sayfa Adı"
-      edit_instructions: "Sayfayı yeniden adlandırmak için tıklayın ya da yeniden sıralamak için tıklayıp sürükleyin."
-      headers: 
-        page_list: "Bu bölümün sayfaları"
-      links: 
-        add_page: "Başka Bir Sayfa Ekle"
-      titles: 
-        delete_page: "Bu Sayfayı Sil"
-        manage_pages: "Bu bölüme sayfa ekleyin silin veya yerlerini değiştirin"
-        rename_page: "Sayfayı Yeniden Adlandır"
-    page_section: 
-      links: 
-        download_attachment: "*%{attachment}* İndirmek için buraya tıklayın"
-      rich_text: 
-        default_content: "Henüz Birşey Girilmedi"
-      section_types: 
-        attachment: "Görsel/Dosya Yükleme"
-        html: "HTML/Gömülü İçerik"
-        rich_text: "Zengin Metin İçeriği"
-        submission: "Ders Gönderimi"
-      titles: 
-        delete_section: "Bu bölümü sil"
-        move_section: "Bölümleri ayarlamak için sürükleyin"
-    page_section_static: 
-      headers: 
-        submission: "%{created_date}'de oluşturulan %{assignment} için Öğrenci Gönderileri"
-      links: 
-        download_attachment: "*%{attachment}* İndirmek için buraya tıklayın"
-        submission_url: "Bu ödev için gönderilen URL'yi göster"
-      not_rendered: "Burada bir gönderi vardı fakat bulunamadı ya da dışa aktarma için gönderi türü desteklenmedi."
-      rich_text: 
-        default_content: "Henüz Birşey Girilmedi"
-    private_portfolio: 
-      content: "Bu ePortfolyo herkes tarafından görülemez. Portfolyonun sahibini biliyorsanız portfolyoya erişiminize izin vermelerini isteyebilirsiniz; yoksa şansınıza küsün."
-    section_list: 
-      buttons: 
-        done_editing: "Düzenleme Tamamlandı"
-      default_section_name: "Bölüm Adı"
-      links: 
-        add_section: "Bölüm Ekle"
-        settings: "ePortfolyo Ayarları"
-      titles: 
-        manage_sections: "Bu portfolyoya bölüm ekleyin, silin veya yeniden ayarlayın"
-        rename_section: "Bu Bölümü Yeniden Adlandır"
-    show: 
-      add_submission: "Bu gönderi için yeni bir sayfa oluşturmak için bir bölüm seçip yeni sayfanın adını girin."
-      attachment_count: 
-        one: "1 Ekli Dosya"
-        other: "%{count} Ekli Dosya"
-      buttons: 
-        add_comment: "Yorum Ekle"
-        add_page: "Sayfa Ekle"
-        delete: "ePortfolyoyu Sil"
-        keep_editing: "Düzenlemeye Devam et"
-        preview: "Ön izleme"
-        save_page: "Sayfayı Kaydet"
-        select_submission: "Gönderi Seç"
-        update_eportfolio: "ePortfolyoyu Güncelle"
-        upload_file: "Dosya Seç/Yükle"
-      current_pages: "Geçerli Sayfalar"
-      delete_confirm: 
-        one: "Şu anda bu ePortfolyoda 1 sayfanız var. ePortfolyonun tamamını silmek istediğinize emin misiniz?"
-        other: "Şu anda bu ePortfolyoda %{count} sayfanız var. ePortfolyonun tamamını silmek istediğinize emin misiniz?"
-      headers: 
-        add_content: "İçerik Ekle"
-        export_progress: "ePortfolyo kaynakları toplanıyor. ePortfolyonuzda çok sayıda dosya varsa bu biraz sürebilir."
-        private_eportfolio: "ePortfolyonuz Özel"
-        public_eportfolio: "ePortfolyonuz Herkese Açık"
-        recent_submissions: "Son Gönderiler"
-        welcome: "ePortfolyonuza Hoşgeldiniz"
-      headings: 
-        page_comments: "Sayfa Yorumları"
-      labels: 
-        add_comment: "Yeni bir Yorum Ekle"
-        allow_comments: "Bu Sayfada Yorumlara İzin Ver"
-        choose_submission: "Bu sayfaya eklemek için bir ödev gönderisi seçiniz"
-        eportfolio_name: "ePortfolyo Adı"
-        file_select: "Bu sayfada kullanmak için bir dosya seçin"
-        file_upload: "Ya da yeni bir dosya yükleyin"
-        html_content: "HTML kodunuzu kopyalayıp aşağıdaki kutuya yapıştırın"
-        loading_submission: "Gönderi Yükleniyor"
-        make_public: "Herkese Açık Olsun"
-        page_name: "Sayfa Adı"
-        section: Bölüm
-        show_comments: "Yorumları Herkese Açık Yap"
-        uploading_file: Yükleniyor
-      links: 
-        back: "Portfolyo Paneline Dön"
-        choose_submission: "Ders Gönderimi"
-        delete: "Bu ePortfolyoyu Sil"
-        download_eportfolio: "Bu ePortfolyonunu içeriğini sıkıştırılmış dosya olarak indir"
-        download_file: "%{filename} dosyasını indirmek için tıklayın"
-        file_uload: "Görsel/Dosya Yükleme"
-        html_content: "HTML/Gömülü İçerik"
-        portfolio: "Asıl ePortfolyoya Git"
-        rich_content: "Zengin Metin İçeriği"
-        share: "Size özel ePortfolyoya erişim için bu bağlantıyı kopyalayıp izin vermek istediklerinizle paylaşın:"
-        view_original: "Orijinal Dosyayı Göster"
-        wizard: "Başlarken Sihirbazı"
-      login_required: "Bu sayfada yorum yapabilmek için *oturum açmalısınız*."
-      new_section: "Yeni Bölüm"
-      no_comments: "Yorum Yok"
-      no_files: "Yüklenen Dosya Yok"
-      no_submissions: "Hiç Gönderi Bulunamadı"
-      private_comments: "Şu anda sadece bu sayfa için yorumları görebilirsiniz. *bu sayfanın ayarlarını değiştir*'e tıklayarak yorumları herkese açık yapabilirsiniz."
-      private_eportfolio: "Bu durumda kullanıcılar onu bulamaz hatta izin olmadan göremez. Sizin portfolyonuz olduğu siz görebilirsiniz, fakat birilerinin görmesini istiyorsanız aşağıdaki özel bağlantıyı kopyalayıp görmesini istediklerinizle paylaşmalısınız:"
-      public_eportfolio: "Bu durumda portfolyonuzun adresini bilen herkes onu görebilir. *eportfolyo ayarlarınızı değiştirin*'e tıklayarak portfolyonuzu özel yapabilirsiniz."
-      recent_submissions: "ePortfolyonuzdaki yeni sayfaya eklemek için bir gönderiye tıklayın."
-      titles: 
-        already_used: "Bu gönderi zaten portfolyonuzda var"
-        feed: "ePortfolyo Atom Beslemesi"
-        view_submission: "Gönderiyi Göster"
-      welcome: "Eğer buraya ilk defa geliyorsanız sihirbazı açıp nasıl başlayacağınızı görmek isteyebilirsiniz. Ya da hızlı bir şekilde güncel gönderiler ekleyebilir veya doğrudan portfolyoya geçebilirsiniz."
-      write_only_comments: "Bu sayfa için yorumlar özeldir. Yorum yapabilirsiniz fakat yalnızca portfolyonun sahibi bunları görebilir."
-    show_me: "bana göster"
-    static_page: 
-      created_with_canvas: "Canvas'la Oluşturuldu"
-      headers: 
-        page_comments: "Sayfa Yorumları"
-      links: 
-        skip_navigation: "Gezinmeyi Atla"
-      logo: logo
-    title: "%{portfolio_name} Akışı"
-    titles: 
-      feed: "ePortfolyo Atom Beslemesi"
-    user_index: 
-      buttons: 
-        add_eportfolio: "ePortfolyo Oluştur"
-      defaults: 
-        eportfolio_name: Portfolyom
-      headers: 
-        add_eportfolio: "Bir ePortfolyo Oluştur"
-        eportfolios: ePortfolyolar
-        my_eportfolios: ePortfolyolarım
-        what: "ePortfolyo Nedir?"
-      labels: 
-        eportfolio_name: "ePortfolyo Adı"
-        make_public: "Herkese Açık Olsun"
-      links: 
-        create: "Bir ePortfolyo Oluştur"
-      page_title: ePortfolyolarım
-      what: 
-        details: |-
-            ePortfolyolar, öğrenme süreciniz sırasında gerçekleşen önemli
-            gönderimleri ve deneyimleri sergileyip tartışabileceğiniz bir alandır. Bir ePortfolyoyu şunlar için kullanabilirsiniz:
-            
-            * Yalnızca öğretim elemanınızın değil, başkalarının da görebileceği şekilde gurur duyduğunuz çalışmaları sergilemek
-            * Ders gönderimleriniz için harcadığınız düşünce ve emeği paylaşmak
-            * Eğitim deneyiminizin genel bir özetini oluşturmak
-            * Çalışmalarınızı arkadaşlarınızla, gelecekteki işverenlerinizle vb. paylaşmak
-            
-            ePortfolyolar herkesin görebileceği şekilde herkese açık olabilir ya da yalnızca izin verdiğiniz kişilerin görebileceği şekilde özel olabilir; bu ayarı istediğiniz zaman değiştirebilirsiniz.
-            
-            Başlamaya hazır mısınız?
-        details1: |-
-            ePortfolyolar, öğrenme sürecinizde gerçekleşen önemli gönderileri ve
-            deneyimleri gösterip paylaşabileceğiniz bir yerdir. ePortfolyoyu şu
-            durumlarda kullanabilirsiniz:
-            
-            * Öğretmeniniz dışındakilere göstermekten gurur duyacağınız çalışmaları göstermek
-            * Sınıftaki gönderiler ile ilgili düşünce ve çalışmalar hakkında konuşmak
-            * Bir bütün olarak öğrenme deneyiminiz ile ilgili genel bir bakış açısı oluşturmak
-            * Çalışmalarınızı arkadaşlarınızla ya da gelecekte iş hayatında paylaşmak vb.
-            
-            ePortfolyolar herkese açık ya da sadece sizin izin verdiklerinizin göreceği şekilde
-            özel olabilir ve bu ayarları istediğiniz zaman değiştirebilirsiniz.
-            
-            Başlamaya hazır mıyız? Bu butona tıklayın.
-    wizard_box: 
-      finish: 
-        body: "Başlamaya hazır mısınız? Burada göreceğiniz \"%{help_link_text}\" bağlantısına tıklayarak istediğiniz zaman bu sihirbaza geri dönebilirsiniz."
-      headers: 
-        finish: "Haydi Yapalım"
-        getting_started: Başlarken
-        instructions: "ePortfolyo Kullanmak"
-        introduction: Giriş
-        page_content: "Sayfa İçeriği"
-        pages: "Bölüm Sayfaları"
-        sections: "Portfolyo Bölümleri"
-        settings: "ePortfolyo Ayarları"
-        submissions: "Gönderiler Ekleniyor"
-      introduction: 
-        body: "ePortfolyolar çalışmalarınızı göstereceğiniz yerdir. Bölümler ve sayfalardan oluşmaktadır. Bölüm listeleri (%{showme1}) penceresinin sol tarafında yer alır. Her bölüm, (%{showme2}) penceresinin sağ tarafında gösterilen çoklu sayfadan oluşabilir."
-      links: 
-        portfolio: "Portfolyoyu Göster"
-      page_content: 
-        body1: "Bu sayfada gördüğünüz içerik ziyaretçilerin göreceği ile aynıdır. Bu içeriği düzenlemek için  bu\"%{edit_link_text}\" bağlantıya (%{showme}) tıkladığınızda sayfa düzenleme moduna geçecektir."
-        body2: "Şu anda düzenleme yapıyorsunuz! Dilerseniz sayfanın adını ya da yorum seçeneklerini (%{showme1}) değiştirebilirsiniz. Değişikliklerinizi sağ taraftaki butona (%{showme2}) tıklayarak istediğiniz zaman kaydedebilir, ön izleme yapabilir ya da iptal edebilirsiniz."
-        body3: "İçerik, her biri çizgili sınırlarla gösterilen alt bölümlerden oluşmaktadır. Alt bölümün sağ üst köşesindeki  %{edit_icon} veya %{delete_icon} simgelerine tıklayarak alt bölümün içeriğini düzenleyebilir ya da silebilirsiniz."
-        body4: "Yeni alt bölümler eklemek için sayfanın sağındaki seçenekler listesinden eklemek istediğiniz içerik türünü bulup üzerine tıklayın (%{showme})."
-      pages: 
-        body1: "Bölümler çoklu sayfalardan oluşur. Mevcut bölümün sayfalarını pencerenin sağındaki sayfalarda görebilirsiniz (%{showme1}). Sayfa eklemek ya da düzenlemek için \"%{manage_pages}\" linkine (%{showme2}) tıklayın."
-        body2: "Herhangi bir sayfayı %{edit_icon} simgesine tıklayarak yeniden adlandırabilir, %{delete_icon} simgesine tıklyarak silebilir veya sayfaları sürükleyerek sıralarını değiştirebilirsiniz."
-      sections: 
-        body1: "Bölümler pencerenin sol tarafında yer alır (%{showme1}). Her bölümün içinde çoklu sayfalar yer alabilir. Bölüm eklemek ya da düzenlemek için \"%{manage_sections}\" bağlantısına tıklayın (%{showme2})."
-        body2: "%{edit_icon} simgesine tıklayarak herhangi bir bölümü yeniden adlandırabilir, bölümlerin üzerine tıklayıp sürükleyerek yerlerini değiştirebilir veya %{delete_icon} simgesine tıklayarak silebilirsiniz."
-      settings: 
-        body: "ePortfolyo ayarlarınızı değiştirmek için \"ePortfolio Ayarları\" bağlantısına tıklayın (%{showme}). ePortfolyo'nun adını değiştirebilir ve özel ya da herkese açık olacağını belirleyebilirsiniz. Özel portfolyolar erişim izni verdikleriniz tarafından görülebilir."
-      submissions: 
-        body1: "Bu sayfanın en altında sınıfınızdan en güncel gönderi listesini fark etmişsinizdir (%{showme}). Portfolyonuzdaki yeni sayfalara buradan hızlı bir şekilde gönderiler ekleyebilirsiniz. Eklemek istediğiniz gönderiye tıkladığınızda küçük diyalog kutusu belirecektir."
-        body2: "Harika! Gönderiyi eklemeyi tamamlamak için hangi bölüme eklemek istediğinizi seçip sayfaya isim vermelisiniz. \"Sayfa Ekle\" ye tıkladıktan sonra dilerseniz daha ayrıntılı düzenlemeniz için yeni sayfaya yönlendirileceksiniz."
-  eportfolios_f6dc4579: ePortfolyolar
-  eportfolios_legacy_38b70d54: "ePortfolyolar (Eski)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolyolar Kullanımdan Kaldırılacak"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Epub Dışa Aktarılıyor"
   epub_exports_3822c3f8: "ePub Dışa Aktarmaları"
@@ -13720,9 +13399,6 @@ tr:
   failed_to_create_page_76bba4d7: "Sayfa oluşturulamadı"
   failed_to_create_rate_limit_setting_f5edf2ec: "Oran sınırı ayarı oluşturulamadı"
   failed_to_create_section_94e3dc58: "Ders bölümü oluşturulamadı"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Geçici kayıt eşleştirmesi oluşturulamadı"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Bilinmeyen bir hata nedeniyle geçici kayıt eşleştirmesi oluşturulamadı"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Geçici kayıt oluşturulamadı, lütfen daha sonra tekrar deneyin"
   failed_to_create_to_do_item_please_try_again_38b4b19: "Yapılacak öğesi oluşturulamadı. Lütfen yeniden deneyin."
   failed_to_create_webhook_b766cf5c: "Webhook oluşturma başarısız."
   failed_to_cross_list_section_4162b0b3: "Ders bölümü çapraz listelenemedi"
@@ -13747,8 +13423,6 @@ tr:
   failed_to_delete_role_label_27959de3: "%{label} rolü silinemedi"
   failed_to_delete_section_152a9f09: "Ders bölümü silinemedi"
   failed_to_delete_selected_pages_26fa87db: "Seçilen sayfalar silinemedi"
-  failed_to_delete_temporary_enrollment_a448a32a: "Geçici kayıt silinemedi"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Bilinmeyen bir hata nedeniyle geçici kayıt silinemedi"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "Seçilen öğe silinemedi. Lütfen yeniden deneyin."
   failed_to_delete_to_do_64edff49: "Yapılacak öğesi silinemedi"
   failed_to_download_jwks_from_url_7401e843: "JWKS, %{url} adresinden indirilemedi"
@@ -13769,14 +13443,11 @@ tr:
   failed_to_fetch_matching_products_2c135237: "Eşleşen ürünler getirilemedi"
   failed_to_fetch_migration_issues_data_a896da98: "Geçiş sorunları verileri getirilemedi."
   failed_to_fetch_quizzes_6a469b90: "Sınavlar getirilemedi"
-  failed_to_fetch_temporary_enrollment_data_9422003: "Geçici kayıt verileri getirilemedi"
   failed_to_gather_and_compress_files_7fab00aa: "Dosyalar toplanıp sıkıştırılamadı."
   failed_to_generate_alt_text_a7d0e8ef: "Alternatif metin oluşturulamadı."
   failed_to_generate_criteria_2cc9e8a7: "Ölçütler oluşturulamadı"
   failed_to_get_image_4129d48c: "Görsel alınamadı"
   failed_to_get_new_activity_17e7ec7c: "Yeni etkinliği alma başarısız"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Sağlayıcı için geçici kayıtlar alınamadı"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Alıcı için geçici kayıtlar alınamadı"
   failed_to_ignore_assignment_46565fa3: "Ödev yok sayılamadı"
   failed_to_import_media_objects_4c1fcb4f: "Ortam nesnelerinin içe aktarımı başarısız"
   failed_to_install_app_3a1d3e4: "Uygulama yüklenemedi."
@@ -13805,7 +13476,6 @@ tr:
   failed_to_load_course_work_please_try_again_5c97c7c0: "Ders çalışması yüklenemedi. Lütfen tekrar deneyin."
   failed_to_load_courses_refresh_the_page_to_try_aga_4248fa3f: "Dersler yüklenemedi. Tekrar denemek için sayfayı yenileyin."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Belge işleme uygulamaları yüklenemedi: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "ePortfolyo sayfaları yüklenemedi"
   failed_to_load_events_in_important_dates_2195b227: "Önemli tarihlerdeki etkinlikler yüklenemedi."
   failed_to_load_external_feeds_7ac8411d: "Harici Beslemeler Yüklenemedi"
   failed_to_load_folder_data_6008cdcc: "Klasör verileri yüklenemedi."
@@ -13868,8 +13538,6 @@ tr:
   failed_to_restore_version_270bb2fc: "Sürüm geri yüklenemedi"
   failed_to_retrieve_history_67e65267: "Geçmiş alınamadı"
   failed_to_retrieve_page_list_a425e67e: "Sayfa Listesi alınamadı."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Bilinmeyen bir hata nedeniyle geçici kayıt eşleştirmesi alınamadı"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Geçici kayıt eşleştirmesi alınamadı"
   failed_to_revert_account_please_try_again_6ef1f42c: "Hesap geri alınamadı. Lütfen tekrar deneyin."
   failed_to_save_ai_experience_error_ae7e1de2: "Yapay zekâ deneyimi kaydedilemedi: %{error}"
   failed_to_save_dashboard_selection_32e71c72: "Kontrol paneli seçimi kaydedilemedi"
@@ -13914,7 +13582,6 @@ tr:
   failed_to_update_item_please_try_again_fd2ee896: "Öğe güncellenemedi. Lütfen tekrar deneyin."
   failed_to_update_page_23766e21: "Sayfa güncellenemedi"
   failed_to_update_permission_33c493f: "İzin güncellenemedi"
-  failed_to_update_portfolio_be886af7: "Portfolyo güncellenemedi"
   failed_to_update_publication_date_83c5b171: "Yayımlama tarihi güncellenemedi"
   failed_to_update_rate_limit_setting_84699fff: "Hız sınırı ayarı güncellenemedi"
   failed_to_update_remediation_status_4f55598f: "Düzeltme durumu güncellenemedi"
@@ -14297,8 +13964,6 @@ tr:
       find_outcome: "Öğrenme Çıktısı Bul"
   find_outcome_746cc57e: "Öğrenme Çıktısı Bul"
   find_questions_4930b38f: "Soru Ara"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "%{name} tarafından yapılan geçici kayıtların alıcılarını bulun"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Geçici Kayıtların Alıcılarını Bul"
   find_rubric_98ba2ce: "Değerlendirme Listesi Ara"
   find_training_resources_and_more_help_f148612c: "Eğitim Kaynaklarını ve Daha Fazla Yardımı Bul"
   find_your_classes_or_subjects_in_the_dashboard_72e1ed47: "Kontrol panelinde derslerinizi veya alanlarınızı bulun..."
@@ -14335,7 +14000,6 @@ tr:
       Proxy akışı SAMLRequest parametrelerini çözerken base64 bozulmasını önlemek için SAML relay state içindeki artı işaretlerinin kodlanmasını düzeltir.
       Bu düzeltme olmadan, base64 ile kodlanmış verideki artı işaretleri boşluk olarak yorumlanır ve SAML2::CorruptMessage hatalarına neden olur.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Eksik olarak işaretlenen her gönderim için Not Defteri Geçmişine kayıt eklemesi amacıyla eksik ilke uygulayıcısını düzeltir."
-  flagged_as_possible_spam_ebbc4683: "Olası istenmeyen posta olarak işaretlendi"
   flags_ce30e8e3: Bayraklar
   flash_6afbf65a: Flash
   flash_file_cbcadc71: "Flash Dosyası"
@@ -17809,7 +17473,6 @@ tr:
   learn_more_about_video_conferencing_5f0e76e4: "Video Konferans kullanımı hakkında daha fazla bilgi edinin"
   learn_more_bdd42bd8: "Daha fazla bilgi..."
   learn_more_in_the_canvas_community_3bba7b11: "Canvas Community'de daha fazlasını öğrenin"
-  learning_agent_button_5b3f09c8: "Öğrenme Ajanı butonu"
   learning_design_7a7cac04: "Öğrenme Tasarımı"
   learning_mastery_5fc34276: "Öğrenme Yeterliği"
   learning_mastery_6ed4fd63: "Öğrenme Yeterliği"
@@ -18088,7 +17751,6 @@ tr:
   list_of_observers_for_student_name_807daf97: "%{student_name} için gözlemci listesi"
   list_of_pages_9ff8fb4c: "Sayfa listesi"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Rapor alınacak takma adların listesi"
-  list_of_sections_for_eportfolio_32b7de2e: "%{eportfolio} için bölüm listesi"
   list_of_students_and_observers_f7f1a58a: "Öğrenci ve gözlemci listesi"
   list_structure_c06aa051: "Liste yapısı"
   list_structure_fixed_b600f264: "Liste yapısı düzeltildi"
@@ -18185,7 +17847,6 @@ tr:
   loading_document_processing_apps_9baa554e: "Belge işleme uygulamaları yükleniyor..."
   loading_enrollment_form_2af5d9d3: "Kayıt formu yükleniyor"
   loading_enrollments_4fe0d951: "Kayıtlar yükleniyor"
-  loading_eportfolio_pages_2d306be2: "ePortfolyo sayfaları yükleniyor"
   loading_f99d93d4: "...Yükleniyor"
   loading_feature_options_82e07ee4: "Özellik seçenekleri yükleniyor"
   loading_folders_d8b5869e: "Klasörler yükleniyor"
@@ -18675,9 +18336,6 @@ tr:
   manage_subject_coursecontext_2328e1ff: "Konu Yönetimi: %{courseContext}"
   manage_subject_f9835769: "Konu Yönetimi"
   manage_tags_51a9d0fd: "Etiketleri Yönet"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "%{name} için Geçici Kayıt Sağlayıcılarını Yönet"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "%{name} için Geçici Kayıt Alıcılarını Yönet"
-  manage_temporary_enrollments_4c4f21ef: "Geçici Kayıtları Yönet"
   manage_update_23de23a1: "Güncellemeyi Yönet"
   manage_update_for_toolname_f8e3b2fb: "%{toolName} için güncellemeyi yönet"
   manage_usage_rights_c5a8c216: "Kullanım Şartlarını Yönet"
@@ -18715,8 +18373,6 @@ tr:
   mark_as_public_3657dec: "Herkese Açık olarak işaretle"
   mark_as_read_47ec83dd: "Okundu olarak işaretle"
   mark_as_read_e7de2ce3: "Okundu olarak işaretle"
-  mark_as_safe_c01fea35: "Güvenli olarak işaretle"
-  mark_as_spam_9c613d87: "İstenmeyen olarak işaretle"
   mark_as_unread_4a413c41: "Okunmadı olarak işaretle"
   mark_as_unread_4ded3977: "Okunmadı olarak işaretle"
   mark_done_9d81bcd9: "Tamamlandı olarak işaretle"
@@ -18727,10 +18383,6 @@ tr:
   mark_title_as_incomplete_71140b5e: "%{title} öğesini tamamlanmadı olarak işaretle"
   mark_title_as_read_5e567e94: "%{title} öğesini okundu olarak işaretle"
   mark_title_as_unread_6cad1599: "%{title} öğesini okunmadı olarak işaretle"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Güvenli olarak işaretlendi': Bir yönetici bu ePortfolyoyu inceleyip güvenli olarak işaretledi. Özgün hedef kitlesi tarafından görüntülenebilir."
-  marked_as_safe_f7f953df: "Güvenli olarak işaretlendi"
-  marked_as_spam_ab87846d: "İstenmeyen olarak işaretlendi"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'İstenmeyen olarak işaretlendi': Bir yönetici bu ePortfolyoyu inceleyip istenmeyen olarak işaretledi. Yalnızca özgün yazar ve yöneticiler tarafından görüntülenebilir."
   marked_done_9fd646f: "Tamamlandı olarak işaretle"
   marked_incomplete_1bfc7235: "Tamamlanmadı olarak işaretlendi"
   masquerade_as_name_8bb004c5: "%{name} kullanıcısının yerine geç"
@@ -21571,8 +21223,6 @@ tr:
   needs_grading_9143d47c: "Notlandırma Gerekiyor"
   needs_review_39ceb97a: "İnceleme Gerekiyor"
   needs_review_3e62bc4c: "İnceleme gerekiyor"
-  needs_review_flagged_as_possible_spam_233657fb: "İnceleme gerekiyor: olası spam olarak işaretlendi"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'İnceleme gerekiyor: olası spam olarak işaretlendi': Instructure sistemleri bu ePortfolyoyu olası spam olarak belirledi ve yönetici incelemesi gerekiyor. Yalnızca özgün yazar ve yöneticiler tarafından görülebilir."
   negative_points_fda45730: "Negatif puanlar"
   netherlands_31_63e4f1b9: "Hollanda (+31)"
   never_1ed1244d: asla
@@ -22737,8 +22387,6 @@ tr:
   only_csv_files_are_supported_e1ad5270: "Yalnızca CSV dosyaları desteklenir."
   only_graders_can_like_fe2a2f09: "Yalnızca not verenler beğenebilir"
   only_impact_if_enrollments_selected_676f3bf8: "(Yalnızca kayıtlar seçildiyse etkiler)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Yalnızca kaydı olmayan kullanıcılara ait ePortfolyoları dahil et"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Yalnızca kaldırılmış ePortfolyoları dahil et"
   only_most_recent_grading_period_shown_f1ad6458: "*Yalnızca en son not dönemi gösterilir."
   only_needed_if_enrollments_selected_ee620ce3: "Yalnızca kayıtlar seçildiyse gerekli"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "associated_user_id yalnızca ObserverEnrollments için olabilir"
@@ -22758,7 +22406,6 @@ tr:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "\"microsoft\" tenant ile yalnızca \"tid+oid\", \"sub\" veya \"oid\" desteklenir"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Yalnızca süresi geçmiş notlandırılmamış artefaktlar"
   only_us_mobile_numbers_are_supported_7ce4295d: "Yalnızca ABD cep telefonu numaraları desteklenir."
-  only_users_with_no_enrollments_c636e6f9: "Yalnızca kaydı olmayan kullanıcılar"
   ontime_on_time_late_late_missing_missing_145e9e5d: "%{onTime} zamanında, %{late} geç, %{missing} gönderilmedi"
   oops_something_went_wrong_importing_name_d382cac1: "Hay aksi. \"%{name}\" içe aktarılırken bir şeyler ters gitti"
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Hay aksi. \"%{originalAssignmentName}\" öğesinin eşleştirmeleri kopyalanırken bir şeyler ters gitti"
@@ -23178,11 +22825,6 @@ tr:
   package_error: "Paket türü belirlenirken hata: %{error}"
   package_export_from_d6e2b073: "Paket dışa aktarma:"
   page_50c4823d: Sayfa
-  page_comment: 
-    default_user_name: Anonim
-  page_comments: 
-    errors: 
-      create_failed: "Yorum oluşturma başarısız"
   page_duration_7b562e65: "Sayfa Süresi"
   page_highlight_10d1fc2b: "Sayfa vurgusu"
   page_itemtitle_9396198f: "Sayfa, %{itemTitle}"
@@ -24354,31 +23996,10 @@ tr:
   pointspossible_pts_624a6733: "%{pointsPossible} puan"
   pointsprefix_points_pointsinputvalue_out_of_totalp_c3cc9125: "%{totalPointsValue} üzerinden %{pointsPrefix} puan %{pointsInputValue}"
   poland_48_e77cc14d: "Polonya (+48)"
-  poll_sessions_516c4c26: "Anket Oturumları"
-  pollchoices_f1cd038c: AnketSeçenekleri
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Ders zorunludur."
-      validations: 
-        section_belongs_to_course: "Bu ders bölümü mevcut derse ait değil."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Bu anket seçeneği mevcut ankete ait değil."
-        poll_is_published: "Bu anket oturumu gönderiye açık değil."
-        user_and_poll_session_uniqueness: "Her bir anket oturumu için yalnızca bir seçim yapabilir."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "yalnızca her anket oturumu için bir seçenek gönderebilir."
-  polls_d8096fb7: Anketler
-  pollsubmissions_ce0ef4d: AnketGönderimleri
   poor_score_715306e2: "Düşük Puan"
   pop_up_message_content_60c9e87c: "Açılır Mesaj İçeriği"
   popover_dialog_example_f949d4ac: "Popover İletişim Kutusu Örneği"
   port_75f69d1: Port
-  portfolio_name_f0750b27: "Portfolyo adı"
   portuguese_brazil_6bbcfe6e: "Portekizce (Brezilya)"
   position_f9c9b93c: Pozisyon
   position_field_for_widget_at_index_index_must_be_a_72be2a5c: "%{index} dizinindeki bileşen için '%{field}' konumu pozitif bir tam sayı olmalıdır"
@@ -29564,7 +29185,6 @@ tr:
   should_review_b76862c3: İncelemeli
   should_review_subject_a2a0f405: "%{subject} incelemeli"
   show_76c0ed1c: Göster
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "ePortfolyoların etkin olduğu hesaplarda kullanıcılara ePortfolyo sayfalarında kullanımdan kaldırma bildirimi göster"
   show_account_calendar_for_name_c79359a0: "%{name} için hesap takvimini göster"
   show_account_navigation_menu_d97270a9: "Hesap Gezinti Menüsünü Göster"
   show_account_setting_to_allow_viewing_and_exportin_8f51281f: "Not defterinde öğrenci ad ve soyadlarını ayrı sütunlarda görüntüleme ve dışa aktarma izni veren hesap ayarını göster."
@@ -29645,8 +29265,6 @@ tr:
   show_only_disabled_calendars_cb8e2bdc: "Yalnızca devre dışı takvimleri göster"
   show_only_enabled_calendars_8caef0df: "Yalnızca etkin takvimleri göster"
   show_only_public_courses_517ad255: "Yalnızca herkese açık dersleri göster"
-  show_only_temporary_enrollment_providers_f25e70b9: "Yalnızca geçici kayıt sağlayıcılarını göster"
-  show_only_temporary_enrollment_recipients_620b3174: "Yalnızca geçici kayıt alıcılarını göster"
   show_outcome_distribution_a2c0d80: "Öğrenme Çıktısı Dağılımını Göster"
   show_outcome_information_db2c0c3f: "Öğrenme çıktısı bilgisini göster"
   show_outcomes_statistics_3c2b34eb: "Öğrenme Çıktısı İstatistiklerini Göster"
@@ -30988,7 +30606,6 @@ tr:
     course_paces: "Ders İlerleme Planı"
     course_settings: "Ders Ayarları"
     discussions: Tartışmalar
-    eportfolios: ePortfolyolar
     files: Dosyalar
     grades: Notlar
     groups: Gruplar
@@ -31082,19 +30699,7 @@ tr:
   template_name_fba74b9c: "Şablon Adı"
   template_quick_look_734f92bc: "Şablon: Hızlı Bakış"
   templates_4ca13d07: Şablonlar
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Bir kullanıcıyı geçici olarak bir derse kaydedin. Bu geçici kayıt, ders içindeki başka bir kayıtla eşleştirilir."
   temporary_9c54e959: "Geçici:"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "%{userName} için %{enrollmentType} Geçici Kaydı"
-  temporary_enrollment_option_links_eb9b8b2e: "Geçici kayıt seçenek bağlantıları"
-  temporary_enrollment_pairings_56f35f5c: "Geçici Kayıt Eşleştirmeleri"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Geçici kayıt başarıyla oluşturuldu."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "Geçici kayıt başarıyla güncellendi."
-  temporary_enrollments_add_373181b7: "Geçici Kayıtlar - ekle"
-  temporary_enrollments_delete_52ffaae4: "Geçici Kayıtlar - sil"
-  temporary_enrollments_edit_67c01325: "Geçici Kayıtlar - düzenle"
-  temporary_enrollments_f0937c5a: "Geçici Kayıtlar"
-  temporary_enrollments_were_successfully_created_7e0f3178: "Geçici kayıtlar başarıyla oluşturuldu."
-  temporary_rolename_c67d0df4: "Geçici: %{roleName}"
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Kiracı eksik veya eşitleme devre dışı. Ders ve hesap için Microsoft eşitleme entegrasyonu ayarlarını kontrol edin."
   tenant_name_e174f404: "Kiracı Adı"
   tenant_name_input_area_283dfcde: "Kiracı Adı Giriş Alanı"
@@ -31411,7 +31016,6 @@ tr:
   the_ending_date_range_for_the_courses_to_report_on_99e0ea8f: "raporlanacak dersler için bitiş tarih aralığı"
   the_enrollment_code_is_invalid_9ed796ab: "Kayıt kodu geçersiz."
   the_enrollment_type_to_include_in_the_report_accep_46835059: "Rapora dahil edilecek kayıt türü. Kabul edilen değerler 'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'DesignerEnrollment' ve 'ObserverEnrollment'dir. Belirtilmezse tüm kayıt türleri döndürülür."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "ePortfolyolar özelliğinin kullanımdan kaldırılması planlanıyor. Önemli içerikleri dışa aktarmanızı veya taşımanızı öneririz. Zaman çizelgeleri ve alternatifler için yaklaşan sürüm notlarını takip edin."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Varsa hata yığın izi"
   the_event_was_successfully_created_31326d98: "Etkinlik başarıyla oluşturuldu"
   the_event_was_successfully_updated_45944cd7: "Etkinlik başarıyla güncellendi"
@@ -31596,7 +31200,6 @@ tr:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "Eşitleme bir hatayla karşılaştı ve tamamlanmadı"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "Son teslim tarihi olmadan “%{assignment_name}” ödevi için ÖBS ile Eşitle ayarı etkinleştirilemedi."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Microsoft grubunun sahibi olmadığı için ekip oluşturulamadı. Bu aralıklı bir hata olabilir: lütfen yeniden eşitlemeyi deneyin; sorun sürerse destekle iletişime geçin."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "Geçici olarak kaydedilen kullanıcı, geçici kayıt oluşturulurken seçilen başlangıç ve bitiş tarihleri arasında bir dersi yalnızca görüntüleyebilir ve katılım gösterebilir."
   the_term_for_export_data_5aad7a0a: "Dışa aktarma verileri için dönem"
   the_term_for_grade_export_data_d55a6be7: "Not dışa aktarma verileri için dönem"
   the_term_id_to_report_on_4479d2fc: "Raporlanacak dönem ID"
@@ -31732,7 +31335,6 @@ tr:
   there_was_an_error_checking_pace_publishing_status_c391b6e0: "Ders ilerleme planı yayımlama durumu kontrol edilirken hata oluştu."
   there_was_an_error_creating_a_new_filter_e93bb765: "Yeni bir filtre oluşturulurken hata oluştu."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Klasör oluşturulurken hata oluştu. Lütfen yeniden deneyin."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "ePortfolyonuz oluşturulurken hata oluştu."
   there_was_an_error_deleting_appname_14c734ab: "“%{appName}” silinirken hata oluştu"
   there_was_an_error_deleting_name_aa3050e5: "\"%{name}\" silinirken hata oluştu."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "İstisna silinirken hata oluştu. Hata devam ederse lütfen destekle iletişime geçin."
@@ -31947,10 +31549,6 @@ tr:
   this_enables_users_to_generate_and_download_course_4c69c531: "Bu özellik ile kullanıcılar dersi ePub formatında indirebilir."
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Bu uç nokta yalnızca Farklılaştırma Etiketleri için çalışır"
   this_environment_is_currently_being_updated_with_a_235f1875: "Bu ortam şu anda en güncel üretim verilerinin bir kopyasıyla güncelleniyor. Lütfen daha sonra tekrar kontrol edin."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Bu ePortfolyo olası spam olarak işaretlendi. Yönetici tarafından incelenene kadar yalnızca siz görebilirsiniz. Sorularınız varsa lütfen bir yöneticiyle iletişime geçin."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Bu ePortfolyo olası spam olarak tanımlandı. Şu anda yalnızca yöneticiler ve yazar tarafından görülebilir. Bu içeriğin spam olmadığından eminseniz güvenli olarak işaretleyebilirsiniz. Aksi halde spam olduğunu onaylayabilirsiniz."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Bu ePortfolyo spam olarak tanımlandı ve yalnızca siz görebilirsiniz. Sorularınız varsa lütfen bir yöneticiyle iletişime geçin."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Bu ePortfolyo spam olarak tanımlandı. Şu anda yalnızca yöneticiler ve yazar tarafından görülebilir. Bu içeriğin spam olmadığından eminseniz güvenli olarak işaretleyebilirsiniz."
   this_event_b437db90: "Bu etkinlik"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Bu özel durum, üst öğenin kullanılabilirliğini devralır ve etkisi yoktur."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Bu özellik, notlandırma dönemlerinin başlangıç, bitiş ve kapanış tarihlerini notlandırma dönemi filtresine ekler."
@@ -32179,7 +31777,6 @@ tr:
   this_report_gets_the_submissions_for_courses_d83bb449: "Bu rapor, dersler için gönderimleri getirir."
   this_report_gives_information_about_api_requests_t_379c13a: "Bu rapor, Test ve Prod ortamlarında User-Agent üst bilgisi ayarlanmamış API istekleri hakkında bilgi verir. Bu istekler şu anda Beta'da engellenmiştir ve Test ile Üretim ortamlarında uygulama yakındır. Kesin tarihler için lütfen *API Değişiklik Günlüğü* bölümüne bakın. Test ve Üretimde istekler engellendikten sonra bu rapor artık kullanılamayacaktır."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Bu rapor, kurum için kullanılabilir tüm Geliştirici Anahtarlarının listesini sağlar. Bu anahtarlar, raporun çalıştırıldığı kök hesaba doğrudan yüklenebilir veya üst kök hesaplardan devralınabilir. Geliştirici anahtarları API anahtarı veya LTI anahtarı olabilir."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Bu rapor, mevcut kurum için tüm etkin ePortfolyoları sağlar. İsteğe bağlı olarak, kapsamı yalnızca kaydı olmayan kullanıcılara ait ePortfolyolarla sınırlamak için 'Yalnızca kaydı olmayan kullanıcılara ait ePortfolyoları dahil et' seçeneğini seçin. Ayrıca, kaldırılmış ePortfolyoları da yalnızca dahil etmek için raporu 'Silinmiş Nesneleri Dahil Et' seçeneğiyle çalıştırabilirsiniz."
   this_report_provides_transparency_regarding_instru_6f9e227e: |-
       Bu rapor, Instructure çalışanlarının hesaba erişimi konusunda şeffaflık sağlar. Bir erişim yetkisi, bir Instructure çalışanının hesabınıza sınırlı bir süre için erişmesine izin verir.
       Örneğin hesabı desteklerken veya bir olaya yanıt verirken. Bir yetkinin süresi dolarsa çalışanların kullanıcı arayüzü veya API üzerinden hesaba erişmeden önce yetkilerini yenilemesi gerekir.
@@ -33376,7 +32973,6 @@ tr:
   update_quota_81381226: "Güncelleme Kotası"
   update_rating_6d29c2ef: "Değerlendirmeyi Güncelle"
   update_settings_9b422d0f: "Ayarları Güncelle"
-  update_settings_for_portfolioname_1e2d7e97: "%{portfolioName} için ayarları güncelle"
   update_summary_d6b180ff: "Güncelleme Özeti"
   update_tool_7d48ef2a: "%{tool} güncelle"
   update_your_notification_settings_ed9564f3: "Bildirim ayarlarınızı güncelleyin"
@@ -33402,7 +32998,6 @@ tr:
   updating_app_9d772fe4: "Uygulama güncelleniyor"
   updating_avatar_5c194b5c: "Avatar güncelleniyor"
   updating_discussion_failed_aadb2d35: "Tartışma güncellenemedi"
-  updating_eportfolio_settings_e0bf211f: "ePortfolyo ayarları güncelleniyor"
   updating_page_a12b22e9: "Sayfa güncelleniyor"
   updating_password_82362751: "Parola güncelleniyor..."
   updating_publication_date_62cc1622: "Yayımlanma tarihi güncelleniyor"
@@ -34121,7 +33716,6 @@ tr:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Kullanıcılar artık bir dersin varsayılan son teslim tarihini dakika cinsinden ayarlayabilir"
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Kullanıcılar, bu izne sahip olmasalar bile özel bağlantıları yeniden düzenleyebilir ve gizleyebilir."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Kullanıcılar, bu izne sahip olmasalar bile özel bağlantıları yeniden düzenleyebilir."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Kullanıcılar başka bir kullanıcıyı geçici olarak bir derse kaydedebilir. Atanan kullanıcı, kayıt süresi dolduğunda dersten kaldırılır."
   users_create_dsr_export_9b00fc85: "Kullanıcılar - DSR dışa aktarma oluştur"
   users_d1b60cb0: Kullanıcılar
   users_designers_22195c6f: "Kullanıcılar - Tasarımcılar"
@@ -34141,7 +33735,6 @@ tr:
   users_successfully_added_to_the_course_fc06253: "Kullanıcılar derse başarıyla eklendi."
   users_tas_27117894: "Kullanıcılar - Öğretim Yardımcıları"
   users_teachers_a5d5d1af: "Kullanıcılar - Öğretmenler"
-  users_temporary_enrollments_88c4b8da: "Kullanıcılar - Geçici Kayıtlar"
   users_view_list_861c7a3f: "Kullanıcılar - listeyi göster"
   users_view_login_ids_a2e6a85: "Kullanıcılar - Giriş ID'lerini göster"
   users_view_primary_email_address_14f4978f: "Kullanıcılar - birincil eposta adresini göster"

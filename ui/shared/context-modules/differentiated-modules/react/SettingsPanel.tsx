@@ -31,7 +31,7 @@ import {defaultState, actions, reducer, type SettingsPanelState} from './setting
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {convertModuleSettingsForApi} from '../utils/miscHelpers'
 import {updateModuleUI} from '../utils/moduleHelpers'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import type {Module, ModuleItem, PointsInputMessages, Requirement} from './types'
 import {shouldShowRelockWarning} from '../../utils/relockValidation'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -55,9 +55,7 @@ export type SettingsPanelProps = {
   requireSequentialProgress?: boolean
   requirements?: Requirement[]
   moduleItems?: ModuleItem[]
-  publishFinalGrade?: boolean
   published?: boolean
-  enablePublishFinalGrade?: boolean
   addModuleUI?: (data: Record<string, any>, element: HTMLDivElement) => void
   mountNodeRef: React.RefObject<HTMLElement>
   updateParentData?: (data: SettingsPanelState, changed: boolean) => void
@@ -158,9 +156,7 @@ export default function SettingsPanel({
   requirementCount,
   requireSequentialProgress,
   requirements,
-  publishFinalGrade,
   published,
-  enablePublishFinalGrade = false,
   moduleList = [],
   moduleItems = [],
   addModuleUI = () => {},
@@ -178,7 +174,6 @@ export default function SettingsPanel({
     requirements: requirements ?? [],
     requirementCount: requirementCount ?? 'all',
     requireSequentialProgress: requireSequentialProgress ?? false,
-    publishFinalGrade: publishFinalGrade ?? false,
   })
   const initialState = useRef(cloneDeep(state))
   const nameInputRef = useRef<HTMLInputElement | null>(null)
@@ -562,20 +557,6 @@ export default function SettingsPanel({
                 }}
                 pointsInputMessages={state.pointsInputMessages}
                 validatePointsInput={validatePointsInput}
-              />
-            </View>
-          )}
-          {enablePublishFinalGrade && (
-            <View as="div" padding="small">
-              <Checkbox
-                label={I18n.t('Publish final grade for the student when this module is completed')}
-                checked={state.publishFinalGrade}
-                onChange={() =>
-                  dispatch({
-                    type: actions.SET_PUBLISH_FINAL_GRADE,
-                    payload: !state.publishFinalGrade,
-                  })
-                }
               />
             </View>
           )}

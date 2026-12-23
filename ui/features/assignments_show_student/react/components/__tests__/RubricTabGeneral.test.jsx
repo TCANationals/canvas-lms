@@ -52,28 +52,12 @@ function gradedResolvers() {
         ],
       }),
     },
-    Course: {
-      account: {
-        outcomeProficiency: {
-          proficiencyRatingsConnection: () => ({
-            nodes: [{}],
-          }),
-        },
-      },
-    },
   }
 }
 
 function ungradedResolvers() {
   return {
     Submission: {rubricAssessmentsConnection: () => []},
-    Course: {
-      account: {
-        outcomeProficiency: {
-          proficiencyRatingsConnection: () => null,
-        },
-      },
-    },
   }
 }
 
@@ -105,9 +89,7 @@ async function makeProps(opts = {}) {
 }
 
 function makeStore(props) {
-  const assessment = props.peerReviewModeEnabled
-    ? props.assessments?.find(assessment => assessment.assessor?._id === ENV.current_user.id)
-    : props.assessments?.[0]
+  const assessment = props.assessments?.[0]
   const displayedAssessment = fillAssessment(props.rubric, assessment || {})
   store.setState({displayedAssessment})
 }
@@ -133,23 +115,12 @@ describe('RubricTab - General', () => {
     window.ENV = originalENV
   })
 
-  it('contains "View Rubric" when peer review mode is OFF', async () => {
+  it('contains "View Rubric"', async () => {
     const props = await makeProps({graded: false})
-    props.peerReviewModeEnabled = false
     const {findByText, queryByText} = renderRubricTab(props)
 
     expect(await findByText('View Rubric')).toBeInTheDocument()
     expect(await queryByText('Fill Out Rubric')).not.toBeInTheDocument()
-  })
-
-  it('contains "Fill Out Rubric" when peer review mode is ON', async () => {
-    const props = await makeProps({graded: false})
-    props.peerReviewModeEnabled = true
-    makeStore(props)
-    const {findByText, queryByText} = renderRubricTab(props)
-
-    expect(await findByText('Fill Out Rubric')).toBeInTheDocument()
-    expect(await queryByText('View Rubric')).not.toBeInTheDocument()
   })
 
   it('disables interactions in the Rubric component by default', async () => {
@@ -170,23 +141,12 @@ describe('RubricTab - General', () => {
       window.ENV.enhanced_rubrics_enabled = false
     })
 
-    it('contains "View Rubric" when peer review mode is OFF', async () => {
+    it('contains "View Rubric"', async () => {
       const props = await makeProps({graded: false})
-      props.peerReviewModeEnabled = false
       const {findByText, queryByText} = renderRubricTab(props)
 
       expect(await findByText('View Rubric')).toBeInTheDocument()
       expect(await queryByText('Fill Out Rubric')).not.toBeInTheDocument()
-    })
-
-    it('contains "Fill Out Rubric" when peer review mode is ON', async () => {
-      const props = await makeProps({graded: false})
-      props.peerReviewModeEnabled = true
-      makeStore(props)
-      const {findByText, queryByText} = renderRubricTab(props)
-
-      expect(await findByText('Fill Out Rubric')).toBeInTheDocument()
-      expect(await queryByText('View Rubric')).not.toBeInTheDocument()
     })
   })
 })

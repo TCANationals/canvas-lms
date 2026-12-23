@@ -288,10 +288,6 @@ I18n.extend(Module.new do
     backend.send(:lookup, locale.to_s, "bigeasy_locale") || locale.to_s.tr("-", "_")
   end
 
-  def fullcalendar_locale
-    backend.send(:lookup, locale.to_s, "fullcalendar_locale") || locale.to_s.downcase
-  end
-
   def rtl?
     backend.send(:lookup, locale.to_s, "rtl")
   end

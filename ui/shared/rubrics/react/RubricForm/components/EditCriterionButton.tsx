@@ -18,23 +18,17 @@
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {IconButton} from '@instructure/ui-buttons'
-import {IconEditLine, IconOutcomesLine} from '@instructure/ui-icons'
+import {IconEditLine} from '@instructure/ui-icons'
 import {Tooltip} from '@instructure/ui-tooltip'
 
 const I18n = createI18nScope('rubrics-criteria-row')
 
 type EditCriterionButtonProps = {
-  isLearningOutcome: boolean
-  disabled: boolean
   onClick: () => void
 }
 
-export const EditCriterionButton = ({
-  isLearningOutcome,
-  disabled,
-  onClick,
-}: EditCriterionButtonProps) => {
-  const label = isLearningOutcome ? I18n.t('View Outcome Criterion') : I18n.t('Edit Criterion')
+export const EditCriterionButton = ({onClick}: EditCriterionButtonProps) => {
+  const label = I18n.t('Edit Criterion')
 
   return (
     <Tooltip renderTip={label}>
@@ -46,9 +40,8 @@ export const EditCriterionButton = ({
         size="small"
         themeOverride={{smallHeight: '18px'}}
         data-testid="rubric-criteria-row-edit-button"
-        disabled={disabled}
       >
-        {isLearningOutcome ? <IconOutcomesLine /> : <IconEditLine />}
+        <IconEditLine />
       </IconButton>
     </Tooltip>
   )

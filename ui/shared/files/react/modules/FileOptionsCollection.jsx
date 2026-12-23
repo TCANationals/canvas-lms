@@ -112,9 +112,6 @@ class FileOptionsCollection {
           (file.expandZip == null || file.expandZip === false) &&
           !this.uploadOptions.alwaysRename
         ) {
-          if (matchingFile.get('restricted_by_master_course')) {
-            file.cannotOverwrite = true
-          }
           collisions.push(file)
         } else if (this.uploadOptions.errorOnDuplicate && file.dup == null) {
           file.dup = 'error'

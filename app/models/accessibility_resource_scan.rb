@@ -23,7 +23,7 @@ class AccessibilityResourceScan < ApplicationRecord
   resolves_root_account through: :course
 
   belongs_to :course
-  belongs_to :context, polymorphic: %i[assignment attachment wiki_page discussion_topic announcement], separate_columns: true, optional: true
+  belongs_to :context, polymorphic: %i[assignment attachment wiki_page], separate_columns: true, optional: true
 
   has_many :accessibility_issues, dependent: :destroy
 
@@ -34,8 +34,6 @@ class AccessibilityResourceScan < ApplicationRecord
   validates :wiki_page_id, uniqueness: true, allow_nil: true
   validates :assignment_id, uniqueness: true, allow_nil: true
   validates :attachment_id, uniqueness: true, allow_nil: true
-  validates :discussion_topic_id, uniqueness: true, allow_nil: true
-  validates :announcement_id, uniqueness: true, allow_nil: true
   validates :course_id, uniqueness: { scope: :is_syllabus }, if: :is_syllabus?
   validate :validate_syllabus_or_context
 
@@ -44,14 +42,8 @@ class AccessibilityResourceScan < ApplicationRecord
   scope :open, -> { where(closed_at: nil) }
   scope :closed, -> { where.not(closed_at: nil) }
 
-  # This is necessary because Canvas's polymorphic associations don't correctly handle STI types.
-  # In case of Announcements, the discussion_topic_id is filled Instead of the announcement_id
-  # This is because Rails always uses the base_class to determine the type of the resource
-  # Which is DiscussionTopic for Announcements because of the STI.
   def self.for_resource(resource)
-    if resource.is_a?(Announcement)
-      where(announcement_id: resource.id)
-    elsif resource.is_a?(Accessibility::SyllabusResource)
+    if resource.is_a?(Accessibility::SyllabusResource)
       where(course_id: resource.course.id, is_syllabus: true)
     elsif resource.is_a?(Course)
       where(course_id: resource.id, is_syllabus: true)
@@ -108,10 +100,6 @@ class AccessibilityResourceScan < ApplicationRecord
       url_helpers.course_assignment_path(course_id, context_id)
     when "Attachment"
       url_helpers.course_files_path(course_id, preview: context_id)
-    when "Announcement"
-      url_helpers.course_announcement_path(course_id, context_id)
-    when "DiscussionTopic"
-      url_helpers.course_discussion_topic_path(course_id, context_id)
     end
   end
 

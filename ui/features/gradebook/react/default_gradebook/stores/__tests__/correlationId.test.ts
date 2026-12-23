@@ -120,7 +120,6 @@ describe.skip('Gradebook Store - Correlation ID Headers', () => {
         override_assignment_dates: false,
         hide_zero_point_quizzes: false,
         exclude_response_fields: [],
-        exclude_assignment_submission_types: [],
       }
 
       store.getState().fetchCompositeAssignmentGroups({params})

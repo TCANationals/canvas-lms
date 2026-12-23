@@ -24,9 +24,9 @@ import {
 } from '../components/RubricAssignmentContainer'
 import * as RubricFormQueries from '@canvas/rubrics/react/RubricForm/queries/RubricFormQueries'
 import {RUBRIC, RUBRIC_ASSOCIATION, RUBRIC_CONTEXTS, RUBRICS_FOR_CONTEXT} from './fixtures'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import {destroyContainer as destroyFlashAlertContainer} from '@instructure/platform-alerts'
+import {destroyContainer as destroyFlashAlertContainer} from '@canvas/alerts'
 
 vi.mock('@canvas/rubrics/react/RubricForm/queries/RubricFormQueries', async importOriginal => {
   const actual =
@@ -107,7 +107,6 @@ describe('RubricAssignmentContainer Tests', () => {
         courseId="1"
         canManageRubrics={true}
         rubricSelfAssessmentFFEnabled={true}
-        aiRubricsEnabled={false}
         {...props}
       />,
     )
@@ -212,16 +211,6 @@ describe('RubricAssignmentContainer Tests', () => {
         assignmentRubricAssociation: RUBRIC_ASSOCIATION,
       })
     }
-
-    it('should render the edit modal with Rubric Generator title when AI Rubrics is enabled', () => {
-      const {getByTestId} = renderComponent({
-        assignmentRubricAssociation: RUBRIC_ASSOCIATION,
-        aiRubricsEnabled: true,
-      })
-      fireEvent.click(getByTestId('create-assignment-rubric-button'))
-      expect(getByTestId('rubric-assignment-create-modal')).toHaveTextContent('Create Rubric')
-      expect(getByTestId('rubric-criteria-builder-header')).toHaveTextContent('Rubric Generator')
-    })
 
     it('will render the rubric title, edit, preview, and remove buttons when rubric is attached to assignment', () => {
       const {getByTestId, getByText} = getAssociatedComponent()

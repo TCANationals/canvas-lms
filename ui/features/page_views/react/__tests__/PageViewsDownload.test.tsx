@@ -25,8 +25,8 @@ import {PageViewsDownload, type PageViewsDownloadProps} from '../PageViewsDownlo
 import {AsyncPageViewJobStatus} from '../hooks/asyncPageviewExport'
 
 // Mock canvas alerts
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashAlert: vi.fn(),
@@ -404,7 +404,7 @@ describe('PageViewsDownload', () => {
 
     it('handles empty download (204 response) and shows flash alert', async () => {
       const user = userEvent.setup()
-      const {showFlashAlert} = await import('@instructure/platform-alerts')
+      const {showFlashAlert} = await import('@canvas/alerts')
 
       const completedJob = createMockJob({
         query_id: 'empty-job',
@@ -435,7 +435,7 @@ describe('PageViewsDownload', () => {
 
     it('handles missing download (404 response) and shows flash alert', async () => {
       const user = userEvent.setup()
-      const {showFlashAlert} = await import('@instructure/platform-alerts')
+      const {showFlashAlert} = await import('@canvas/alerts')
 
       const completedJob = createMockJob({
         query_id: 'missing-job',

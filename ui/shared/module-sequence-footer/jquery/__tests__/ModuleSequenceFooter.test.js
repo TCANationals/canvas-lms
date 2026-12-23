@@ -27,17 +27,9 @@ const moduleData = (args = {}) => ({
     {
       current: {id: 768, module_id: 123, title: 'A lonely page', type: 'Page'},
       next: {id: 111, module_id: 123, title: 'Project 33', type: 'Assignment'},
-      mastery_path: args.mastery_path,
     },
   ],
   modules: [{id: 123, name: 'Module A'}],
-  ...args,
-})
-
-const basePathData = (args = {}) => ({
-  is_student: true,
-  choose_url: 'chew-z',
-  modules_url: 'mod.module.mod',
   ...args,
 })
 
@@ -52,7 +44,6 @@ const nullButtonData = (args = {}) => ({
         type: 'Page',
       },
       next: null,
-      mastery_path: args.mastery_path,
     },
   ],
   modules: [
@@ -374,118 +365,6 @@ describe('ModuleSequenceFooter', () => {
 
       expect(resizeHandler).toHaveBeenCalled()
       $(window).off('resize', resizeHandler)
-    })
-  })
-
-  describe('mastery paths', () => {
-    it('shows correct tooltip when awaiting choice', async () => {
-      const pathData = moduleData({mastery_path: basePathData({awaiting_choice: true})})
-
-      server.use(
-        http.get('/api/v1/courses/42/module_item_sequence', () => {
-          return new Response(JSON.stringify(pathData), {
-            headers: {'Content-Type': 'application/json'},
-          })
-        }),
-      )
-
-      const msf = $testEl.moduleSequenceFooter({
-        courseID: 42,
-        assetType: 'Assignment',
-        assetID: 123,
-      })
-
-      // Wait for the fetch promise to resolve
-      await msf.data('msfInstance').fetch()
-
-      expect($testEl.find('[aria-label="Next Module Item"]')).toHaveLength(1)
-      expect($testEl.find('a').attr('href')).toMatch('chew-z')
-    })
-
-    it('shows correct tooltip when sequence is locked', async () => {
-      const pathData = moduleData({mastery_path: basePathData({locked: true})})
-
-      server.use(
-        http.get('/api/v1/courses/42/module_item_sequence', () => {
-          return new Response(JSON.stringify(pathData), {
-            headers: {'Content-Type': 'application/json'},
-          })
-        }),
-      )
-
-      const msf = $testEl.moduleSequenceFooter({
-        courseID: 42,
-        assetType: 'Assignment',
-        assetID: 123,
-      })
-
-      // Wait for the fetch promise to resolve
-      await msf.data('msfInstance').fetch()
-
-      expect($testEl.find('[aria-label="Next Module Item"]')).toHaveLength(1)
-      expect($testEl.find('a').attr('href')).toMatch('mod.module.mod')
-    })
-
-    it('disables next button when path is locked and modules tab is disabled', async () => {
-      const pathData = moduleData({
-        mastery_path: basePathData({locked: true, modules_tab_disabled: true}),
-      })
-
-      server.use(
-        http.get('/api/v1/courses/42/module_item_sequence', () => {
-          return new Response(JSON.stringify(pathData), {
-            headers: {'Content-Type': 'application/json'},
-          })
-        }),
-      )
-
-      const msf = $testEl.moduleSequenceFooter({
-        courseID: 42,
-        assetType: 'Assignment',
-        assetID: 123,
-      })
-
-      // Wait for the fetch promise to resolve
-      await msf.data('msfInstance').fetch()
-
-      const nextButton = $testEl.find('[aria-label="Next Module Item"][disabled]')
-
-      expect(nextButton).toHaveLength(1)
-
-      // assert proper rendering of mouseover tooltip icon
-      nextButton.mouseover()
-      expect(document.querySelectorAll('i.icon-module')).toHaveLength(1)
-    })
-
-    it('shows next button when no next items exist and paths are processing', async () => {
-      const pathData = moduleData({
-        mastery_path: basePathData({
-          is_student: true,
-          still_processing: true,
-          modules_url: 'mod.module.mod',
-        }),
-        next: null,
-      })
-
-      server.use(
-        http.get('/api/v1/courses/42/module_item_sequence', () => {
-          return new Response(JSON.stringify(pathData), {
-            headers: {'Content-Type': 'application/json'},
-          })
-        }),
-      )
-
-      const msf = $testEl.moduleSequenceFooter({
-        courseID: 42,
-        assetType: 'Assignment',
-        assetID: 123,
-      })
-
-      // Wait for the fetch promise to resolve
-      await msf.data('msfInstance').fetch()
-
-      expect($testEl.find('[aria-label="Next Module Item"]')).toHaveLength(1)
-      expect($testEl.find('a').attr('href')).toMatch('mod.module.mod')
     })
   })
 

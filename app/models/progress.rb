@@ -28,11 +28,6 @@ class Progress < ApplicationRecord
     :assignment,
     :submission,
     :attachment,
-    :epub_export,
-    :sis_batch,
-    :course_pace,
-    :context_external_tool,
-    :course_report,
     { context_user: "User", quiz_statistics: "Quizzes::QuizStatistics" },
   ] + (defined?(DsrRequest) ? [:dsr_request] : [])
 
@@ -46,7 +41,7 @@ class Progress < ApplicationRecord
   serialize :results
   attr_reader :total
 
-  scope :is_pending, -> { where(workflow_state: %w[queued running waiting_for_external_tool]) }
+  scope :is_pending, -> { where(workflow_state: %w[queued running]) }
 
   include Workflow
 
@@ -57,11 +52,6 @@ class Progress < ApplicationRecord
       event :cancel, transitions_to: :canceled
     end
     state :running do
-      event(:complete, transitions_to: :completed) { self.completion = 100 }
-      event :fail, transitions_to: :failed
-      event :wait_for_external_tool, transitions_to: :waiting_for_external_tool
-    end
-    state :waiting_for_external_tool do
       event(:complete, transitions_to: :completed) { self.completion = 100 }
       event :fail, transitions_to: :failed
     end
@@ -111,7 +101,7 @@ class Progress < ApplicationRecord
   end
 
   def pending?
-    queued? || running? || waiting_for_external_tool?
+    queued? || running?
   end
 
   # Tie this Progress model to a delayed job. Rather than `obj.delay.long_method`, use:

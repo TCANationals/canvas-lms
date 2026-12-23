@@ -32,16 +32,6 @@ describe "login/canvas/new" do
     expect(doc.at_css("form#login_form")["action"]).to eq "/login/canvas"
   end
 
-  it "uses ldap route for the ldap 'controller'" do
-    Account.default.authentication_providers.create!(auth_type: "ldap")
-
-    controller.request.path_parameters[:controller] = "login/ldap"
-    render
-    expect(response).not_to be_nil
-    doc = Nokogiri::HTML5(response.body)
-    expect(doc.at_css("form#login_form")["action"]).to eq "/login/ldap"
-  end
-
   it "uses internal forgot password mechanism by default" do
     render
     page = Nokogiri(response.body)
@@ -50,11 +40,8 @@ describe "login/canvas/new" do
 
   context "with external mechanism specified" do
     let(:account) { Account.default }
-    let(:config) { account.authentication_providers.build }
 
     before do
-      config.auth_type = "ldap"
-      config.save!
       account.change_password_url = "http://www.instructure.com"
       account.save!
       assign(:domain_root_account, account)

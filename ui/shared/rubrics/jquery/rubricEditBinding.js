@@ -17,9 +17,5 @@
  */
 
 import rubricEditing from './edit_rubric'
-import EditRubricPage from '../backbone/views/EditRubricPage'
 
-document.addEventListener('rubricEditDataReady', () => {
-  new EditRubricPage()
-  rubricEditing.init()
-})
+document.addEventListener('rubricEditDataReady', rubricEditing.init)

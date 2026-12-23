@@ -21,7 +21,7 @@ import {fireEvent, render} from '@testing-library/react'
 import {RubricAssessmentTray, type RubricAssessmentTrayProps} from '../RubricAssessmentTray'
 import {RUBRIC_DATA} from './fixtures'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
 describe('RubricAssessmentTray Traditional View Tests', () => {
@@ -123,9 +123,13 @@ describe('RubricAssessmentTray Traditional View Tests', () => {
       ),
     }
 
-    const {queryByTestId} = renderComponent({rubric: updatedRubric})
+    const {getByTestId, getByText, queryByTestId} = renderComponent({rubric: updatedRubric})
     expect(queryByTestId('criterion-score-1')).toBeInTheDocument()
     expect(queryByTestId('criterion-score-2')).not.toBeInTheDocument()
+    expect(getByText('Reference only')).toBeVisible()
+    fireEvent.click(getByTestId('traditional-criterion-2-ratings-0'))
+    expect(getByTestId('traditional-criterion-2-ratings-0-selected')).toBeInTheDocument()
+    expect(getByTestId('rubric-assessment-instructor-score')).toHaveTextContent('0 pts')
   })
 
   it('should not select a rating when user entered points do not match a rating points value', () => {
@@ -181,12 +185,6 @@ describe('RubricAssessmentTray Traditional View Tests', () => {
       expect(queryByTestId('comment-library-1')).not.toBeInTheDocument()
     })
 
-    it('should not render the comment library when in peer review mode', () => {
-      const {queryByTestId} = renderFreeformComponent({isPeerReview: true})
-
-      expect(queryByTestId('comment-library-1')).not.toBeInTheDocument()
-    })
-
     it('should add a saved comment to the comment text area when a comment is selected from the comment library', () => {
       const {getByTestId, queryByRole} = renderFreeformComponent({
         rubricSavedComments: {1: ['comment 1']},
@@ -209,13 +207,6 @@ describe('RubricAssessmentTray Traditional View Tests', () => {
 
     it('should not render the save comment for later checkbox when in preview', () => {
       const {queryByTestId} = renderFreeformComponent({isPreviewMode: true})
-
-      expect(queryByTestId('save-comment-checkbox-1')).not.toBeInTheDocument()
-      expect(queryByTestId('save-comment-checkbox-2')).not.toBeInTheDocument()
-    })
-
-    it('should not render the save comment for later checkbox when in peer review mode', () => {
-      const {queryByTestId} = renderFreeformComponent({isPeerReview: true})
 
       expect(queryByTestId('save-comment-checkbox-1')).not.toBeInTheDocument()
       expect(queryByTestId('save-comment-checkbox-2')).not.toBeInTheDocument()

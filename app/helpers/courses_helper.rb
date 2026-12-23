@@ -21,7 +21,6 @@
 module CoursesHelper
   def icon_data(opts = {})
     context      = opts[:context]
-    contexts     = opts[:contexts]
     current_user = opts[:current_user]
     recent_event = opts[:recent_event]
     submission   = opts[:submission]
@@ -29,12 +28,9 @@ module CoursesHelper
     show_assignment_type_icon = opts[:show_assignment_type_icon]
 
     return [nil, "Quiz", "icon-quiz"] if recent_event.is_a?(Quizzes::Quiz)
-    return [nil, "Event", "icon-calendar-day"] unless recent_event.is_a?(Assignment) || recent_event.is_a?(SubAssignment) || recent_event.is_a?(PeerReviewSubAssignment)
 
     event_type = ["Assignment", "icon-assignment"]
     event_type = ["Quiz", "icon-quiz"] if recent_event.submission_types == "online_quiz"
-    event_type = ["Discussion", "icon-discussion"] if recent_event.submission_types == "discussion_topic"
-    event_type = ["Peer Review", "icon-peer-review"] if recent_event.submission_types == "peer_review"
 
     # because this happens in a sidebar, the context may be wrong. check and fix
     # it if that's the case.
@@ -51,10 +47,8 @@ module CoursesHelper
       end
       icon_data[0] = nil unless recent_event.expects_submission?
     elsif !student_only && can_do(context, current_user, :manage_grades)
-      event_needs_grading = current_user.assignments_needing_grading(
-        contexts:,
-        is_peer_review_sub_assignment: recent_event.is_a?(PeerReviewSubAssignment)
-      ).include?(recent_event)
+      counts = opts[:grading_counts]&.call || Assignments::NeedsGradingCountQuery.new([recent_event], current_user).count
+      event_needs_grading = counts[recent_event.global_id].positive?
 
       # no submissions
       icon_data = if !recent_event.has_submitted_submissions?
@@ -83,13 +77,8 @@ module CoursesHelper
     context = recent_event.context
     if recent_event.is_a?(Assignment)
       context_url(context, :context_assignment_url, id: recent_event.id)
-    elsif recent_event.is_a?(SubAssignment) || recent_event.is_a?(PeerReviewSubAssignment)
-      context_url(context, :context_assignment_url, id: recent_event.parent_assignment_id)
-    else
-      calendar_url_for(nil, {
-                         query: { month: recent_event.start_at.month, year: recent_event.start_at.year },
-                         anchor: "calendar_event_" + recent_event.id.to_s
-                       })
+    elsif recent_event.is_a?(Quizzes::Quiz)
+      context_url(context, :context_quiz_url, id: recent_event.id)
     end
   end
 
@@ -140,26 +129,12 @@ module CoursesHelper
     end
 
     type = enrollment.type.remove(/Enrollment/).downcase
-    type = "student" if %w[studentview observer].include?(type)
+    type = "student" if type == "studentview"
 
     type
   end
 
   module_function :user_type
-
-  def why_cant_i_enable_master_course(course)
-    return nil if MasterCourses::MasterTemplate.is_master_course?(course)
-
-    if MasterCourses::ChildSubscription.is_child_course?(course)
-      I18n.t("Course is already associated with a blueprint")
-    elsif course.student_enrollments.not_fake.exists?
-      I18n.t("Cannot have a blueprint course with students")
-    elsif course.observer_enrollments.exists?
-      I18n.t("Cannot have a blueprint course with observers")
-    else
-      nil
-    end
-  end
 
   def tab_is?(tab, const_name)
     Api::V1::Tab.tab_is?(tab, @context, const_name)
@@ -170,7 +145,7 @@ module CoursesHelper
       I18n.t("courses.settings.tab_hidden_if_disabled_k5", "Tab disabled, won't appear in subject navigation")
     elsif tab[:external]
       I18n.t("courses.settings.tab_hidden_if_disabled", "Page disabled, won't appear in navigation")
-    elsif [Course::TAB_GRADES, Course::TAB_DISCUSSIONS].include?(tab[:id])
+    elsif tab[:id] == Course::TAB_GRADES
       I18n.t("courses.settings.tab_cant_disable", "This page can't be disabled, only hidden")
     else
       I18n.t("courses.settings.tab_disabled", "Page disabled, will redirect to course home page")
@@ -186,20 +161,7 @@ module CoursesHelper
         course_subject_tabs: @context.try(:elementary_subject_course?)
       )
 
-    tabs = tabs.select do |tab|
-      if tab_is?(tab, :TAB_COLLABORATIONS)
-        Collaboration.any_collaborations_configured?(@context) &&
-          !@context.feature_enabled?(:new_collaborations)
-      elsif Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
-        new_quizzes_navigation_placements_enabled?(@context)
-      elsif tab_is?(tab, :TAB_COLLABORATIONS_NEW)
-        @context.feature_enabled?(:new_collaborations)
-      elsif tab_is?(tab, :TAB_CONFERENCES)
-        feature_enabled?(:web_conferences)
-      else
-        !tab_is?(tab, :TAB_SETTINGS)
-      end
-    end
+    tabs = tabs.reject { |tab| tab_is?(tab, :TAB_SETTINGS) }
 
     tabs.map do |tab|
       tab.merge({

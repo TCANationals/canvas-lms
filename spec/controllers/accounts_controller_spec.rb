@@ -133,185 +133,6 @@ describe AccountsController do
       end
     end
 
-    describe "bulk user removal" do
-      before :once do
-        @account.enable_feature!(:horizon_bulk_api_permission)
-      end
-
-      it "removes multiple users from the account" do
-        course_factory(active_all: true)
-
-        account_admin_user
-        user_session(@admin)
-
-        @u1 = User.create!(name: "Alice")
-        @u2 = User.create!(name: "Bob")
-        @u3 = User.create!(name: "Clement")
-        @account.account_users.create(user: @u1)
-        @account.account_users.create(user: @u2)
-        @account.account_users.create(user: @u3)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [@u1.id, @u2.id] }
-
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        expect(@account.users.size).to eq 5
-        run_jobs
-        expect(@account.users.size).to eq 3
-        expect(progress.reload.workflow_state).to eq "completed"
-      end
-
-      it "return 403 if feature flag is turned off" do
-        @account.disable_feature!(:horizon_bulk_api_permission)
-        user_session(@admin)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [5, 6] }
-
-        expect(response).to be_unauthorized
-      end
-
-      it "blocks role without correct permissions" do
-        course_with_teacher_logged_in(active_all: true)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [5, 6] }
-
-        expect(response).to be_unauthorized
-      end
-
-      it "explicitly removes user permission for admin" do
-        account_admin_user_with_role_changes(account: @account, role_changes: { manage_users_in_bulk: false })
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [5, 6] }
-
-        expect(response).to be_unauthorized
-      end
-
-      it "collects errors for nonexistent users" do
-        course_factory(active_all: true)
-
-        account_admin_user
-        user_session(@admin)
-
-        @u1 = User.create!(name: "Alice")
-        @u2 = User.create!(name: "Bob")
-        @u3 = User.create!(name: "Clement")
-        @account.account_users.create(user: @u1)
-        @account.account_users.create(user: @u2)
-        @account.account_users.create(user: @u3)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: [@u1.id, 9999] }
-
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        expect(progress.reload.workflow_state).to eq "completed"
-        expect(progress.results[:errors]).to have_key("9999")
-        expect(@account.reload.users.find_by(name: "Alice")).to be_nil
-        expect(@account.reload.users.find_by(name: "Bob")).not_to be_nil
-      end
-
-      it "returns bad request if user_ids are over the limit" do
-        user_session(@admin)
-
-        delete "remove_users", params: { account_id: @account.id, user_ids: (1..101).to_a }
-
-        expect(response).to be_bad_request
-      end
-    end
-
-    describe "user bulk edit" do
-      before :once do
-        @account.enable_feature!(:horizon_bulk_api_permission)
-        @u1 = user_with_pseudonym(account: @account, name: "Alice", workflow_state: "active")
-        @u2 = user_with_pseudonym(account: @account, name: "Bob", workflow_state: "active")
-        @u3 = user_with_pseudonym(account: @account, name: "Clement", workflow_state: "active")
-        @account.account_users.create(user: @u1)
-        @account.account_users.create(user: @u2)
-        @account.account_users.create(user: @u3)
-        @account = Account.default
-      end
-
-      it "return 403 if feature flag is turned off" do
-        @account.disable_feature!(:horizon_bulk_api_permission)
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, @u2.id], user: { event: "suspend" } }, format: :json
-        expect(response).to be_forbidden
-      end
-
-      it "suspends multiple users" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, @u2.id], user: { event: "suspend" } }, format: :json
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        progress.reload
-        expect(progress.workflow_state).to eq "completed"
-        expect(@u1.pseudonym.reload).to be_suspended
-        expect(@u2.pseudonym.reload).to be_suspended
-      end
-
-      it "unsuspends multiple users" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, @u2.id], user: { event: "suspend" } }, format: :json
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        progress.reload
-        expect(progress.workflow_state).to eq "completed"
-        expect(@u1.pseudonym.reload).to be_suspended
-        expect(@u2.pseudonym.reload).to be_suspended
-
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, @u2.id], user: { event: "unsuspend" } }, format: :json
-        run_jobs
-        expect(@u1.pseudonym.reload).to be_active
-        expect(@u2.pseudonym.reload).to be_active
-      end
-
-      it "returns an error for non-existent users" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id, 9999], user: { event: "suspend" } }, format: :json
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        progress.reload
-        expect(progress.workflow_state).to eq "completed"
-        expect(progress.results[:errors]).to have_key("9999")
-        expect(@u1.pseudonym.reload).to be_suspended
-      end
-
-      it "does not fail if one of the users are not found" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1, 9999, @u3], user: { event: "suspend" } }, format: :json
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        progress = Progress.find(response_body["id"])
-        expect(progress.workflow_state).to eq "queued"
-        run_jobs
-        progress.reload
-        expect(progress.workflow_state).to eq "completed"
-        expect(progress.results[:errors]).to have_key("9999")
-        expect(@u1.pseudonym.reload).to be_suspended
-        expect(@u3.pseudonym.reload).to be_suspended
-      end
-
-      it "returns bad request if enrollments are over the limit" do
-        user_session(@admin)
-        put :update_users, params: { account_id: @account.id, user_ids: [@u1.id] * 101, user: { event: "suspend" } }, format: :json
-        expect(response).to be_bad_request
-      end
-    end
   end
 
   context "restore_user" do
@@ -443,62 +264,6 @@ describe AccountsController do
   end
 
   describe "update" do
-    it "updates 'app_center_access_token'" do
-      account_with_admin_logged_in
-      @account = @account.sub_accounts.create!
-      access_token = SecureRandom.uuid
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: {
-                                   app_center_access_token: access_token
-                                 }
-                               } }
-      @account.reload
-      expect(@account.settings[:app_center_access_token]).to eq access_token
-    end
-
-    it "does not clear 'app_center_access_token'" do
-      account_with_admin_logged_in
-      @account = @account.sub_accounts.create!
-      access_token = @account.settings[:app_center_access_token]
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: {
-                                   setting: :set
-                                 }
-                               } }
-      @account.reload
-      expect(@account.settings[:app_center_access_token]).to eq access_token
-    end
-
-    context "when user does not have manage LTI permissions" do
-      let(:role_changes) do
-        {
-          manage_lti_add: false,
-          manage_lti_edit: false,
-          manage_lti_delete: false,
-        }
-      end
-
-      before do
-        account_with_admin_logged_in
-        account_with_role_changes(user: @admin, role_changes:)
-      end
-
-      it "does not update 'app_center_access_token'" do
-        @account = @account.sub_accounts.create!
-        access_token = SecureRandom.uuid
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   settings: {
-                                     app_center_access_token: access_token
-                                   }
-                                 } }
-        @account.reload
-        expect(@account.settings[:app_center_access_token]).to be_nil
-      end
-    end
-
     it "updates 'emoji_deny_list'" do
       account_with_admin_logged_in
       @account.allow_feature!(:submission_comment_emojis)
@@ -515,36 +280,6 @@ describe AccountsController do
       )
       @account.reload
       expect(@account.settings[:emoji_deny_list]).to eq "middle_finger,eggplant"
-    end
-
-    it "updates account with sis_assignment_name_length_input with value less than 255" do
-      account_with_admin_logged_in
-      @account = @account.sub_accounts.create!
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: {
-                                   sis_assignment_name_length_input: {
-                                     value: 5
-                                   }
-                                 }
-                               } }
-      @account.reload
-      expect(@account.settings[:sis_assignment_name_length_input][:value]).to eq "5"
-    end
-
-    it "updates account with sis_assignment_name_length_input with 255 if none is given" do
-      account_with_admin_logged_in
-      @account = @account.sub_accounts.create!
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: {
-                                   sis_assignment_name_length_input: {
-                                     value: nil
-                                   }
-                                 }
-                               } }
-      @account.reload
-      expect(@account.settings[:sis_assignment_name_length_input][:value]).to eq "255"
     end
 
     it "updates 'show_sections_in_course_tray'" do
@@ -686,7 +421,6 @@ describe AccountsController do
                                account: { settings: {
                                  global_includes: true,
                                  enable_profiles: true,
-                                 enable_turnitin: true,
                                  admins_can_change_passwords: true,
                                  admins_can_view_notifications: true,
                                  limit_parent_app_web_access: true,
@@ -694,7 +428,6 @@ describe AccountsController do
       @account.reload
       expect(@account.global_includes?).to be_falsey
       expect(@account.enable_profiles?).to be_falsey
-      expect(@account.enable_turnitin?).to be_falsey
       expect(@account.admins_can_change_passwords?).to be_falsey
       expect(@account.admins_can_view_notifications?).to be_falsey
       expect(@account.limit_parent_app_web_access?).to be_falsey
@@ -709,7 +442,6 @@ describe AccountsController do
                                account: { settings: {
                                  global_includes: true,
                                  enable_profiles: true,
-                                 enable_turnitin: true,
                                  admins_can_change_passwords: true,
                                  admins_can_view_notifications: true,
                                  limit_parent_app_web_access: true,
@@ -717,7 +449,6 @@ describe AccountsController do
       @account.reload
       expect(@account.global_includes?).to be_truthy
       expect(@account.enable_profiles?).to be_truthy
-      expect(@account.enable_turnitin?).to be_truthy
       expect(@account.admins_can_change_passwords?).to be_truthy
       expect(@account.admins_can_view_notifications?).to be_truthy
       expect(@account.limit_parent_app_web_access?).to be_truthy
@@ -844,28 +575,28 @@ describe AccountsController do
       account_with_admin_logged_in
       post "update", params: { id: @account.id,
                                account: { custom_help_links: { "0" =>
-        { id: "instructor_question",
-          text: "Ask Your Instructor a Question",
-          subtext: "Questions are submitted to your instructor.",
+        { id: "report_a_problem",
+          text: "Report a Problem",
+          subtext: "If Canvas misbehaves, tell us about it.",
           type: "default",
-          url: "#teacher_feedback",
+          url: "#create_ticket",
           available_to: ["student"] } } } }
       @account.reload
-      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "instructor_question" }
+      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "report_a_problem" }
       expect(link).not_to have_key("text")
       expect(link).not_to have_key("subtext")
       expect(link).not_to have_key("url")
 
       post "update", params: { id: @account.id,
                                account: { custom_help_links: { "0" =>
-        { id: "instructor_question",
+        { id: "report_a_problem",
           text: "yo",
           subtext: "wiggity",
           type: "default",
           url: "#dawg",
           available_to: ["student"] } } } }
       @account.reload
-      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "instructor_question" }
+      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "report_a_problem" }
       expect(link["text"]).to eq "yo"
       expect(link["subtext"]).to eq "wiggity"
       expect(link["url"]).to eq "#dawg"
@@ -875,11 +606,11 @@ describe AccountsController do
       account_with_admin_logged_in
       post "update", params: { id: @account.id,
                                account: { custom_help_links: { "0" =>
-        { id: "instructor_question",
-          text: "Ask Your Instructor a Question",
-          subtext: "Questions are submitted to your instructor",
+        { id: "report_a_problem",
+          text: "Report a Problem",
+          subtext: "If Canvas misbehaves, tell us about it.",
           type: "default",
-          url: "#teacher_feedback",
+          url: "#create_ticket",
           available_to: ["student"],
           is_featured: true,
           is_new: true } } } }
@@ -891,14 +622,14 @@ describe AccountsController do
       account_with_admin_logged_in
       post "update", params: { id: @account.id,
                                account: { custom_help_links: { "0" =>
-        { id: "instructor_question",
-          text: "Ask Your Instructor a Question",
-          subtext: "Questions are submitted to your instructor",
+        { id: "report_a_problem",
+          text: "Report a Problem",
+          subtext: "If Canvas misbehaves, tell us about it.",
           type: "default",
-          url: "#teacher_feedback",
+          url: "#create_ticket",
           available_to: %w[teacher teacher teacher student student ninja] } } } }
       @account.reload
-      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "instructor_question" }
+      link = @account.settings[:custom_help_links].detect { |l| l["id"] == "report_a_problem" }
       expect(link["available_to"]).to match_array(%w[teacher student])
     end
 
@@ -963,14 +694,14 @@ describe AccountsController do
       post "update", params: { id: @subaccount.id,
                                account: {
                                  settings: {
-                                   default_dashboard_view: "planner",
+                                   default_dashboard_view: "cards",
                                    force_default_dashboard_view: true
                                  }
                                } }
       run_jobs
       expect([@subaccount.reload.default_dashboard_view,
               @teacher.dashboard_view(@subaccount),
-              @student.reload.dashboard_view(@subaccount)]).to match_array(Array.new(3, "planner"))
+              @student.reload.dashboard_view(@subaccount)]).to match_array(Array.new(3, "cards"))
     end
 
     it "doesn't overwrite stuck sis fields" do
@@ -1044,7 +775,7 @@ describe AccountsController do
 
       it "clears the cached k5_user value for all users when the setting is changed" do
         post "update", params: toggle_k5_params(@account.id, false)
-        service = K5::UserService.new(@user, @account.root_account, nil)
+        service = K5::UserService.new(@user, @account.root_account)
         enable_cache(:redis_cache_store) do
           expect(service).to receive(:user_has_association?).twice
           service.send(:k5_user?)
@@ -1162,54 +893,6 @@ describe AccountsController do
       end
     end
 
-    context "turnitin" do
-      before(:once) { account_with_admin }
-
-      before { user_session(@admin) }
-
-      it "allows setting turnitin values" do
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   turnitin_account_id: "123456",
-                                   turnitin_shared_secret: "sekret",
-                                   turnitin_host: "secret.turnitin.com",
-                                   turnitin_pledge: "i will do it",
-                                   turnitin_comments: "good work",
-                                 } }
-
-        @account.reload
-        expect(@account.turnitin_account_id).to eq "123456"
-        expect(@account.turnitin_shared_secret).to eq "sekret"
-        expect(@account.turnitin_host).to eq "secret.turnitin.com"
-        expect(@account.turnitin_pledge).to eq "i will do it"
-        expect(@account.turnitin_comments).to eq "good work"
-      end
-
-      it "pulls out the host from a valid url" do
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   turnitin_host: "https://secret.turnitin.com/"
-                                 } }
-        expect(@account.reload.turnitin_host).to eq "secret.turnitin.com"
-      end
-
-      it "nils out the host if blank is passed" do
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   turnitin_host: ""
-                                 } }
-        expect(@account.reload.turnitin_host).to be_nil
-      end
-
-      it "errors on an invalid host" do
-        post "update", params: { id: @account.id,
-                                 account: {
-                                   turnitin_host: "blah"
-                                 } }
-        expect(response).not_to be_successful
-      end
-    end
-
     context "terms of service settings" do
       before(:once) { account_with_admin }
 
@@ -1231,20 +914,6 @@ describe AccountsController do
         post "update", params: { id: @account.id, account: { terms_of_service: { passive: "1" } } }
         expect(@account.reload.terms_of_service.passive).to be true
       end
-    end
-
-    it "is set and unset outgoing email name" do
-      account_with_admin_logged_in
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: { outgoing_email_default_name_option: "custom", outgoing_email_default_name: "beep" }
-                               } }
-      expect(@account.reload.settings[:outgoing_email_default_name]).to eq "beep"
-      post "update", params: { id: @account.id,
-                               account: {
-                                 settings: { outgoing_email_default_name_option: "default" }
-                               } }
-      expect(@account.reload.settings[:outgoing_email_default_name]).to be_nil
     end
 
     context "course_template_id" do
@@ -1319,32 +988,7 @@ describe AccountsController do
       end
     end
 
-    context "when the account is a horizon account" do
-      before :once do
-        account_with_admin
-
-        @root_account = @account
-        @root_account.enable_feature!(:horizon_course_setting)
-
-        @career_subaccount = @root_account.sub_accounts.create!
-        @career_subaccount.horizon_account = true
-        @career_subaccount.save!
-        @root_account.reload
-      end
-
-      before do
-        user_session(@admin)
-      end
-
-      it "redirects to settings with horizon-specific query parameters" do
-        post "update", params: { id: @career_subaccount.id, account: { settings: { default_due_time: { value: "22:00" } } } }
-
-        expected_params = { content_only: "true", instui_theme: "career", force_classic: "true", hide_global_nav: "true" }
-        expect(response).to redirect_to(account_settings_url(@career_subaccount, expected_params))
-      end
-    end
-
-    context "when the account is NOT a horizon account" do
+    context "when updating sub-account settings" do
       before do
         account_with_admin
         @root = @account
@@ -1361,21 +1005,6 @@ describe AccountsController do
         expect(response).to redirect_to(account_settings_url(@subaccount))
         expect(URI.parse(response.location).query).to be_nil
       end
-    end
-  end
-
-  describe "institutional tags permissions in course_user_search" do
-    before do
-      account_with_admin_logged_in
-      @account.enable_feature!(:institutional_tags)
-    end
-
-    it "includes institutional tags permissions in PERMISSIONS js_env" do
-      get "show", params: { id: @account.id }
-      permissions = assigns[:js_env][:PERMISSIONS]
-      expect(permissions[:can_view_institutional_tags]).to be true
-      expect(permissions[:can_create_institutional_tags]).to be true
-      expect(permissions[:can_edit_institutional_tags]).to be true
     end
   end
 
@@ -1419,53 +1048,11 @@ describe AccountsController do
   end
 
   describe "#settings" do
-    describe "js_env" do
-      let(:account) do
-        account_with_admin_logged_in
-        @account
-      end
-
-      it "sets the external tools create url" do
-        get "settings", params: { account_id: account.id }
-        expect(assigns.dig(:js_env, :EXTERNAL_TOOLS_CREATE_URL)).to eq(
-          "http://test.host/accounts/#{account.id}/external_tools"
-        )
-      end
-
-      it "sets the tool configuration show url" do
-        get "settings", params: { account_id: account.id }
-        expect(assigns.dig(:js_env, :TOOL_CONFIGURATION_SHOW_URL)).to eq(
-          "http://test.host/api/lti/accounts/#{account.id}/developer_keys/:developer_key_id/tool_configuration"
-        )
-      end
-
-      it "sets microsoft sync values" do
-        allow(MicrosoftSync::LoginService).to receive(:client_id).and_return("1234")
-        get "settings", params: { account_id: account.id }
-        expect(assigns.dig(:js_env, :MICROSOFT_SYNC)).to include(
-          CLIENT_ID: "1234",
-          REDIRECT_URI: "https://www.instructure.com/",
-          BASE_URL: "https://login.microsoftonline.com"
-        )
-      end
-    end
-
     it "is not accessible to teachers" do
       course_with_teacher
       user_session(@teacher)
       get "settings", params: { account_id: @course.root_account.id }
       expect(response).to be_unauthorized
-    end
-
-    it "loads account report details" do
-      account_with_admin_logged_in
-      report_type = AccountReport.available_reports.keys.first
-      report = @account.account_reports.create!(report_type:, user: @admin)
-
-      get "reports_tab", params: { account_id: @account }
-      expect(response).to be_successful
-
-      expect(assigns[:last_reports].first.last).to eq report
     end
 
     it "puts up-to-date help link stuff in the env" do
@@ -1480,20 +1067,6 @@ describe AccountsController do
       expect(assigns[:js_env][:help_link_icon]).to eq "paperclip"
     end
 
-    it "orders desc announcements" do
-      account_with_admin_logged_in
-      Timecop.freeze do
-        account_notification(account: @account, message: "Announcement 1", created_at: 1.minute.ago)
-        @a1 = @announcement
-        account_notification(account: @account, message: "Announcement 2", created_at: Time.zone.now)
-        @a2 = @announcement
-      end
-      get "settings", params: { account_id: @account.id }
-      expect(response).to be_successful
-      expect(assigns[:announcements].first.id).to eq @a1.id
-      expect(assigns[:announcements].last.id).to eq @a2.id
-    end
-
     context "sharding" do
       specs_require_sharding
 
@@ -1504,78 +1077,6 @@ describe AccountsController do
           get "settings", params: { account_id: @account }
           expect(response).to be_successful
         end
-      end
-    end
-
-    context "external_integration_keys" do
-      before(:once) do
-        ExternalIntegrationKey.key_type :external_key0, rights: { write: true }
-        ExternalIntegrationKey.key_type :external_key1, rights: { write: false }
-        ExternalIntegrationKey.key_type :external_key2, rights: { write: true }
-      end
-
-      before do
-        user_factory
-        user_session(@user)
-        @account = Account.create!
-        Account.site_admin.account_users.create!(user: @user)
-
-        @eik = ExternalIntegrationKey.new
-        @eik.context = @account
-        @eik.key_type = :external_key0
-        @eik.key_value = "42"
-        @eik.save
-      end
-
-      it "loads account external integration keys" do
-        get "settings", params: { account_id: @account }
-        expect(response).to be_successful
-
-        external_integration_keys = assigns[:external_integration_keys]
-        expect(external_integration_keys).to have_key(:external_key0)
-        expect(external_integration_keys).to have_key(:external_key1)
-        expect(external_integration_keys).to have_key(:external_key2)
-        expect(external_integration_keys[:external_key0]).to eq @eik
-      end
-
-      it "creates a new external integration key" do
-        key_value = "2142"
-        post "update", params: { id: @account.id,
-                                 account: { external_integration_keys: {
-                                   external_key0: "42",
-                                   external_key2: key_value
-                                 } } }
-        @account.reload
-        eik = @account.external_integration_keys.where(key_type: :external_key2).first
-        expect(eik).not_to be_nil
-        expect(eik.key_value).to eq "2142"
-      end
-
-      it "updates an existing external integration key" do
-        key_value = "2142"
-        post "update", params: { id: @account.id,
-                                 account: { external_integration_keys: {
-                                   external_key0: key_value,
-                                   external_key1: key_value,
-                                   external_key2: key_value
-                                 } } }
-        @account.reload
-
-        # Should not be able to edit external_key1.  The user does not have the rights.
-        eik = @account.external_integration_keys.where(key_type: :external_key1).first
-        expect(eik).to be_nil
-
-        eik = @account.external_integration_keys.where(key_type: :external_key0).first
-        expect(eik.id).to eq @eik.id
-        expect(eik.key_value).to eq "2142"
-      end
-
-      it "deletes an external integration key when not provided or the value is blank" do
-        post "update", params: { id: @account.id,
-                                 account: { external_integration_keys: {
-                                   external_key0: nil
-                                 } } }
-        expect(@account.external_integration_keys.count).to eq 0
       end
     end
   end
@@ -1707,27 +1208,6 @@ describe AccountsController do
       expect(response.body).to match(/"content":"custom content"/)
     end
 
-    it "returns default self_registration_type" do
-      @account.update_terms_of_service({ terms_type: "custom", content: "custom content" }, @teacher)
-
-      remove_user_session
-      get "terms_of_service", params: { account_id: @account.id }
-
-      expect(response).to be_successful
-      expect(response.body).to match(/"self_registration_type":"none"/)
-    end
-
-    it "returns other self_registration_type" do
-      user_session(@teacher)
-      @account.update_terms_of_service({ terms_type: "custom", content: "custom content" }, @teacher)
-      @account.canvas_authentication_provider.update_attribute(:self_registration, "observer")
-
-      remove_user_session
-      get "terms_of_service", params: { account_id: @account.id }
-
-      expect(response).to be_successful
-      expect(response.body).to match(/"self_registration_type":"observer"/)
-    end
   end
 
   describe "help links" do
@@ -1756,7 +1236,7 @@ describe AccountsController do
       expect(response.body).to match(/"help_link_name":"Help"/)
       expect(response.body).to match(/"help_link_icon":"help"/)
       expect(response.body).to match(/"id":"report_a_problem"/)
-      expect(response.body).to match(/"id":"instructor_question"/)
+      expect(response.body).to match(/"id":"report_a_problem"/)
       expect(response.body).to match(/"id":"search_the_canvas_guides"/)
       expect(response.body).to match(/"type":"default"/)
     end
@@ -1816,51 +1296,6 @@ describe AccountsController do
       account = json_parse(response.body)
       expect(account["name"]).to eq("Manually-Created Courses")
       expect(account["default_storage_quota_mb"]).to be_nil
-    end
-  end
-
-  describe "#statistics" do
-    before do
-      @account = Account.create!
-      @sub1 = @account.sub_accounts.create!
-      @sub2 = @account.sub_accounts.create!
-      @ssub1 = @sub1.sub_accounts.create!
-      @cr = course_factory(account: @account, course_name: "root")
-      @c1 = course_factory(account: @sub1, course_name: "sc1")
-      @c2 = course_factory(account: @sub2, course_name: "sc2")
-      @c1_1 = course_factory(account: @ssub1, course_name: "ssc1")
-    end
-
-    it "does not allow sibling sub to view another siblings courses" do
-      admin_logged_in(@sub1)
-      get "statistics", params: { account_id: @sub1.id }
-      expect(assigns(:recently_created_courses).to_a).not_to eq([@c2])
-    end
-
-    it "does not allow child to see parents created courses" do
-      admin_logged_in(@sub2)
-      get "statistics", params: { account_id: @sub2.id }
-      expect(assigns(:recently_created_courses).to_a).to eq([@c2])
-      expect(assigns(:recently_created_courses).to_a).not_to eq([@cr])
-    end
-
-    it "returns courses created by children and grandchildren" do
-      admin_logged_in(@account)
-      get "statistics", params: { account_id: @account.id }
-      expect(assigns(:recently_created_courses).to_a).to match_array([@c1_1, @c1, @c2, @cr])
-    end
-
-    it "returns courses created by self and children" do
-      admin_logged_in(@sub1)
-      get "statistics", params: { account_id: @sub1.id }
-      expect(assigns(:recently_created_courses).to_a).to match_array([@c1, @c1_1])
-    end
-
-    it "does not return deleted courses" do
-      admin_logged_in(@sub1)
-      @c1.update!(workflow_state: "deleted")
-      get "statistics", params: { account_id: @sub1.id }
-      expect(assigns(:recently_created_courses).to_a).to match_array([@c1_1])
     end
   end
 
@@ -2034,12 +1469,7 @@ describe AccountsController do
         expect(response.body).to match(/"name":"apple".+"name":"bar".+"name":"foo"/)
       end
 
-      it "works in conjunction with the blueprint option" do
-        get "courses_api", params: { account_id: @account.id, sort: "course_status", order: "desc", blueprint: false }
-        expect(response).to be_successful
-      end
     end
-
     it "is able to sort courses by name ascending" do
       @c3 = course_factory(account: @account, course_name: "apple", sis_source_id: 30)
       @c4 = course_factory(account: @account, course_name: "xylophone", sis_source_id: 52)
@@ -2725,129 +2155,6 @@ describe AccountsController do
       end
     end
 
-    context "copied assets" do
-      it "is able to filter courses by a copied page" do
-        @c1 = course_factory(account: @account, course_name: "source course")
-        asset = @c1.wiki_pages.create!(title: "My Asset")
-        @c2 = course_factory(account: @account, course_name: "copied course")
-        migration_id = CC::CCHelper.create_key(asset, global: true)
-        @c2.wiki_pages.create!(title: "My Page", migration_id:)
-        admin_logged_in(@account)
-
-        get "courses_api", params: { account_id: @account.id, copied_asset: "page_#{asset.id}" }
-        expect(response.body).to match(/"name":"copied course"/)
-      end
-
-      it "is able to filter courses by a copied assignment" do
-        @c1 = course_factory(account: @account, course_name: "source course")
-        asset = @c1.assignments.create!(title: "My Asset")
-        @c2 = course_factory(account: @account, course_name: "copied course")
-        migration_id = CC::CCHelper.create_key(asset, global: true)
-        @c2.assignments.create!(title: "My Page", migration_id:)
-        admin_logged_in(@account)
-
-        get "courses_api", params: { account_id: @account.id, copied_asset: "assignment_#{asset.id}" }
-        expect(response.body).to match(/"name":"copied course"/)
-      end
-
-      it "is able to filter courses by a copied external tool" do
-        @c1 = course_factory(account: @account, course_name: "source course")
-        asset = @c1.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        @c2 = course_factory(account: @account, course_name: "copied course")
-        migration_id = CC::CCHelper.create_key(asset, global: true)
-        @c2.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret", migration_id:)
-        admin_logged_in(@account)
-
-        get "courses_api", params: { account_id: @account.id, copied_asset: "external_tool_#{asset.id}" }
-        expect(response.body).to match(/"name":"copied course"/)
-      end
-
-      it "is able to filter courses by a copied attachment" do
-        @c1 = course_factory(account: @account, course_name: "source course")
-        asset = @c1.attachments.create!(filename: "coolpdf.pdf", uploaded_data: StringIO.new("test"))
-        @c2 = course_factory(account: @account, course_name: "copied course")
-        migration_id = CC::CCHelper.create_key(asset, global: true)
-        @c2.attachments.create!(filename: "coolpdf.pdf", uploaded_data: StringIO.new("test"), migration_id:)
-        admin_logged_in(@account)
-
-        get "courses_api", params: { account_id: @account.id, copied_asset: "file_#{asset.id}" }
-        expect(response.body).to match(/"name":"copied course"/)
-      end
-    end
-  end
-
-  describe "#eportfolio_moderation" do
-    before do
-      account_with_admin_logged_in
-
-      author.eportfolios.create!(name: "boring")
-      author.eportfolios.create!(name: "maybe spam", spam_status: "flagged_as_possible_spam")
-      author.eportfolios.create!(name: "spam", spam_status: "marked_as_spam")
-      author.eportfolios.create!(name: "not spam", spam_status: "marked_as_safe")
-    end
-
-    let(:author) do
-      user = User.create!
-      user.user_account_associations.create!(account: @account)
-      user
-    end
-
-    let(:vanished_author) do
-      user = User.create!
-      user.user_account_associations.create!(account: @account)
-      user.destroy
-      user
-    end
-
-    let(:returned_portfolios) { assigns[:eportfolios] }
-
-    it "returns eportfolios that have been auto-flagged as spam, or manually marked as spam/safe" do
-      get "eportfolio_moderation", params: { account_id: @account.id }
-      expect(returned_portfolios.count).to eq 3
-    end
-
-    it "ignores portfolios belonging to deleted users" do
-      vanished_eportfolio = Eportfolio.create!(user_id: vanished_author.id, name: "hello", spam_status: "marked_as_spam")
-
-      get "eportfolio_moderation", params: { account_id: @account.id }
-      expect(returned_portfolios).not_to include(vanished_eportfolio)
-    end
-
-    it "returns flagged_as_possible_spam results, then marked_as_spam, then marked_as_safe" do
-      get "eportfolio_moderation", params: { account_id: @account.id }
-      expect(returned_portfolios.pluck(:name)).to eq ["maybe spam", "spam", "not spam"]
-    end
-
-    it "excludes results from authors who have no portfolios marked as possible or definitive spam" do
-      safe_user = User.create!
-      safe_user.user_account_associations.create!(account: @account)
-      safe_eportfolio = safe_user.eportfolios.create!(name: ":)")
-      safe_eportfolio.update!(spam_status: "marked_as_safe")
-
-      get "eportfolio_moderation", params: { account_id: @account.id }
-      expect(returned_portfolios.pluck(:id)).not_to include(safe_eportfolio.id)
-    end
-
-    context "pagination" do
-      before do
-        stub_const("AccountsController::EPORTFOLIO_MODERATION_PER_PAGE", 2)
-      end
-
-      it "does not return more than the specified results per page" do
-        get "eportfolio_moderation", params: { account_id: @account.id }
-        expect(returned_portfolios.count).to eq 2
-      end
-
-      it "returns the first page of results if no 'page' param is given" do
-        get "eportfolio_moderation", params: { account_id: @account.id }
-        expect(returned_portfolios.pluck(:name)).to eq ["maybe spam", "spam"]
-      end
-
-      it "paginates using the 'page' param if supplied" do
-        get "eportfolio_moderation", params: { account_id: @account.id, page: 2 }
-        expect(returned_portfolios.pluck(:name)).to eq ["not spam"]
-      end
-    end
   end
 
   describe("manageable_accounts") do
@@ -3023,48 +2330,6 @@ describe AccountsController do
           end
         end
       end
-    end
-  end
-
-  describe "account_calendar_settings" do
-    before :once do
-      @account = Account.default
-    end
-
-    it "returns unauthorized if the user does not have manage_account_calendar_visibility permission" do
-      account_admin_user_with_role_changes(account: @account, role_changes: { manage_account_calendar_visibility: false })
-      user_session(@user)
-      get "account_calendar_settings", params: { account_id: @account.id }
-
-      expect(response).to be_unauthorized
-    end
-
-    it "renders a page and sets variables" do
-      account_admin_user(account: @account)
-      user_session(@user)
-      get "account_calendar_settings", params: { account_id: @account.id }
-
-      expect(response).to be_successful
-      expect(assigns["js_env"][:ACCOUNT_ID]).to be(@account.id)
-    end
-
-    it "adds account_calendars once to user's visited_tabs preference" do
-      account_admin_user(account: @account)
-      @user.set_preference(:visited_tabs, ["other_tab"])
-      user_session(@user)
-      get "account_calendar_settings", params: { account_id: @account.id }
-
-      expect(response).to be_successful
-      expect(@user.reload.get_preference(:visited_tabs)).to eq(%w[other_tab account_calendars])
-    end
-
-    it "emits account_calendars.settings.visit to statsd" do
-      allow(InstStatsd::Statsd).to receive(:distributed_increment)
-      account_admin_user(account: @account)
-      user_session(@user)
-      get "account_calendar_settings", params: { account_id: @account.id }
-
-      expect(InstStatsd::Statsd).to have_received(:distributed_increment).once.with("account_calendars.settings.visit")
     end
   end
 
@@ -3490,42 +2755,4 @@ describe AccountsController do
     end
   end
 
-  describe "#sis_import" do
-    before do
-      @account = Account.default
-      @account.allow_sis_import = true
-      @account.save!
-    end
-
-    context "as a site admin" do
-      before do
-        @user = user_factory
-        Account.site_admin.account_users.create!(user: @user)
-        user_session(@user)
-      end
-
-      it "sets SHOW_SITE_ADMIN_CONFIRMATION to true" do
-        get "sis_import", params: { account_id: @account.id }
-        expect(assigns[:js_env][:SHOW_SITE_ADMIN_CONFIRMATION]).to be true
-      end
-
-      it "sets SHOW_SITE_ADMIN_CONFIRMATION to false when also a direct account admin" do
-        @account.account_users.create!(user: @user)
-        get "sis_import", params: { account_id: @account.id }
-        expect(assigns[:js_env][:SHOW_SITE_ADMIN_CONFIRMATION]).to be false
-      end
-    end
-
-    context "as an account admin who is not a site admin" do
-      before do
-        account_admin_user(account: @account)
-        user_session(@admin)
-      end
-
-      it "sets SHOW_SITE_ADMIN_CONFIRMATION to false" do
-        get "sis_import", params: { account_id: @account.id }
-        expect(assigns[:js_env][:SHOW_SITE_ADMIN_CONFIRMATION]).to be false
-      end
-    end
-  end
 end

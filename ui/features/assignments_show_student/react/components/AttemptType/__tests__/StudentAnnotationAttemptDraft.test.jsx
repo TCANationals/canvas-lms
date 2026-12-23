@@ -40,7 +40,7 @@ describe('StudentAnnotationAttempt draft submission', () => {
   beforeEach(() => {
     axiosMock = vi
       .spyOn(axios, 'post')
-      .mockResolvedValue({data: {canvadocs_session_url: 'CANVADOCS_SESSION_URL'}})
+      .mockResolvedValue({data: {document_preview_url: '/private_documents/1'}})
   })
 
   it('sets submission_attempt=draft when attempt index is 0', async () => {
@@ -54,7 +54,7 @@ describe('StudentAnnotationAttempt draft submission', () => {
     render(<StudentAnnotationAttempt {...props} />)
     const params = {submission_attempt: 'draft', submission_id: '1'}
     await waitFor(() => {
-      expect(axiosMock).toHaveBeenCalledWith('/api/v1/canvadoc_session', params)
+      expect(axiosMock).toHaveBeenCalledWith('/submission_documents', params)
     })
   })
 })

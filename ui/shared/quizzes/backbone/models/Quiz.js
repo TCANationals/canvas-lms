@@ -38,29 +38,18 @@ export default class Quiz extends Backbone.Model {
     this.lockAt = this.lockAt.bind(this)
     this.name = this.name.bind(this)
     this.htmlUrl = this.htmlUrl.bind(this)
-    this.buildUrl = this.buildUrl.bind(this)
     this.defaultDates = this.defaultDates.bind(this)
     this.multipleDueDates = this.multipleDueDates.bind(this)
     this.nonBaseDates = this.nonBaseDates.bind(this)
     this.allDates = this.allDates.bind(this)
     this.singleSectionDueDate = this.singleSectionDueDate.bind(this)
-    this.postToSIS = this.postToSIS.bind(this)
-    this.postToSISName = this.postToSISName.bind(this)
-    this.sisIntegrationSettingsEnabled = this.sisIntegrationSettingsEnabled.bind(this)
-    this.maxNameLength = this.maxNameLength.bind(this)
-    this.maxNameLengthRequiredForAccount = this.maxNameLengthRequiredForAccount.bind(this)
-    this.dueDateRequiredForAccount = this.dueDateRequiredForAccount.bind(this)
     this.toView = this.toView.bind(this)
-    this.postToSISEnabled = this.postToSISEnabled.bind(this)
     this.objectType = this.objectType.bind(this)
     this.isDuplicating = this.isDuplicating.bind(this)
-    this.isMigrating = this.isMigrating.bind(this)
     this.isImporting = this.isImporting.bind(this)
     this.importantDates = this.importantDates.bind(this)
-    this.isCloningAlignment = this.isCloningAlignment.bind(this)
 
     super.initialize(...arguments)
-    this.initId()
     this.initAssignment()
     this.initAssignmentOverrides()
     this.initUrls()
@@ -72,15 +61,10 @@ export default class Quiz extends Backbone.Model {
   }
 
   // initialize attributes
-  initId() {
-    this.id = this.isQuizzesNext() ? `assignment_${this.get('id')}` : this.get('id')
-  }
-
   initAssignment() {
     if (this.attributes.assignment) {
       this.set('assignment', new Assignment(this.attributes.assignment))
     }
-    return this.set('post_to_sis_enabled', this.postToSISEnabled())
   }
 
   initAssignmentOverrides() {
@@ -92,10 +76,9 @@ export default class Quiz extends Backbone.Model {
 
   initUrls() {
     if (this.get('html_url')) {
-      this.set('base_url', this.get('html_url').replace(/(quizzes|assignments)\/\d+/, '$1'))
+      this.set('base_url', this.get('html_url').replace(/(quizzes)\/\d+/, '$1'))
       this.set('url', this.url())
       this.set('edit_url', this.edit_url())
-      this.set('build_url', this.build_url())
       this.set('publish_url', this.publish_url())
       this.set('deletion_url', this.deletion_url())
       this.set('unpublish_url', this.unpublish_url())
@@ -130,65 +113,27 @@ export default class Quiz extends Backbone.Model {
     return this.set('possible_points_label', text)
   }
 
-  isQuizzesNext() {
-    return this.get('quiz_type') === 'quizzes.next'
-  }
-
   isUngradedSurvey() {
     return this.get('quiz_type') === 'survey'
   }
 
-  isMasterCourseChildContent() {
-    const migration_id = this.get('migration_id')
-    return migration_id && migration_id.indexOf('mastercourse_') === 0
-  }
-
   publish_url() {
-    if (this.isQuizzesNext()) {
-      return `${this.get('base_url')}/publish/quiz`
-    }
     return `${this.get('base_url')}/publish`
   }
 
   unpublish_url() {
-    if (this.isQuizzesNext()) {
-      return `${this.get('base_url')}/unpublish/quiz`
-    }
     return `${this.get('base_url')}/unpublish`
   }
 
   url() {
-    if (this.isQuizzesNext() && ENV.PERMISSIONS?.manage) {
-      return this.edit_url()
-    }
-    return this.build_url()
-  }
-
-  build_url() {
-    const url = `${this.get('base_url')}/${this.get('id')}`
-    if (this.isQuizzesNext()) {
-      let displayType = 'full_width'
-
-      if (ENV.FEATURES.new_quizzes_navigation_updates) {
-        displayType = 'full_width_with_nav'
-      }
-
-      return `${url}?display=${displayType}`
-    }
-
-    return url
+    return `${this.get('base_url')}/${this.get('id')}`
   }
 
   edit_url() {
-    const query_string = this.isQuizzesNext() ? '?quiz_lti' : ''
-    return `${this.get('base_url')}/${this.get('id')}/edit${query_string}`
+    return `${this.get('base_url')}/${this.get('id')}/edit`
   }
 
   deletion_url() {
-    if (this.isQuizzesNext()) {
-      return `${this.get('base_url')}/${this.get('id')}`
-    }
-
     return this.get('url')
   }
 
@@ -243,14 +188,6 @@ export default class Quiz extends Backbone.Model {
     return this.get('workflow_state') === 'duplicating'
   }
 
-  isCloningAlignment() {
-    return this.get('workflow_state') === 'outcome_alignment_cloning'
-  }
-
-  isMigrating() {
-    return this.get('workflow_state') === 'migrating'
-  }
-
   isImporting() {
     return this.get('workflow_state') === 'importing'
   }
@@ -262,10 +199,6 @@ export default class Quiz extends Backbone.Model {
 
   htmlUrl() {
     return this.get('url')
-  }
-
-  buildUrl() {
-    return this.get('build_url')
   }
 
   destroy(options) {
@@ -315,45 +248,9 @@ export default class Quiz extends Backbone.Model {
     )
   }
 
-  alignment_clone_failed(callback) {
-    const target_course_id = this.get('course_id')
-    const target_assignment_id = this.get('id')
-    const original_course_id = this.get('original_course_id')
-    const original_assignment_id = this.get('original_assignment_id')
-    let query_string = `?target_assignment_id=${target_assignment_id}`
-    if (original_course_id !== target_course_id) {
-      // when it's a course copy failure
-      query_string += `&target_course_id=${target_course_id}`
-    }
-    $.ajaxJSON(
-      `/api/v1/courses/${original_course_id}/assignments/${original_assignment_id}/retry_alignment_clone${query_string}`,
-      'POST',
-      {},
-      callback,
-    )
-  }
-
-  // caller is failed migrated assignment
-  retry_migration(callback) {
-    const course_id = this.get('course_id')
-    const original_quiz_id = this.get('original_quiz_id')
-    $.ajaxJSON(
-      `/api/v1/courses/${course_id}/content_exports?export_type=quizzes2&quiz_id=${original_quiz_id}&include[]=migrated_quiz`,
-      'POST',
-      {},
-      callback,
-    )
-  }
-
   pollUntilFinishedLoading(interval) {
     if (this.isDuplicating()) {
       this.pollUntilFinished(interval, this.isDuplicating)
-    }
-    if (this.isMigrating()) {
-      this.pollUntilFinished(interval, this.isMigrating)
-    }
-    if (this.isCloningAlignment()) {
-      this.pollUntilFinished(interval, this.isCloningAlignment)
     }
     if (this.isImporting()) {
       this.pollUntilFinished(interval, this.isImporting)
@@ -411,35 +308,9 @@ export default class Quiz extends Backbone.Model {
     return this.set('only_visible_to_overrides', overrideFlag)
   }
 
-  postToSIS(postToSisBoolean) {
-    if (!(arguments.length > 0)) return this.get('post_to_sis')
-    return this.set('post_to_sis', postToSisBoolean)
-  }
-
-  postToSISName() {
-    return ENV.SIS_NAME
-  }
-
-  sisIntegrationSettingsEnabled() {
-    return ENV.SIS_INTEGRATION_SETTINGS_ENABLED
-  }
-
-  maxNameLength() {
-    return ENV.MAX_NAME_LENGTH
-  }
-
-  maxNameLengthRequiredForAccount() {
-    return ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT
-  }
-
-  dueDateRequiredForAccount() {
-    return ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT
-  }
-
   toView() {
     const fields = [
       'htmlUrl',
-      'buildUrl',
       'multipleDueDates',
       'nonBaseDates',
       'allDates',
@@ -456,10 +327,6 @@ export default class Quiz extends Backbone.Model {
     return hash
   }
 
-  postToSISEnabled() {
-    return ENV.FLAGS && ENV.FLAGS.post_to_sis_enabled
-  }
-
   objectType() {
     return 'Quiz'
   }
@@ -472,8 +339,6 @@ Quiz.prototype.defaults = {
   lock_at: null,
   unpublishable: true,
   points_possible: null,
-  post_to_sis: false,
-  require_lockdown_browser: false,
 }
 
 function __guard__(value, transform) {

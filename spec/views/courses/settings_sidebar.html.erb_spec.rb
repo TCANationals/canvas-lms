@@ -29,7 +29,6 @@ describe "courses/_settings_sidebar" do
     assign(:context, @course)
     assign(:user_counts, {})
     assign(:all_roles, Role.custom_roles_and_counts_for_course(@course, @user))
-    assign(:course_settings_sub_navigation_tools, [])
   end
 
   describe "End this course button" do
@@ -65,53 +64,4 @@ describe "courses/_settings_sidebar" do
     end
   end
 
-  describe "course settings sub navigation" do
-    before do
-      view_context(@course, @user)
-      assign(:current_user, @user)
-      @controller.instance_variable_set(:@context, @course)
-    end
-
-    describe "external tools" do
-      def create_course_settings_sub_navigation_tool(options = {})
-        defaults = {
-          name: options[:name] || "external tool",
-          consumer_key: "test",
-          shared_secret: "asdf",
-          url: "http://example.com/ims/lti",
-          course_settings_sub_navigation: { icon_url: "/images/delete.png" },
-        }
-        @course.context_external_tools.create!(defaults.merge(options))
-      end
-
-      it "displays all configured tools" do
-        num_tools = 3
-        (1..num_tools).each do |n|
-          create_course_settings_sub_navigation_tool(name: "tool #{n}")
-        end
-        assign(:course_settings_sub_navigation_tools, @course.context_external_tools.to_a)
-        render
-        doc = Nokogiri::HTML5(response.body)
-        expect(doc.css(".course-settings-sub-navigation-lti").size).to eq num_tools
-      end
-
-      it "includes the launch type parameter" do
-        create_course_settings_sub_navigation_tool
-        assign(:course_settings_sub_navigation_tools, @course.context_external_tools.to_a)
-        render
-        doc = Nokogiri::HTML5(response.body)
-        tool_link = doc.at_css(".course-settings-sub-navigation-lti")
-        expect(tool_link["href"]).to include("launch_type=course_settings_sub_navigation")
-      end
-
-      it "does not have additional spacing between an icon and a label" do
-        create_course_settings_sub_navigation_tool
-        assign(:course_settings_sub_navigation_tools, @course.context_external_tools.to_a)
-        render
-        doc = Nokogiri::HTML5(response.body)
-        tool_link = doc.at_css(".course-settings-sub-navigation-lti")
-        expect(tool_link.to_html).to include("<img class=\"icon lti_tool_icon\" alt=\"\" src=\"/images/delete.png\">external tool")
-      end
-    end
-  end
 end

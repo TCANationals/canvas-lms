@@ -144,7 +144,7 @@ const RichContentEditor = {
    *      loadNewEditor(textarea, {
    *        optionsToMerge: ['plugins'],
    *        tinyOptions: {
-   *          plugins: ['canvas_mentions']
+ *          plugins: ['lists']
    *        }
    *      }, cb)
    *     ```

@@ -17,60 +17,11 @@
  */
 
 import {useScope as createI18nScope} from '@canvas/i18n'
-import axios from '@canvas/axios'
 
 const I18n = createI18nScope('Navigation')
 
-export type ExternalTool = {
-  href: string | null
-  imgSrc?: string | null
-  label: string
-  svgPath?: string | null
-  toolId: string
-}
-
-export const getExternalApps = async (): Promise<ExternalTool[]> => {
-  const {data: tools} = await axios.get(
-    `/api/v1/accounts/${window.ENV.ACCOUNT_ID}/lti_apps/launch_definitions?per_page=50&placements[]=global_navigation&only_visible=true`,
-  )
-  if (!Array.isArray(tools)) return []
-  return tools
-    .map((tool: any) => {
-      const globalNavigation = tool.placements?.global_navigation
-      if (!globalNavigation?.title) {
-        return null
-      }
-      const label = globalNavigation.title
-      return {
-        toolId: `${label.replaceAll(' ', '-').toLowerCase()}-${tool.definition_id}`,
-        href: globalNavigation.html_url,
-        label: label,
-        imgSrc: globalNavigation.icon_url || null,
-        svgPath: globalNavigation.icon_svg_path_64 || null,
-      } as ExternalTool
-    })
-    .filter((app): app is ExternalTool => app !== null)
-}
-
-export function getExternalTools(): ExternalTool[] {
-  return Array.from(document.querySelectorAll('.globalNavExternalTool')).map(el => {
-    const svg = el.querySelector('svg')
-    return {
-      href: el.querySelector('a')?.getAttribute('href') || null,
-      label: (el.querySelector('.menu-item__text') as HTMLDivElement)?.innerText || '',
-      toolId: el.getAttribute('data-tool-id') || '',
-      svgPath: svg?.innerHTML || null,
-      imgSrc: svg
-        ? null
-        : (el.querySelector('img') as HTMLImageElement)?.getAttribute('src') || null,
-    }
-  })
-}
-
 export type ActiveTray =
   | 'accounts'
-  | 'calendar'
-  | 'conversations'
   | 'courses'
   | 'dashboard'
   | 'groups'
@@ -78,14 +29,12 @@ export type ActiveTray =
   | 'history'
   | 'profile'
 
-const EXTERNAL_TOOLS_REGEX = /^\/accounts\/[^\/]*\/(external_tools)/
 const ACTIVE_ROUTE_REGEX =
-  /^\/(courses|groups|accounts|grades|calendar|conversations|profile)|^#history/
+  /^\/(courses|groups|accounts|grades|conversations|profile)|^#history/
 export function getActiveItem(): ActiveTray | '' {
   const path = window.location.pathname
-  const toolId = window.location.search.split('toolId=')
-  const matchData = path.match(EXTERNAL_TOOLS_REGEX) || path.match(ACTIVE_ROUTE_REGEX)
-  return (toolId && (toolId[1] as ActiveTray)) ?? (matchData && (matchData[1] as ActiveTray)) ?? ''
+  const matchData = path.match(ACTIVE_ROUTE_REGEX)
+  return (matchData && (matchData[1] as ActiveTray)) ?? ''
 }
 
 export function getTrayLabel(type: string | null) {
@@ -152,27 +101,4 @@ export function sideNavReducer(state: any, action: {type: any; payload?: any}) {
     default:
       return state
   }
-}
-
-export interface ProcessedTool {
-  href: string | null
-  label: string
-  svgPath?: string | null
-  toolId: string
-  toolImg?: string | null
-}
-
-export function filterAndProcessTools(tools: ExternalTool[] | null | undefined): ProcessedTool[] {
-  if (tools == null) {
-    return []
-  }
-  return tools
-    .filter(tool => tool.label?.trim() && tool.toolId?.length > 0)
-    .map(tool => ({
-      href: tool.href || null,
-      label: tool.label,
-      svgPath: tool.svgPath || null,
-      toolId: tool.toolId,
-      toolImg: tool.imgSrc || null,
-    }))
 }

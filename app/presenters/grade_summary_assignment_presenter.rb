@@ -21,14 +21,13 @@ class GradeSummaryAssignmentPresenter
   include TextHelper
   include GradeDisplay
 
-  attr_reader :assignment, :submission, :originality_reports
+  attr_reader :assignment, :submission
 
   def initialize(summary, current_user, assignment, submission)
     @summary = summary
     @current_user = current_user
     @assignment = assignment
     @submission = submission
-    @originality_reports = @submission.originality_reports_for_display if @submission
   end
 
   def attachments
@@ -48,10 +47,6 @@ class GradeSummaryAssignmentPresenter
     attachments
       .map { |a| AttachmentUploadStatus.upload_status(a) }
       .min
-  end
-
-  def originality_report?
-    @originality_reports.present?
   end
 
   def show_distribution_graph?
@@ -94,26 +89,7 @@ class GradeSummaryAssignmentPresenter
   end
 
   def is_assignment?
-    assignment.instance_of?(Assignment) || assignment.is_a?(PeerReviewSubAssignment)
-  end
-
-  def assignment_for_submission_link
-    if assignment.is_a?(PeerReviewSubAssignment)
-      assignment.parent_assignment
-    else
-      assignment
-    end
-  end
-
-  def should_link_to_peer_reviews_page?
-    assignment.context.feature_enabled?(:peer_review_allocation_and_grading) && assignment.is_a?(PeerReviewSubAssignment) && (@summary.student_is_user? || @summary.user_an_observer_of_student?)
-  end
-
-  def peer_reviews_url
-    return nil unless should_link_to_peer_reviews_page?
-
-    parent = assignment.parent_assignment
-    "/courses/#{parent.context_id}/assignments/#{parent.id}/peer_reviews"
+    assignment.instance_of?(Assignment)
   end
 
   def has_no_group_weight?
@@ -192,7 +168,6 @@ class GradeSummaryAssignmentPresenter
     classes << special_class
     classes << "excused" if excused?
     classes << "extended" if extended?
-    classes << "has_sub_assignments" if has_sub_assignments?
     classes.join(" ")
   end
 
@@ -210,12 +185,6 @@ class GradeSummaryAssignmentPresenter
 
   def extended?
     submission.try(:extended?)
-  end
-
-  delegate :has_sub_assignments?, to: :assignment
-
-  def checkpoints_parent?
-    assignment.has_sub_assignments? && assignment.context.discussion_checkpoints_enabled?
   end
 
   def deduction_present?
@@ -256,29 +225,6 @@ class GradeSummaryAssignmentPresenter
     end
   end
 
-  def turnitin
-    plagiarism("turnitin")
-  end
-
-  def vericite
-    plagiarism("vericite")
-  end
-
-  def plagiarism(type)
-    plag_data = if type == "vericite"
-                  submission.vericite_data(lookup_data: true)
-                else
-                  submission.originality_data
-                end
-    t = if is_text_entry?
-          plag_data[OriginalityReport.submission_asset_key(submission)] ||
-            plag_data[submission.asset_string]
-        elsif is_online_upload? && file
-          plag_data[file.asset_string]
-        end
-    t.try(:[], :state) ? t : nil
-  end
-
   def grade_distribution
     @grade_distribution ||= if (stats = @summary.assignment_stats[assignment.id])
                               [stats.maximum, stats.minimum, stats.mean, stats.median, stats.lower_q, stats.upper_q].map { |stat| stat&.to_f&.round(2) }
@@ -307,16 +253,6 @@ class GradeSummaryAssignmentPresenter
 
   def show_advanced_statistics?(median)
     Account.site_admin.feature_enabled?(:enhanced_grade_statistics) && !median.nil?
-  end
-
-  def file
-    @file ||= attachments.detect { |a| plagiarism_attachment?(a) }
-  end
-
-  def plagiarism_attachment?(a)
-    @originality_reports.any? { |o| o.attachment == a } ||
-      (submission.turnitin_data && submission.turnitin_data[a.asset_string]).present? ||
-      (submission.vericite_data(lookup_data: true) && submission.vericite_data(lookup_data: true)[a.asset_string]).present?
   end
 
   def comments

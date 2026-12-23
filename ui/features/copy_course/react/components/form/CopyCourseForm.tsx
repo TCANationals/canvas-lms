@@ -75,7 +75,6 @@ export const CopyCourseForm = ({
   terms,
   userTimeZone,
   courseTimeZone,
-  canImportAsNewQuizzes,
   isSubmitting,
   onSubmit,
   onCancel,
@@ -84,7 +83,6 @@ export const CopyCourseForm = ({
   terms: Term[]
   userTimeZone?: string
   courseTimeZone?: string
-  canImportAsNewQuizzes: boolean
   isSubmitting: boolean
   onSubmit: (data: CopyCourseFormSubmitData) => void
   onCancel: () => void
@@ -168,7 +166,6 @@ export const CopyCourseForm = ({
   const isoOldCourseStartDate = parseDateToISOString(dateOrNullStartAt)
   const isoOldCourseEndDate = parseDateToISOString(dateOrNullEndAt)
 
-  const canImportBpSettings = course.blueprint || false
   const invalidNewCourseEndDateMessage = invalidForm.elements.newCourseEndDateErrorMsg
   const invalidNewCourseStartDateMessage = invalidForm.elements.newCourseStartDateErrorMsg
   const invalidCourseNameMessage = invalidForm.elements.courseNameErrorMsg
@@ -248,8 +245,6 @@ export const CopyCourseForm = ({
       <CommonMigratorControls
         canAdjustDates={true}
         canSelectContent={true}
-        canImportBPSettings={canImportBpSettings}
-        canImportAsNewQuizzes={canImportAsNewQuizzes}
         newStartDate={isoNewCourseStartDate}
         newEndDate={isoNewCourseEndDate}
         setEndDate={setNewCourseEndDate}

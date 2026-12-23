@@ -29,7 +29,6 @@ body {
   &.no-headers, &.embedded {
     #header, #mobile-header, #masquerade_bar, #topbar, #left-side, #breadcrumbs { display: none !important; }
     .ic-app-nav-toggle-and-crumbs { display: none; }
-    #footer { display: none; }
   }
   &.hide-global-nav {
     // Hide desktop header completely
@@ -83,16 +82,6 @@ body {
 
 // **********************************************************************************
 // end classes applied to body
-
-#footer {
-  .footer-logo {
-    @include bg-image("footer-logo", "png", no-repeat, left, top, transparent, 114px, 16px);
-    display: inline-block;
-    height: 16px;
-    margin: direction-sides(0 20px 0 0);
-    width: 114px;
-  }
-}
 
 div.content_notice {
   margin: 12px;

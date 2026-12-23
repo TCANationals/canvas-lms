@@ -25,7 +25,6 @@ it('renders an OverrideSubmissionType summary', () => {
   const override = mockOverride({
     submissionTypes: [
       'none',
-      'external_tool',
       'online_upload',
       'on_paper',
       'online_text_entry',
@@ -35,7 +34,7 @@ it('renders an OverrideSubmissionType summary', () => {
   const {getByText} = render(
     <OverrideSubmissionTypes variant="summary" override={override} onChangeOverride={() => {}} />,
   )
-  const submission_types = 'No Submission & App & File & On Paper & Text Entry & URL'
+  const submission_types = 'No Submission & File & On Paper & Text Entry & URL'
   const elem = getByText(/^No Submission/)
   expect(elem.textContent).toEqual(submission_types)
 })
@@ -74,17 +73,6 @@ it.skip('renders details of a restricted-type file submission type', () => {
   expect(getByText('File')).toBeInTheDocument()
   expect(getByText('DOC')).toBeInTheDocument()
   expect(getByText('XLS')).toBeInTheDocument()
-})
-
-it('renders details of an external tool submission type', () => {
-  const override = mockOverride({
-    submissionTypes: ['external_tool'],
-  })
-  const {getByText} = render(
-    <OverrideSubmissionTypes variant="detail" override={override} onChangeOverride={() => {}} />,
-  )
-  expect(getByText('Item 1')).toBeInTheDocument()
-  expect(getByText('App')).toBeInTheDocument()
 })
 
 it('renders details of a text submission type', () => {

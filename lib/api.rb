@@ -116,7 +116,6 @@ module Api
       lookups: { "sis_course_id" => "sis_source_id",
                  "id" => "id",
                  "sis_integration_id" => "integration_id",
-                 "lti_context_id" => "lti_context_id",
                  "uuid" => "uuid" }.freeze,
       is_not_scoped_to_account: ["id"].freeze,
       root_account_id_column: "root_account_id"
@@ -136,18 +135,8 @@ module Api
                  }.freeze,
                  "id" => "users.id",
                  "sis_integration_id" => "pseudonyms.integration_id",
-                 "lti_context_id" => "users.lti_context_id", # leaving for legacy reasons
-                 "lti_user_id" => {
-                   column: [
-                     "users.lti_context_id",
-                     "user_past_lti_ids.user_lti_context_id",
-                   ].freeze,
-                   scope: ->(relation) { relation.left_joins(:past_lti_ids) }.freeze,
-                 }.freeze,
-                 "lti_1_1_id" => "users.lti_context_id",
-                 "lti_1_3_id" => "users.lti_id",
                  "uuid" => "users.uuid" }.freeze,
-      is_not_scoped_to_account: ["users.id", "users.lti_context_id", "user_past_lti_ids.user_lti_context_id", "users.lti_id", "users.uuid"].freeze,
+      is_not_scoped_to_account: %w[users.id users.uuid].freeze,
       root_account_id_column: "pseudonyms.account_id",
       joins: :pseudonym
     }.freeze,
@@ -155,9 +144,8 @@ module Api
       lookups: { "sis_account_id" => "sis_source_id",
                  "id" => "id",
                  "sis_integration_id" => "integration_id",
-                 "lti_context_id" => "lti_context_id",
                  "uuid" => "uuid" }.freeze,
-      is_not_scoped_to_account: %w[id lti_context_id uuid].freeze,
+      is_not_scoped_to_account: %w[id uuid].freeze,
       root_account_id_column: "root_account_id"
     }.freeze,
     "course_sections" => {
@@ -169,7 +157,6 @@ module Api
     }.freeze,
     "groups" => {
       lookups: { "sis_group_id" => "sis_source_id",
-                 "lti_context_id" => "lti_context_id",
                  "id" => "id" }.freeze,
       is_not_scoped_to_account: ["id"].freeze,
       root_account_id_column: "root_account_id"
@@ -182,8 +169,7 @@ module Api
     }.freeze,
     "assignments" => {
       lookups: { "sis_assignment_id" => "sis_source_id",
-                 "id" => "id",
-                 "lti_context_id" => "lti_context_id" }.freeze,
+                 "id" => "id" }.freeze,
       is_not_scoped_to_account: ["id"].freeze,
       root_account_id_column: "root_account_id"
     }.freeze,
@@ -201,10 +187,8 @@ module Api
   SHARDID_REGEX = /\d+(?:~\d+)?/
   UUID_REGEX = /\Auuid:([\w|-]{36,})\z/
 
-  def self.not_scoped_to_account?(columns, sis_mapping)
-    flattened_array_of_columns = [columns].flatten
-    not_scoped_to_account_columns = sis_mapping[:is_not_scoped_to_account] || []
-    (flattened_array_of_columns - not_scoped_to_account_columns).empty?
+  def self.not_scoped_to_account?(column, sis_mapping)
+    sis_mapping[:is_not_scoped_to_account]&.include?(column)
   end
 
   def self.sis_parse_id(id,
@@ -215,10 +199,10 @@ module Api
 
     id = id.to_s.strip
     case id
-    when /\Ahex:(lti_[\w_]+|sis_[\w_]+):(([0-9A-Fa-f]{2})+)\z/
+    when /\Ahex:(sis_[\w_]+):(([0-9A-Fa-f]{2})+)\z/
       sis_column = $1
       sis_id = [$2].pack("H*")
-    when /\A(lti_[\w_]+|sis_[\w_]+):(.+)\z/
+    when /\A(sis_[\w_]+):(.+)\z/
       sis_column = $1
       sis_id = $2
     when ID_REGEX
@@ -236,7 +220,6 @@ module Api
     # returns an object like {
     #   "column_name" => {
     #     ids: [column_value, ...].uniq,
-    #     scope: [Proc, ...] <-- optional
     #   }
     # }
     columns = {}
@@ -256,11 +239,6 @@ module Api
           else
             sis_id = column[:transform].call(sis_id)
           end
-        end
-        if (scope = column[:scope])
-          columns[column_name] ||= {}
-          columns[column_name][:scope] ||= []
-          columns[column_name][:scope] << scope
         end
         column = column_name
       end
@@ -313,31 +291,16 @@ module Api
 
     relation = relation.all unless relation.is_a?(ActiveRecord::Relation)
 
-    if columns.keys.flatten.length == 1 && not_scoped_to_account?(columns.keys.first, sis_mapping)
+    if columns.size == 1 && not_scoped_to_account?(columns.keys.first, sis_mapping)
       column_def = columns.first.last
-      Array.wrap(column_def[:scope]).each do |proc|
-        relation = proc.call(relation)
-      end
       relation = relation.where(columns.first.first => column_def[:ids])
     else
       args = []
       query = []
       columns.each_key do |column|
-        Array.wrap(columns[column][:scope]).each do |proc|
-          relation = proc.call(relation)
-        end
         if not_scoped_to_account?(column, sis_mapping)
-          conditions = []
-          if column.is_a?(Array)
-            column.each do |column_name|
-              conditions << "#{column_name} IN (?)"
-              args << columns[column][:ids]
-            end
-          else
-            conditions << "#{column} IN (?)"
-            args << columns[column][:ids]
-          end
-          query << conditions.join(" OR ").to_s
+          query << "#{column} IN (?)"
+          args << columns[column][:ids]
         else
           raise ArgumentError, "missing scope for collection" unless sis_mapping[:root_account_id_column]
 
@@ -358,17 +321,8 @@ module Api
             sub_args = []
             root_accounts_on_shard.each do |root_account|
               ids = ids_hash[root_account]
-              conditions = []
-              if column.is_a?(Array)
-                column.each do |column_name|
-                  conditions << "#{column_name} IN (?)"
-                  sub_args << ids
-                end
-              else
-                conditions << "#{column} IN (?)"
-                sub_args << ids
-              end
-              sub_query << "(#{sis_mapping[:root_account_id_column]} = #{root_account.id} AND (#{conditions.join(" OR ")}))"
+              sub_query << "(#{sis_mapping[:root_account_id_column]} = #{root_account.id} AND (#{column} IN (?)))"
+              sub_args << ids
             end
             if Shard.current == relation.primary_shard
               query.concat(sub_query)
@@ -562,19 +516,16 @@ module Api
     end
   end
 
-  def media_comment_json(media_object_or_hash, location: nil)
-    media_object_or_hash = OpenStruct.new(media_object_or_hash) if media_object_or_hash.is_a?(Hash)
-    convert_media_type = Attachment.mime_class(media_object_or_hash.media_type)
+  def media_comment_json(media_id)
+    content_type = MediaObject.active.by_media_id(media_id).joins(:attachment).pick("attachments.content_type")
+    return unless content_type
+
     {
-      "content-type" => "#{convert_media_type}/mp4",
-      "display_name" => media_object_or_hash.title.presence || media_object_or_hash.user_entered_title,
-      "media_id" => media_object_or_hash.media_id,
-      "media_type" => convert_media_type,
-      "url" => user_media_download_url(user_id: @current_user.id,
-                                       entryId: media_object_or_hash.media_id,
-                                       type: "mp4",
-                                       redirect: "1",
-                                       location: (location if @domain_root_account&.feature_enabled?(:file_association_access))),
+      "content-type" => content_type,
+      "display_name" => nil,
+      "media_id" => media_id,
+      "media_type" => content_type.split("/").first,
+      "url" => media_object_redirect_url(media_id),
     }
   end
 
@@ -688,13 +639,11 @@ module Api
     account = Context.get_account(context) || @domain_root_account
     include_mobile = !(respond_to?(:in_app?, true) && in_app?)
     # Native mobile apps are detected via User-Agent strings
-    is_native_mobile_app = respond_to?(:native_app?, true) && native_app?
     Html::Content.rewrite_outgoing(
       html,
       account,
       url_helper,
       include_mobile:,
-      is_native_mobile_app:,
       rewrite_api_urls: options[:rewrite_api_urls]
     )
   end
@@ -741,12 +690,10 @@ module Api
   # maps a Canvas data type to an API-friendly type name
   API_DATA_TYPE = { "Attachment" => "File",
                     "WikiPage" => "Page",
-                    "DiscussionTopic" => "Discussion",
                     "Assignment" => "Assignment",
                     "Quizzes::Quiz" => "Quiz",
                     "ContextModuleSubHeader" => "SubHeader",
                     "ExternalUrl" => "ExternalUrl",
-                    "ContextExternalTool" => "ExternalTool",
                     "ContextModule" => "Module",
                     "ContentTag" => "ModuleItem" }.freeze
 

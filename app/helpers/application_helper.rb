@@ -24,9 +24,6 @@ module ApplicationHelper
   include HtmlTextHelper
   include LocaleSelection
   include Canvas::LockExplanation
-  include DatadogRumHelper
-  include NewQuizzesFeaturesHelper
-  include UsageMetricsHelper
 
   BYTE_UNITS = %w[B KB MB GB TB PB EB ZB YB].freeze
 
@@ -143,21 +140,6 @@ module ApplicationHelper
 
   def url_helper_context_from_object(context)
     (context ? context.class.url_context_class : context.class).name.underscore
-  end
-
-  def message_user_path(user, context = nil)
-    context ||= @context
-
-    # If context is a group that belongs to a course, use the course as the context instead
-    context = context.context if context.is_a?(Group) && context.context.is_a?(Course)
-
-    # Then weed out everything else
-    context = nil unless context.is_a?(Course)
-    conversations_path(
-      user_id: user.id,
-      user_name: user.name,
-      context_id: context.try(:asset_string)
-    )
   end
 
   # Public: Determine if the currently logged-in user is an account or site admin.
@@ -342,54 +324,6 @@ module ApplicationHelper
     stylesheet_link_tag css_url_for(:user_masquerade), media: "all"
   end
 
-  def embedded_chat_quicklaunch_params
-    {
-      user_id: @current_user.id,
-      course_id: @context.id,
-      canvas_url: "#{HostUrl.protocol}://#{HostUrl.default_host}",
-      tool_consumer_instance_guid: @context.root_account.lti_guid
-    }
-  end
-
-  def embedded_chat_url
-    chat_tool = active_external_tool_by_id("chat")
-    return unless chat_tool&.url && chat_tool.custom_fields["mini_view_url"]
-
-    uri = URI.parse(chat_tool.url)
-    uri.path = chat_tool.custom_fields["mini_view_url"]
-    uri.to_s
-  end
-
-  def embedded_chat_enabled
-    chat_tool = active_external_tool_by_id("chat")
-    chat_tool&.url && chat_tool.custom_fields["mini_view_url"] &&
-      Canvas::Plugin.value_to_boolean(chat_tool.custom_fields["embedded_chat_enabled"])
-  end
-
-  def embedded_chat_visible
-    @show_embedded_chat != false && !@embedded_view && !@body_class_no_headers && @current_user &&
-      @context.is_a?(Course) && external_tool_tab_visible("chat") && embedded_chat_enabled
-  end
-
-  def active_external_tool_by_id(tool_id)
-    @cached_external_tools ||= {}
-    @cached_external_tools[tool_id] ||=
-      Rails
-      .cache
-      .fetch(["active_external_tool_for", @context, tool_id].cache_key, expires_in: 1.hour) do
-        Lti::ContextToolFinder.ordered_by_context_for(@context).where(tool_id:).first
-      end
-  end
-
-  def external_tool_tab_visible(tool_id)
-    return false unless available_section_tabs.any? { |tc| tc[:external] } # if the course has no external tool tabs, we know it won't have a chat one so we can bail early before querying the db/redis for it
-
-    tool = active_external_tool_by_id(tool_id)
-    return false unless tool
-
-    available_section_tabs.find { |tc| tc[:id] == tool.asset_string }.present?
-  end
-
   def show_user_create_course_button(user, account = nil)
     return true if account&.grants_right?(user, :create_courses)
 
@@ -436,36 +370,9 @@ module ApplicationHelper
   def inst_env
     global_inst_object = { environment: Rails.env }
 
-    # TODO: get these kaltura settings out of the global INST object completely.
-    # Only load them when trying to record a video
-    if @context.try_rescue(:allow_media_comments?) || ["conversations", "file_previews"].include?(controller_name)
-      kalturaConfig = CanvasKaltura::ClientV3.config
-      if kalturaConfig
-        global_inst_object[:allowMediaComments] = true
-        global_inst_object[:kalturaSettings] =
-          kalturaConfig.try(
-            :slice,
-            "domain",
-            "resource_domain",
-            "rtmp_domain",
-            "protocol",
-            "partner_id",
-            "subpartner_id",
-            "player_ui_conf",
-            "player_cache_st",
-            "kcw_ui_conf",
-            "upload_ui_conf",
-            "max_file_size_bytes",
-            "do_analytics",
-            "hide_rte_button",
-            "js_uploader"
-          )
-      end
-    end
+    global_inst_object[:allowMediaComments] = true if @current_user && @context.try_rescue(:allow_media_comments?)
     {
-      disableGooglePreviews: !service_enabled?(:google_docs_previews),
       logPageViews: !@body_class_no_headers,
-      editorButtons: editor_buttons,
       pandaPubSettings: CanvasPandaPub::Client.config.try(:slice, "push_url", "application_id")
     }.each do |key, value|
       # dont worry about keys that are nil or false because in javascript: if (INST.featureThatIsUndefined ) { //won't happen }
@@ -482,32 +389,6 @@ module ApplicationHelper
     @remote_env
   end
 
-  def editor_buttons
-    # called outside of Lti::ContextToolFinder to make sure that
-    # @context is non-nil and also a type of Context that would have
-    # tools in it (ie Course/Account/Group/User)
-    contexts = Lti::ToolFinderUtils.contexts_to_search(@context)
-    return [] if contexts.empty?
-
-    cached_tools =
-      Rails
-      .cache
-      .fetch((["editor_buttons_for2"] + contexts.uniq).cache_key) do
-        tools = Lti::ContextToolFinder.new(@context, type: :editor_button).all_tools_scope_union.to_unsorted_array.sort_by(&:id)
-
-        # force the YAML to be deserialized before caching, since it's expensive
-        tools.each(&:settings)
-      end
-
-    # Default tool icons need to have a hostname (cannot just be a path)
-    # because they are used externally via ServicesApiController endpoints
-    default_icon_base_url = "#{request.protocol}#{request.host_with_port}"
-
-    ContextExternalTool
-      .shard(@context.shard)
-      .editor_button_json(cached_tools.dup, @context, @current_user, session, default_icon_base_url)
-  end
-
   def nbsp
     "&nbsp;".html_safe
   end
@@ -518,36 +399,6 @@ module ApplicationHelper
     end
   end
 
-  # translate a URL intended for an iframe into an alternative URL, if one is
-  # avavailable. Right now the only supported translation is for youtube
-  # videos. Youtube video pages can no longer be embedded, but we can translate
-  # the URL into the player iframe data.
-  def iframe(src, html_options = {})
-    uri =
-      begin
-        URI.parse(src)
-      rescue
-        nil
-      end
-    if uri
-      query = Rack::Utils.parse_query(uri.query)
-      if uri.host == "www.youtube.com" && uri.path == "/watch" && query["v"].present?
-        src = "//www.youtube.com/embed/#{query["v"]}"
-        html_options.merge!(
-          {
-            title: "Youtube video player",
-            width: 640,
-            height: 480,
-            frameborder: 0,
-            allowfullscreen: "allowfullscreen"
-          }
-        )
-      end
-    end
-    content_tag("iframe", "", { src: }.merge(html_options))
-  end
-
-  # returns a time object at 00:00:00 tomorrow
   def tomorrow_at_midnight
     1.day.from_now.midnight
   end
@@ -601,13 +452,6 @@ module ApplicationHelper
       name += "/#{I18n.locale}" if name.is_a?(String)
     end
     super
-  end
-
-  # return enough group data for the planner to display items associated with groups
-  def map_groups_for_planner(groups)
-    groups.map do |g|
-      { id: g.id, assetString: g.asset_string, name: g.name, url: "/groups/#{g.id}" }
-    end
   end
 
   def show_feedback_link?
@@ -1036,14 +880,7 @@ module ApplicationHelper
     return if csp_report_uri.empty? && !csp_enforced?
 
     # we iframe all files from the files domain into canvas, so we always have to include the files domain here
-    #
-    # Due to New Analytics generating CSV reports as blob on the client-side and then trying to download them,
-    # as well as an interesting difference in browser interpretations of CSP, we have to allow blobs as a frame-src
-    #
-    # rldb: is a custom URI scheme used by Respondus LockDown Browser to trigger the native app
-    # via a hidden iframe. It does not load external web content, so we are allowing it as a
-    # frame-src in the same way we allow blob: URIs.
-    directives = "frame-src 'self' blob: rldb: #{allow_list_domains(include_tools: true)}; "
+    directives = "frame-src 'self' blob: #{allow_list_domains}; "
     directives += default_csp_logging_directives
 
     apply_csp_header(directives)
@@ -1058,29 +895,23 @@ module ApplicationHelper
     apply_csp_header(directives)
   end
 
-  def allow_list_domains(include_tools: false)
+  def allow_list_domains
     include_files = include_files_domain_in_csp?
 
-    csp_context.csp_whitelisted_domains(request, include_files:, include_tools:).join(" ")
+    csp_context.csp_whitelisted_domains(request, include_files:).join(" ")
   end
 
   def csp_iframe_attribute
     if include_files_domain_in_csp?
-      frame_domains = "'self' " + allow_list_domains(include_tools: true)
-      object_domains = "'self' " + allow_list_domains
-      script_domains = "'self' 'unsafe-eval' 'unsafe-inline' " + allow_list_domains
+      domains = allow_list_domains
+      frame_domains = object_domains = "'self' " + domains
+      script_domains = "'self' 'unsafe-eval' 'unsafe-inline' " + domains
     end
-    "frame-src #{frame_domains} blob: rldb:; script-src #{script_domains}; object-src #{object_domains}; "
+    "frame-src #{frame_domains} blob:; script-src #{script_domains}; object-src #{object_domains}; "
   end
-
   # Returns true if the current_path starts with the given value
   def active_path?(to_test)
-    # Make sure to not include account external tools
-    if controller.controller_name == "external_tools" && @context.is_a?(Account)
-      false
-    else
-      request.fullpath.start_with?(to_test)
-    end
+    request.fullpath.start_with?(to_test)
   end
 
   # Determine if url is the current state for the groups sub-nav switcher
@@ -1094,18 +925,6 @@ module ApplicationHelper
 
   def enable_hide_global_nav_if_requested
     @hide_global_nav = Canvas::Plugin.value_to_boolean(params[:hide_global_nav])
-  end
-
-  def link_to_parent_signup(auth_type)
-    data = reg_link_data(auth_type)
-    link_to(
-      I18n.t("Parents sign up here"),
-      "#",
-      id: "signup_parent",
-      class: "signup_link",
-      data:,
-      title: I18n.t("Parent Signup")
-    )
   end
 
   def tutorials_enabled?
@@ -1127,14 +946,6 @@ module ApplicationHelper
            })
   end
 
-  def planner_enabled?
-    return false if @current_user&.student_in_limited_access_account?
-
-    !!@current_user&.has_student_enrollment? ||
-      (@current_user&.roles(@domain_root_account)&.include?("observer") && k5_user?) ||
-      !!@current_user&.roles(@domain_root_account)&.include?("observer") # TODO: ensure observee is a student?
-  end
-
   def will_paginate(collection, options = {})
     unless options[:renderer]
       options = options.merge renderer: WillPaginateHelper::AccessibleLinkRenderer
@@ -1143,7 +954,7 @@ module ApplicationHelper
   end
 
   def generate_access_verifier(return_url: nil, fallback_url: nil, authorization: nil)
-    developer_key = @advantage_token_developer_key || @access_token&.developer_key
+    developer_key = @access_token&.developer_key
     AccessVerifier.generate(
       authorization:,
       user: @current_user,
@@ -1223,11 +1034,6 @@ module ApplicationHelper
         associated_assignment_id = asset.assignment_id if asset
       end
 
-      if asset_type == "DiscussionTopic"
-        asset = @context.send(asset_type.tableize).where(id: asset_id.to_i).first
-        associated_assignment_id = asset.assignment_id if asset
-      end
-
       # find up to MAX_SEQUENCES tags containing the object (or its associated assignment)
       matching_tag_ids =
         @context
@@ -1279,12 +1085,7 @@ module ApplicationHelper
       if ix < tag_ids.size - 1
         hash[:next] = module_item_json(needed_tags[tag_ids[ix + 1]], @current_user, session, nil, nil, [], opts)
       end
-      if cyoe_enabled?(@context)
-        is_student = @context.grants_right?(@current_user, session, :participate_as_student)
-        opts = { context: @context, user: @current_user, session:, is_student: }
-        hash[:mastery_path] =
-          conditional_release_rule_for_module_item(needed_tags[tag_ids[ix]], opts)
-      end
+
       result[:items] << hash
     end
     modules = needed_tags.values.map(&:context_module).uniq
@@ -1362,14 +1163,6 @@ module ApplicationHelper
     end
   end
 
-  def prefetch_assignment_external_tools
-    content_tag(:div, id: "assignment_external_tools") do
-      prefetch_xhr(
-        api_v1_course_launch_definitions_path(@context, "placements[]" => "assignment_view")
-      )
-    end
-  end
-
   def prefetch_xhr(url, id: nil, options: {})
     id ||= url
 
@@ -1384,30 +1177,6 @@ module ApplicationHelper
         }
       }.deep_merge(options)
     javascript_tag "(window.prefetched_xhrs = (window.prefetched_xhrs || {}))[#{id.to_json}] = fetch(#{url.to_json}, #{opts.to_json})"
-  end
-
-  def mastery_scales_js_env
-    if @domain_root_account.feature_enabled?(:account_level_mastery_scales)
-      js_env({
-               ACCOUNT_LEVEL_MASTERY_SCALES: true,
-               MASTERY_SCALE: {
-                 outcome_proficiency: @context.resolved_outcome_proficiency&.as_json,
-                 outcome_calculation_method: @context.resolved_outcome_calculation_method&.as_json
-               }
-             })
-    end
-  end
-
-  def show_cc_prefs?
-    k5_student = k5_user? && (@current_user.roles(@domain_root_account) - %w[user student]).empty?
-    @current_pseudonym && @current_pseudonym.login_count < 10 && @current_user &&
-      !@current_user.fake_student? && !@current_user.used_feature?(:cc_prefs) && !k5_student
-  end
-
-  def improved_outcomes_management_js_env
-    js_env({
-             IMPROVED_OUTCOMES_MANAGEMENT: @domain_root_account.feature_enabled?(:improved_outcomes_management)
-           })
   end
 
   def append_default_due_time_js_env(context, hash)
@@ -1434,12 +1203,5 @@ module ApplicationHelper
     formatted_number ||= number.truncate(options[:precision] || 2)
 
     "#{formatted_number} #{BYTE_UNITS[exponent]}"
-  end
-
-  def microfrontend_overrides
-    return nil unless Setting.get("allow_microfrontend_release_tag_override", "false") == "true"
-
-    service = MicrofrontendsReleaseTagOverrideService.new(session)
-    service.overrides_summary if service.overrides_active?
   end
 end

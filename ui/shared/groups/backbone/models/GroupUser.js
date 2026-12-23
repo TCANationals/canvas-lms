@@ -40,10 +40,7 @@ GroupUser.prototype.sync = function (_method, _model, _options) {
   if (group != null) {
     this.joinGroup(group)
   }
-  // if the user is being removed from a group, or is being moved to
-  // another group AND the category allows multiple memberships (in
-  // which case rails won't delete the old membership, so we have to)
-  if (previousGroup && (group == null || this.get('category').get('allows_multiple_memberships'))) {
+  if (previousGroup && group == null) {
     return this.leaveGroup(previousGroup)
   }
 }

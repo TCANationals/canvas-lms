@@ -32,7 +32,6 @@ class ApplicationController < ActionController::Base
   include Api::V1::User
   include Api::V1::WikiPage
   include LegalInformationHelper
-  include ObserverEnrollmentsHelper
 
   helper :all
 
@@ -77,7 +76,6 @@ class ApplicationController < ActionController::Base
   before_action :set_page_view
   before_action :require_reacceptance_of_terms
   before_action :clear_policy_cache
-  around_action :manage_live_events_context
   before_action :initiate_session_from_token
   before_action :fix_xhr_requests
   before_action :init_body_classes
@@ -114,10 +112,6 @@ class ApplicationController < ActionController::Base
       false
     end
 
-    def google_drive_timeout
-      Setting.get("google_drive_timeout", 30).to_i
-    end
-
     private
 
     def batch_jobs_in_actions(opts = {})
@@ -147,7 +141,7 @@ class ApplicationController < ActionController::Base
   end
   private :enable_n_plus_one_detection?
 
-  def n_plus_one_detection(&)
+  def n_plus_one_detection(&action)
     if Rails.env.local?
       begin
         Prosopite.scan
@@ -160,17 +154,17 @@ class ApplicationController < ActionController::Base
         user: logged_in_user, # if masquerading, save generated files to the masquerader's — not masqueradee's — canvas files
         source_name: "#{controller_name}##{action_name}",
         custom_name: params[:n_plus_one_name],
-        &
+        &action
       )
     end
   end
 
-  def generate_flamegraph(&)
+  def generate_flamegraph(&action)
     Flamegraphs::FlamegraphService.call(
       user: logged_in_user, # if masquerading, save generated files to the masquerader's — not masqueradee's — canvas files
       source_name: "#{controller_name}##{action_name}",
       custom_name: params[:flamename],
-      &
+      &action
     )
   end
 
@@ -272,29 +266,19 @@ class ApplicationController < ActionController::Base
           current_user_id: @current_user&.id,
           current_user_global_id: @current_user&.global_id,
           current_user_uuid: @current_user&.uuid,
-          current_user_usage_metrics_id: @current_user&.usage_metrics_id,
           current_user_roles: @current_user&.roles(@domain_root_account),
           current_user_is_student: @context.respond_to?(:user_is_student?) && @context.user_is_student?(@current_user),
           current_user_types: @current_user.try { |u| u.account_users.active.map { |au| au.role.name } },
-          current_user_disabled_inbox: @current_user&.disabled_inbox?,
-          current_user_visited_tabs: @current_user&.get_preference(:visited_tabs),
-          discussions_reporting: react_discussions_post_enabled_for_preferences_use?,
           files_domain: HostUrl.file_host(@domain_root_account || Account.default, request.host_with_port),
-          group_information:,
           DOMAIN_ROOT_ACCOUNT_ID: @domain_root_account&.global_id,
           DOMAIN_ROOT_ACCOUNT_UUID: @domain_root_account&.uuid,
-          CAREER_THEME_URL: CanvasCareer::ExperienceResolver.career_affiliated_institution?(@domain_root_account) ? CanvasCareer::Config.new(@domain_root_account).theme_url : nil,
-          CAREER_DARK_THEME_URL: CanvasCareer::ExperienceResolver.career_affiliated_institution?(@domain_root_account) ? CanvasCareer::Config.new(@domain_root_account).dark_theme_url : nil,
           k12: k12?,
           help_link_name:,
           help_link_icon:,
-          ADA_CHATBOT_ENABLED: @domain_root_account&.feature_enabled?(:ada_chatbot),
           use_high_contrast: @current_user&.prefers_high_contrast?,
           auto_show_cc: @current_user&.auto_show_cc?,
           disable_celebrations: @current_user&.prefers_no_celebrations?,
           disable_keyboard_shortcuts: @current_user&.prefers_no_keyboard_shortcuts?,
-          LTI_LAUNCH_FRAME_ALLOWANCES: Lti::Launch.iframe_allowances,
-          DEEP_LINKING_POST_MESSAGE_ORIGIN: request.base_url,
           comment_library_suggestions_enabled: @current_user&.comment_library_suggestions_enabled?,
           SETTINGS: {
             open_registration: @domain_root_account&.open_registration?,
@@ -308,12 +292,9 @@ class ApplicationController < ActionController::Base
           RAILS_ENVIRONMENT: Canvas.environment
         }
         @js_env[:use_dyslexic_font] = @current_user&.prefers_dyslexic_font? if @current_user&.can_see_dyslexic_font_feature_flag?(session) && !mobile_device?
-        widget_dashboard_flag = @domain_root_account&.lookup_feature_flag(:widget_dashboard)
-        @js_env[:widget_dashboard_overridable] = @current_user&.prefers_widget_dashboard?(@domain_root_account, widget_dashboard_flag) if @current_user && widget_dashboard_flag&.enabled? && !mobile_device? && widget_dashboard_eligible?
         if @domain_root_account&.feature_enabled?(:restrict_student_access)
           @js_env[:current_user_has_teacher_enrollment] = @current_user&.teacher_enrollment?
         end
-        @js_env[:IN_PACED_COURSE] = @context.enable_course_paces? if @context.is_a?(Course)
         unless SentryExtensions::Settings.settings.blank?
           @js_env[:SENTRY_FRONTEND] = {
             dsn: SentryExtensions::Settings.settings[:frontend_dsn],
@@ -339,65 +320,10 @@ class ApplicationController < ActionController::Base
         @js_env[:KILL_JOY] = @domain_root_account.kill_joy? if @domain_root_account&.kill_joy?
 
         cached_features = cached_js_env_account_features
-        @js_env[:DOMAIN_ROOT_ACCOUNT_SFID] = Rails.cache.fetch(["sfid", @domain_root_account].cache_key) { @domain_root_account.salesforce_id } if @domain_root_account.respond_to?(:salesforce_id)
         @js_env[:DIRECT_SHARE_ENABLED] = @context.respond_to?(:grants_right?) && @context.grants_right?(@current_user, session, :direct_share)
-        @js_env[:CAN_VIEW_CONTENT_SHARES] = @current_user&.can_view_content_shares?
         @js_env[:FEATURES] = cached_features.merge(
-          canvas_k6_theme: @context.try(:feature_enabled?, :canvas_k6_theme),
-          lti_asset_processor_course: @context.try(:feature_enabled?, :lti_asset_processor_course)
+          canvas_k6_theme: @context.try(:feature_enabled?, :canvas_k6_theme)
         )
-
-        @js_env[:PRE_COOKIE_CONSENT] = "null"
-
-        classic_usage_metrics = load_usage_metrics?
-        consented_usage_metrics = load_consented_usage_metrics?
-        cookie_consent_necessary = cached_features[:cookie_consent_necessary]
-        potentially_underage = potentially_underage_user?
-
-        @js_env[:EXPECTED_USAGE_METRICS_BEHAVIOR] = should_track_usage(
-          classic_usage_metrics:,
-          consented_usage_metrics:,
-          cookie_consent_necessary:,
-          potentially_underage:
-        )
-
-        if potentially_underage
-          @js_env[:PRE_COOKIE_CONSENT] = "false"
-        end
-
-        if classic_usage_metrics
-          @js_env[:PENDO_APP_ID] = usage_metrics_api_key
-          @js_env[:PENDO_APP_ENV] = "io"
-          @js_env[:PRE_COOKIE_CONSENT] = (!potentially_underage).to_s
-        elsif consented_usage_metrics
-          @js_env[:PENDO_APP_ID] = usage_metrics_regional_api_key
-          @js_env[:PENDO_APP_ENV] = usage_metrics_regional_api_env
-
-          if cookie_consent_necessary && !potentially_underage
-            mobile_webview = session&.dig(:is_mobile_webview)
-            mobile_consent = session&.dig(:mobile_cookie_consent)
-
-            if !mobile_webview && !native_app?
-              domain_lookup_key = if request.host.end_with?(".beta.instructure.com")
-                                    :beta_domain_id
-                                  elsif request.host.end_with?(".instructure.com")
-                                    :domain_id
-                                  else
-                                    :vanity_domain_id
-                                  end
-              onetrust_domain_id = @domain_root_account&.settings&.[](:onetrust_consent_domain_id) || DynamicSettings.find("onetrust-cookie-consent")[domain_lookup_key]
-              @js_env[:ONETRUST_CONSENT_DOMAIN_ID] = onetrust_domain_id unless onetrust_domain_id.blank? || onetrust_domain_id == "-"
-            end
-
-            if mobile_webview == true
-              @js_env[:PRE_COOKIE_CONSENT] = mobile_consent.to_s
-              # we could fall back to @current_user.custom_data like this:
-              # @current_user.custom_data.where(namespace: "MOBILE_CANVAS_COOKIE_CONSENT").first
-            end
-          else
-            @js_env[:PRE_COOKIE_CONSENT] = (!potentially_underage).to_s
-          end
-        end
 
         @js_env[:current_user] = @current_user ? Rails.cache.fetch(["user_display_json", @current_user].cache_key, expires_in: 1.hour) { user_display_json(@current_user, :profile, [:avatar_is_fallback, :email]) } : {}
         @js_env[:current_user_is_admin] = @context.account_membership_allows(@current_user) if @context.is_a?(Course)
@@ -417,7 +343,6 @@ class ApplicationController < ActionController::Base
           I18n.set_locale_with_localizer
           @js_env[:LOCALES] = I18n.fallbacks[I18n.locale].map(&:to_s)
           @js_env[:BIGEASY_LOCALE] = I18n.bigeasy_locale
-          @js_env[:FULLCALENDAR_LOCALE] = I18n.fullcalendar_locale
           @js_env[:MOMENT_LOCALE] = I18n.moment_locale
         end
 
@@ -431,74 +356,13 @@ class ApplicationController < ActionController::Base
         @js_env[:LOCALE_TRANSLATION_FILE] = helpers.path_to_asset("javascripts/translations/#{@js_env[:LOCALES].first}.json")
         @js_env[:ACCOUNT_ID] = effective_account_attribute(@context, :id)
         @js_env[:user_cache_key] = CanvasSecurity.hmac_sha512(@current_user.uuid) if @current_user.present?
-        @js_env[:top_navigation_tools] = external_tools_display_hashes(:top_navigation) if !!@domain_root_account&.feature_enabled?(:top_navigation_placement)
-        @js_env[:horizon_course] = @context.is_a?(Course) && @context.horizon_course?
-        @js_env[:has_courses] = @context.associated_courses.not_deleted.any? if @context.is_a?(Account)
-        @js_env[:horizon_account_locked] = @context.horizon_account_locked? if @context.is_a?(Account)
-        @js_env[:HORIZON_ACCOUNT] = if @context.is_a?(Account)
-                                      @context.horizon_account?
-                                    elsif @context.is_a?(Course)
-                                      @context.account.horizon_account?
-                                    end
-        if load_usage_metrics? && @domain_root_account&.feature_enabled?(:pendo_extended)
-          @js_env[:USAGE_METRICS_METADATA] ||= {}
-          @js_env[:USAGE_METRICS_METADATA][:instance_domain] = HostUrl.context_host(@domain_root_account, request.host)
-          @js_env[:USAGE_METRICS_METADATA][:sub_account_id] = effective_account_attribute(@context, :id)
-          @js_env[:USAGE_METRICS_METADATA][:sub_account_name] = effective_account_attribute(@context, :name)
-          @js_env[:USAGE_METRICS_METADATA][:sub_account_sis_id] = effective_account_attribute(@context, :sis_source_id)
-          @js_env[:USAGE_METRICS_METADATA][:user_id] = @current_user&.id
-          @js_env[:USAGE_METRICS_METADATA][:user_uuid] = @current_user&.uuid
-          @js_env[:USAGE_METRICS_METADATA][:user_sis_id] = @current_pseudonym&.sis_user_id
-          @js_env[:USAGE_METRICS_METADATA][:user_display_name] = @current_user&.short_name
-          @js_env[:USAGE_METRICS_METADATA][:user_email] = @current_user&.email
-          @js_env[:USAGE_METRICS_METADATA][:user_time_zone] = @current_user&.time_zone
-          # Calculate oem_account_id based on the current account's setting
-          # Root account can have 'account' or 'consortium', subaccount can have 'account' or 'subaccount' value independently
-          current_account = if @context.is_a?(Account)
-                              @context
-                            elsif @context.respond_to?(:account)
-                              @context.account
-                            else
-                              @domain_root_account
-                            end
-          oem_account_type = current_account.settings[:impact_account_type]
-          case oem_account_type
-          when "consortium"
-            @js_env[:USAGE_METRICS_METADATA][:oem_account_id] = @js_env[:DOMAIN_ROOT_ACCOUNT_SFID]
-          when "subaccount"
-            @js_env[:USAGE_METRICS_METADATA][:oem_account_id] = "#{@domain_root_account&.uuid}-#{current_account.shard.id}-#{current_account.id}"
-          end
-          # If 'account' or nil, don't set oem_account_id (leave it as nil/undefined)
-
-          if @context.is_a?(Course)
-            @js_env[:USAGE_METRICS_METADATA][:course_id] = @context.id
-            @js_env[:USAGE_METRICS_METADATA][:course_long_name] = "#{@context.name} - #{@context.short_name}"
-            @js_env[:USAGE_METRICS_METADATA][:course_status] = @context.workflow_state
-            @js_env[:USAGE_METRICS_METADATA][:course_is_blueprint] = MasterCourses::MasterTemplate.is_master_course?(@context)
-            @js_env[:USAGE_METRICS_METADATA][:course_is_k5] = @context.elementary_subject_course?
-            @js_env[:USAGE_METRICS_METADATA][:course_has_no_students] = !@context.student_enrollments.exists?
-            @js_env[:USAGE_METRICS_METADATA][:course_sis_source_id] = @context.sis_source_id
-            @js_env[:USAGE_METRICS_METADATA][:course_sis_batch_id] = @context.sis_batch_id
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_id] = @context.enrollment_term_id
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_name] = @context.enrollment_term&.name
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_sis_id] = @context.enrollment_term&.sis_source_id
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_start_at] = @context.enrollment_term&.start_at
-            @js_env[:USAGE_METRICS_METADATA][:course_enrollment_term_end_at] = @context.enrollment_term&.end_at
-          end
-        end
-
         if @context.is_a?(Course)
-          @js_env[:FEATURES][:youtube_overlay] = @context.account.feature_enabled?(:youtube_overlay)
-          @js_env[:FEATURES][:rce_studio_embed_improvements] = @context.feature_enabled?(:rce_studio_embed_improvements)
-          @js_env[:FEATURES][:a11y_checker_ai_table_caption_generation] = @context.a11y_checker_ai_table_caption_generation?
-          @js_env[:FEATURES][:a11y_checker_ai_alt_text_generation] = @context.a11y_checker_ai_alt_text_generation?
           @js_env[:FEATURES][:a11y_checker_close_issues] = @context.a11y_checker_close_issues?
           @js_env[:FEATURES][:a11y_checker_additional_resources] = @context.a11y_checker_additional_resources?
-          @js_env[:FEATURES][:peer_review_allocation_and_grading] = @context.feature_enabled?(:peer_review_allocation_and_grading)
         end
 
-        # partner context data
-        if @context&.grants_any_right?(@current_user, session, :read, :read_as_admin)
+        # Profiles are presentation records, not course or account contexts.
+        if !@context.is_a?(UserProfile) && @context&.grants_any_right?(@current_user, session, :read, :read_as_admin)
           @js_env[:current_context] = {
             id: @context.id,
             name: @context.name,
@@ -516,129 +380,52 @@ class ApplicationController < ActionController::Base
   end
   helper_method :js_env
 
-  # Determines whether the Canvas Career switch button should be displayed in the
-  # global navigation header.
-  def show_career_switch?
-    return false unless @current_user
-
-    resolver = CanvasCareer::ExperienceResolver.new(@current_user, @context, @domain_root_account, session)
-    resolver.available_apps.intersect?(CanvasCareer::Constants::CAREER_APPS)
-  end
-  helper_method :show_career_switch?
-
-  def group_information
-    if @context.is_a?(Group) &&
-       can_do(@context, @current_user, :manage) &&
-       @context.group_category
-
-      @context.group_category.groups.active.sort_by(&:name).pluck(:id, :name).map { |item| { id: item[0], label: item[1] } }
-    end
-  end
-  private :group_information
-
   # put feature checks on Account.site_admin and @domain_root_account that we're loading for every page in here
   # so altogether we can get them faster the vast majority of the time
   JS_ENV_SITE_ADMIN_FEATURES = %i[
-    account_level_blackout_dates
-    assignment_edit_placement_not_on_announcements
     a11y_checker_ga2_features
     block_content_editor_toolbar_reorder
-    commons_new_quizzes
     courses_popout_sisid
-    create_external_apps_side_tray_overrides
     dashboard_graphql_integration
-    developer_key_user_agent_alert
-    disallow_threaded_replies_fix_alert
-    disallow_threaded_replies_manage
-    discussion_ai_survey_link
-    discussion_checkpoints
-    discussion_permalink
     enhanced_course_creation_account_fetching
     explicit_latex_typesetting
     feature_flag_ui_sorting
     files_a11y_rewrite
     files_a11y_rewrite_toggle
     files_a11y_folder_duplicates
-    horizon_course_setting
     instui_for_import_page
     instui_header
-    media_links_use_attachment_id
     multiselect_gradebook_filters
-    new_quizzes_media_type
-    new_quizzes_navigation_updates
     permanent_page_links
     rce_a11y_resize
     rce_find_replace
-    render_both_to_do_lists
     scheduled_feedback_releases
-    speedgrader_studio_media_capture
     validate_call_to_action
-    block_content_editor_ai_alt_text
-    ux_list_concluded_courses_in_bp
   ].freeze
   JS_ENV_ROOT_ACCOUNT_FEATURES = %i[
     accessibility_automatic_scanning
-    account_level_mastery_scales
-    ams_root_account_integration
-    ams_advanced_content_organization
     buttons_and_icons_root_account
-    canvas_apps_sub_account_access
-    cookie_consent_necessary
-    course_pace_allow_bulk_pace_assign
-    course_pace_download_document
-    course_pace_draft_state
-    course_pace_pacing_status_labels
-    course_pace_pacing_with_mastery_paths
-    course_pace_time_selection
-    course_pace_weighted_assignments
-    course_paces_skip_selected_days
     create_course_subaccount_picker
     disable_iframe_sandbox_file_show
     extended_submission_state
     file_verifiers_for_quiz_links
     grading_rubrics_pagination
-    institutional_tags
     instui_nav
     login_registration_ui_identity
-    lock_lti_registrations
-    lti_apps_page_instructors
-    lti_asset_processor
-    lti_asset_processor_discussions
-    lti_deactivate_registrations
-    lti_link_to_apps_from_developer_keys
-    lti_registrations_next
-    lti_registrations_templates
-    lti_registrations_usage_data
-    lti_registrations_usage_data_dev
-    lti_registrations_usage_data_low_usage
-    lti_registrations_usage_tab
-    lti_toggle_placements
-    substitution_variable_display
     mobile_offline_mode
     modules_requirements_allow_percentage
     nav_menu_links
     non_scoring_rubrics
-    pendo_extended
     product_tours
-    rce_asr_captioning_improvements
     rce_lite_enabled_speedgrader_comments
     rce_transform_loaded_content
-    react_discussions_post
     restrict_student_access
     rubric_criterion_range
     scheduled_page_publication
-    send_usage_metrics
-    send_usage_metrics_after_consent
-    top_navigation_placement
-    youtube_migration
-    educator_dashboard
-    widget_dashboard
-    default_discussion_options
     course_navigation_and_feature_options_permissions
   ].freeze
   JS_ENV_ROOT_ACCOUNT_SERVICES = %i[account_survey_notifications].freeze
   JS_ENV_BRAND_ACCOUNT_FEATURES = %i[
-    discussion_checkpoints
     embedded_release_notes
   ].freeze
   JS_ENV_FEATURES_HASH = Digest::SHA256.hexdigest(
@@ -675,19 +462,7 @@ class ApplicationController < ActionController::Base
   end
 
   def js_env_root_account_settings
-    default_settings = %i[calendar_contexts_limit open_registration]
-    if Account.site_admin.feature_enabled?(:inbox_settings)
-      inbox_settings = %i[
-        enable_inbox_signature_block
-        disable_inbox_signature_block_for_students
-        enable_inbox_auto_response
-        disable_inbox_auto_response_for_students
-      ]
-    end
-    settings = default_settings
-    settings += inbox_settings if inbox_settings
-
-    settings.uniq.freeze
+    %i[open_registration].freeze
   end
 
   def cached_js_env_root_account_settings
@@ -758,109 +533,9 @@ class ApplicationController < ActionController::Base
   end
   helper_method :rce_js_env
 
-  def conditional_release_js_env(assignment = nil, includes: [])
-    currentContext = @context
-    if currentContext.is_a?(Group)
-      currentContext = @context.context
-    end
-    return unless ConditionalRelease::Service.enabled_in_context?(currentContext)
-
-    cr_env = ConditionalRelease::Service.env_for(
-      currentContext,
-      @current_user,
-      session:,
-      assignment:,
-      includes:
-    )
-    js_env(cr_env)
-  end
-  helper_method :conditional_release_js_env
 
   def set_student_context_cards_js_env
-    js_env({
-             STUDENT_CONTEXT_CARDS_ENABLED: true,
-             student_context_card_tools: external_tools_display_hashes(:student_context_card)
-           })
-  end
-
-  def external_tools_display_hashes(type, context = @context, custom_settings = [], tool_ids: nil)
-    return [] if context.is_a?(Group)
-
-    context = context.account if context.is_a?(User)
-    tools = GuardRail.activate(:secondary) do
-      Lti::ContextToolFinder.all_tools_for(context,
-                                           placements: type,
-                                           current_user: @current_user,
-                                           tool_ids:).to_a
-    end
-
-    tools.select! do |tool|
-      tool.visible_with_permission_check?(type, @current_user, context, session) &&
-        tool.feature_flag_enabled?(context)
-    end
-
-    tools.map do |tool|
-      external_tool_display_hash(tool, type, {}, context, custom_settings)
-    end
-  end
-  helper_method :external_tools_display_hashes
-
-  def external_tool_display_hash(tool, type, url_params = {}, context = @context, custom_settings = [])
-    hash = {
-      id: tool.id,
-      title: tool.label_for(type, I18n.locale),
-      base_url: polymorphic_url(
-        [context, :external_tool],
-        { id: tool.id, launch_type: type }.merge(url_params)
-      ),
-      tool_id: tool.tool_id.presence
-    }.compact
-
-    extension_settings = [:icon_url, :canvas_icon_class] | custom_settings
-    extension_settings.each do |setting|
-      hash[setting] = tool.extension_setting(type, setting)
-    end
-
-    hash[:base_title] = tool.default_label(I18n.locale) if custom_settings.include?(:base_title)
-    hash[:external_url] = tool.url if custom_settings.include?(:external_url)
-
-    if type == :submission_type_selection
-      hash.merge!({
-        description: tool.submission_type_selection[:description].presence,
-        require_resource_selection:
-          tool.submission_type_selection[:require_resource_selection]
-      }.compact)
-    end
-
-    if type == :top_navigation
-      hash[:pinned] = tool.top_nav_favorite_in_context?(context)
-      allow_fullscreen = tool.extension_setting(:top_navigation, "allow_fullscreen")
-      hash[:allow_fullscreen] = allow_fullscreen if allow_fullscreen.present?
-    end
-
-    # Add the tool's postmessage scopes to the JS environment, if present.
-    # These are used to authorize access to certain postMessage APIs.
-    tool_postmessage_scopes = tool.developer_key&.scopes&.intersection(TokenScopes::LTI_POSTMESSAGE_SCOPES)
-    if tool_postmessage_scopes.present?
-      add_lti_tool_scopes_to_js_env(tool.launch_url(extension_type: type), tool_postmessage_scopes)
-    end
-    launch_method = tool.extension_setting(type, "launch_method")
-    hash[:launch_method] = launch_method if launch_method
-
-    hash
-  end
-  helper_method :external_tool_display_hash
-
-  def add_lti_tool_scopes_to_js_env(tool_url, tool_scopes)
-    return unless tool_url && tool_scopes
-
-    uri = URI.parse(tool_url)
-    origin = URI("#{uri.scheme}://#{uri.host}:#{uri.port}").to_s
-
-    js_env_scopes = js_env[:LTI_TOOL_SCOPES] || {}
-    js_env_scopes[origin] = tool_scopes
-
-    js_env[:LTI_TOOL_SCOPES] = js_env_scopes
+    js_env({ STUDENT_CONTEXT_CARDS_ENABLED: true })
   end
 
   def k12?
@@ -872,77 +547,6 @@ class ApplicationController < ActionController::Base
     !!@context.try(:grading_periods?)
   end
   helper_method :grading_periods?
-
-  def setup_master_course_restrictions(objects, course, user_can_edit: false)
-    return unless course.is_a?(Course) && (user_can_edit || course.grants_right?(@current_user, session, :read_as_admin))
-
-    if MasterCourses::MasterTemplate.is_master_course?(course)
-      MasterCourses::Restrictor.preload_default_template_restrictions(objects, course)
-      :master # return master/child status
-    elsif MasterCourses::ChildSubscription.is_child_course?(course)
-      MasterCourses::Restrictor.preload_child_restrictions(objects)
-      :child
-    end
-  end
-  helper_method :setup_master_course_restrictions
-
-  def set_master_course_js_env_data(object, course)
-    return unless object.respond_to?(:master_course_api_restriction_data) && object.persisted?
-
-    status = setup_master_course_restrictions([object], course)
-    return unless status
-
-    # we might have to include more information about the object here to make it easier to plug a common component in
-    data = object.master_course_api_restriction_data(status)
-    if status == :master
-      data[:default_restrictions] = MasterCourses::MasterTemplate.full_template_for(course).default_restrictions_for(object)
-    end
-    js_env({ MASTER_COURSE_DATA: data })
-  end
-  helper_method :set_master_course_js_env_data
-
-  def load_blueprint_courses_ui
-    return if js_env[:BLUEPRINT_COURSES_DATA]
-    return unless @context.is_a?(Course) && @context.grants_right?(@current_user, :manage)
-
-    is_child = MasterCourses::ChildSubscription.is_child_course?(@context)
-    is_master = MasterCourses::MasterTemplate.is_master_course?(@context)
-
-    return unless is_master || is_child
-
-    js_bundle(is_master ? :blueprint_course_master : :blueprint_course_child)
-    css_bundle :blueprint_courses
-
-    master_course = is_master ? @context : MasterCourses::MasterTemplate.master_course_for_child_course(@context)
-    if master_course.nil?
-      # somehow the is_child_course? value is cached but we can't actually find the subscription so clear the cache and bail
-      Rails.cache.delete(MasterCourses::ChildSubscription.course_cache_key(@context))
-      return
-    end
-    bc_data = {
-      isMasterCourse: is_master,
-      isChildCourse: is_child,
-      accountId: @context.account.id,
-      masterCourse: master_course.slice(:id, :name, :enrollment_term_id),
-      course: @context.slice(:id, :name, :enrollment_term_id),
-    }
-    if is_master
-      can_manage = @context.account.grants_right?(@current_user, :manage_master_courses)
-      bc_data.merge!(
-        subAccounts: @context.account.sub_accounts.pluck(:id, :name).map { |id, name| { id:, name: } },
-        terms: @context.account.root_account.enrollment_terms.active.to_a.map { |term| { id: term.id, name: term.name } },
-        canManageCourse: can_manage,
-        canAutoPublishCourses: can_manage,
-        itemNotificationFeatureEnabled: @context.account.feature_enabled?(:blueprint_item_notifications)
-      )
-    end
-
-    js_env({ BLUEPRINT_COURSES_DATA: bc_data })
-    if is_master && js_env.key?(:NEW_USER_TUTORIALS)
-      js_env[:NEW_USER_TUTORIALS][:is_enabled] = false
-    end
-  end
-  helper_method :load_blueprint_courses_ui
 
   def load_content_notices
     if @context.respond_to?(:content_notices)
@@ -967,34 +571,6 @@ class ApplicationController < ActionController::Base
   end
   helper_method :load_content_notices
 
-  def editing_restricted?(content, edit_type = :any)
-    return false unless content.respond_to?(:editing_restricted?)
-
-    content.editing_restricted?(edit_type)
-  end
-  helper_method :editing_restricted?
-
-  def tool_dimensions
-    tool_dimensions = { selection_width: "100%", selection_height: "100%" }
-
-    link_settings = @tag&.link_settings || {}
-
-    tool_dimensions.each_key do |k|
-      # it may happen that we get "link_settings"=>{"selection_width"=>"", "selection_height"=>""}
-      if link_settings[k.to_s].present?
-        tool_dimensions[k] = link_settings[k.to_s]
-      elsif @tool.settings[k] && @tool.settings[k] != 0
-        # ContextExternalTool#normalize_sizes! converts settings[:selection_width] and settings[:selection_height] to integer
-        tool_dimensions[k] = @tool.settings[k]
-      end
-
-      tool_dimensions[k] = tool_dimensions[k].to_s << "px" unless /%|px/.match?(tool_dimensions[k].to_s)
-    end
-
-    tool_dimensions
-  end
-  private :tool_dimensions
-
   # Reject the request by halting the execution of the current handler
   # and returning a helpful error message (and HTTP status code).
   #
@@ -1007,11 +583,6 @@ class ApplicationController < ActionController::Base
   end
 
   # returns the user actually logged into canvas, even if they're currently masquerading
-  #
-  # This is used by the google docs integration, among other things --
-  # having @real_current_user first ensures that a masquerading user never sees the
-  # masqueradee's files, but in general you may want to block access to google
-  # docs for masqueraders earlier in the request
   def logged_in_user
     @real_current_user || @current_user
   end
@@ -1055,8 +626,7 @@ class ApplicationController < ActionController::Base
   # Let's just not use the new math handling there.
   def use_new_math_equation_handling?
     !(params[:controller] == "quizzes/quizzes" && params[:action] == "edit") &&
-      params[:controller] != "question_banks" &&
-      params[:controller] != "eportfolio_entries"
+      params[:controller] != "question_banks"
   end
 
   def user_url(*opts)
@@ -1531,7 +1101,7 @@ class ApplicationController < ActionController::Base
           params[:context_id] = params[:assessment_question_id]
           params[:context_type] = "AssessmentQuestion"
           @context = api_find(AssessmentQuestion, params[:assessment_question_id])
-        elsif request.path.start_with?("/profile") || request.path == "/" || request.path.start_with?("/dashboard/files") || request.path.start_with?("/calendar") || request.path.start_with?("/assignments") || request.path.start_with?("/files") || request.path == "/api/v1/calendar_events/visible_contexts"
+        elsif request.path.start_with?("/profile") || request.path == "/" || request.path.start_with?("/dashboard/files") || request.path.start_with?("/assignments") || request.path.start_with?("/files")
           # ^ this should be split out into things on the individual controllers
           @context_is_current_user = true
           @context = @current_user
@@ -1568,10 +1138,6 @@ class ApplicationController < ActionController::Base
           @set_badge_counts = true
         end
       end
-
-      # There is lots of interesting information set up in here, that we want
-      # to place into the live events context.
-      setup_live_events_context
     end
   end
 
@@ -1597,7 +1163,6 @@ class ApplicationController < ActionController::Base
                          .for_user(@context)
                          .current
                          .active_by_date
-      enrollment_scope = enrollment_scope.where(course_id: @observed_course_ids) if @observed_course_ids
       include_groups = !!opts[:include_groups]
       group_ids = nil
 
@@ -1628,7 +1193,6 @@ class ApplicationController < ActionController::Base
       groups = []
       if include_groups
         group_scope = @context.current_groups
-        group_scope = group_scope.where(context_type: "Course", context_id: @observed_course_ids) if @observed_course_ids
         if group_ids
           Shard.partition_by_shard(group_ids) do |shard_group_ids|
             groups += group_scope.shard(Shard.current).where(id: shard_group_ids).to_a
@@ -1639,12 +1203,6 @@ class ApplicationController < ActionController::Base
       end
       groups = @context.filter_visible_groups_for_user(groups)
 
-      if opts[:include_accounts]
-        # reload @current_user to make sure we get a current value for their :enabled_account_calendars preference
-        @current_user.reload
-        accounts = @current_user.enabled_account_calendars
-      end
-
       if opts[:favorites_first]
         favorite_course_ids = @context.favorite_context_ids("Course")
         courses = courses.sort_by { |c| [favorite_course_ids.include?(c.id) ? 0 : 1, Canvas::ICU.collation_key(c.name)] }
@@ -1652,7 +1210,6 @@ class ApplicationController < ActionController::Base
 
       @contexts.concat courses
       @contexts.concat groups
-      @contexts.concat(accounts || [])
     end
 
     include_contexts = opts[:include_contexts] || params[:include_contexts]
@@ -1719,12 +1276,10 @@ class ApplicationController < ActionController::Base
   end
 
   def get_upcoming_assignments(course)
-    include_discussion_checkpoints = course.discussion_checkpoints_enabled?
     visible_assignments = AssignmentGroup.visible_assignments(
       @current_user,
       course,
-      course.assignment_groups.active,
-      include_discussion_checkpoints:
+      course.assignment_groups.active
     )
 
     log_course(course)
@@ -1732,8 +1287,7 @@ class ApplicationController < ActionController::Base
       assignments_scope: visible_assignments,
       user: @current_user,
       session:,
-      course:,
-      include_discussion_checkpoints:
+      course:
     )
     sorter.assignments(:upcoming) do |assignments|
       assignments.group("assignments.id").order("MIN(submissions.cached_due_date) ASC").to_a
@@ -1782,75 +1336,8 @@ class ApplicationController < ActionController::Base
     false
   end
 
-  # Used to retrieve the context from a :feed_code parameter.  These
-  # :feed_code attributes are keyed off the object type and the object's
-  # uuid.  Using the uuid attribute gives us an unguessable url so
-  # that we can offer the feeds without requiring password authentication.
-  def get_feed_context(opts = {})
-    pieces = params[:feed_code].split("_", 2)
-    if params[:feed_code].start_with?("group_membership")
-      pieces = ["group_membership", params[:feed_code].split("_", 3)[-1]]
-    end
-    @context = nil
-    @problem = nil
-    case pieces[0]
-    when "enrollment"
-      @enrollment = Enrollment.where(uuid: pieces[1]).first if pieces[1]
-      @context_type = "Course"
-      if !@enrollment
-        @problem = t "#application.errors.mismatched_verification_code", "The verification code does not match any currently enrolled user."
-      elsif @enrollment.course && !@enrollment.course.available?
-        @problem = t "#application.errors.feed_unpublished_course", "Feeds for this course cannot be accessed until it is published."
-      end
-      @context = @enrollment.course unless @problem
-      @current_user = @enrollment.user unless @problem
-    when "group_membership"
-      @membership = GroupMembership.active.where(uuid: pieces[1]).first if pieces[1]
-      @context_type = "Group"
-      if !@membership
-        @problem = t "#application.errors.mismatched_verification_code", "The verification code does not match any currently enrolled user."
-      elsif @membership.group && !@membership.group.available?
-        @problem = t "#application.errors.feed_unpublished_group", "Feeds for this group cannot be accessed until it is published."
-      end
-      @context = @membership.group unless @problem
-      @current_user = @membership.user unless @problem
-    when "user"
-      find_user_from_uuid(pieces[1])
-      @problem = t "#application.errors.invalid_verification_code", "The verification code is invalid." unless @current_user
-      @context = @current_user
-    else
-      @context_type = pieces[0].classify
-      if Context::CONTEXT_TYPES.include?(@context_type.to_sym)
-        @context_class = Object.const_get(@context_type, false)
-        @context = @context_class.where(uuid: pieces[1]).first if pieces[1]
-      end
-      if !@context
-        @problem = t "#application.errors.invalid_verification_code", "The verification code is invalid."
-      elsif @context.respond_to?(:is_public) && !@context.is_public && (!@context.respond_to?(:uuid) || pieces[1] != @context.uuid)
-        @problem = case @context_type
-                   when "course"
-                     t "#application.errors.feed_private_course", "The matching course has gone private, so public feeds like this one will no longer be visible."
-                   when "group"
-                     t "#application.errors.feed_private_group", "The matching group has gone private, so public feeds like this one will no longer be visible."
-                   else
-                     t "#application.errors.feed_private", "The matching context has gone private, so public feeds like this one will no longer be visible."
-                   end
-      end
-      @context = nil if @problem
-      @current_user = @context if @context.is_a?(User)
-    end
-    if !@context || (opts[:only] && !opts[:only].include?(@context.class.to_s.underscore.to_sym))
-      @problem ||= t("#application.errors.invalid_feed_parameters", "Invalid feed parameters.") if opts[:only] && !opts[:only].include?(@context.class.to_s.underscore.to_sym)
-      @problem ||= t "#application.errors.feed_not_found", "Could not find feed."
-      render template: "shared/unauthorized_feed", status: :bad_request, formats: [:html]
-      return false
-    end
-    @context
-  end
-
   def find_user_from_uuid(uuid)
-    @current_user = UserPastLtiId.find_by(user_uuid: uuid)&.user
-    @current_user ||= User.where(uuid:).first
+    @current_user = User.find_by(uuid:)
   end
 
   def discard_flash_if_xhr
@@ -1897,7 +1384,7 @@ class ApplicationController < ActionController::Base
           end
           if pseudonym && pseudonym != @current_pseudonym
             return_to = session.delete(:return_to)
-            reset_session_saving_keys(:oauth2)
+            reset_session
             pseudonym_session = PseudonymSession.new(pseudonym)
             # this doesn't count as a real login
             pseudonym_session.non_explicit_session = true
@@ -1915,11 +1402,6 @@ class ApplicationController < ActionController::Base
           end
         end
         return redirect_to return_to if return_to
-
-        if (oauth = session[:oauth2])
-          provider = Canvas::OAuth::Provider.new(oauth[:client_id], oauth[:redirect_uri], oauth[:scopes], oauth[:purpose])
-          return redirect_to Canvas::OAuth::Provider.confirmation_redirect(self, provider, pseudonym.user)
-        end
 
         # do one final redirect to get the token out of the URL
         redirect_to remove_query_params(request.original_url, "session_token")
@@ -1998,7 +1480,7 @@ class ApplicationController < ActionController::Base
   #
   # If asset is an AR model, then its asset_string will be used. If it's an array,
   # it should look like [ "subtype", context ], like [ "pages", course ].
-  def log_asset_access(asset, asset_category, asset_group = nil, level = nil, membership_type = nil, overwrite: true, context: nil)
+  def log_asset_access(asset, asset_category, asset_group = nil, level = nil, membership_type = nil, overwrite: true)
     user = file_access_user
     return unless user && @context && asset
     return if asset.respond_to?(:new_record?) && asset.new_record?
@@ -2033,13 +1515,6 @@ class ApplicationController < ActionController::Base
           shard:
         }
       end
-
-      Canvas::LiveEvents.asset_access(asset,
-                                      asset_category,
-                                      membership_type,
-                                      level,
-                                      context:,
-                                      context_membership: @context_membership)
 
       @accessed_asset
     end
@@ -2196,10 +1671,7 @@ class ApplicationController < ActionController::Base
     begin
       status_code = interpret_status(response_code)
       status = status_code
-      if exception.is_a?(ActionController::InvalidAuthenticityToken)
-        status = "AUT"
-        Rails.logger.warn "Cookie token is #{request.cookies[:_csrf_token]}"
-      end
+      status = "AUT" if exception.is_a?(ActionController::InvalidAuthenticityToken)
       type = nil
       type = "404" if status == "404 Not Found"
       opts = { type: }
@@ -2309,9 +1781,6 @@ class ApplicationController < ActionController::Base
       data = { errors: [{ message: "#{exception.param} is missing" }] }
     when BookmarkedCollection::InvalidPage
       data = { status: :bad_request, errors: [{ page: "Invalid page; please restart iteration and follow `next` links" }] }
-    when BasicLTI::BasicOutcomes::Unauthorized,
-        BasicLTI::BasicOutcomes::InvalidRequest
-      data = { errors: [{ message: exception.message }] }
     else
       status_code_string = if status_code.is_a?(Symbol)
                              status_code.to_s
@@ -2388,29 +1857,20 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def content_tag_redirect(context, tag, error_redirect_symbol, tag_type = nil)
+  def content_tag_redirect(context, tag, error_redirect_symbol)
     url_params = (tag.tag_type == "context_module") ? { module_item_id: tag.id } : {}
     if tag.content_type == "Assignment"
-      use_edit_url = params[:build].nil? && @context.grants_right?(@current_user, :manage_assignments_edit) && tag.quiz_lti
-      url_params[:quiz_lti] = true if use_edit_url
-      redirect_symbol = use_edit_url ? :edit_context_assignment_url : :context_assignment_url
-      redirect_to named_context_url(context, redirect_symbol, tag.content_id, url_params)
+      redirect_to named_context_url(context, :context_assignment_url, tag.content_id, url_params)
     elsif tag.content_type == "WikiPage"
       redirect_to polymorphic_url([context, tag.content], url_params)
     elsif tag.content_type == "Attachment"
       redirect_to named_context_url(context, :context_file_url, tag.content_id, url_params)
     elsif tag.content_type_quiz?
       redirect_to named_context_url(context, :context_quiz_url, tag.content_id, url_params)
-    elsif tag.content_type == "DiscussionTopic"
-      redirect_to named_context_url(context, :context_discussion_topic_url, tag.content_id, url_params)
     elsif tag.content_type == "Rubric"
       redirect_to named_context_url(context, :context_rubric_url, tag.content_id, url_params)
     elsif tag.content_type == "AssessmentQuestionBank"
       redirect_to named_context_url(context, :context_question_bank_url, tag.content_id, url_params)
-    elsif tag.content_type == "Lti::MessageHandler"
-      url_params[:module_item_id] = params[:module_item_id] if params[:module_item_id]
-      url_params[:resource_link_fragment] = "ContentTag:#{tag.id}"
-      redirect_to named_context_url(context, :context_basic_lti_launch_request_url, tag.content_id, url_params)
     elsif tag.content_type == "ExternalUrl"
       @tag = tag
       @module = tag.context_module
@@ -2425,240 +1885,10 @@ class ApplicationController < ActionController::Base
           render "context_modules/url_show"
         end
       end
-    elsif tag.content_type == "ContextExternalTool"
-      timing_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      @tag = tag
-
-      if tag.locked_for? @current_user
-        return render "context_modules/lock_explanation"
-      end
-
-      if @tag.context.is_a?(Assignment)
-        @assignment = @tag.context
-
-        @resource_title = @assignment.title
-        @module_tag = if params[:module_item_id]
-                        @context.context_module_tags.not_deleted.find(params[:module_item_id])
-                      else
-                        @assignment.context_module_tags.first
-                      end
-      else
-        @module_tag = @tag
-        @resource_title = @tag.title
-      end
-      @resource_url = @tag.url
-      @tool = Lti::ToolFinder.from_content_tag(tag, context)
-
-      @assignment&.migrate_to_1_3_if_needed!(@tool)
-      tag.migrate_to_1_3_if_needed!(@tool)
-
-      tag.context_module_action(@current_user, :read)
-      if @tool
-        # Redirect to dedicated New Quizzes controller for native experience
-        if @tool.quiz_lti? && new_quizzes_native_experience_enabled?
-          redirect_params = request.query_parameters
-          return redirect_to Services::NewQuizzes::Routes::Redirects.assignment_launch(
-            context: @context,
-            assignment: @assignment,
-            **redirect_params
-          )
-        end
-
-        log_asset_access(@tool, "external_tools", "external_tools", overwrite: false)
-        @opaque_id = @tool.opaque_identifier_for(@tag)
-
-        launch_settings = @tool.settings["post_only"] ? { post_only: true, tool_dimensions: } : { tool_dimensions: }
-        @lti_launch = Lti::Launch.new(launch_settings)
-
-        success_url = case tag_type
-                      when :assignments
-                        named_context_url(@context, :context_assignments_url, include_host: true)
-                      when :modules
-                        named_context_url(@context, :context_context_modules_url, include_host: true)
-                      else
-                        named_context_url(@context, :context_url, include_host: true)
-                      end
-        if tag.new_tab
-          @lti_launch.launch_type = "window"
-          @return_url = success_url
-        else
-          @return_url = if @context
-                          set_return_url
-                        else
-                          external_content_success_url("external_tool_redirect")
-                        end
-          @redirect_return = true
-          js_env({ redirect_return_success_url: success_url,
-                   redirect_return_cancel_url: success_url })
-        end
-
-        opts = {
-          launch_url: @tool.login_or_launch_url(preferred_launch_url: @resource_url),
-          link_code: @opaque_id,
-          overrides: { "resource_link_title" => @resource_title },
-          domain: HostUrl.context_host(@domain_root_account, request.host),
-          include_module_context: true
-        }
-
-        @tool_form_id = random_lti_tool_form_id
-        js_env({ LTI_TOOL_FORM_ID: @tool_form_id })
-
-        variable_expander = Lti::VariableExpander.new(@domain_root_account, @context, self, {
-                                                        current_user: @current_user,
-                                                        current_pseudonym: @current_pseudonym,
-                                                        content_tag: @module_tag || tag,
-                                                        assignment: @assignment,
-                                                        launch: @lti_launch,
-                                                        tool: @tool,
-                                                        launch_url: @resource_url
-                                                      })
-
-        adapter = if @tool.use_1_3?
-                    # Use the resource URL as the target_link_uri
-                    opts[:launch_url] = @resource_url
-
-                    Lti::LtiAdvantageAdapter.new(
-                      tool: @tool,
-                      user: @current_user,
-                      context: @context,
-                      return_url: @return_url,
-                      expander: variable_expander,
-                      include_storage_target: !in_lti_mobile_webview?,
-                      opts: opts.merge(
-                        resource_link: @tag.associated_asset_lti_resource_link
-                      )
-                    )
-                  else
-                    Lti::LtiOutboundAdapter.new(@tool, @current_user, @context).prepare_tool_launch(@return_url, variable_expander, opts)
-                  end
-
-        if tag.try(:context_module)
-          # if you change this, see also url_show.html.erb
-          cu = context_url(@context, :context_context_modules_url)
-          cu = "#{cu}/#{tag.context_module.id}"
-          add_crumb tag.context_module.name, cu
-          add_crumb @tag.title
-        end
-
-        if @assignment
-          return unless require_user
-
-          add_crumb(@resource_title)
-          @mark_done = MarkDonePresenter.new(self, @context, params["module_item_id"], @current_user, @assignment)
-          @prepend_template = "assignments/lti_header" if render_external_tool_prepend_template?
-
-          can_read_submissions = @assignment.grants_right?(@current_user, session, :read_own_submission) && @context.grants_right?(@current_user, session, :read_grades)
-          if can_read_submissions
-            @assigned_assessments = @current_user_submission&.assigned_assessments&.select { |request| request.submission.grants_right?(@current_user, session, :read) } || []
-          end
-          begin
-            @lti_launch.params = lti_launch_params(adapter)
-          rescue Lti::IMS::AdvantageErrors::InvalidLaunchError
-            return render_error_with_details(
-              title: t("LTI Launch Error"),
-              summary: t("There was an error launching to the configured tool."),
-              directions: t("Please try re-establishing the connection to the tool by re-selecting the tool in the assignment or module item interface and saving.")
-            )
-          end
-        else
-          @lti_launch.params = adapter.generate_post_payload
-        end
-
-        @lti_launch.resource_url = @tool.login_or_launch_url(preferred_launch_url: @resource_url)
-        @lti_launch.link_text = @resource_title
-        @lti_launch.analytics_id = @tool.tool_id
-
-        Lti::LogService.new(tool: @tool, context:, user: @current_user, session_id: session[:session_id], placement: nil, launch_type: :content_item, launch_url: @resource_url).call
-
-        @append_template = "context_modules/tool_sequence_footer" if render_external_tool_append_template?
-        render Lti::AppUtil.display_template(external_tool_redirect_display_type)
-      else
-        flash[:error] = t "#application.errors.invalid_external_tool", "Couldn't find valid settings for this link"
-        redirect_to named_context_url(context, error_redirect_symbol)
-      end
-      timing_end = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      tags = @tool ? { lti_version: @tool.lti_version } : {}
-      InstStatsd::Statsd.timing("lti.content_tag_redirect_time", timing_end - timing_start, tags:)
     else
       flash[:error] = t "#application.errors.invalid_tag_type", "Didn't recognize the item type for this tag"
       redirect_to named_context_url(context, error_redirect_symbol)
     end
-  end
-
-  def set_return_url
-    ref = request.referer
-    # when flag is enabled, new quizzes quiz creation can only be initiated from quizzes page
-    # but we still use the assignment#new page to create the quiz.
-    # also handles launch from existing quiz on quizzes page.
-    if ref.present? && @assignment&.quiz_lti?
-      if (ref.include?("assignments/new") || ref =~ %r{courses/(\d+/quizzes.?|.*\?quiz_lti)}) && @context.root_account.feature_enabled?(:newquizzes_on_quiz_page)
-        return polymorphic_url([@context, :quizzes])
-      end
-
-      if %r{courses/\d+/gradebook}i.match?(ref)
-        return polymorphic_url([@context, :gradebook])
-      end
-
-      if %r{courses/\d+$}i.match?(ref)
-        return polymorphic_url([@context])
-      end
-
-      if %r{courses/(\d+/modules.?|.*\?module_item_id=)}.match?(ref)
-        return polymorphic_url([@context, :context_modules])
-      end
-
-      if %r{/courses/.*\?quiz_lti}.match?(ref)
-        return polymorphic_url([@context, :quizzes])
-      end
-
-      if %r{courses/\d+/assignments}.match?(ref)
-        return polymorphic_url([@context, :assignments])
-      end
-    end
-    named_context_url(@context, :context_external_content_success_url, "external_tool_redirect", include_host: true)
-  end
-  public :set_return_url
-
-  def lti_launch_params(adapter)
-    adapter.generate_post_payload_for_assignment(@assignment, lti_grade_passback_api_url(@tool), blti_legacy_grade_passback_api_url(@tool), lti_turnitin_outcomes_placement_url(@tool.id))
-  end
-  private :lti_launch_params
-
-  def external_tool_redirect_display_type
-    if params["display"].present?
-      params["display"]
-    elsif @assignment&.quiz_lti? && @module_tag
-      "in_nav_context"
-    else
-      @tool&.extension_setting(:assignment_selection)&.dig("display_type")
-    end
-  end
-  private :external_tool_redirect_display_type
-
-  def render_external_tool_prepend_template?
-    display_types = %w[full_width in_nav_context borderless full_width_with_nav]
-
-    !display_types.include?(external_tool_redirect_display_type)
-  end
-  private :render_external_tool_prepend_template?
-
-  def render_external_tool_append_template?
-    display_types = %w[full_width borderless full_width_with_nav]
-
-    !display_types.include?(external_tool_redirect_display_type)
-  end
-  private :render_external_tool_append_template?
-
-  # pass it a context or an array of contexts and it will give you a link to the
-  # person's calendar with only those things checked.
-  def calendar_url_for(contexts_to_link_to = nil, options = {})
-    options[:query] ||= {}
-    contexts_to_link_to = Array(contexts_to_link_to)
-    if (event = options.delete(:event))
-      options[:query][:event_id] = event.id
-    end
-    options[:query][:include_contexts] = contexts_to_link_to.map(&:asset_string).join(",") unless contexts_to_link_to.empty?
-    calendar_url(options[:query])
   end
 
   # pass it a context or an array of contexts and it will give you a link to the
@@ -2683,20 +1913,7 @@ class ApplicationController < ActionController::Base
               end))
     )
   end
-  helper_method :calendar_url_for, :files_url_for
-
-  def conversations_path(params = {})
-    if @current_user
-      query_string = params.slice(:context_id, :user_id, :user_name).each_with_object([]) do |(k, v), res|
-        res << "#{k}=#{v}"
-      end.join("&")
-      "/conversations?#{query_string}"
-    else
-      hash = params.keys.empty? ? "" : "##{params.to_json.unpack1("H*")}"
-      "/conversations#{hash}"
-    end
-  end
-  helper_method :conversations_path
+  helper_method :files_url_for
 
   # escape everything but slashes, see http://code.google.com/p/phusion-passenger/issues/detail?id=113
   FILE_PATH_ESCAPE_PATTERN = Regexp.new("[^#{URI::PATTERN::UNRESERVED}/]")
@@ -2763,16 +1980,6 @@ class ApplicationController < ActionController::Base
 
     @features_enabled[feature] ||= if [:question_banks].include?(feature)
                                      true
-                                   elsif feature == :diigo
-                                     !!Diigo::Connection.config
-                                   elsif feature == :google_drive
-                                     Canvas::Plugin.find(:google_drive).try(:enabled?)
-                                   elsif feature == :etherpad
-                                     !!EtherpadCollaboration.config
-                                   elsif feature == :kaltura
-                                     !!CanvasKaltura::ClientV3.config
-                                   elsif feature == :web_conferences
-                                     !!WebConference.config
                                    elsif feature == :vericite
                                      Canvas::Plugin.find(:vericite).try(:enabled?)
                                    elsif feature == :lockdown_browser
@@ -2787,16 +1994,6 @@ class ApplicationController < ActionController::Base
     @domain_root_account&.service_enabled?(service)
   end
   helper_method :service_enabled?
-
-  def feature_and_service_enabled?(feature)
-    feature_enabled?(feature) && service_enabled?(feature)
-  end
-  helper_method :feature_and_service_enabled?
-
-  def random_lti_tool_form_id
-    rand(0..999).to_s
-  end
-  helper_method :random_lti_tool_form_id
 
   def temporary_user_code(generate: true)
     if generate
@@ -2869,11 +2066,9 @@ class ApplicationController < ActionController::Base
   end
   helper_method :page_views_enabled?
 
-  def verified_file_download_url(attachment, context = nil, permission_map_id = nil, *opts)
-    verifier = Attachments::Verification.new(attachment).verifier_for_user(@current_user,
-                                                                           context: context.try(:asset_string),
-                                                                           permission_map_id:)
-    file_download_url(attachment, { verifier: }, *opts)
+  def verified_file_download_url(attachment, context = nil)
+    verifier = Attachments::Verification.new(attachment).verifier_for_user(@current_user, context: context&.asset_string)
+    file_download_url(attachment, { verifier: })
   end
   helper_method :verified_file_download_url
 
@@ -3235,69 +2430,46 @@ class ApplicationController < ActionController::Base
     params[:mobile] || request.user_agent.to_s =~ /ipod|iphone|ipad|Android/i
   end
 
-  # returns true only if request is (to launch an LTI tool) from a webview inside an iOS or Android app.
-  #   * android: all user agents since Lollipop include `wv)`
-  #       https://developer.chrome.com/docs/multidevice/user-agent/
-  #   * iOS: the embedded Safari view uses the same user agent as standard
-  #       mobile Safari, but will pass platform=mobile for all LTI tool
-  #       launches within that view. It's unfortunate that there isn't the
-  #       same confidence level as Android, so this will have to do
-  # returns false for:
-  #   * non-LTI-related iOS mobile app requests
-  #   * mobile browser requests (iOS Safari, Android Chrome)
-  #   * all non-mobile requests
-  def in_lti_mobile_webview?
-    in_android_app = request.user_agent.to_s =~ /wv\)/i
-    in_ios_app = params[:platform] == "mobile"
-
-    !!(mobile_device? && (in_android_app || in_ios_app))
-  end
-
   def ms_office?
     request.user_agent.to_s.include?("ms-office") ||
       request.user_agent.to_s.match?(%r{Word/\d+\.\d+})
   end
 
-  def profile_data(profile, viewer, session, includes)
+  def profile_data(profile, viewer, session)
     extend Api::V1::UserProfile
     extend Api::V1::Course
     extend Api::V1::Group
 
-    includes ||= []
     profile_owner = profile.user
     is_profile_owner = viewer == profile_owner
     profile_permissions = profile_owner.details_editable_by_user
     profile_permissions = profile_permissions.transform_values { false } unless is_profile_owner
 
-    data = user_profile_json(profile, viewer, session, includes, profile)
+    data = user_profile_json(profile, viewer, session, [], profile)
     data = data.merge(profile_permissions)
     data[:can_edit_avatar] = data[:can_edit] && profile_owner.avatar_state != :locked
-    data[:known_user] = viewer.address_book.known_user(profile_owner)
-    if data[:known_user] && viewer != profile_owner
-      common_courses = viewer.address_book.common_courses(profile_owner)
-      # address book can return a fake record in common courses with course_id
-      # 0 which represents an admin -> user commonality.
-      common_courses.delete(0)
-      common_groups = viewer.address_book.common_groups(profile.user)
-    else
-      common_courses = {}
-      common_groups = {}
+    data[:known_user] = is_profile_owner || profile_owner.grants_right?(viewer, session, :read_profile)
+    unless is_profile_owner
+      shared_courses = viewer.courses.where(id: profile_owner.courses.select(:id))
+      common_courses = shared_courses.each_with_object({}) do |course, roles|
+        next unless course.grants_right?(viewer, session, :read_roster)
+
+        types = course.enrollments_visible_to(viewer).where(user: profile_owner).distinct.pluck(:type)
+        roles[course] = types if types.present?
+      end
+      common_groups = viewer.current_active_groups.where(id: profile_owner.current_active_groups.select(:id))
+      data[:common_contexts] = common_contexts(common_courses, common_groups, viewer, session)
+      data[:known_user] ||= data[:common_contexts].present?
     end
-    data[:common_contexts] = common_contexts(common_courses, common_groups, @current_user, session)
     data
   end
 
   def common_contexts(common_courses, common_groups, current_user, session)
-    courses = Course.active.where(id: common_courses.keys).to_a
-    groups = Group.active.where(id: common_groups.keys).collaborative.to_a
-
-    common_courses = courses.map do |course|
-      course_json(course, current_user, session, ["html_url"], false).merge({
-                                                                              roles: common_courses[course.id].map { |role| Enrollment.readable_type(role) }
-                                                                            })
+    common_courses = common_courses.map do |course, types|
+      course_json(course, current_user, session, ["html_url"], false).merge(roles: types.map { |role| Enrollment.readable_type(role) })
     end
 
-    common_groups = groups.map do |group|
+    common_groups = common_groups.map do |group|
       group_json(group, current_user, session, include: ["html_url"]).merge({
                                                                               # in the future groups will have more roles and we'll need soemthing similar to
                                                                               # the roles.map above in courses
@@ -3338,11 +2510,7 @@ class ApplicationController < ActionController::Base
     end
 
     if @page
-      if @page.grants_any_right?(@current_user, session, :update, :update_content)
-        mc_status = setup_master_course_restrictions(@page, @context, user_can_edit: true)
-      end
-
-      hash[:WIKI_PAGE] = wiki_page_json(@page, @current_user, session, include_body: true, deep_check_if_needed: true, master_course_status: mc_status)
+      hash[:WIKI_PAGE] = wiki_page_json(@page, @current_user, session, include_body: true, deep_check_if_needed: true)
       version_number = Rails.cache.fetch(["page_version", @page].cache_key) { @page.versions.maximum(:number) }
       hash[:WIKI_PAGE_REVISION] = version_number && StringifyIds.stringify_id(version_number)
       hash[:WIKI_PAGE_SHOW_PATH] = named_context_url(@context, :context_wiki_page_path, @page)
@@ -3360,7 +2528,7 @@ class ApplicationController < ActionController::Base
 
   ASSIGNMENT_GROUPS_TO_FETCH_PER_PAGE_ON_ASSIGNMENTS_INDEX = 50
   def set_js_assignment_data
-    rights = [*RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS, :manage_grades, :read_grades, :manage, :moderate_forum]
+    rights = [*RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS, :manage_grades, :read_grades, :manage]
     permissions = @context.rights_status(@current_user, *rights)
     permissions[:manage_course] = permissions[:manage]
     permissions[:manage] = permissions[:manage_assignments_edit]
@@ -3373,27 +2541,14 @@ class ApplicationController < ActionController::Base
        }]
     end
 
-    current_user_has_been_observer_in_this_course = @context.user_has_been_observer?(@current_user)
-
-    # as of the time of this writing, there are only 2 places where set_js_assignment_data is called:
-    # 1. assignments_controller (context of this will be Course)
-    # 2. courses_controller (context of this will be Account)
-    # discussion_checkpoints_enabled? works for either context
-    account_has_discussion_checkpoints_enabled = @context.discussion_checkpoints_enabled?
-    course_has_peer_reviews_enabled = @context.is_a?(Course) && @context.feature_enabled?(:peer_review_allocation_and_grading)
     prefetch_xhr(api_v1_course_assignment_groups_url(
                    @context,
                    include: [
                      "assignments",
-                     "discussion_topic",
-                     account_has_discussion_checkpoints_enabled && "checkpoints",
-                     (permissions[:manage] || current_user_has_been_observer_in_this_course) && "all_dates",
+                     permissions[:manage] && "all_dates",
                      permissions[:manage] && "module_ids",
-                     peer_reviews_for_a2_enabled? && "assessment_requests",
-                     course_has_peer_reviews_enabled && "peer_review"
                    ].compact_blank,
                    exclude_response_fields: ["description", "rubric"],
-                   exclude_assignment_submission_types: ["wiki_page"],
                    override_assignment_dates: !permissions[:manage],
                    per_page: ASSIGNMENT_GROUPS_TO_FETCH_PER_PAGE_ON_ASSIGNMENTS_INDEX
                  ),
@@ -3410,22 +2565,13 @@ class ApplicationController < ActionController::Base
                context_modules_url: api_v1_course_context_modules_path(@context),
                course_student_submissions_url: api_v1_course_student_submissions_url(@context)
              },
-             POST_TO_SIS: Assignment.sis_grade_export_enabled?(@context),
              PERMISSIONS: permissions,
              HAS_GRADING_PERIODS: @context.grading_periods?,
              VALID_DATE_RANGE: CourseDateRange.new(@context),
-             assignment_menu_tools: external_tools_display_hashes(:assignment_menu),
-             assignment_index_menu_tools: external_tools_display_hashes(:assignment_index_menu),
-             assignment_group_menu_tools: external_tools_display_hashes(:assignment_group_menu),
-             discussion_topic_menu_tools: external_tools_display_hashes(:discussion_topic_menu),
-             quiz_menu_tools: external_tools_display_hashes(:quiz_menu),
-             current_user_has_been_observer_in_this_course:,
-             observed_student_ids: ObserverEnrollment.observed_student_ids(@context, @current_user),
              apply_assignment_group_weights: @context.apply_group_weights?,
-             DISCUSSION_CHECKPOINTS_ENABLED: account_has_discussion_checkpoints_enabled
            })
 
-    conditional_release_js_env(includes: :active_rules)
+
 
     if @context.grading_periods?
       js_env({ active_grading_periods: GradingPeriod.json_for(@context, @current_user) })
@@ -3436,7 +2582,6 @@ class ApplicationController < ActionController::Base
     js_env({
              HAS_GRADING_PERIODS: @context.grading_periods?,
              VALID_DATE_RANGE: CourseDateRange.new(@context),
-             POST_TO_SIS: Assignment.sis_grade_export_enabled?(@context),
              SECTION_LIST: @context.course_sections.active.map do |section|
                              {
                                id: section.id,
@@ -3445,92 +2590,8 @@ class ApplicationController < ActionController::Base
                                override_course_and_term_dates: section.restrict_enrollments_to_section_dates
                              }
                            end,
-             DUE_DATE_REQUIRED_FOR_ACCOUNT: AssignmentUtil.due_date_required_for_account?(@context),
-             DISCUSSION_CHECKPOINTS_ENABLED: @context.discussion_checkpoints_enabled?,
            })
     js_env({ active_grading_periods: GradingPeriod.json_for(@context, @current_user) }) if @context.grading_periods?
-  end
-
-  def google_drive_connection
-    return @google_drive_connection if @google_drive_connection
-
-    ## @real_current_user first ensures that a masquerading user never sees the
-    ## masqueradee's files, but in general you may want to block access to google
-    ## docs for masqueraders earlier in the request
-    if logged_in_user
-      refresh_token, access_token = Rails.cache.fetch(["google_drive_tokens", logged_in_user].cache_key) do
-        service = logged_in_user.user_services.where(service: "google_drive").first
-        service && [service.token, service.secret]
-      end
-    else
-      refresh_token = session[:oauth_gdrive_refresh_token]
-      access_token = session[:oauth_gdrive_access_token]
-    end
-
-    @google_drive_connection = GoogleDrive::Connection.new(refresh_token, access_token, ApplicationController.google_drive_timeout)
-  end
-
-  def user_has_google_drive
-    @user_has_google_drive ||= if logged_in_user
-                                 Rails.cache.fetch_with_batched_keys("user_has_google_drive", batch_object: logged_in_user, batched_keys: :user_services) do
-                                   google_drive_connection.authorized?
-                                 end
-                               else
-                                 google_drive_connection.authorized?
-                               end
-  end
-
-  def setup_live_events_context
-    proc = lambda do
-      benchmark("setup_live_events_context") do
-        ctx = Canvas::LiveEvents.base_context_attributes(@context, @domain_root_account)
-
-        if @current_pseudonym
-          ctx[:user_login] = AuthenticationMethods::FederatedPseudonymAttributes.unique_id ||
-                             @current_pseudonym.unique_id
-
-          ctx[:user_account_id] = @current_pseudonym.global_account_id
-
-          ctx[:user_sis_id] = AuthenticationMethods::FederatedPseudonymAttributes.sis_user_id ||
-                              @current_pseudonym.sis_user_id
-        end
-
-        ctx[:user_id] = @current_user.global_id if @current_user
-        ctx[:time_zone] = @current_user.time_zone if @current_user
-        ctx[:developer_key_id] = @access_token.developer_key.global_id if @access_token
-        ctx[:real_user_id] = @real_current_user.global_id if @real_current_user
-
-        if @context_membership
-          ctx[:context_role] =
-            if @context_membership.respond_to?(:role)
-              @context_membership.role.name
-            elsif @context_membership.respond_to?(:type)
-              @context_membership.type
-            else
-              @context_membership.class.to_s
-            end
-        end
-
-        if (tctx = Thread.current[:context])
-          ctx[:request_id] = tctx[:request_id]
-          ctx[:session_id] = tctx[:session_id]
-        end
-
-        ctx[:hostname] = request.host
-        ctx[:http_method] = request.method
-        ctx[:user_agent] = request.headers["User-Agent"]
-        ctx[:client_ip] = request.remote_ip
-        ctx[:url] = request.url
-        # The Caliper spec uses the spelling "referrer", so use it in the Canvas output JSON too.
-        ctx[:referrer] = request.referer
-        ctx[:producer] = "canvas"
-
-        StringifyIds.recursively_stringify_ids(ctx)
-
-        ctx
-      end
-    end
-    LiveEvents.set_context(proc)
   end
 
   # makes it so you can use the prefetch_xhr erb helper from controllers. They'll be rendered in _head.html.erb
@@ -3553,13 +2614,6 @@ class ApplicationController < ActionController::Base
   end
   helper_method :preload_translation_file
 
-  def manage_live_events_context
-    setup_live_events_context
-    yield
-  ensure
-    LiveEvents.clear_context!
-  end
-
   def can_stream_template?
     if ::Rails.env.test?
       # don't actually stream because it kills selenium
@@ -3574,24 +2628,11 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def recaptcha_enabled?(**)
-    Rails.application.credentials.recaptcha_keys.present? && @domain_root_account.self_registration_captcha?
-  end
-
-  def peer_reviews_for_a2_enabled?
-    current_user_is_student = @context.respond_to?(:user_is_student?) && @context.user_is_student?(@current_user)
-    current_user_is_student && @context.respond_to?(:feature_enabled?) && @context.feature_enabled?(:assignments_2_student)
-  end
-
   # Show Student View button on the following controller/action pages, as long as defined tabs are not hidden
   STUDENT_VIEW_PAGES = {
     "courses#show" => nil,
-    "announcements#index" => Course::TAB_ANNOUNCEMENTS,
-    "announcements#show" => nil,
     "assignments#index" => Course::TAB_ASSIGNMENTS,
     "assignments#show" => nil,
-    "discussion_topics#index" => Course::TAB_DISCUSSIONS,
-    "discussion_topics#show" => nil,
     "context_modules#index" => Course::TAB_MODULES,
     "context#roster" => Course::TAB_PEOPLE,
     "context#roster_user" => nil,
@@ -3602,119 +2643,32 @@ class ApplicationController < ActionController::Base
     "files#react_files" => Course::TAB_FILES,
     "files#show" => nil,
     "assignments#syllabus" => Course::TAB_SYLLABUS,
-    "outcomes#index" => Course::TAB_OUTCOMES,
     "quizzes/quizzes#index" => Course::TAB_QUIZZES,
     "quizzes/quizzes#show" => nil
   }.freeze
 
-  def show_learning_agent_button?
-    return false unless @context.is_a?(Course)
-    return false unless @context_enrollment.is_a?(StudentEnrollment)
-
-    @context.feature_enabled?(:athena_learning_agent_button)
-  end
-  helper_method :show_learning_agent_button?
-
-  def load_learning_agent_env
-    js_env({ ATHENA: Services::Athena.public_app_config(@current_user) })
-  end
-  helper_method :load_learning_agent_env
-
   def show_student_view_button?
     return false unless @context.is_a?(Course) && can_do(@context, @current_user, :use_student_view)
-
-    return false if new_quizzes_navigation_updates? && new_quizzes_lti_tool?
 
     controller_action = "#{params[:controller]}##{params[:action]}"
     STUDENT_VIEW_PAGES.key?(controller_action) && (STUDENT_VIEW_PAGES[controller_action].nil? || !@context.tab_hidden?(STUDENT_VIEW_PAGES[controller_action]))
   end
   helper_method :show_student_view_button?
 
-  def new_quizzes_navigation_updates?
-    Account.site_admin.feature_enabled?(:new_quizzes_navigation_updates)
-  end
-
-  def new_quizzes_lti_tool?
-    @tool&.quiz_lti?
-  end
-
-  def new_quizzes_native_experience_enabled?
-    return false unless @context.respond_to?(:feature_enabled?)
-
-    @context.feature_enabled?(:new_quizzes_native_experience)
-  end
-
-  def show_blueprint_button?
-    @context.is_a?(Course) && MasterCourses::MasterTemplate.is_master_course?(@context)
-  end
-  helper_method :show_blueprint_button?
-
-  def show_immersive_reader?
-    return false if @current_user.blank?
-
-    controller_action = "#{params[:controller]}##{params[:action]}"
-    immersive_reader_pages = %w[assignments#show courses#show assignments#syllabus wiki_pages#front_page wiki_pages#show].freeze
-
-    return false unless immersive_reader_pages.include?(controller_action)
-
-    @context&.root_account&.feature_enabled?(:immersive_reader_wiki_pages) ||
-      @current_user.feature_enabled?(:user_immersive_reader_wiki_pages)
-  end
-  helper_method :show_immersive_reader?
-
-  def should_show_migration_limitation_message
-    @context.is_a?(Course) && @context.user_is_instructor?(@current_user) &&
-      @context.quiz_migration_alert_for_user(@current_user.id).present? &&
-      %r{^/courses/\d+(/assignments|/quizzes|/modules|.?)$}.match?(request.path)
-  end
-  helper_method :should_show_migration_limitation_message
-
   def k5_disabled?
-    K5::UserService.new(@current_user, @domain_root_account, @selected_observed_user).k5_disabled?
+    K5::UserService.new(@current_user, @domain_root_account).k5_disabled?
   end
 
   def k5_user?(check_disabled: true)
-    K5::UserService.new(@current_user, @domain_root_account, @selected_observed_user).k5_user?(check_disabled:)
+    K5::UserService.new(@current_user, @domain_root_account).k5_user?(check_disabled:)
   end
   helper_method :k5_user?
 
-  def potentially_underage_user?
-    @current_user&.underage? || k12? || @domain_root_account&.settings&.dig(:has_underage_users) || k5_user?
-  end
-
-  def should_track_usage(classic_usage_metrics: nil, consented_usage_metrics: nil, cookie_consent_necessary: nil, potentially_underage: nil)
-    classic_usage_metrics ||= @domain_root_account&.feature_enabled?(:send_usage_metrics) && usage_metrics_api_key.present?
-    consented_usage_metrics ||= @domain_root_account&.feature_enabled?(:send_usage_metrics_after_consent) && usage_metrics_regional_api_key.present? && usage_metrics_regional_api_env.present?
-    cookie_consent_necessary ||= @domain_root_account&.feature_enabled?(:cookie_consent_necessary)
-    potentially_underage ||= potentially_underage_user?
-
-    if !@current_user || potentially_underage || (!consented_usage_metrics && !classic_usage_metrics)
-      "no_track_usage"
-    elsif classic_usage_metrics || (consented_usage_metrics && !cookie_consent_necessary)
-      "track_usage"
-    elsif consented_usage_metrics && cookie_consent_necessary
-      "ask_for_consent"
-    end
-  end
-
-  def widget_dashboard_eligible?
-    return false unless @current_user
-
-    @current_user.observer_enrollments.active_or_pending.any? || (!@current_user.active_non_student_enrollment? && !@current_user.account_membership?)
-  end
-
   def use_classic_font?
-    observed_users(@current_user, session) if @current_user&.roles(@domain_root_account)&.include?("observer")
-    K5::UserService.new(@current_user, @domain_root_account, @selected_observed_user).use_classic_font?
+    K5::UserService.new(@current_user, @domain_root_account).use_classic_font?
   end
   helper_method :use_classic_font?
 
-  def react_discussions_post_enabled_for_preferences_use?
-    !!@domain_root_account&.feature_enabled?(:discussions_reporting)
-  end
-  helper_method :react_discussions_post_enabled_for_preferences_use?
-
-  # Similar to Account#recaptcha_key, but does not check the `self_registration_captcha?` setting.
   def captcha_site_key
     Rails.application.credentials.dig(:recaptcha_keys, :client_key)
   end
@@ -3735,10 +2689,6 @@ class ApplicationController < ActionController::Base
     send_file(full_path.to_s, options)
   end
 
-  def inject_ai_feedback_link
-    js_env({ AI_FEEDBACK_LINK: Setting.get("ai_feedback_link", "https://inst.bid/ai/feedback") })
-  end
-
   private
 
   def recursively_transform_errors(obj)
@@ -3754,11 +2704,4 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def study_assist_enabled_tools
-    tools = []
-    tools << "Summarize" if @context.feature_enabled?(:study_assist_summarize)
-    tools << "Quiz me" if @context.feature_enabled?(:study_assist_quiz_me)
-    tools << "Flashcards" if @context.feature_enabled?(:study_assist_flashcards)
-    tools
-  end
 end

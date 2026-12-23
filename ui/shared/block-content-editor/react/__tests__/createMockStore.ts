@@ -20,6 +20,6 @@ import {BlockContentEditorStore, createStore} from '../store'
 
 export const createMockStore = (defaults: Partial<BlockContentEditorStore>) =>
   ({
-    ...createStore({aiAltTextGenerationURL: null, toolbarReorder: false}).get(),
+    ...createStore({toolbarReorder: false}).get(),
     ...defaults,
   }) as BlockContentEditorStore

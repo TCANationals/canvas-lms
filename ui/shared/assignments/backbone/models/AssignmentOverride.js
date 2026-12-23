@@ -25,12 +25,8 @@
 import Backbone from '@canvas/backbone'
 import {extend as lodashExtend} from 'es-toolkit/compat'
 import Section from '@canvas/sections/backbone/models/Section'
-import {useScope as createI18nScope} from '@canvas/i18n'
-import {shimGetterShorthand} from '@canvas/util/legacyCoffeesScriptHelpers'
 
 let AssignmentOverride
-
-const I18n = createI18nScope('assignmentOverride')
 
 export default (AssignmentOverride = (function () {
   AssignmentOverride = class AssignmentOverride extends Backbone.Model {
@@ -55,15 +51,6 @@ export default (AssignmentOverride = (function () {
         lock_at_overridden: true,
         lock_at: null,
       }
-
-      this.conditionalRelease = shimGetterShorthand(
-        {noop_id: '1'},
-        {
-          name() {
-            return I18n.t('Mastery Paths')
-          },
-        },
-      )
     }
 
     initialize() {

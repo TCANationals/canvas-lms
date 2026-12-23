@@ -21,11 +21,10 @@
 module Api::V1::AssignmentOverride
   include Api::V1::Json
 
-  OVERRIDABLE_ID_FIELDS = %i[assignment_id quiz_id context_module_id discussion_topic_id wiki_page_id attachment_id].freeze
+  OVERRIDABLE_ID_FIELDS = %i[assignment_id quiz_id context_module_id wiki_page_id attachment_id].freeze
 
-  def assignment_override_json(override, visible_users = nil, student_names: nil, module_names: nil, include_child_override_due_dates: nil, include_child_peer_review_override_dates: nil, peer_review_override: nil)
+  def assignment_override_json(override, visible_users = nil, student_names: nil, module_names: nil)
     fields = %i[id title unassign_item]
-    fields << :parent_override_id if override.parent_override_id.present?
     OVERRIDABLE_ID_FIELDS.each { |f| fields << f if override.send(f).present? }
     fields.push(:due_at, :all_day, :all_day_date) if override.due_at_overridden
     fields << :unlock_at if override.unlock_at_overridden
@@ -58,43 +57,12 @@ module Api::V1::AssignmentOverride
         json[:title] = override.set.name
       when "Course"
         json[:course_id] = override.set_id
-      when "Noop"
-        json[:noop_id] = override.set_id
-      end
-      if include_child_override_due_dates
-        json[:sub_assignment_due_dates] = override.sub_assignment_due_dates
-      end
-      if include_child_peer_review_override_dates
-        json[:peer_review_dates] = if peer_review_override
-                                     {
-                                       id: peer_review_override.id,
-                                       due_at: peer_review_override.due_at,
-                                       unlock_at: peer_review_override.unlock_at,
-                                       lock_at: peer_review_override.lock_at
-                                     }
-                                   else
-                                     nil
-                                   end
+
       end
     end
   end
 
-  # temporary function to convert discussion_topic_section_visibilities to section overrides
-  # will be able to remove once we deprecate the old section visibilities table
-  def section_visibility_to_override_json(section_visibilities, discussion)
-    section_visibilities.map do |section_visibility|
-      fields = %i[]
-      api_json(section_visibility, @current_user, session, only: fields).tap do |json|
-        json[:discussion_topic_id] = section_visibility.discussion_topic_id
-        json[:course_section_id] = section_visibility.course_section_id
-        json[:unlock_at] = discussion.unlock_at if discussion.unlock_at
-        json[:lock_at] = discussion.lock_at if discussion.lock_at
-        json[:unassign_item] = false
-      end
-    end
-  end
-
-  def assignment_overrides_json(overrides, user = nil, include_names: false, include_child_override_due_dates: false, include_child_peer_review_override_dates: false)
+  def assignment_overrides_json(overrides, user = nil, include_names: false)
     visible_users_ids = ::AssignmentOverride.visible_enrollments_for(overrides.compact, user).select(:user_id)
     # we most likely already have the student_ids preloaded here because of overridden_for, but just in case
     if overrides.any? { |ov| ov.present? && ov.set_type == "ADHOC" && !ov.preloaded_student_ids }
@@ -107,30 +75,12 @@ module Api::V1::AssignmentOverride
       module_names = ContextModule.where(id: module_ids).pluck(:id, :name).to_h
     end
 
-    # Eager load peer review overrides to avoid N+1 queries
-    peer_review_overrides_by_parent_id = if include_child_peer_review_override_dates && overrides.any?(&:present?)
-                                           override_ids = overrides.compact.map(&:id)
-                                           AssignmentOverride
-                                             .active
-                                             .where(parent_override_id: override_ids)
-                                             .index_by(&:parent_override_id)
-                                         else
-                                           {}
-                                         end
-
     overrides.map do |override|
       next unless override
 
-      peer_review_override = if include_child_peer_review_override_dates
-                               peer_review_overrides_by_parent_id[override.id]
-                             else
-                               nil
-                             end
-
-      assignment_override_json(override, visible_users_ids, student_names:, module_names:, include_child_override_due_dates:, include_child_peer_review_override_dates:, peer_review_override:)
+      assignment_override_json(override, visible_users_ids, student_names:, module_names:)
     end
   end
-
   def assignment_override_collection(learning_object, include_students: false)
     overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(learning_object, @current_user)
     if include_students
@@ -271,14 +221,10 @@ module Api::V1::AssignmentOverride
       override_data[:course] = learning_object.context
     end
 
-    if !set_type && data.key?(:noop_id)
-      set_type = "Noop"
-      override_data[:noop_id] = data[:noop_id]
-    end
 
     errors << "one of student_ids, group_id, or course_section_id is required" if !set_type && errors.empty?
 
-    if %w[ADHOC Noop].include?(set_type) && data.key?(:title)
+    if set_type == "ADHOC" && data.key?(:title)
       override_data[:title] = data[:title]
     end
 
@@ -371,12 +317,6 @@ module Api::V1::AssignmentOverride
   end
 
   def update_assignment_override_without_save(override, override_data)
-    if override_data.key?(:noop_id)
-      override.set = nil
-      override.set_type = "Noop"
-      override.set_id = override_data[:noop_id]
-      override.title = override_data[:title]
-    end
 
     if override_data.key?(:students)
       override.set = nil
@@ -564,8 +504,13 @@ module Api::V1::AssignmentOverride
 
     raise ActiveRecord::RecordInvalid, learning_object unless learning_object.valid?
 
-    prepared_overrides[:overrides_to_update].each(&:save!)
-    prepared_overrides[:overrides_to_create].each(&:save!)
+    begin
+      prepared_overrides[:overrides_to_update].each(&:save!)
+      prepared_overrides[:overrides_to_create].each(&:save!)
+    rescue ActiveRecord::RecordInvalid => e
+      learning_object.errors.add(:assignment_overrides, e.record.errors.full_messages.to_sentence)
+      raise ActiveRecord::RecordInvalid, learning_object
+    end
 
     @overrides_affected = prepared_overrides[:overrides_to_delete].size +
                           prepared_overrides[:overrides_to_create].size + prepared_overrides[:overrides_to_update].size
@@ -589,8 +534,6 @@ module Api::V1::AssignmentOverride
       AssignmentOverride.new(assignment_id: learning_object.id, dont_touch_assignment: true)
     when Quizzes::Quiz
       AssignmentOverride.new(quiz_id: learning_object.id, dont_touch_assignment: true)
-    when DiscussionTopic
-      AssignmentOverride.new(discussion_topic_id: learning_object.id, dont_touch_assignment: true)
     when WikiPage
       AssignmentOverride.new(wiki_page_id: learning_object.id)
     when Attachment

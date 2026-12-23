@@ -16,25 +16,25 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {arrayOf, bool, element, func, shape, string} from 'prop-types'
+import {arrayOf, bool, element, func, string} from 'prop-types'
 import CanvasFiles from './CanvasFiles/index'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
 import {USER_GROUPS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import {Flex} from '@instructure/ui-flex'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
-import {IconFolderLine, IconLtiLine} from '@instructure/ui-icons'
-import iframeAllowances from '@canvas/external-apps/iframeAllowances'
+import {IconFolderLine, IconRecordSolid} from '@instructure/ui-icons'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Img} from '@instructure/ui-img'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import {useQuery} from '@apollo/client'
-import React, {useEffect, useState} from 'react'
+import React, {useState} from 'react'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import TakePhotoUrl from '../../../../images/TakePhoto.svg'
 import {Text} from '@instructure/ui-text'
 import WebcamCapture from './WebcamCapture'
-import {WithBreakpoints} from '@instructure/platform-with-breakpoints'
+import RecordingCapture, {recordingFormat} from './RecordingCapture'
+import {WithBreakpoints} from '@canvas/with-breakpoints'
 
 import {View} from '@instructure/ui-view'
 
@@ -57,10 +57,7 @@ const I18n = createI18nScope('assignments_2_MoreOptions')
 // prop to use your own rendering function. It will be called with two
 // properties, cancelButton (a component you can include in the result) and
 // closeModal (a function that will close the modal).
-//
-// The CanvasFileChooser, ExternalTool, and WebcamPhotoUpload components are
-// implementations of this component.
-function BaseUploadTool({children, hideFooter, icon, label, renderFooter, title}) {
+function BaseUploadTool({children, hideFooter, icon, label, renderFooter, title, autoHeight}) {
   const [showModal, setShowModal] = useState(false)
 
   // We specify this to prevent the modal's height from changing due to its
@@ -70,26 +67,6 @@ function BaseUploadTool({children, hideFooter, icon, label, renderFooter, title}
     paddingBottom: '55%',
     position: 'relative',
   }
-
-  useEffect(() => {
-    if (!showModal) {
-      return
-    }
-
-    const handleMessage = e => {
-      if (
-        e.data.subject === 'LtiDeepLinkingResponse' ||
-        e.data.subject === 'A2ExternalContentReady'
-      ) {
-        setShowModal(false)
-      }
-    }
-    window.addEventListener('message', handleMessage)
-
-    return () => {
-      window.removeEventListener('message', handleMessage)
-    }
-  }, [showModal])
 
   const button = (
     <Button
@@ -125,7 +102,6 @@ function BaseUploadTool({children, hideFooter, icon, label, renderFooter, title}
   const modalTitle = title || label
   const modal = (
     <Modal
-      as="form"
       data-testid="upload-file-modal"
       open={showModal}
       onDismiss={closeModal}
@@ -143,7 +119,9 @@ function BaseUploadTool({children, hideFooter, icon, label, renderFooter, title}
         <Heading>{modalTitle}</Heading>
       </Modal.Header>
       <Modal.Body padding="0 x-small">
-        <div style={modalContentsStyle}>{children({close: closeModal})}</div>
+        <div style={autoHeight ? undefined : modalContentsStyle}>
+          {showModal && children({close: closeModal})}
+        </div>
       </Modal.Body>
       {!hideFooter && (
         <Modal.Footer>
@@ -170,6 +148,7 @@ function BaseUploadTool({children, hideFooter, icon, label, renderFooter, title}
 }
 
 BaseUploadTool.propTypes = {
+  autoHeight: bool,
   children: func.isRequired,
   hideFooter: bool,
   icon: element,
@@ -243,40 +222,6 @@ function CanvasFileChooser({allowedExtensions, courseID, onFileSelect, userID}) 
   )
 }
 
-function ExternalTool({launchUrl, tool}) {
-  const icon =
-    tool.settings?.iconUrl != null ? (
-      <Img alt="" src={tool.settings.iconUrl} {...iconDimensions} />
-    ) : (
-      <IconLtiLine size="medium" color="brand" />
-    )
-
-  const iframeStyle = {
-    border: 'none',
-    width: '100%',
-    height: '100%',
-    position: 'absolute',
-  }
-
-  return (
-    <BaseUploadTool icon={icon} label={tool.name}>
-      {() => (
-        <iframe allow={iframeAllowances()} style={iframeStyle} src={launchUrl} title={tool.name} />
-      )}
-    </BaseUploadTool>
-  )
-}
-
-ExternalTool.propTypes = {
-  tool: shape({
-    name: string.isRequired,
-    settings: shape({
-      iconUrl: string,
-    }),
-  }).isRequired,
-  launchUrl: string.isRequired,
-}
-
 function WebcamPhotoUpload({onPhotoTaken}) {
   return (
     <BaseUploadTool
@@ -303,9 +248,10 @@ function MoreOptions({
   courseID,
   handleCanvasFiles,
   handleWebcamPhotoUpload,
+  onRecordingUpload,
   userID,
 }) {
-  if (handleCanvasFiles == null && handleWebcamPhotoUpload == null) {
+  if (!handleCanvasFiles && !handleWebcamPhotoUpload && !onRecordingUpload) {
     return null
   }
 
@@ -318,6 +264,31 @@ function MoreOptions({
           <WebcamPhotoUpload onPhotoTaken={handleWebcamPhotoUpload} />
         </Flex.Item>
       )}
+      {onRecordingUpload &&
+        ['audio', 'video'].map(kind => {
+          const format = recordingFormat(kind, allowedExtensions)
+          if (!format) return null
+
+          return (
+            <Flex.Item key={`${kind}-${format.extension}`} margin={itemMargin} overflowY="visible">
+              <BaseUploadTool
+                autoHeight
+                icon={<IconRecordSolid size="medium" />}
+                label={kind === 'audio' ? I18n.t('Record Audio') : I18n.t('Record Video')}
+              >
+                {({close}) => (
+                  <RecordingCapture
+                    format={format}
+                    onUpload={file => {
+                      onRecordingUpload([file])
+                      close()
+                    }}
+                  />
+                )}
+              </BaseUploadTool>
+            </Flex.Item>
+          )
+        })}
       {handleCanvasFiles && (
         <Flex.Item margin={itemMargin} overflowY="visible">
           <CanvasFileChooser
@@ -337,6 +308,7 @@ MoreOptions.propTypes = {
   courseID: string.isRequired,
   handleCanvasFiles: func,
   handleWebcamPhotoUpload: func,
+  onRecordingUpload: func,
   userID: string,
 }
 

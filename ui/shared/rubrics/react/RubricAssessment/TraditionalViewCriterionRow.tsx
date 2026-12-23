@@ -28,7 +28,6 @@ import type {
   RubricSubmissionUser,
   UpdateAssessmentData,
 } from '../types/rubric'
-import {OutcomeTag} from './OutcomeTag'
 import {LongDescriptionModal} from './LongDescriptionModal'
 import {Link} from '@instructure/ui-link'
 import {TraditionalViewCriterionComment} from './TraditionalViewCriterionComment'
@@ -36,8 +35,6 @@ import {TraditionalViewFreeFormComment} from './TraditionalViewFreeFormComment'
 import {TraditionalViewCriterionPoints} from './TraditionalViewCriterionPoints'
 import {TraditionalViewCriterionRatings} from './TraditionalViewCriterionRatings'
 import {colors, borders} from '@instructure/canvas-theme'
-import {useGetRubricOutcome} from './queries/useGetRubricOutcome'
-import {ProficiencyRating} from '@canvas/graphql/codegen/graphql'
 
 const I18n = createI18nScope('rubrics-assessment-tray')
 
@@ -46,17 +43,13 @@ type TraditionalViewCriterionRowProps = {
   criterion: RubricCriterion
   criterionAssessment?: RubricAssessmentData
   criterionSelfAssessment?: RubricAssessmentData
-  customRatings?: ProficiencyRating[]
   hidePoints: boolean
   isFreeFormCriterionComments: boolean
   isLastIndex: boolean
-  isPeerReview?: boolean
   isPreviewMode: boolean
   ratingOrder: string
   ratingsColumnMinWidth: number
   rubricSavedComments: string[]
-  selectedLearningOutcomeId?: string
-  selectLearningOutcome: (id: string | undefined) => void
   shouldFocusFirstRating?: boolean
   submissionUser?: RubricSubmissionUser
   validationErrors?: string[]
@@ -67,17 +60,13 @@ export const TraditionalViewCriterionRow: FC<TraditionalViewCriterionRowProps> =
   criterion,
   criterionAssessment,
   criterionSelfAssessment,
-  customRatings,
   hidePoints,
   isFreeFormCriterionComments,
   isLastIndex,
-  isPeerReview,
   isPreviewMode,
   ratingOrder,
   ratingsColumnMinWidth,
   rubricSavedComments,
-  selectedLearningOutcomeId,
-  selectLearningOutcome,
   shouldFocusFirstRating = false,
   submissionUser,
   validationErrors,
@@ -107,8 +96,6 @@ export const TraditionalViewCriterionRow: FC<TraditionalViewCriterionRowProps> =
     setPointTextInput(criterionAssessment?.points?.toString() ?? '')
   }, [criterionAssessment, isFreeFormCriterionComments])
 
-  const {data: outcome} = useGetRubricOutcome(selectedLearningOutcomeId)
-
   return (
     <>
       <tr
@@ -127,17 +114,8 @@ export const TraditionalViewCriterionRow: FC<TraditionalViewCriterionRowProps> =
           }}
         >
           <Flex as="div" direction="column" alignItems="stretch" padding="x-small small">
-            {criterion.learningOutcomeId && (
-              <View as="div" margin="0 0 small 0">
-                <OutcomeTag
-                  displayName={criterion.description}
-                  outcome={outcome}
-                  onClick={() => selectLearningOutcome(criterion.learningOutcomeId)}
-                />
-              </View>
-            )}
             <View as="div">
-              <Text weight="bold">{criterion.outcome?.displayName || criterion.description}</Text>
+              <Text weight="bold">{criterion.description}</Text>
             </View>
             <View as="div" margin="small 0 0 0">
               {criterion.longDescription?.trim() && (
@@ -153,15 +131,6 @@ export const TraditionalViewCriterionRow: FC<TraditionalViewCriterionRowProps> =
                 </>
               )}
             </View>
-            {criterion.learningOutcomeId && (
-              <View as="div" margin="xxx-small 0 0 0">
-                <Text size="small">
-                  {I18n.t('Threshold: %{threshold}', {
-                    threshold: possibleString(criterion.masteryPoints),
-                  })}
-                </Text>
-              </View>
-            )}
           </Flex>
         </td>
         {isFreeFormCriterionComments ? (
@@ -170,7 +139,6 @@ export const TraditionalViewCriterionRow: FC<TraditionalViewCriterionRowProps> =
             criterion={criterion}
             hasValidationError={hasValidationError}
             hidePoints={hidePoints}
-            isPeerReview={isPeerReview}
             isPreviewMode={isPreviewMode}
             minWidth="25.5rem"
             rubricSavedComments={rubricSavedComments}
@@ -182,7 +150,6 @@ export const TraditionalViewCriterionRow: FC<TraditionalViewCriterionRowProps> =
             criterion={criterion}
             criterionAssessment={criterionAssessment}
             criterionSelfAssessment={criterionSelfAssessment}
-            customRatings={customRatings}
             hasValidationError={hasValidationError}
             hidePoints={hidePoints}
             isPreviewMode={isPreviewMode}

@@ -19,7 +19,7 @@
 import React, {useEffect, useState} from 'react'
 import {useEditor, useNode} from '@craftjs/core'
 import {MediaBlockToolbar} from './MediaBlockToolbar'
-import {MediaBlockPreviewThumbnail} from './MediaBlockPreviewThumbnail'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 import {useClassNames} from '../../../../utils'
 import {type MediaBlockProps} from './types'
 import {BlockResizer} from '../../../editor/BlockResizer'
@@ -28,14 +28,14 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('block-editor')
 
-const MediaBlock = ({src, title, height = '50', width = '50', attachmentId}: MediaBlockProps) => {
+const MediaBlock = ({height = '50', width = '50', attachmentId}: MediaBlockProps) => {
   const {enabled} = useEditor(state => ({
     enabled: state.options.enabled,
   }))
   const {
     connectors: {connect, drag},
   } = useNode()
-  const clazz = useClassNames(enabled, {empty: !src}, ['block', 'media-block'])
+  const clazz = useClassNames(enabled, {empty: !attachmentId}, ['block', 'media-block'])
   const [dynamicHeight, setDynamicHeight] = useState<string>(height)
   const [dynamicWidth, setDynamicWidth] = useState(width)
   const [blockRef, setBlockRef] = useState<HTMLDivElement | null>(null)
@@ -47,7 +47,7 @@ const MediaBlock = ({src, title, height = '50', width = '50', attachmentId}: Med
     setDynamicHeight(`${height}px`)
   }, [width, height, blockRef])
 
-  if (!src) {
+  if (!attachmentId) {
     return (
       <div
         role="treeitem"
@@ -82,33 +82,7 @@ const MediaBlock = ({src, title, height = '50', width = '50', attachmentId}: Med
           setBlockRef(el)
         }}
       >
-        {enabled ? (
-          <MediaBlockPreviewThumbnail
-            src={src || MediaBlock.craft.defaultProps.src}
-            attachmentId={attachmentId}
-            title={title || ''}
-            onThumbnailLoad={() => {
-              if (blockRef && blockRef.querySelector('img.media_thumbnail')) {
-                const thumbnail = blockRef.querySelector('img.media_thumbnail') as HTMLImageElement
-                setDynamicHeight(`${thumbnail.naturalHeight.toString()}px`)
-                setDynamicWidth(`${thumbnail.naturalWidth.toString()}px`)
-              }
-            }}
-          />
-        ) : (
-          <iframe
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'inline-block',
-              objectFit: 'cover',
-            }}
-            title={title || ''}
-            data-media-type="video"
-            allow="fullscreen"
-            src={src || MediaBlock.craft.defaultProps.src}
-          />
-        )}
+        <LocalMediaPlayer attachment_id={attachmentId} explicitSize={{width: '100%', height: '100%'}} />
       </div>
     )
   }

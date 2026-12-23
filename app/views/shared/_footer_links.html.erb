@@ -15,3 +15,6 @@
 # You should have received a copy of the GNU Affero General Public License along
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 %>
+<% if Canvas.revision.present? %>
+  <%= link_to t("ContestHub source code (AGPLv3)"), "/contesthub-#{Canvas.revision}.tar.gz" %>
+<% end %>

@@ -296,13 +296,11 @@ describe('FiltersPanel', () => {
       const resourceTypeGroup = screen.getByTestId('resource-type-checkbox-group')
       const wikiPageCheckbox = within(resourceTypeGroup).getByLabelText('Pages')
       const assignmentCheckbox = within(resourceTypeGroup).getByLabelText('Assignments')
-      const discussionTopicCheckbox = within(resourceTypeGroup).getByLabelText('Discussion topics')
 
       await userEvent.click(wikiPageCheckbox)
 
       expect(wikiPageCheckbox).not.toBeChecked()
       expect(assignmentCheckbox).toBeChecked()
-      expect(discussionTopicCheckbox).toBeChecked()
     })
 
     it('handle state selection', async () => {
@@ -342,16 +340,6 @@ describe('FiltersPanel', () => {
   })
 
   describe('apply filters button', () => {
-    it('has data-pendo attribute', async () => {
-      render(<FiltersPanel {...defaultProps} />)
-
-      const toggleButton = screen.getByRole('button', {name: 'Filter resources'})
-      await userEvent.click(toggleButton!)
-
-      const applyButton = screen.getByTestId('apply-filters-button')
-      expect(applyButton).toHaveAttribute('data-pendo', 'apply-filters-button')
-    })
-
     it('calls onFilterChange with current filter selections when apply is clicked', async () => {
       render(<FiltersPanel {...defaultProps} />)
 
@@ -554,43 +542,4 @@ describe('FiltersPanel', () => {
     })
   })
 
-  describe('additional resources feature flag', () => {
-    it('shows discussion topics checkbox when feature is enabled', async () => {
-      // additionalResourcesEnabled is true by default in beforeEach
-      render(<FiltersPanel {...defaultProps} />)
-
-      const toggleButton = screen.getByTestId('filter-resources-toggle')
-      await userEvent.click(toggleButton!)
-
-      const resourceTypeGroup = screen.getByTestId('resource-type-checkbox-group')
-      expect(within(resourceTypeGroup).getByLabelText('Discussion topics')).toBeInTheDocument()
-      expect(within(resourceTypeGroup).getByLabelText('Announcements')).toBeInTheDocument()
-      expect(within(resourceTypeGroup).getByLabelText('Syllabus')).toBeInTheDocument()
-    })
-
-    it('hides discussion topics checkbox when feature is disabled', async () => {
-      // Override the mock to return false
-      vi.mocked(useAccessibilityScansStore).mockImplementation((selector: any) => {
-        if (typeof selector === 'function') {
-          return selector({additionalResourcesEnabled: false})
-        }
-        return {additionalResourcesEnabled: false}
-      })
-
-      render(<FiltersPanel {...defaultProps} />)
-
-      const toggleButton = screen.getByTestId('filter-resources-toggle')
-      await userEvent.click(toggleButton!)
-
-      const resourceTypeGroup = screen.getByTestId('resource-type-checkbox-group')
-      expect(
-        within(resourceTypeGroup).queryByLabelText('Discussion topics'),
-      ).not.toBeInTheDocument()
-      expect(within(resourceTypeGroup).queryByLabelText('Announcements')).not.toBeInTheDocument()
-      expect(within(resourceTypeGroup).queryByLabelText('Syllabus')).not.toBeInTheDocument()
-      // But Pages and Assignments should still be there
-      expect(within(resourceTypeGroup).getByLabelText('Pages')).toBeInTheDocument()
-      expect(within(resourceTypeGroup).getByLabelText('Assignments')).toBeInTheDocument()
-    })
-  })
 })

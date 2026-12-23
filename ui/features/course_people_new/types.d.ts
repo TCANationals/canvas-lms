@@ -23,14 +23,12 @@ import {
   TEACHER_ENROLLMENT,
   STUDENT_ENROLLMENT,
   TA_ENROLLMENT,
-  OBSERVER_ENROLLMENT,
   DESIGNER_ENROLLMENT,
   TEACHER_ROLE,
   STUDENT_ROLE,
   TA_ROLE,
-  OBSERVER_ROLE,
   DESIGNER_ROLE,
-} from './react/util/constants'
+} from './util/constants'
 
 interface EnvPermissions {
   can_read_roster: boolean
@@ -40,8 +38,6 @@ interface EnvPermissions {
   can_view_all_grades: boolean
   read_reports: boolean
   user_is_instructor: boolean
-  self_registration: boolean
-  can_generate_observer_pairing_code: boolean
   view_user_logins: boolean
   read_sis: boolean
   can_manage_differentiation_tags: boolean
@@ -54,8 +50,6 @@ interface EnvCourse {
   groups_url: string
   prior_enrollments_url: string
   interactions_report_url: string
-  user_services_url: string
-  observer_pairing_codes_url: string
   hideSectionsOnCourseUsersPage: boolean
   allowAssignToDifferentiationTags: boolean
   concluded: boolean
@@ -65,7 +59,6 @@ export type EnrollmentType =
   | typeof TEACHER_ENROLLMENT
   | typeof STUDENT_ENROLLMENT
   | typeof TA_ENROLLMENT
-  | typeof OBSERVER_ENROLLMENT
   | typeof DESIGNER_ENROLLMENT
 
 export interface EnvRole {
@@ -91,7 +84,6 @@ export interface CoursePeopleContextType {
   activeGranularEnrollmentPermissions: string[]
   allowAssignToDifferentiationTags: boolean
   canAllowCourseAdminActions: boolean
-  canGenerateObserverPairingCode: boolean
   canManageStudents: boolean
   canManageDifferentiationTags: boolean
   canReadPriorRoster: boolean
@@ -102,11 +94,8 @@ export interface CoursePeopleContextType {
   courseConcluded: boolean
   groupsUrl: string
   interactionsReportUrl: string
-  observerPairingCodesUrl: string
   priorEnrollmentsUrl: string
-  selfRegistration: boolean
   userIsInstructor: boolean
-  userServicesUrl: string
   canViewLoginIdColumn: boolean
   canViewSisIdColumn: boolean
   hideSectionsOnCourseUsersPage: boolean
@@ -131,11 +120,6 @@ export type Enrollment = {
     _id: string
     name: string
   }
-  temporaryEnrollmentSourceUserId: string | null
-  associatedUser: {
-    _id: string
-    name: string
-  } | null
 }
 
 export type CustomLink = {
@@ -160,7 +144,6 @@ export type SisRole =
   | typeof TEACHER_ROLE
   | typeof STUDENT_ROLE
   | typeof TA_ROLE
-  | typeof OBSERVER_ROLE
   | typeof DESIGNER_ROLE
 
 export type SortField =

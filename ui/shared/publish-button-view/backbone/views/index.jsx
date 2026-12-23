@@ -55,11 +55,6 @@ export default (function (superClass) {
 
   PublishButton.optionProperty('unpublishText')
 
-  // # This indicates that the button is disabled specifically because it is
-  // # associated with a moderated assignment that the current user does not
-  // # have the Select Final Grade permission.
-  PublishButton.optionProperty('disabledForModeration')
-
   PublishButton.prototype.tagName = 'button'
 
   PublishButton.prototype.className = 'btn'
@@ -184,22 +179,11 @@ export default (function (superClass) {
         (function (_this) {
           return function () {
             _this.hideOverlayLoadingSpinner()
-            let ref, ref1
             _this.trigger('publish')
             _this.enable()
             _this.render()
             _this.setFocusToElement()
-            if (
-              !['discussion_topic', 'quiz', 'assignment'].includes(
-                _this.model.attributes.module_type,
-              ) ||
-              (_this.model.attributes.module_type === 'discussion_topic' &&
-                !((ref = _this.$el[0]) != null
-                  ? (ref1 = ref.dataset) != null
-                    ? ref1.assignmentId
-                    : void 0
-                  : void 0))
-            ) {
+              if (!['quiz', 'assignment'].includes(_this.model.attributes.module_type)) {
               return false
             }
             const $sgLink = $(
@@ -365,9 +349,6 @@ export default (function (superClass) {
     if (this.model.get('bulkPublishInFlight')) {
       this.disable()
     }
-    if (ENV.horizon_course && this.model.get('publishable') === false) {
-      this.disable()
-    }
     return this
   }
 
@@ -441,14 +422,7 @@ export default (function (superClass) {
     const $row = this.$el.closest('.ig-row')
     $row.toggleClass('ig-published', this.model.get('published'))
 
-    // uneditable because the current user does not have the Select Final
-    // Grade permission.
-    if (this.model.get('disabledForModeration')) {
-      return this.disableWithMessage(
-        'You do not have permissions to edit this moderated assignment',
-      )
-      // unpublishable (i.e., able to be unpublished)
-    } else if (this.model.get('unpublishable') == null || this.model.get('unpublishable')) {
+    if (this.model.get('unpublishable') == null || this.model.get('unpublishable')) {
       this.enable()
       this.$el.data('tooltip', 'left')
       this.$el.attr('title', options.text)

@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import type {Card, ActivityStreamSummary} from '../types.d'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
 interface HasPosition {
@@ -55,7 +55,6 @@ export function mapDashboardResponseToCard(data: any): Card[] {
           isFavorited: card.isFavorited,
           enrollmentType: card.enrollmentType,
           enrollmentState: card.enrollmentState,
-          observee: card.observee,
           position: card.position,
           published: card.published,
           canChangeCoursePublishState: card.canChangeCoursePublishState,
@@ -64,7 +63,6 @@ export function mapDashboardResponseToCard(data: any): Card[] {
           frontPageTitle: card.frontPageTitle,
           isK5Subject: card.isK5Subject,
           isHomeroom: card.isHomeroom,
-          canReadAnnouncements: card.canReadAnnouncements,
           canManage: card.canManage,
           longName: card.longName,
         }

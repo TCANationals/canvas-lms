@@ -18,7 +18,6 @@
 
 import {difference, isEmpty, union, find} from 'es-toolkit/compat'
 import AssignmentOverride from '@canvas/assignments/backbone/models/AssignmentOverride'
-import Section from '@canvas/sections/backbone/models/Section'
 
 const TokenActions = {
   // -------------------
@@ -31,8 +30,6 @@ const TokenActions = {
       return this.handleSectionTokenAdd(newToken, overridesFromRow)
     } else if (newToken.group_id) {
       return this.handleGroupTokenAdd(newToken, overridesFromRow)
-    } else if (newToken.noop_id) {
-      return this.handleNoopTokenAdd(newToken, overridesFromRow)
     } else {
       return this.handleStudentTokenAdd(newToken, overridesFromRow)
     }
@@ -83,21 +80,6 @@ const TokenActions = {
     return this.addStudentToExistingAdhocOverride(newToken, freshOverride, overridesFromRow)
   },
 
-  // -- Adding Noop --
-
-  handleNoopTokenAdd(token, overridesFromRow) {
-    const newOverride = this.newOverrideForRow({
-      noop_id: token.noop_id,
-      title: token.name,
-    })
-
-    if (token == AssignmentOverride.conditionalRelease) {
-      overridesFromRow = this.removeDefaultSection(overridesFromRow)
-    }
-
-    return union(overridesFromRow, [newOverride])
-  },
-
   // -------------------
   //  Removing Tokens
   // -------------------
@@ -107,8 +89,6 @@ const TokenActions = {
       return this.handleSectionTokenRemove(tokenToRemove, overridesFromRow)
     } else if (tokenToRemove.group_id) {
       return this.handleGroupTokenRemove(tokenToRemove, overridesFromRow)
-    } else if (tokenToRemove.noop_id) {
-      return this.handleNoopTokenRemove(tokenToRemove, overridesFromRow)
     } else {
       return this.handleStudentTokenRemove(tokenToRemove, overridesFromRow)
     }
@@ -122,10 +102,6 @@ const TokenActions = {
     return this.removeForType('group_id', tokenToRemove, overridesFromRow)
   },
 
-  handleNoopTokenRemove(tokenToRemove, overridesFromRow) {
-    return this.removeForType('noop_id', tokenToRemove, overridesFromRow)
-  },
-
   removeForType(selector, tokenToRemove, overridesFromRow) {
     const overrideToRemove = find(
       overridesFromRow,
@@ -133,13 +109,6 @@ const TokenActions = {
     )
 
     return difference(overridesFromRow, [overrideToRemove])
-  },
-
-  removeDefaultSection(overridesFromRow) {
-    return this.handleTokenRemove(
-      {course_section_id: Section.defaultDueDateSectionID},
-      overridesFromRow,
-    )
   },
 
   handleStudentTokenRemove(tokenToRemove, overridesFromRow) {

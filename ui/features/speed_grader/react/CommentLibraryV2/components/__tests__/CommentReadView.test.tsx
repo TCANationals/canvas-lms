@@ -24,7 +24,7 @@ import CommentReadView from '../CommentReadView'
 import * as shave from '@canvas/shave'
 
 vi.mock('@canvas/shave')
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 describe('CommentReadView', () => {
   afterEach(() => {

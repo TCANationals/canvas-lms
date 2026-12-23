@@ -19,7 +19,6 @@
 import $ from 'jquery'
 import * as uploadFileModule from '@canvas/upload-file'
 import AttemptTab from '../AttemptTab'
-import {EXTERNAL_TOOLS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import TextEntry from '../AttemptType/TextEntry'
 import {render, waitFor} from '@testing-library/react'
 import {mockAssignmentAndSubmission} from '@canvas/assignments/graphql/studentMocks'
@@ -61,15 +60,6 @@ const server = setupServer(
   }),
 )
 
-const defaultMocks = (result = {data: {course: {externalToolsConnection: {nodes: []}}}}) => [
-  {
-    request: {
-      query: EXTERNAL_TOOLS_QUERY,
-      variables: {courseID: '1'},
-    },
-    result,
-  },
-]
 const CUSTOM_TIMEOUT_LIMIT = 1000
 describe('ContentTabs', () => {
   beforeAll(() => {
@@ -121,7 +111,7 @@ describe('ContentTabs', () => {
 
   const renderAttemptTab = async props => {
     const retval = render(
-      <MockedProvider mocks={defaultMocks()}>
+      <MockedProvider>
         <AttemptTab {...props} focusAttemptOnInit={false} />
       </MockedProvider>,
     )
@@ -147,7 +137,7 @@ describe('ContentTabs', () => {
   }
 
   describe('the submission type is student_annotation', () => {
-    it('renders the canvadocs iframe', async () => {
+    it('renders the document-preview iframe', async () => {
       const assignmentAndSubmission = await mockAssignmentAndSubmission({
         Assignment: {submissionTypes: ['student_annotation']},
       })
@@ -163,10 +153,9 @@ describe('ContentTabs', () => {
         </MockedProvider>,
       )
       await new Promise(resolve => setTimeout(resolve, CUSTOM_TIMEOUT_LIMIT))
-      expect(await waitFor(() => getByTestId('canvadocs-pane'))).toBeInTheDocument()
+      expect(await waitFor(() => getByTestId('document-preview-pane'))).toBeInTheDocument()
     })
   })
-
   describe('the submission type is online_text_entry', () => {
     let submitButtonRef
     beforeAll(async () => {
@@ -194,7 +183,7 @@ describe('ContentTabs', () => {
       $('#flash_screenreader_holder').remove()
       // Clean up any remaining TinyMCE instances
       if (typeof tinymce !== 'undefined') {
-        tinymce.editors.forEach(editor => editor.remove())
+        tinymce.get().forEach(editor => editor.remove())
       }
     })
 
@@ -269,7 +258,7 @@ describe('ContentTabs', () => {
 
           // Wrap in MockedProvider to ensure consistent context
           const {findByTestId} = render(
-            <MockedProvider mocks={defaultMocks()}>
+            <MockedProvider>
               <StudentViewContext.Provider value={{allowChangesToSubmission: false}}>
                 <AttemptTab {...props} focusAttemptOnInit={false} />
               </StudentViewContext.Provider>

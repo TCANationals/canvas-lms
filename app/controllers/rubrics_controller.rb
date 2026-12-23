@@ -22,36 +22,20 @@
 class RubricsController < ApplicationController
   before_action :require_context
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index, :show]
-
   before_action { |c| c.active_tab = "rubrics" }
 
-  include Api::V1::Outcome
-  include Api::V1::Progress
   include K5Mode
 
   def index
     permission = @context.is_a?(User) ? :manage : [:manage_rubrics, :read_rubrics]
     return unless authorized_action(@context, @current_user, permission)
 
-    if @context.is_a?(Course) && @context.horizon_course?
-      redirect_to named_context_url(@context, :context_context_modules_url)
-      return
-    end
-
     js_env({
-             ROOT_OUTCOME_GROUP: get_root_outcome,
              PERMISSIONS: {
-               manage_outcomes: @context.grants_right?(@current_user, session, :manage_outcomes),
                manage_rubrics: @context.grants_right?(@current_user, session, :manage_rubrics)
              },
-             NON_SCORING_RUBRICS: @domain_root_account.feature_enabled?(:non_scoring_rubrics),
-             OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: @domain_root_account.feature_enabled?(:outcomes_new_decaying_average_calculation)
+             NON_SCORING_RUBRICS: @domain_root_account.feature_enabled?(:non_scoring_rubrics)
            })
-
-    mastery_scales_js_env
     set_tutorial_js_env
 
     if @context.feature_enabled?(:enhanced_rubrics)
@@ -77,14 +61,7 @@ class RubricsController < ApplicationController
     is_enhanced_rubrics = @context.feature_enabled?(:enhanced_rubrics)
 
     if params[:id].match?(Api::ID_REGEX) || is_enhanced_rubrics
-      js_env({
-               ROOT_OUTCOME_GROUP: get_root_outcome,
-               PERMISSIONS: {
-                 manage_rubrics: @context.grants_right?(@current_user, session, :manage_rubrics)
-               },
-               OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: @domain_root_account.feature_enabled?(:outcomes_new_decaying_average_calculation)
-             })
-      mastery_scales_js_env
+      js_env({ PERMISSIONS: { manage_rubrics: @context.grants_right?(@current_user, session, :manage_rubrics) } })
 
       if is_enhanced_rubrics
         js_env({
@@ -198,7 +175,7 @@ class RubricsController < ApplicationController
   #   An indexed Hash of RubricCriteria objects where the keys are integer ids and the values are the RubricCriteria objects
   def update
     association_params = if params[:rubric_association]
-                           params[:rubric_association].permit(:use_for_grading, :title, :purpose, :url, :hide_score_total, :hide_points, :hide_outcome_results, :bookmarked)
+                           params[:rubric_association].permit(:use_for_grading, :title, :purpose, :url, :hide_score_total, :hide_points, :bookmarked)
                          else
                            {}
                          end
@@ -244,132 +221,10 @@ class RubricsController < ApplicationController
       track_metrics
       json_res = {}
       json_res[:rubric] = @rubric.as_json(methods: :criteria, include_root: false, permissions: { user: @current_user, session: }) if @rubric
-      json_res[:rubric_association] = @association.as_json(include_root: false, include: [:assessment_requests], permissions: { user: @current_user, session: }) if @association
+      json_res[:rubric_association] = @association.as_json(include_root: false, permissions: { user: @current_user, session: }) if @association
       json_res[:rubric_association][:skip_updating_points_possible] = skip_points_update if json_res && json_res[:rubric_association]
       render json: json_res
     end
-  end
-
-  MAX_LLM_INPUT_CHARS = 1000
-  ALLOWED_GENERATE_PARAMS = %w[criteria_count rating_count total_points use_range additional_prompt_info grade_level standard].freeze
-  def llm_criteria
-    return render_unauthorized_action unless Rubric.ai_rubrics_enabled?(context)
-
-    association_object = RubricAssociation.get_association_object(params[:rubric_association])
-    return render_unauthorized_action unless association_object
-
-    return unless can_manage_rubrics_or_association_object?(association_object)
-
-    generate_options = (params[:generate_options] || {}).permit(*ALLOWED_GENERATE_PARAMS)
-    generate_options[:use_range] = value_to_boolean(generate_options[:use_range])
-    generate_options[:additional_prompt_info] = generate_options[:additional_prompt_info].presence
-    if generate_options[:criteria_count].present? && !(2..8).cover?(generate_options[:criteria_count].to_i)
-      return render json: { error: "criteria_count must be between 2 and 8 inclusive" }, status: :bad_request
-    end
-    if generate_options[:rating_count].present? && !(2..8).cover?(generate_options[:rating_count].to_i)
-      return render json: { error: "rating_count must be between 2 and 8 inclusive" }, status: :bad_request
-    end
-    if generate_options[:total_points].present? && generate_options[:total_points].to_f <= 0
-      return render json: { error: "total_points must be greater than 0" }, status: :bad_request
-    end
-    if generate_options[:additional_prompt_info].present? && generate_options[:additional_prompt_info].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "additional_prompt_info must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-    if generate_options[:standard].present? && generate_options[:standard].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "standard must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-
-    progress = Progress.create!(context: association_object, user: @current_user, tag: "llm_rubric_generation")
-    progress.process_job(
-      Rubric,
-      :process_generate_criteria_via_llm,
-      {
-        priority: Delayed::HIGH_PRIORITY,
-        n_strand: ["Rubric.process_generate_criteria_via_llm", @domain_root_account.global_id],
-        max_attempts: 3,
-      },
-      @context,
-      @current_user,
-      association_object,
-      generate_options.to_h
-    )
-
-    InstStatsd::Statsd.distributed_increment("rubrics.ai_generated")
-
-    render json: progress_json(progress, @current_user, session)
-  end
-
-  ALLOWED_REGENERATE_PARAMS = %w[criterion_id additional_user_prompt].freeze
-  def llm_regenerate_criteria
-    return render_unauthorized_action unless Rubric.ai_rubrics_enabled?(context)
-
-    association_object = RubricAssociation.get_association_object(params[:rubric_association])
-    return render_unauthorized_action unless association_object
-
-    return unless can_manage_rubrics_or_association_object?(association_object)
-
-    criteria_params = params.fetch(:criteria, {}).values.map do |crit|
-      crit.permit(
-        :id,
-        :description,
-        :long_description,
-        :points,
-        :criterion_use_range,
-        :learning_outcome_id,
-        :ignore_for_scoring,
-        :mastery_points,
-        :generated,
-        ratings: %i[id criterion_id description long_description points]
-      )
-    end
-
-    if criteria_params.empty?
-      return render json: { error: "criteria must be provided" }, status: :bad_request
-    end
-
-    regenerate_options = params.fetch(:regenerate_options, {}).permit(*ALLOWED_REGENERATE_PARAMS)
-    regenerate_options[:criteria] = criteria_params
-    if regenerate_options[:additional_user_prompt].present? && regenerate_options[:additional_user_prompt].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "additional_user_prompt must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-
-    generate_options = params.fetch(:generate_options, {}).permit(*ALLOWED_GENERATE_PARAMS)
-    generate_options[:use_range] = value_to_boolean(generate_options[:use_range])
-    if generate_options[:criteria_count].present? && !(2..8).cover?(generate_options[:criteria_count].to_i)
-      return render json: { error: "criteria_count must be between 2 and 8 inclusive" }, status: :bad_request
-    end
-    if generate_options[:rating_count].present? && !(2..8).cover?(generate_options[:rating_count].to_i)
-      return render json: { error: "rating_count must be between 2 and 8 inclusive" }, status: :bad_request
-    end
-    if generate_options[:total_points].present? && generate_options[:total_points].to_f <= 0
-      return render json: { error: "total_points must be greater than 0" }, status: :bad_request
-    end
-    if generate_options[:additional_prompt_info].present? && generate_options[:additional_prompt_info].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "additional_prompt_info must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-    if generate_options[:standard].present? && generate_options[:standard].length > MAX_LLM_INPUT_CHARS
-      return render json: { error: "standard must be #{MAX_LLM_INPUT_CHARS} characters or less" }, status: :bad_request
-    end
-
-    progress = Progress.create!(context: association_object, user: @current_user, tag: "llm_rubric_regeneration")
-    progress.process_job(
-      Rubric,
-      :process_regenerate_criteria_via_llm,
-      {
-        priority: Delayed::HIGH_PRIORITY,
-        n_strand: ["Rubric.process_regenerate_criteria_via_llm", @domain_root_account.global_id],
-        max_attempts: 3,
-      },
-      @context,
-      @current_user,
-      association_object,
-      regenerate_options.to_h,
-      generate_options.to_h
-    )
-
-    InstStatsd::Statsd.distributed_increment("rubrics.ai_regenerated")
-
-    render json: progress_json(progress, @current_user, session)
   end
 
   # @API Delete a single
@@ -384,22 +239,6 @@ class RubricsController < ApplicationController
       render json: @rubric
     end
   end
-
-  # Internal: Find and format the given context's root outcome group.
-  #
-  # Returns a JSON outcome object or nil.
-  def get_root_outcome
-    root_outcome = if @context.respond_to?(:root_outcome_group)
-                     @context.root_outcome_group
-                   elsif @context.respond_to?(:account)
-                     @context.account.root_outcome_group
-                   end
-
-    return nil if root_outcome.nil?
-
-    outcome_group_json(root_outcome, @current_user, session)
-  end
-  protected :get_root_outcome
 
   private
 

@@ -39,17 +39,7 @@ const generateItems = (count: number): ModuleItem[] =>
       id: `content-${i}`,
       title: `Content ${i}`,
     },
-    masterCourseRestrictions: {
-      all: false,
-      availabilityDates: false,
-      content: false,
-      dueDates: false,
-      lockDates: false,
-      points: false,
-      settings: false,
-    },
   }))
-
 // Mock the context providers and hooks that the component depends on
 const mockContextModule = {
   courseId: 'test-course-id',

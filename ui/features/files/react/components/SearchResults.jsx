@@ -30,7 +30,6 @@ import LoadingIndicator from './LoadingIndicator'
 import FilePreview from '@canvas/files/react/components/FilePreview'
 import page from 'page'
 import FocusStore from '../legacy/modules/FocusStore'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 
 const I18n = createI18nScope('react_files')
@@ -135,7 +134,6 @@ SearchResults.render = function () {
                 userCanDeleteFilesForContext={this.props.userCanDeleteFilesForContext}
                 userCanRestrictFilesForContext={this.props.userCanRestrictFilesForContext}
                 usageRightsRequiredForContext={this.props.usageRightsRequiredForContext}
-                externalToolsForContext={this.props.externalToolsForContext}
                 previewItem={this.props.previewItem.bind(null, child)}
                 dndOptions={this.props.dndOptions}
                 modalOptions={this.props.modalOptions}
@@ -146,11 +144,6 @@ SearchResults.render = function () {
                     this.setState({copyFileId: child.id})
                   }
                 }}
-                onSendToClick={child => {
-                  if (child instanceof File) {
-                    this.setState({sendFileId: child.id})
-                  }
-                }}
               />
             ))}
 
@@ -158,17 +151,6 @@ SearchResults.render = function () {
 
           {this.renderFilePreview()}
         </div>
-        {this.state.sendFileId && (
-          <DirectShareUserModal
-            contentShare={{content_id: this.state.sendFileId, content_type: 'attachment'}}
-            courseId={ENV.COURSE_ID}
-            onDismiss={() => {
-              this.setState({sendFileId: null})
-            }}
-            open={!!this.state.sendFileId}
-          />
-        )}
-
         {this.state.copyFileId && (
           <DirectShareCourseTray
             contentSelection={{attachments: [this.state.copyFileId]}}

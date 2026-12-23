@@ -18,32 +18,13 @@
 
 import IndexMenuActions from '../actions/IndexMenuActions'
 
-const {SET_MODAL_OPEN, LAUNCH_TOOL, SET_TOOLS, SET_WEIGHTED} = IndexMenuActions
+const {SET_WEIGHTED} = IndexMenuActions
 
 const initialState = {
-  externalTools: [],
-  modalIsOpen: false,
-  selectedTool: null,
   weighted: false,
 }
 
 const handlers = {
-  [SET_MODAL_OPEN]: (state, action) => {
-    const newState = {...state, modalIsOpen: action.payload}
-    return newState
-  },
-
-  [LAUNCH_TOOL]: (state, action) => {
-    const newState = {...state, selectedTool: action.payload, modalIsOpen: true}
-    return newState
-  },
-
-  [SET_TOOLS]: (state, action) => {
-    const newState = {...state, externalTools: action.payload}
-
-    return newState
-  },
-
   [SET_WEIGHTED]: (state, action) => {
     const newState = {...state, weighted: action.payload}
 

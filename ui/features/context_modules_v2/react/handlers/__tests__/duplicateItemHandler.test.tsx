@@ -42,21 +42,10 @@ const itemId = 'itm-9'
 const duplicatePath = `/api/v1/courses/${courseId}/modules/items/${itemId}/duplicate`
 const baseProviderProps = {
   courseId: '42',
-  isMasterCourse: false,
-  isChildCourse: false,
   permissions: contextModuleDefaultProps.permissions,
-  NEW_QUIZZES_ENABLED: contextModuleDefaultProps.NEW_QUIZZES_ENABLED,
-  NEW_QUIZZES_BY_DEFAULT: contextModuleDefaultProps.NEW_QUIZZES_BY_DEFAULT,
-  DEFAULT_POST_TO_SIS: contextModuleDefaultProps.DEFAULT_POST_TO_SIS,
   teacherViewEnabled: true,
   studentViewEnabled: true,
   restrictQuantitativeData: false,
-  isObserver: false,
-  observedStudent: null,
-  moduleMenuModalTools: [],
-  moduleGroupMenuTools: [],
-  moduleMenuTools: [],
-  moduleIndexMenuModalTools: [],
 }
 
 const server = setupServer(
@@ -200,7 +189,6 @@ describe('ModuleItemList duplicate loading banner', () => {
               indent: 0,
               content: {id: 'c-1', _id: 'c-1', published: true, canUnpublish: true} as any,
               position: 0,
-              masterCourseRestrictions: null,
             },
           ]}
         />

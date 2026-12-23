@@ -67,8 +67,6 @@ export const rubric = {
       points: 3,
       id: '7_391',
       criterion_use_range: false,
-      learning_outcome_id: '612',
-      mastery_points: 3,
       ignore_for_scoring: false,
       ratings: [
         {
@@ -113,7 +111,6 @@ const pointsAssessment = {
     {
       points: 3.2,
       criterion_id: '_1384',
-      learning_outcome_id: null,
       description: 'bleh',
       comments_enabled: true,
       comments: "i'd like to say some things",
@@ -122,11 +119,9 @@ const pointsAssessment = {
     {
       points: 3,
       criterion_id: '7_391',
-      learning_outcome_id: '612',
       description: 'Naturligvis hadde han ogsaa længe forstaat hvorfor Inger hadde.',
       comments_enabled: true,
       comments: 'here too',
-      above_threshold: false,
       id: '7_6639',
     },
   ],
@@ -148,7 +143,6 @@ const pointsAssessment = {
     bookmarked: true,
     context_code: 'course_6',
     hide_points: false,
-    hide_outcome_results: false,
   },
 }
 
@@ -166,7 +160,6 @@ const freeFormAssessment = {
     {
       points: 0,
       criterion_id: '_1384',
-      learning_outcome_id: null,
       description: 'No Marks',
       comments_enabled: true,
       comments: '',
@@ -175,11 +168,9 @@ const freeFormAssessment = {
     {
       points: 0,
       criterion_id: '7_391',
-      learning_outcome_id: '612',
       description: 'No details',
       comments_enabled: true,
       comments: 'I award you no points, and may God have mercy on your soul.',
-      above_threshold: false,
       comments_html: 'I award you <b>no</b> points, and may God have mercy on your soul.',
     },
   ],
@@ -201,7 +192,6 @@ const freeFormAssessment = {
     bookmarked: true,
     context_code: 'course_6',
     hide_points: false,
-    hide_outcome_results: false,
   },
 }
 

@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {useMutation} from '@apollo/client'
 import React, {useContext, useEffect, useState} from 'react'

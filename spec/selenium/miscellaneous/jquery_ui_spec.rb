@@ -202,7 +202,7 @@ describe "jquery ui" do
     it "opens every time when pressing return" do
       container = f(".al-selenium")
       options = ".al-options:visible"
-      scroll_to(f(".footer-logo"))
+      scroll_to(container)
       expect(container).not_to contain_jqcss(options)
       active.send_keys(:return)
       expect(container).to contain_jqcss(options)

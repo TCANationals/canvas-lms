@@ -25,7 +25,6 @@ import Criterion from './Criterion'
 import {getSavedComments} from './helpers'
 import {roundIfWhole} from './Points'
 import {rubricAssessmentShape, rubricAssociationShape, rubricShape} from './types'
-import AiUsageButton from './components/AiUsageButton'
 
 const I18n = createI18nScope('edit_rubricRubric')
 
@@ -52,20 +51,16 @@ const HiddenTableRow = ({children}) => <tr style={{visibility: 'collapse'}}>{chi
 HiddenTableRow.displayName = 'Row'
 
 const Rubric = ({
-  allowExtraCredit = false,
-  customRatings = [],
   onAssessmentChange = null,
   rubric,
   rubricAssessment = null,
   rubricAssociation = {},
-  isAiEvaluated = false,
   isSummary = false,
   flexWidth = false,
 }) => {
   const tableRef = useRef()
   const [narrowColWidths, setNarrowColWidths] = useState(undefined)
 
-  const peerReview = get(rubricAssessment, 'assessment_type') === 'peer_review'
   const assessing = onAssessmentChange !== null
   const priorData = get(rubricAssessment, 'data', [])
   const byCriteria = keyBy(priorData, ra => ra.criterion_id)
@@ -109,12 +104,10 @@ const Rubric = ({
     const assessment = byCriteria[criterion.id]
     return (
       <Criterion
-        allowExtraCredit={allowExtraCredit}
-        allowSavedComments={!peerReview}
+        allowSavedComments
         key={criterion.id}
         assessment={assessment}
         criterion={criterion}
-        customRatings={customRatings}
         freeForm={freeForm}
         isSummary={isSummary}
         onAssessmentChange={assessing ? onCriteriaChange(criterion.id) : undefined}
@@ -197,7 +190,6 @@ const Rubric = ({
             <Table.ColHeader id="rubric-title" colSpan={numColumns}>
               <Flex justifyItems="space-between" alignItems="center" padding="0">
                 {rubric.title}
-                {isAiEvaluated && <AiUsageButton />}
               </Flex>
             </Table.ColHeader>
           </Table.Row>
@@ -223,8 +215,6 @@ const Rubric = ({
 }
 
 Rubric.propTypes = {
-  allowExtraCredit: PropTypes.bool,
-  customRatings: PropTypes.arrayOf(PropTypes.object),
   onAssessmentChange: PropTypes.func,
   rubric: PropTypes.shape(rubricShape).isRequired,
   rubricAssessment: props => {

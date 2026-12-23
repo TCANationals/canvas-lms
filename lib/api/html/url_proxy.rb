@@ -23,25 +23,13 @@ module Api
     # maps canvas URLs to API URL helpers
     # target array is return type, helper, name of each capture, and optionally a Hash of extra arguments
     API_ROUTE_MAP = {
-      # list discussion topics
-      %r{^/courses/(#{ID})/discussion_topics$} => ["[Discussion]", :api_v1_course_discussion_topics_url, :course_id],
-      %r{^/groups/(#{ID})/discussion_topics$} => ["[Discussion]", :api_v1_group_discussion_topics_url, :group_id],
-
-      # get a single topic
-      %r{^/courses/(#{ID})/discussion_topics/(#{ID})$} => ["Discussion", :api_v1_course_discussion_topic_url, :course_id, :topic_id],
-      %r{^/groups/(#{ID})/discussion_topics/(#{ID})$} => ["Discussion", :api_v1_group_discussion_topic_url, :group_id, :topic_id],
-
       # List pages
       %r{^/courses/(#{ID})/wiki$} => ["[Page]", :api_v1_course_wiki_pages_url, :course_id],
-      %r{^/groups/(#{ID})/wiki$} => ["[Page]", :api_v1_group_wiki_pages_url, :group_id],
       %r{^/courses/(#{ID})/pages$} => ["[Page]", :api_v1_course_wiki_pages_url, :course_id],
-      %r{^/groups/(#{ID})/pages$} => ["[Page]", :api_v1_group_wiki_pages_url, :group_id],
 
       # Show page
       %r{^/courses/(#{ID})/wiki/([^/?]+)(?:\?[^/]+)?} => ["Page", :api_v1_course_wiki_page_url, :course_id, :url_or_id],
-      %r{^/groups/(#{ID})/wiki/([^/?]+)(?:\?[^/]+)?} => ["Page", :api_v1_group_wiki_page_url, :group_id, :url_or_id],
       %r{^/courses/(#{ID})/pages/([^/?]+)(?:\?[^/]+)?} => ["Page", :api_v1_course_wiki_page_url, :course_id, :url_or_id],
-      %r{^/groups/(#{ID})/pages/([^/?]+)(?:\?[^/]+)?} => ["Page", :api_v1_group_wiki_page_url, :group_id, :url_or_id],
 
       # List assignments
       %r{^/courses/(#{ID})/assignments$} => ["[Assignment]", :api_v1_course_assignments_url, :course_id],
@@ -71,9 +59,6 @@ module Api
 
       # Get module
       %r{^/courses/(#{ID})/modules/(#{ID})$} => ["Module", :api_v1_course_context_module_url, :course_id, :id],
-
-      # Launch LTI tool
-      %r{^/courses/(#{ID})/external_tools/retrieve\?url=(.*)$} => ["SessionlessLaunchUrl", :api_v1_course_external_tool_sessionless_launch_url, :course_id, :url],
     }.freeze
 
     class UrlProxy
@@ -87,38 +72,12 @@ module Api
         @target_shard = target_shard || context.shard
       end
 
-      def media_object_thumbnail_url(media_id)
-        proxy.media_object_thumbnail_url(media_id, width: 550, height: 448, type: 3, host:, protocol:)
-      end
-
-      def media_context
-        # not all objects are clean to find media urls for.
-        # If the current context is one of those classes,
-        # then we should look up what the actual context is that
-        # would have a reasonable media url on it (usually a course).
-        # If you are trying to do "media_redirect_url" on a context
-        # where you're finding a media url helper doesn't exist, you probably
-        # need to add a case here.
-        case context
-        when Announcement
-          context.context
-        when CourseSection, DiscussionTopic, Group, WikiPage
-          context.course
-        when DiscussionEntry
-          context.discussion_topic.course
-        when Message
-          context.media_context
-        else
-          context
-        end
-      end
-
-      def media_redirect_url(media_id, media_type)
-        proxy.polymorphic_url([media_context, :media_download], entryId: media_id, media_type:, redirect: "1", host:, protocol:)
+      def media_redirect_url(media_id)
+        proxy.media_object_redirect_url(media_id, host:, protocol:)
       end
 
       def show_media_tracks_url(media_object_id, media_id)
-        proxy.show_media_tracks_url(media_object_id, media_id, format: :json, host:, protocol:)
+        proxy.show_media_tracks_url(media_object_id, media_id, host:, protocol:)
       end
 
       # rewrite any html attributes that are urls but just absolute paths, to
@@ -164,7 +123,7 @@ module Api
           args.merge! (api_route.slice(2, match.captures.size).zip match.captures).to_h
           # transpose IDs in the URL
           transpose_ids(args) if context.shard != target_shard
-          if args[:url] && (return_type == "SessionlessLaunchUrl" || (return_type == "Page" && url.include?("titleize=0")))
+        if args[:url] && return_type == "Page" && url.include?("titleize=0")
             args[:url] = URI::DEFAULT_PARSER.unescape(args[:url])
           end
           api_route.slice(match.captures.size + 2, 1).each { |opts| args.merge!(opts) }

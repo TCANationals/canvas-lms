@@ -35,21 +35,6 @@ module Canvas::Security
   class Recryption
     def self.execute(encryption_key)
       {
-        Account => {
-          encrypted_column: :turnitin_crypted_secret,
-          salt_column: :turnitin_salt,
-          key: "instructure_turnitin_secret_shared"
-        },
-        AuthenticationProvider => {
-          encrypted_column: :auth_crypted_password,
-          salt_column: :auth_password_salt,
-          key: "instructure_auth"
-        },
-        UserService => {
-          encrypted_column: :crypted_password,
-          salt_column: :password_salt,
-          key: "instructure_user_service"
-        },
         User => {
           encrypted_column: :otp_secret_key_enc,
           salt_column: :otp_secret_key_salt,

@@ -26,7 +26,7 @@ const inlineMediaComment = {
   buildMinimizerLink: () =>
     $(
       `<a href="#" style="font-size: 0.8em;">
-      ${htmlEscape(I18n.t('links.minimize_embedded_kaltura_content', 'Minimize embedded content'))}
+      ${htmlEscape(I18n.t('Minimize embedded content'))}
     </a>`,
     ),
 
@@ -46,7 +46,7 @@ const inlineMediaComment = {
     if (!attachmentId || isNaN(attachmentId)) {
       const href = $link.attr('href')
       const regex = /\/files\/(\d+)/
-      const match = href.match(regex)
+      const match = href?.match(regex)
 
       if (match) {
         attachmentId = match[1]
@@ -56,13 +56,12 @@ const inlineMediaComment = {
   },
 
   collapseComment($holder) {
-    __guard__($holder.find('video,audio').data('mediaelementplayer'), x => x.pause())
     $holder.remove()
   },
 }
 
 const initialFocusInnerhold = e => {
-  $(e.target).find('div.mejs-audio').focus()
+  $(e.target).find('iframe').focus()
 }
 
 const minTdWidth = 300
@@ -90,13 +89,6 @@ const resizeContainingTd = $link => {
 
 $(document).on('click', 'a.instructure_inline_media_comment', function (event) {
   event.preventDefault()
-  if (!INST.kalturaSettings) {
-    window.alert(
-      I18n.t('alerts.kaltura_disabled', 'Kaltura has been disabled for this Canvas site'),
-    )
-    return
-  }
-
   const $link = $(this)
 
   let mediaType = 'video'
@@ -143,7 +135,3 @@ $(document).on('click', 'a.instructure_inline_media_comment', function (event) {
 })
 
 export default inlineMediaComment
-
-function __guard__(value, transform) {
-  return typeof value !== 'undefined' && value !== null ? transform(value) : undefined
-}

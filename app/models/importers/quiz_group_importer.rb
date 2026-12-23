@@ -25,47 +25,32 @@ module Importers
       hash = hash.with_indifferent_access
       item ||= Quizzes::QuizGroup.where(quiz_id: quiz, migration_id: hash[:migration_id].try(:to_s)).first
       item ||= quiz.quiz_groups.temp_record
-      item.mark_as_importing!(migration)
       item.migration_id = hash[:migration_id]
       item.question_points = hash[:question_points]
       item.pick_count = hash[:pick_count]
       item.position = position
       item.name = hash[:title] || t("#quizzes.quiz_group.question_group", "Question Group")
-      if hash[:question_bank_migration_id]
-        if hash[:question_bank_is_external] && migration&.user && hash[:question_bank_context].present? && hash[:question_bank_migration_id].present?
-          bank = nil
-          bank_context = nil
-
-          unless migration.cross_institution?
-            case hash[:question_bank_context]
-            when /account_(\d*)/
-              bank_context = Account.where(id: $1).first
-            when /course_(\d*)/
-              bank_context = Course.where(id: $1).first
-            end
-
-            if bank_context
-              bank = bank_context.assessment_question_banks.where(id: hash[:question_bank_migration_id]).first
-            end
+      item.assessment_question_bank = nil
+      if (key = hash[:question_bank_migration_id])
+        bank = context.assessment_question_banks.find_by(migration_id: key)
+        if !bank && migration&.for_course_copy? && migration.user && !migration.cross_institution?
+          # Resolve external references only against banks actually linked by
+          # the source course, never by a database ID supplied in an archive.
+          question_data[:source_banks] ||= source_banks(migration)
+          bank = question_data[:source_banks][key]
+          if bank && !bank.grants_right?(migration.user, :read) && !(bank.context_type == "Account" && context.account_chain_ids.include?(bank.context_id))
+            migration.add_warning(t("#quizzes.quiz_group.errors.no_permissions", "User didn't have permission to reference question bank in quiz group %{group_name}", group_name: item.name))
+            bank = nil
           end
-
-          if bank
-            if bank.grants_right?(migration.user, :read) || (bank_context.is_a?(Account) && context.account_chain_ids.include?(bank_context.id))
-              # if it's account-level they'd still be able to see it in the list to link to a new question group even though they can't directly view it... weird
-              item.assessment_question_bank_id = bank.id
-            else
-              migration.add_warning(t("#quizzes.quiz_group.errors.no_permissions", "User didn't have permission to reference question bank in quiz group %{group_name}", group_name: item.name))
-            end
-          else
-            migration.add_warning(t("#quizzes.quiz_group.errors.no_bank", "Couldn't find the question bank for quiz group %{group_name}", group_name: item.name))
-          end
-        elsif (bank = context.assessment_question_banks.where(migration_id: hash[:question_bank_migration_id]).first)
-          item.assessment_question_bank_id = bank.id
+        elsif !bank
+          migration&.add_warning(t("#quizzes.quiz_group.errors.no_bank", "Couldn't find the question bank for quiz group %{group_name}", group_name: item.name))
         end
+        item.assessment_question_bank = bank
       end
       item.save!
       hash[:questions].each_with_index do |question, i|
-        next unless (aq = question_data[:aq_data][question[:migration_id]] || question_data[:aq_data][question[:assessment_question_migration_id]])
+        aq = question[:question_type] == "text_only_question" ? question : question_data[:aq_data][question[:migration_id]]
+        next unless aq
 
         Importers::QuizQuestionImporter.import_from_migration(aq,
                                                               question,
@@ -78,6 +63,17 @@ module Importers
       end
 
       item
+    end
+
+    def self.source_banks(migration)
+      source = migration.source_course
+      source.shard.activate do
+        bank_ids = Quizzes::QuizGroup.where(quiz_id: source.quizzes.active.select(:id)).select(:assessment_question_bank_id)
+        global = migration.use_global_identifiers?
+        AssessmentQuestionBank.active.where(id: bank_ids).where.not(context: source).index_by do |bank|
+          CC::CCHelper.create_key(bank, global:)
+        end
+      end
     end
   end
 end

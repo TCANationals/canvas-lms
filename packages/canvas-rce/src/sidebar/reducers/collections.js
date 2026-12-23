@@ -42,9 +42,7 @@ function boundCollectionReducer(key) {
 
 // combine a collection reducer for each collection we care about
 export default combineReducers({
-  announcements: boundCollectionReducer('announcements'),
   assignments: boundCollectionReducer('assignments'),
-  discussions: boundCollectionReducer('discussions'),
   modules: boundCollectionReducer('modules'),
   quizzes: boundCollectionReducer('quizzes'),
   wikiPages: boundCollectionReducer('wikiPages'),

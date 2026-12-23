@@ -37,11 +37,11 @@ import type {Rubric, RubricAssociation} from '../../types/rubric'
 import {RubricAssessmentTray} from '../../RubricAssessment'
 import {addRubricToAssignment, AssignmentRubric, removeRubricFromAssignment} from '../queries'
 import {RubricSearchTray} from './RubricSearchTray/RubricSearchTray'
-import {showFlashError, showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashError, showFlashSuccess} from '@canvas/alerts'
 import {RubricSelfAssessmentSettings} from './RubricSelfAssessmentSettings'
 import {DeleteConfirmModal} from './DeleteConfirmModal'
 import {Tooltip} from '@instructure/ui-tooltip'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 import {Flex} from '@instructure/ui-flex'
 
@@ -57,7 +57,6 @@ export type RubricAssignmentContainerProps = {
   courseId: string
   currentUserId: string
   rubricSelfAssessmentFFEnabled: boolean
-  aiRubricsEnabled: boolean
   onRubricChange?: (
     rubric: AssignmentRubric | undefined,
     rubricAssociation: RubricAssociation | undefined,
@@ -74,7 +73,6 @@ export const RubricAssignmentContainer = ({
   courseId,
   currentUserId,
   rubricSelfAssessmentFFEnabled,
-  aiRubricsEnabled,
   onRubricChange,
   containerStyles: customContainerStyles,
 }: RubricAssignmentContainerProps) => {
@@ -85,7 +83,6 @@ export const RubricAssignmentContainer = ({
   const [isSearchTrayOpen, setIsSearchTrayOpen] = useState(false)
   const [searchPreviewRubric, setSearchPreviewRubric] = useState<Rubric>()
   const [isDeleteConfirmModalOpen, setIsDeleteConfirmModalOpen] = useState(false)
-  const [_criteriaViaLlm, setCriteriaViaLlm] = useState(false)
   const [assignmentPoints, setAssignmentPoints] = useState(assignmentPointsPossible)
 
   const shouldUnlink = ((rubric?.association_count ?? 0) > 1 || rubric?.public) ?? false
@@ -140,7 +137,6 @@ export const RubricAssignmentContainer = ({
       return
     }
 
-    setCriteriaViaLlm(false)
     setRubricCreateModalOpen(true)
   }
 
@@ -156,21 +152,6 @@ export const RubricAssignmentContainer = ({
       const pointsPossibleElement = document.querySelector('#assignment_show .points_possible')
       if (pointsPossibleElement) {
         pointsPossibleElement.textContent = String(pointsPossible ?? 0)
-      }
-
-      const discussion_points_text = I18n.t(
-        'discussion_points_possible',
-        {one: '%{count} point possible', other: '%{count} points possible'},
-        {
-          count: pointsPossible,
-          precision: 2,
-          strip_insignificant_zeros: true,
-        },
-      )
-
-      const discussionPointsElement = document.querySelector('.discussion-title .discussion-points')
-      if (discussionPointsElement) {
-        discussionPointsElement.textContent = discussion_points_text
       }
     }
   }
@@ -278,10 +259,7 @@ export const RubricAssignmentContainer = ({
                 margin="0"
                 renderIcon={<IconAddLine />}
                 data-testid="create-assignment-rubric-button"
-                onClick={() => {
-                  setCriteriaViaLlm(false)
-                  setRubricCreateModalOpen(true)
-                }}
+                onClick={() => setRubricCreateModalOpen(true)}
               >
                 {I18n.t('Create Rubric')}
               </Button>
@@ -313,11 +291,7 @@ export const RubricAssignmentContainer = ({
         isOpen={rubricCreateModalOpen}
         rubric={rubric}
         rubricAssociation={rubricAssociation}
-        aiRubricsEnabled={aiRubricsEnabled}
-        onDismiss={() => {
-          setCriteriaViaLlm(false)
-          setRubricCreateModalOpen(false)
-        }}
+        onDismiss={() => setRubricCreateModalOpen(false)}
         onSaveRubric={handleSaveRubric}
       />
       <RubricAssessmentTray

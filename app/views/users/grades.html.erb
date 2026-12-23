@@ -36,35 +36,6 @@
 <% end %>
 </table>
 <% end %>
-<% unless @presenter.observed_enrollments.empty? %>
-<h2 style="margin-top: 20px;"><%= t('linked_student_accounts', 'Linked Student Accounts') %></h2>
-<table class="course_details observer_grades">
-<% @presenter.observed_enrollments.each do |enrollment| %>
-  <tr>
-    <td class="course"><a href="<%= course_student_grades_path(enrollment.course_id, enrollment.user_id) %>"><%= context_user_name(enrollment.course, enrollment.user_id) %>, <%= enrollment.course.name %></a></td>
-    <td class="percent">
-      <% if enrollment.course.hide_final_grades? || (@grading_periods[enrollment.course_id] && @grading_periods[enrollment.course_id][:selected_period_id] == 0) && !enrollment.course.display_totals_for_all_grading_periods?%>
-        --
-      <% elsif @grades&.dig(:observed_enrollments, enrollment.course_id, enrollment.user_id) %>
-        <% if enrollment.course.restrict_quantitative_data?(@current_user) %>
-          <%= enrollment.course.score_to_grade(@grades[:observed_enrollments][enrollment.course_id][enrollment.user_id], user: @current_user) %>
-        <% else %>
-          <%= @grades[:observed_enrollments][enrollment.course_id][enrollment.user_id] %>%
-        <% end %>
-      <% else %>
-        <%= t('no_grade', 'no grade') %>
-      <% end %>
-    </td>
-    <td style="display: none;"><a href="#" title="<%= t('send_teacher_message', 'Send a Message to the Teacher') %>" class="no-hover"><%= image_tag "email.png", :alt => t('Send a Message to the Teacher') %></a></td>
-    <td class="grading_period_dropdown">
-      <% if @grading_periods[enrollment.course_id] %>
-          <%= render partial: "shared/grading_periods_selector", locals: {selected_period_id: @grading_periods[enrollment.course_id][:selected_period_id], enrollment_id: enrollment.global_id, grading_periods: @grading_periods[enrollment.course_id][:periods], all_grading_periods_option: enrollment.course.display_totals_for_all_grading_periods?} %>
-      <% end %>
-    </td>
-  </tr>
-<% end %>
-</table>
-<% end %>
 <% unless @presenter.teacher_enrollments.empty? %>
 <h2 style="margin-top: 20px;"><%= t('current_teacher_courses', "Courses I'm Teaching") %></h2>
 <table class="course_details teacher_grades">

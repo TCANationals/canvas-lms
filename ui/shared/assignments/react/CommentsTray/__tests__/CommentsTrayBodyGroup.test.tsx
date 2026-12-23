@@ -33,7 +33,6 @@ async function mockSubmissionCommentQuery(overrides = {}, variableOverrides = {}
   const variables = {
     submissionAttempt: 0,
     submissionId: '1',
-    peerReview: false,
     ...variableOverrides,
   }
   const allOverrides = [
@@ -93,8 +92,7 @@ describe('CommentsTrayBody - group assignments', () => {
       <StudentViewContext.Provider
         value={{
           allowChangesToSubmission: true,
-          allowPeerReviewComments: true,
-          isObserver: false,
+          allowSubmissionComments: true,
         }}
       >
         <MockedProvider mocks={mocks}>
@@ -127,7 +125,7 @@ describe('CommentsTrayBody - group assignments', () => {
     ])
     const {queryByText} = render(
       // @ts-expect-error
-      <StudentViewContext.Provider value={{allowChangesToSubmission: true, isObserver: false}}>
+      <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
         <MockedProvider mocks={mocks}>
           <CommentsTrayBody {...props} />
         </MockedProvider>
@@ -143,7 +141,7 @@ describe('CommentsTrayBody - group assignments', () => {
     const props = await mockAssignmentAndSubmission()
     const {queryByText} = render(
       // @ts-expect-error
-      <StudentViewContext.Provider value={{allowChangesToSubmission: true, isObserver: false}}>
+      <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
         <MockedProvider mocks={mocks}>
           <CommentsTrayBody {...props} />
         </MockedProvider>

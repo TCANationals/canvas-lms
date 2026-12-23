@@ -25,8 +25,6 @@ Rails.autoloaders.main.ignore(Rails.root.join("app/jsx"))
 Rails.autoloaders.main.ignore(
   # we don't want zeitwerk to try to eager_load some "Version" constant from any plugins
   "#{__dir__}/../../gems/plugins/simply_versioned/lib/simply_versioned/gem_version.rb",
-  "#{__dir__}/../../gems/plugins/account_reports/lib/account_reports/version.rb",
-  "#{__dir__}/../../gems/plugins/moodle_importer/lib/moodle_importer/version.rb",
   "#{__dir__}/../../gems/plugins/*/lib/cops"
 )
 
@@ -36,10 +34,7 @@ Rails.autoloaders.each do |autoloader|
     "api_serialization" => "APISerialization",
     "api_serializer" => "APISerializer",
     "aws" => "AWS",
-    "basic_lti" => "BasicLTI",
-    "basic_lti_links" => "BasicLTILinks",
     "brandable_css" => "BrandableCSS",
-    "cas" => "CAS",
     "cc" => "CC",
     "cc_helper" => "CCHelper",
     "cc_exporter" => "CCExporter",
@@ -49,18 +44,14 @@ Rails.autoloaders.each do |autoloader|
     "id_loader" => "IDLoader",
     "ims" => "IMS",
     "inst_fs" => "InstFS",
-    "ldap" => "LDAP",
     "legacy_id_interface" => "LegacyIDInterface",
-    "open_id_connect" => "OpenIDConnect",
     "saml" => "SAML",
     "sis" => "SIS",
     "sisid_loader" => "SISIDLoader",
     "sms_presenter" => "SMSPresenter",
     "ssl_common" => "SSLCommon",
-    "turnitin_id" => "TurnitinID",
     "uk_federation" => "UKFederation",
     "unsharded_id_loader" => "UnshardedIDLoader",
-    "vericite" => "VeriCite",
     "xml_helper" => "XMLHelper"
   )
 end

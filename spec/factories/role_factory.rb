@@ -42,10 +42,6 @@ module Factories
     custom_role("DesignerEnrollment", name, opts)
   end
 
-  def custom_observer_role(name, opts = {})
-    custom_role("ObserverEnrollment", name, opts)
-  end
-
   def custom_account_role(name, opts = {})
     custom_role(Role::DEFAULT_ACCOUNT_TYPE, name, opts)
   end
@@ -64,10 +60,6 @@ module Factories
 
   def designer_role(root_account_id: Account.default.id)
     Role.get_built_in_role("DesignerEnrollment", root_account_id:)
-  end
-
-  def observer_role(root_account_id: Account.default.id)
-    Role.get_built_in_role("ObserverEnrollment", root_account_id:)
   end
 
   def admin_role(root_account_id: Account.default.id)

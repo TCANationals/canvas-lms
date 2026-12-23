@@ -22,13 +22,13 @@ import {waitFor} from '@testing-library/react'
 
 import GradeOverride from '@canvas/grading/GradeOverride'
 import GradeOverrideInfo from '@canvas/grading/GradeEntry/GradeOverrideInfo'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import * as FinalGradeOverrideApi from '@canvas/grading/FinalGradeOverrideApi'
 import FinalGradeOverrides from '../index'
 
 // Mock the external dependencies
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashAlert: vi.fn(),

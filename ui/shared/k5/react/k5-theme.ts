@@ -27,8 +27,7 @@ import {
   canvasHighContrast as canvasHighContrastTheme,
 } from '@instructure/ui-themes'
 import {mergeDeep} from '@instructure/ui-utils'
-import {Day, Grouping, PlannerItem} from '@canvas/planner'
-import {getTypography} from '@instructure/platform-instui-bindings'
+import {getTypography} from '@canvas/instui-bindings'
 
 export function getBaseThemeVars(
   highContrast: boolean,
@@ -72,7 +71,7 @@ export const getK5ThemeOverrides = (
   useClassicFont: boolean,
   useDyslexicFont: boolean,
 ) => {
-  const {typography, borders, colors} = getK5ThemeVars(
+  const {typography} = getK5ThemeVars(
     highContrast,
     useClassicFont,
     useDyslexicFont,
@@ -92,17 +91,6 @@ export const getK5ThemeOverrides = (
     'Tabs.Tab': {
       fontSize: '1.25rem',
     },
-    [Grouping.componentId]: {
-      borderTopWidth: borders.widthMedium,
-      heroPadding: '0.125rem',
-    },
-    [Day.componentId]: {
-      secondaryFontSize: '1rem',
-    },
-    [PlannerItem.componentId]: {
-      iconColor: colors.contrasts.grey125125,
-      secondaryColor: colors.contrasts.grey125125,
-    },
     'Table.Cell': {
       padding: '1rem 0.75rem',
     },
@@ -119,18 +107,6 @@ export const getResourcesTheme = () => ({
     h3FontSize: '1.125rem',
   },
 })
-
-// A few overrides for the planner
-export const getPlannerTheme = (highContrast: boolean) => {
-  const {colors} = getBaseThemeVars(highContrast, false, false)
-
-  return {
-    ToggleDetails: {
-      iconColor: colors.contrasts.blue4570,
-      textColor: colors.contrasts.blue4570,
-    },
-  }
-}
 
 export const getK5ThemeVars = (
   highContrast: boolean,

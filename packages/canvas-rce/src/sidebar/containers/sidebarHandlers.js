@@ -20,7 +20,6 @@ import {changeTab, changeAccordion} from '../actions/ui'
 import {fetchInitialPage, fetchNextPage} from '../actions/data'
 import {fetchInitialImages, fetchNextImages} from '../actions/images'
 import {
-  createMediaServerSession,
   fetchFolders,
   openOrCloseUploadForm,
   // saveMediaRecording,
@@ -33,7 +32,7 @@ import {
 import {toggle as toggleFolder} from '../actions/files'
 import {openOrCloseNewPageForm} from '../actions/links'
 import {fetchInitialDocs, fetchNextDocs} from '../actions/documents'
-import {fetchInitialMedia, fetchNextMedia, updateMediaObject} from '../actions/media'
+import {fetchInitialMedia, fetchNextMedia} from '../actions/media'
 import {changeContext, changeSearchString, changeSortBy} from '../actions/filter'
 import {allFilesLoading} from '../actions/all_files'
 import {get as getSession} from '../actions/session'
@@ -60,14 +59,12 @@ export default function propsFromDispatch(dispatch) {
     startMediaUpload: fileMetaProps => dispatch(uploadToMediaFolder(fileMetaProps)),
     startMediaUploadInStandaloneMode: fileMetaProps =>
       dispatch(uploadToMediaFolderWithoutEditor(fileMetaProps)),
-    createMediaServerSession: () => dispatch(createMediaServerSession()),
     // saveMediaRecording: (file, editor, dismiss) => dispatch(saveMediaRecording(file, editor, dismiss)),
     mediaUploadComplete: (error, uploadData) => dispatch(mediaUploadComplete(error, uploadData)),
     fetchInitialDocs: () => dispatch(fetchInitialDocs()),
     fetchNextDocs: () => dispatch(fetchNextDocs()),
     fetchInitialMedia: () => dispatch(fetchInitialMedia()),
     fetchNextMedia: () => dispatch(fetchNextMedia()),
-    updateMediaObject: new_values => dispatch(updateMediaObject(new_values)),
     onChangeContext: newContext => dispatch(changeContext(newContext)),
     onChangeSearchString: searchString => dispatch(changeSearchString(searchString)),
     onChangeSortBy: sortBy => dispatch(changeSortBy(sortBy)),

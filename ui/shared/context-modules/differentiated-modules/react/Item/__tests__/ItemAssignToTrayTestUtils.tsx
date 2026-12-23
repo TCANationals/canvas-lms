@@ -18,7 +18,7 @@
 
 import React from 'react'
 import {render} from '@testing-library/react'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import {setupServer} from 'msw/node'
@@ -79,9 +79,6 @@ export const DEFAULT_DATE_DETAILS = {
 }
 
 export const baseMockHandlers = [
-  http.get('/api/v1/courses/1/settings', () => {
-    return HttpResponse.json({conditional_release: false})
-  }),
   // Use path without query params - MSW matches on path and ignores query params
   http.get('/api/v1/courses/1/assignments/23/date_details', () => {
     return HttpResponse.json(DEFAULT_DATE_DETAILS)
@@ -113,9 +110,6 @@ export const baseMockHandlers = [
   http.get('/api/v1/courses/1/quizzes/23/date_details', () => {
     return HttpResponse.json({})
   }),
-  http.get('/api/v1/courses/1/discussion_topics/23/date_details', () => {
-    return HttpResponse.json({})
-  }),
   http.get('/api/v1/courses/1/pages/23/date_details', () => {
     return HttpResponse.json({})
   }),
@@ -144,9 +138,6 @@ export function setupEnv() {
     },
     HAS_GRADING_PERIODS: false,
     SECTION_LIST: [{id: '4'}, {id: '5'}],
-    POST_TO_SIS: false,
-    DUE_DATE_REQUIRED_FOR_ACCOUNT: false,
-    MASTER_COURSE_DATA: undefined,
   })
 }
 

@@ -25,7 +25,7 @@ import {TextInput} from '@instructure/ui-text-input'
 import {Checkbox} from '@instructure/ui-checkbox'
 import {Grid} from '@instructure/ui-grid'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
-import {CanvasSelect} from '@instructure/platform-instui-bindings'
+import {CanvasSelect} from '@canvas/instui-bindings'
 import SearchableSelect from './SearchableSelect'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {propType as termsPropType, termType} from '../store/TermsStore'
@@ -200,13 +200,6 @@ export default function CoursesToolbar({
                   </Grid.Col>
                   <Grid.Col width="auto">
                     <Checkbox
-                      checked={draftFilters.blueprint}
-                      onChange={e => onUpdateFilters({blueprint: e.target.checked ? true : null})}
-                      label={I18n.t('Show only blueprint courses')}
-                    />
-                  </Grid.Col>
-                  <Grid.Col width="auto">
-                    <Checkbox
                       checked={draftFilters.public}
                       onChange={e => onUpdateFilters({public: e.target.checked ? true : null})}
                       label={I18n.t('Show only public courses')}
@@ -239,7 +232,7 @@ CoursesToolbar.propTypes = {
   isLoading: bool,
   draftFilters: shape({
     enrollment_type: arrayOf(
-      oneOf(['teacher', 'student', 'ta', 'observer', 'designer']).isRequired,
+      oneOf(['teacher', 'student', 'ta', 'designer']).isRequired,
     ),
     search_by: oneOf(['course', 'teacher']).isRequired,
     search_term: string.isRequired,

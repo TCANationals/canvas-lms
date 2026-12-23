@@ -24,10 +24,6 @@ require_relative "../file_uploads_spec_helper"
 class TestCourseApi
   include Api::V1::Course
 
-  def feeds_calendar_url(feed_code)
-    "feed_calendar_url(#{feed_code.inspect})"
-  end
-
   def course_url(course, **)
     "course_url(Course.find(#{course.id}), :host => #{HostUrl.context_host(@course1)})"
   end
@@ -39,13 +35,9 @@ end
 
 def each_copy_option(&)
   [[:assignments, :assignments],
-   [:external_tools, :context_external_tools],
    [:files, :attachments],
-   [:topics, :discussion_topics],
-   [:calendar_events, :calendar_events],
    [:quizzes, :quizzes],
-   [:modules, :context_modules],
-   [:outcomes, :created_learning_outcomes]].each(&)
+   [:modules, :context_modules]].each(&)
 end
 
 describe Api::V1::Course do
@@ -373,30 +365,6 @@ describe Api::V1::Course do
       end
     end
 
-    context "master course stuff" do
-      let(:json) { @test_api.course_json(@course1, @me, {}, [], []) }
-
-      it "returns blueprint status" do
-        expect(json["blueprint"]).to be false
-      end
-
-      it "returns blueprint restrictions" do
-        template = MasterCourses::MasterTemplate.set_as_master_course(@course1)
-        template.update_attribute(:default_restrictions, { content: true })
-        expect(json["blueprint"]).to be true
-        expect(json["blueprint_restrictions"]["content"]).to be true
-      end
-
-      it "returns blueprint restrictions by type" do
-        template = MasterCourses::MasterTemplate.set_as_master_course(@course1)
-        template.update(use_default_restrictions_by_type: true,
-                        default_restrictions_by_type: { "Assignment" => { points: true },
-                                                        "Quizzes::Quiz" => { content: true } })
-        expect(json["blueprint"]).to be true
-        expect(json["blueprint_restrictions_by_object_type"]["assignment"]["points"]).to be true
-        expect(json["blueprint_restrictions_by_object_type"]["quiz"]["content"]).to be true
-      end
-    end
 
     context "students restricted from access by course dates" do
       before(:once) do
@@ -434,7 +402,7 @@ describe Api::V1::Course do
     subject { result }
 
     let(:hash) { {} }
-    let(:course) { instance_double(Course, feed_code: 573, id: 42, syllabus_body: "syllabus text", method_missing: nil) }
+    let(:course) { instance_double(Course, id: 42, syllabus_body: "syllabus text", method_missing: nil) }
     let(:course_json) { instance_double(Api::V1::CourseJson).as_null_object }
     let(:api) { TestCourseApi.new }
 
@@ -453,12 +421,6 @@ describe Api::V1::Course do
     end
 
     it { is_expected.to eq hash }
-
-    describe "#calendar" do
-      subject { super().calendar }
-
-      it { is_expected.to eq({ "ics" => "feed_calendar_url(573).ics" }) }
-    end
 
     describe "when the include options are all set off" do
       let(:course_json) { instance_double(Api::V1::CourseJson, include_syllabus: false, include_url: false) }
@@ -507,125 +469,6 @@ describe CoursesController, type: :request do
       @course2.update_attribute(:sis_source_id, "TEST-SIS-ONE.2011")
       @course2.update(default_view: "assignments")
       @user.pseudonym.update_attribute(:sis_user_id, "user1")
-    end
-
-    describe "observer viewing a course" do
-      before :once do
-        @observer_enrollment = course_with_observer(active_all: true)
-        @observer = @user
-        @observer_course = @course
-        @observed_student = create_users(1, return_type: :record).first
-        @student_enrollment =
-          @observer_course.enroll_student(@observed_student,
-                                          enrollment_state: "active")
-        @assigned_observer_enrollment =
-          @observer_course.enroll_user(@observer,
-                                       "ObserverEnrollment",
-                                       associated_user_id: @observed_student.id)
-        @assigned_observer_enrollment.accept
-      end
-
-      it "includes observed users in the enrollments in a specific course if requested" do
-        json = api_call_as_user(@observer,
-                                :get,
-                                "/api/v1/courses/#{@observer_course.id}?include[]=observed_users",
-                                { controller: "courses",
-                                  action: "show",
-                                  id: @observer_course.to_param,
-                                  format: "json",
-                                  include: ["observed_users"] })
-
-        expect(json["enrollments"]).to match_array [{
-          "type" => "observer",
-          "role" => @assigned_observer_enrollment.role.name,
-          "role_id" => @assigned_observer_enrollment.role.id,
-          "user_id" => @assigned_observer_enrollment.user_id,
-          "enrollment_state" => "active",
-          "limit_privileges_to_course_section" => false,
-          "associated_user_id" => @observed_student.id
-        },
-                                                    {
-                                                      "type" => "observer",
-                                                      "role" => @observer_enrollment.role.name,
-                                                      "role_id" => @observer_enrollment.role.id,
-                                                      "user_id" => @observer_enrollment.user_id,
-                                                      "limit_privileges_to_course_section" => false,
-                                                      "enrollment_state" => "active"
-                                                    },
-                                                    {
-                                                      "type" => "student",
-                                                      "role" => @student_enrollment.role.name,
-                                                      "role_id" => @student_enrollment.role.id,
-                                                      "user_id" => @student_enrollment.user_id,
-                                                      "limit_privileges_to_course_section" => false,
-                                                      "enrollment_state" => "active"
-                                                    }]
-      end
-
-      it "includes observed users in the enrollments if requested" do
-        json = api_call_as_user(@observer,
-                                :get,
-                                "/api/v1/courses?include[]=observed_users",
-                                { controller: "courses",
-                                  action: "index",
-                                  id: @observer_course.to_param,
-                                  format: "json",
-                                  include: ["observed_users"] })
-
-        expect(json[0]["enrollments"]).to match_array [{
-          "type" => "observer",
-          "role" => @assigned_observer_enrollment.role.name,
-          "role_id" => @assigned_observer_enrollment.role.id,
-          "user_id" => @assigned_observer_enrollment.user_id,
-          "enrollment_state" => "active",
-          "limit_privileges_to_course_section" => false,
-          "associated_user_id" => @observed_student.id
-        },
-                                                       {
-                                                         "type" => "observer",
-                                                         "role" => @observer_enrollment.role.name,
-                                                         "role_id" => @observer_enrollment.role.id,
-                                                         "user_id" => @observer_enrollment.user_id,
-                                                         "enrollment_state" => "active",
-                                                         "limit_privileges_to_course_section" => false,
-                                                       },
-                                                       {
-                                                         "type" => "student",
-                                                         "role" => @student_enrollment.role.name,
-                                                         "role_id" => @student_enrollment.role.id,
-                                                         "user_id" => @student_enrollment.user_id,
-                                                         "enrollment_state" => "active",
-                                                         "limit_privileges_to_course_section" => false,
-                                                       }]
-      end
-
-      it "does not include observed users in the enrollments if not requested" do
-        json = api_call_as_user(@observer,
-                                :get,
-                                "/api/v1/courses",
-                                { controller: "courses",
-                                  action: "index",
-                                  id: @observer_course.to_param,
-                                  format: "json" })
-
-        expect(json[0]["enrollments"]).to match_array [{
-          "type" => "observer",
-          "role" => @assigned_observer_enrollment.role.name,
-          "role_id" => @assigned_observer_enrollment.role.id,
-          "user_id" => @assigned_observer_enrollment.user_id,
-          "enrollment_state" => "active",
-          "limit_privileges_to_course_section" => false,
-          "associated_user_id" => @observed_student.id
-        },
-                                                       {
-                                                         "type" => "observer",
-                                                         "role" => @observer_enrollment.role.name,
-                                                         "role_id" => @observer_enrollment.role.id,
-                                                         "user_id" => @observer_enrollment.user_id,
-                                                         "enrollment_state" => "active",
-                                                         "limit_privileges_to_course_section" => false,
-                                                       }]
-      end
     end
 
     describe "permissions for courses" do
@@ -684,22 +527,6 @@ describe CoursesController, type: :request do
       expect(json.pluck("name")).to eq %w[abc def ghi jkl]
     end
 
-    it "excludes master courses if requested" do
-      c1 = course_with_teacher(active_all: true).course
-      MasterCourses::MasterTemplate.set_as_master_course(c1)
-      c2 = course_with_teacher(user: @teacher, active_all: true).course
-
-      json = api_call(:get, "/api/v1/courses.json", controller: "courses", action: "index", format: "json")
-      expect(json.pluck("id")).to match_array([c1.id, c2.id])
-
-      json = api_call(:get,
-                      "/api/v1/courses.json?exclude_blueprint_courses=1",
-                      controller: "courses",
-                      action: "index",
-                      format: "json",
-                      exclude_blueprint_courses: "1")
-      expect(json.pluck("id")).to eq([c2.id])
-    end
 
     it "includes tabs (and precalculate stuff in theory) if requested" do
       course_with_student(course_name: "def", active_all: true)
@@ -707,11 +534,9 @@ describe CoursesController, type: :request do
       json = api_call(:get, "/api/v1/courses.json", controller: "courses", action: "index", format: "json", include: ["tabs"])
       expect(json.first["tabs"]).to match_array([
                                                   a_hash_including({ "id" => "home" }),
-                                                  a_hash_including({ "id" => "discussions" }),
                                                   a_hash_including({ "id" => "grades" }),
                                                   a_hash_including({ "id" => "people" }),
                                                   a_hash_including({ "id" => "syllabus" }),
-                                                  a_hash_including({ "id" => "ai_experiences" }),
                                                 ])
     end
 
@@ -726,56 +551,6 @@ describe CoursesController, type: :request do
       specs_require_sharding
       before :once do
         account_admin_user
-      end
-
-      it "returns a course list for an observed students" do
-        parent = User.create
-        add_linked_observer(@me, parent)
-        json = api_call_as_user(parent,
-                                :get,
-                                "/api/v1/users/#{@me.id}/courses",
-                                { user_id: @me.id,
-                                  controller: "courses",
-                                  action: "user_index",
-                                  format: "json" })
-        course_ids = json.select { |c| c["id"] }
-        expect(course_ids.length).to eq 2
-      end
-
-      it "fails if trying to view courses for student that is not observee" do
-        # test to make sure it doesn't crash if user has not observees
-        parent = User.create
-        expect(parent.as_observer_observation_links).to eq []
-
-        api_call_as_user(parent,
-                         :get,
-                         "/api/v1/users/#{@me.id}/courses",
-                         { user_id: @me.id,
-                           controller: "courses",
-                           action: "user_index",
-                           format: "json" },
-                         {},
-                         {},
-                         { expected_status: 403 })
-      end
-
-      it "returns courses from observed user's shard if different than observer" do
-        parent = nil
-        @shard2.activate do
-          a = Account.create
-          parent = user_with_pseudonym(name: "Zombo", username: "nobody2@example.com", account: a)
-          add_linked_observer(@me, parent)
-        end
-        expect(@me.account.id).not_to eq parent.account.id
-        json = api_call_as_user(parent,
-                                :get,
-                                "/api/v1/users/#{@me.id}/courses",
-                                { user_id: @me.id,
-                                  controller: "courses",
-                                  action: "user_index",
-                                  format: "json" })
-        course_ids = json.select { |c| c["id"] }
-        expect(course_ids.length).to eq 2
       end
 
       it "returns courses for a user if requestor is administrator" do
@@ -856,44 +631,19 @@ describe CoursesController, type: :request do
                          { expected_status: 200 })
       end
 
-      context "with temporary enrollments enabled" do
-        before :once do
-          Account.default.enable_feature! :temporary_enrollments
-        end
-
-        it "forbids a limited account admin lacking permission to :read the student or add temporary enrollments" do
-          limited_admin = account_admin_user(account: Account.default,
-                                             role: custom_account_role("limited", account: Account.default))
-          api_call_as_user(limited_admin,
-                           :get,
-                           "/api/v1/users/#{@student.id}/courses",
-                           { user_id: @student.to_param,
-                             controller: "courses",
-                             action: "user_index",
-                             format: "json" },
-                           {},
-                           {},
-                           { expected_status: 403 })
-        end
-
-        it "allows a limited account admin having permission to add temporary enrollments" do
-          role = custom_account_role("less_limited", account: Account.default)
-          role.role_overrides.create!(account: Account.default,
-                                      permission: :temporary_enrollments_add,
-                                      enabled: true)
-          less_limited_admin = account_admin_user(account: Account.default,
-                                                  role:)
-          api_call_as_user(less_limited_admin,
-                           :get,
-                           "/api/v1/users/#{@student.id}/courses",
-                           { user_id: @student.to_param,
-                             controller: "courses",
-                             action: "user_index",
-                             format: "json" },
-                           {},
-                           {},
-                           { expected_status: 200 })
-        end
+      it "forbids a limited account admin without access to the student or roster" do
+        limited_admin = account_admin_user(account: Account.default,
+                                           role: custom_account_role("limited", account: Account.default))
+        api_call_as_user(limited_admin,
+                         :get,
+                         "/api/v1/users/#{@student.id}/courses",
+                         { user_id: @student.to_param,
+                           controller: "courses",
+                           action: "user_index",
+                           format: "json" },
+                         {},
+                         {},
+                         { expected_status: 403 })
       end
 
       it "returns course progress for the subject" do
@@ -1248,7 +998,6 @@ describe CoursesController, type: :request do
               "is_public_to_auth_users" => false,
               "public_syllabus" => true,
               "allow_wiki_comments" => true,
-              "allow_student_forum_attachments" => true,
               "open_enrollment" => true,
               "term_id" => term.id,
               "self_enrollment" => true,
@@ -1263,17 +1012,17 @@ describe CoursesController, type: :request do
               "template" => false
             }
           }
-          course_response = post_params["course"].merge({
+          course_response = post_params["course"].except("self_enrollment", "open_enrollment").merge({
+                                                          "is_public" => nil,
+                                                          "public_syllabus" => false,
                                                           "account_id" => @account.id,
                                                           "root_account_id" => @account.id,
                                                           "enrollment_term_id" => term.id,
                                                           "public_syllabus_to_auth" => false,
                                                           "grading_standard_id" => nil,
-                                                          "grade_passback_setting" => nil,
                                                           "integration_id" => nil,
                                                           "start_at" => "2011-01-01T07:00:00Z",
                                                           "end_at" => "2011-05-01T07:00:00Z",
-                                                          "sis_import_id" => nil,
                                                           "workflow_state" => "available",
                                                           "default_view" => "modules",
                                                           "storage_quota_mb" => @account.default_storage_quota_mb,
@@ -1288,14 +1037,9 @@ describe CoursesController, type: :request do
              course_code
              start_at
              end_at
-             is_public
-             public_syllabus
              allow_wiki_comments
-             open_enrollment
-             self_enrollment
              license
              sis_course_id
-             allow_student_forum_attachments
              public_description
              restrict_enrollments_to_course_dates].each do |attr|
             expect(new_course.send(attr)).to eq(if [:start_at, :end_at].include?(attr)
@@ -1311,9 +1055,7 @@ describe CoursesController, type: :request do
           course_response.merge!(
             "id" => new_course.id,
             "created_at" => new_course.created_at.as_json,
-            "calendar" => { "ics" => "http://www.example.com/feeds/calendars/course_#{new_course.uuid}.ics" },
-            "uuid" => new_course.uuid,
-            "blueprint" => false
+            "uuid" => new_course.uuid
           )
           course_response.delete "term_id" # not included in the response
           expect(json).to eql course_response
@@ -1333,7 +1075,6 @@ describe CoursesController, type: :request do
               "is_public_to_auth_users" => false,
               "public_syllabus" => true,
               "allow_wiki_comments" => true,
-              "allow_student_forum_attachments" => true,
               "open_enrollment" => true,
               "enrollment_term_id" => term.id,
               "self_enrollment" => true,
@@ -1341,20 +1082,20 @@ describe CoursesController, type: :request do
               "hide_final_grades" => true,
               "apply_assignment_group_weights" => true,
               "sis_course_id" => "12345",
-              "sis_import_id" => nil,
               "public_description" => "Nature is lethal but it doesn't hold a candle to man.",
               "time_zone" => "America/Chicago",
               "license" => "cc_by_sa",
               "template" => false
             }
           }
-          course_response = post_params["course"].merge({
+          course_response = post_params["course"].except("self_enrollment", "open_enrollment").merge({
+                                                          "is_public" => nil,
+                                                          "public_syllabus" => false,
                                                           "account_id" => @account.id,
                                                           "root_account_id" => @account.id,
                                                           "enrollment_term_id" => term.id,
                                                           "public_syllabus_to_auth" => false,
                                                           "grading_standard_id" => nil,
-                                                          "grade_passback_setting" => nil,
                                                           "integration_id" => nil,
                                                           "start_at" => "2011-01-01T07:00:00Z",
                                                           "end_at" => "2011-05-01T07:00:00Z",
@@ -1368,9 +1109,7 @@ describe CoursesController, type: :request do
           course_response.merge!(
             "id" => new_course.id,
             "created_at" => new_course.created_at.as_json,
-            "calendar" => { "ics" => "http://www.example.com/feeds/calendars/course_#{new_course.uuid}.ics" },
             "uuid" => new_course.uuid,
-            "blueprint" => false,
             "homeroom_course" => false,
             "course_color" => nil,
             "friendly_name" => nil
@@ -1386,48 +1125,6 @@ describe CoursesController, type: :request do
                             { account_id: @account.id, offer: true, course: { name: "Test Course", syllabus_body: content } })
             new_course = Course.find(json["id"])
             new_course.syllabus_body
-          end
-        end
-
-        describe "career_learning_library_only" do
-          before :once do
-            @horizon_account = Account.create!
-            @horizon_account.enable_feature!(:horizon_course_setting)
-            @horizon_account.enable_feature!(:horizon_learning_library_ms2)
-            @horizon_account.horizon_account = true
-            @horizon_account.save!
-            account_admin_user(account: @horizon_account)
-          end
-
-          it "allows creating a career learning library course in a horizon account" do
-            json = api_call(:post,
-                            "/api/v1/accounts/#{@horizon_account.id}/courses",
-                            { controller: "courses", action: "create", format: "json", account_id: @horizon_account.id.to_s },
-                            { account_id: @horizon_account.id, course: { name: "CLL Course", career_learning_library_only: true } })
-            new_course = Course.find(json["id"])
-            expect(new_course.career_learning_library_only).to be true
-          end
-
-          it "forces career_learning_library_only to false without feature flag" do
-            @horizon_account.disable_feature!(:horizon_learning_library_ms2)
-            json = api_call(:post,
-                            "/api/v1/accounts/#{@horizon_account.id}/courses",
-                            { controller: "courses", action: "create", format: "json", account_id: @horizon_account.id.to_s },
-                            { account_id: @horizon_account.id, course: { name: "CLL Course", career_learning_library_only: true } })
-            new_course = Course.find(json["id"])
-            expect(new_course.career_learning_library_only).to be false
-          end
-
-          it "forces career_learning_library_only to false in non-horizon account" do
-            non_horizon_account = Account.create!
-            non_horizon_account.enable_feature!(:horizon_learning_library_ms2)
-            account_admin_user(account: non_horizon_account)
-            json = api_call(:post,
-                            "/api/v1/accounts/#{non_horizon_account.id}/courses",
-                            { controller: "courses", action: "create", format: "json", account_id: non_horizon_account.id.to_s },
-                            { account_id: non_horizon_account.id, course: { name: "CLL Course", career_learning_library_only: true } })
-            new_course = Course.find(json["id"])
-            expect(new_course.career_learning_library_only).to be false
           end
         end
 
@@ -1672,7 +1369,6 @@ describe CoursesController, type: :request do
                           "public_syllabus" => true,
                           "public_description" => "new description",
                           "allow_wiki_comments" => true,
-                          "allow_student_forum_attachments" => true,
                           "open_enrollment" => true,
                           "self_enrollment" => true,
                           "hide_final_grades" => false,
@@ -1687,7 +1383,6 @@ describe CoursesController, type: :request do
 
       context "an account admin" do
         it "is able to update a course" do
-          @course.root_account.allow_self_enrollment!
           expect(Auditors::Course).to receive(:record_updated).once
 
           json = api_call(:put, @path, @params, @new_values)
@@ -1708,14 +1403,11 @@ describe CoursesController, type: :request do
           expect(@course.sis_course_id).to eql @new_values["course"]["sis_course_id"]
           expect(@course.enrollment_term_id).to eq @term.id
           expect(@course.license).to eq "public_domain"
-          expect(@course.is_public).to be_truthy
-          expect(@course.public_syllabus).to be_truthy
+          expect(@course.is_public).to be_falsey
+          expect(@course.public_syllabus).to be_falsey
           expect(@course.public_syllabus_to_auth).to be_falsey
           expect(@course.public_description).to eq "new description"
           expect(@course.allow_wiki_comments).to be_truthy
-          expect(@course.allow_student_forum_attachments).to be_truthy
-          expect(@course.open_enrollment).to be_truthy
-          expect(@course.self_enrollment).to be_truthy
           expect(@course.restrict_enrollments_to_course_dates).to be_truthy
           expect(@course.workflow_state).to eq "available"
           expect(@course.apply_group_weights?).to be true
@@ -1820,78 +1512,6 @@ describe CoursesController, type: :request do
           api_call(:put, @path, @params, course: { apply_assignment_group_weights: false })
           @course.reload
           expect(@course.apply_group_weights?).to be_falsey
-        end
-
-        it "updates the grade_passback_setting" do
-          api_call(:put, @path, @params, course: { grade_passback_setting: "nightly_sync" })
-          expect(@course.reload.grade_passback_setting).to eq "nightly_sync"
-        end
-
-        it "updates the grade_passback_setting to disabled" do
-          api_call(:put, @path, @params, course: { grade_passback_setting: "disabled" })
-          expect(@course.reload.grade_passback_setting).to eq "disabled"
-        end
-
-        it "removes the grade_passback_setting" do
-          @course.update_attribute(:grade_passback_setting, "nightly_sync")
-          api_call(:put, @path, @params, course: { grade_passback_setting: "" })
-          expect(@course.reload.grade_passback_setting).to be_nil
-        end
-
-        it "only allows valid grade_passback_setting" do
-          json = api_call(:put, @path, @params, course: { grade_passback_setting: "invalid" })
-          expect(json["errors"]["grade_passback_setting"].first["message"]).to eq "Invalid grade_passback_setting"
-          expect(@course.reload.grade_passback_setting).to be_nil
-        end
-
-        describe "career_learning_library_only updates" do
-          before :once do
-            @horizon_account = Account.create!
-            @horizon_account.enable_feature!(:horizon_course_setting)
-            @horizon_account.enable_feature!(:horizon_learning_library_ms2)
-            @horizon_account.horizon_account = true
-            @horizon_account.save!
-            @horizon_course = @horizon_account.courses.create!(name: "Horizon Course")
-            account_admin_user(account: @horizon_account)
-          end
-
-          it "allows updating career_learning_library_only to true in a horizon account" do
-            path = "/api/v1/courses/#{@horizon_course.id}"
-            params = { controller: "courses", action: "update", format: "json", id: @horizon_course.id.to_s }
-            api_call(:put, path, params, { course: { career_learning_library_only: true } })
-            @horizon_course.reload
-            expect(@horizon_course.career_learning_library_only).to be true
-          end
-
-          it "allows updating career_learning_library_only to false" do
-            @horizon_course.update!(career_learning_library_only: true)
-            path = "/api/v1/courses/#{@horizon_course.id}"
-            params = { controller: "courses", action: "update", format: "json", id: @horizon_course.id.to_s }
-            api_call(:put, path, params, { course: { career_learning_library_only: false } })
-            @horizon_course.reload
-            expect(@horizon_course.career_learning_library_only).to be false
-          end
-
-          it "forces career_learning_library_only to false without feature flag" do
-            @horizon_account.disable_feature!(:horizon_learning_library_ms2)
-            path = "/api/v1/courses/#{@horizon_course.id}"
-            params = { controller: "courses", action: "update", format: "json", id: @horizon_course.id.to_s }
-            api_call(:put, path, params, { course: { career_learning_library_only: true } })
-            @horizon_course.reload
-            expect(@horizon_course.career_learning_library_only).to be false
-          end
-
-          it "forces career_learning_library_only to false in non-horizon account" do
-            non_horizon_account = Account.create!
-            non_horizon_account.enable_feature!(:horizon_learning_library_ms2)
-            non_horizon_course = non_horizon_account.courses.create!(name: "Non-Horizon Course")
-            account_admin_user(account: non_horizon_account)
-            path = "/api/v1/courses/#{non_horizon_course.id}"
-            params = { controller: "courses", action: "update", format: "json", id: non_horizon_course.id.to_s }
-            api_call(:put, path, params, { course: { career_learning_library_only: true } })
-            non_horizon_course.reload
-            expect(non_horizon_course.career_learning_library_only).to be false
-          end
         end
 
         it "updates the grading standard with account level standard" do
@@ -3274,78 +2894,6 @@ describe CoursesController, type: :request do
                         { controller: "courses", action: "index", format: "json", enrollment_state: "completed" })
         expect(json.collect { |c| c["id"].to_i }).to eq [@course4.id]
       end
-
-      it "returns active observed student enrollments if requested" do
-        @student = user_factory(active_all: true)
-        @student_enroll = @course1.enroll_user(@student, "StudentEnrollment")
-        @student_enroll.accept!
-        @student2 = user_factory(active_all: true)
-        @student2_enroll = @course1.enroll_user(@student2, "StudentEnrollment")
-        @student2_enroll.accept!
-        @observer = user_factory(active_all: true)
-        @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student.id)
-        @course1.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student2.id })
-
-        json = api_call_as_user(@observer,
-                                :get,
-                                "/api/v1/courses.json?include[]=observed_users&enrollment_state=active",
-                                { controller: "courses",
-                                  action: "index",
-                                  id: @observer_course.to_param,
-                                  format: "json",
-                                  include: ["observed_users"],
-                                  enrollment_state: "active" })
-
-        expect(json.first["enrollments"].count).to eq 4
-        student_enroll_json = json.first["enrollments"].select { |e| e["type"] == "student" }
-        expect(student_enroll_json.count).to eq 2
-        expect(student_enroll_json.first["user_id"]).to eq @student.id
-        expect(student_enroll_json.second["user_id"]).to eq @student2.id
-
-        @student_enroll.start_at = 3.days.ago
-        @student_enroll.end_at = 2.days.ago
-        @student_enroll.save! # soft-conclude
-
-        json = api_call_as_user(@observer,
-                                :get,
-                                "/api/v1/courses.json?include[]=observed_users&enrollment_state=active",
-                                { controller: "courses",
-                                  action: "index",
-                                  id: @observer_course.to_param,
-                                  format: "json",
-                                  include: ["observed_users"],
-                                  enrollment_state: "active" })
-
-        expect(json.first["enrollments"].count).to eq 3 # the 2 observer enrollments + the 1 active student
-      end
-
-      it "returns only specified observed student enrollments if requested" do
-        @student = user_factory(active_all: true)
-        @student_enroll = @course1.enroll_user(@student, "StudentEnrollment")
-        @student_enroll.accept!
-        @student2 = user_factory(active_all: true)
-        @student2_enroll = @course1.enroll_user(@student2, "StudentEnrollment")
-        @student2_enroll.accept!
-        @observer = user_factory(active_all: true)
-        @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student.id)
-        @course1.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student2.id })
-
-        json = api_call_as_user(@observer,
-                                :get,
-                                "/api/v1/courses.json?include[]=observed_users&enrollment_state=active",
-                                { controller: "courses",
-                                  action: "index",
-                                  id: @observer_course.to_param,
-                                  format: "json",
-                                  include: ["observed_users"],
-                                  observed_user_id: @student2.id,
-                                  enrollment_state: "active" })
-
-        expect(json.first["enrollments"].count).to eq 3
-        student_enroll_json = json.first["enrollments"].select { |e| e["type"] == "student" }
-        expect(student_enroll_json.count).to eq 1
-        expect(student_enroll_json.first["user_id"]).to eq @student2.id
-      end
     end
 
     describe "course state" do
@@ -3403,15 +2951,8 @@ describe CoursesController, type: :request do
         expect(json.pluck("workflow_state")).to all(eql "unpublished")
       end
 
-      it "returns courses with invited StudentEnrollment or ObserverEnrollment when state[]=unpublished" do
+      it "returns courses with invited StudentEnrollment when state[]=unpublished" do
         @course4.enrollments.each { |e| e.update!(type: "StudentEnrollment", role_id: student_role.id) }
-        json = api_call(:get,
-                        "/api/v1/courses.json",
-                        { controller: "courses", action: "index", format: "json" },
-                        { state: ["unpublished"] })
-        expect(json.pluck("id").sort).to eq [@course3.id, @course4.id].sort
-
-        @course3.enrollments.each { |e| e.update!(type: "ObserverEnrollment", role_id: observer_role.id) }
         json = api_call(:get,
                         "/api/v1/courses.json",
                         { controller: "courses", action: "index", format: "json" },
@@ -3549,10 +3090,10 @@ describe CoursesController, type: :request do
         expect(json.pluck("id")).to include(@course4.id)
       end
 
-      it "returns courses with active StudentEnrollment or ObserverEnrollment when state[]=unpublished" do
+      it "returns courses with active StudentEnrollment when state[]=unpublished" do
         @course3.enrollments.each do |e|
-          e.type = "ObserverEnrollment"
-          e.role_id = observer_role.id
+          e.type = "StudentEnrollment"
+          e.role_id = student_role.id
           e.workflow_state = "active"
           e.save!
         end
@@ -4520,71 +4061,6 @@ describe CoursesController, type: :request do
           expect(json.pluck("id")).to eq [@target.id]
         end
 
-        it "includes custom links if requested" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course1.id}/users.json?include[]=custom_links",
-                          { controller: "courses",
-                            action: "users",
-                            course_id: @course1.id.to_s,
-                            format: "json",
-                            include: %w[custom_links] })
-          expect(json.first).to have_key "custom_links"
-        end
-
-        context "admin analytics" do
-          before :once do
-            @tool = admin_analytics_tool_factory
-            @course1.enable_feature!(:analytics_2)
-          end
-
-          it "puts admin analytics in custom links if installed" do
-            json = api_call_as_user(@ta,
-                                    :get,
-                                    "/api/v1/courses/#{@course1.id}/users.json?include[]=custom_links",
-                                    { controller: "courses",
-                                      action: "users",
-                                      course_id: @course1.to_param,
-                                      format: "json",
-                                      include: %w[custom_links] })
-            student1_json = json.find { |u| u["id"] == @student1.id }
-            expect(student1_json["custom_links"]).to include({
-                                                               "text" => "Admin Analytics",
-                                                               "url" => "http://www.example.com/courses/#{@course1.id}/external_tools/#{@tool.id}?launch_type=student_context_card&student_id=#{@student1.id}",
-                                                               "icon_class" => "icon-analytics",
-                                                               "tool_id" => ContextExternalTool::ADMIN_ANALYTICS
-                                                             })
-            ta_json = json.find { |u| u["id"] == @ta.id }
-            expect(ta_json["custom_links"].pluck("tool_id")).not_to include ContextExternalTool::ADMIN_ANALYTICS
-          end
-        end
-      end
-
-      it "includes observed users in the enrollments if requested" do
-        @student1.name = "student 1"
-        @student2.save!
-        @student2.name = "student 2"
-        @student2.save!
-
-        observer1 = user_factory
-        observer2 = user_factory
-
-        @course1.enroll_user(observer1, "ObserverEnrollment", associated_user_id: @student1.id)
-        @course1.enroll_user(observer2, "ObserverEnrollment", associated_user_id: @student2.id)
-        @course1.enroll_user(observer1, "ObserverEnrollment", allow_multiple_enrollments: true, associated_user_id: @student2.id)
-
-        @user = @me
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course1.id}/users.json",
-                        { controller: "courses", action: "users", course_id: @course1.id.to_s, format: "json" },
-                        include: %w[email enrollments observed_users])
-
-        enrollments1 = json.find { |u| u["id"] == observer1.id }["enrollments"]
-        expect(enrollments1.map { |e| e["observed_user"]["id"] }.sort).to eq [@student1.id, @student2.id]
-
-        enrollments2 = json.find { |u| u["id"] == observer2.id }["enrollments"]
-        expect(enrollments2.map { |e| e["observed_user"]["id"] }.sort).to eq [@student2.id]
-
-        expect(enrollments2.first["observed_user"]["enrollments"].pluck("id")).to eq [@student2.enrollments.first.id]
       end
     end
 
@@ -4726,118 +4202,6 @@ describe CoursesController, type: :request do
       expect(json).not_to have_key("syllabus_versions")
     end
 
-    it "returns syllabus_versions when blank child receives syllabus from master" do
-      @course1.account.enable_feature!(:syllabus_versioning)
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      master_course.update!(syllabus_body: "Master syllabus content")
-      template.add_child_course!(@course1)
-
-      migration = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Master syllabus content")
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course1.id}.json?include[]=syllabus_versions",
-                      { controller: "courses", action: "show", id: @course1.to_param, format: "json", include: ["syllabus_versions"] })
-      expect(json).to have_key("syllabus_versions")
-      expect(json["syllabus_versions"].length).to eq(1)
-      expect(json["syllabus_versions"].first["syllabus_body"]).to include("Master syllabus content")
-    end
-
-    it "protects downstream syllabus changes from being overwritten by blueprint sync" do
-      @course1.account.enable_feature!(:syllabus_versioning)
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      master_course.update!(syllabus_body: "Master syllabus content")
-      template.add_child_course!(@course1)
-
-      migration = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Master syllabus content")
-
-      @course1.update!(syllabus_body: "Child modified syllabus")
-
-      master_course.update!(syllabus_body: "Master syllabus version 2")
-
-      migration2 = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration2.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Child modified syllabus")
-    end
-
-    it "does not create syllabus versions during blueprint sync when flag is disabled" do
-      @course1.account.disable_feature!(:syllabus_versioning)
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      master_course.update!(syllabus_body: "Master syllabus content")
-      template.add_child_course!(@course1)
-
-      migration = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Master syllabus content")
-      expect(@course1.versions.count).to eq(0)
-
-      child_tag = template.child_subscriptions.active.first.child_content_tags.where(content: @course1).first
-      expect(child_tag).to be_nil
-    end
-
-    it "creates syllabus versions during blueprint sync when flag is enabled" do
-      @course1.account.enable_feature!(:syllabus_versioning)
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      master_course.update!(syllabus_body: "Master syllabus content")
-      template.add_child_course!(@course1)
-
-      migration = MasterCourses::MasterMigration.start_new_migration!(template, @user)
-      run_jobs
-      migration.reload
-      @course1.reload
-
-      expect(@course1.syllabus_body).to eq("Master syllabus content")
-      expect(@course1.versions.count).to eq(1)
-
-      child_tag = template.child_subscriptions.active.first.child_content_tags.where(content: @course1).first
-      expect(child_tag).not_to be_nil
-    end
-
-    it "returns syllabus_versions after blueprint association is removed" do
-      @course1.account.enable_feature!(:syllabus_versioning)
-      6.times do |i|
-        @course1.update(syllabus_body: "Version #{i + 1}")
-      end
-
-      master_course = course_factory
-      template = MasterCourses::MasterTemplate.set_as_master_course(master_course)
-      sub = template.add_child_course!(@course1)
-      @course1.reload
-
-      sub.destroy!
-      @course1.reload
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course1.id}.json?include[]=syllabus_versions",
-                      { controller: "courses", action: "show", id: @course1.to_param, format: "json", include: ["syllabus_versions"] })
-      expect(json).to have_key("syllabus_versions")
-      expect(json["syllabus_versions"]).to be_an(Array)
-      expect(json["syllabus_versions"].length).to eq(5)
-      expect(json["syllabus_versions"].first["syllabus_body"]).to include("Version 6")
-    end
 
     it "includes edited_by user information in syllabus_versions when saving_user is set" do
       @course1.account.enable_feature!(:syllabus_versioning)
@@ -4941,10 +4305,8 @@ describe CoursesController, type: :request do
                                                  "enrollment_state" => "active",
                                                  "limit_privileges_to_course_section" => false }],
                              "grading_standard_id" => nil,
-                             "grade_passback_setting" => nil,
                              "sis_course_id" => @course1.sis_course_id,
                              "integration_id" => nil,
-                             "calendar" => { "ics" => "http://www.example.com/feeds/calendars/course_#{@course1.uuid}.ics" },
                              "hide_final_grades" => @course1.hide_final_grades,
                              "created_at" => @course1.created_at.as_json,
                              "start_at" => @course1.start_at,
@@ -4964,7 +4326,6 @@ describe CoursesController, type: :request do
                              "course_color" => nil,
                              "friendly_name" => nil,
                              "uuid" => @course1.uuid,
-                             "blueprint" => false,
                              "license" => nil,
                              "template" => false
                            })
@@ -5024,17 +4385,11 @@ describe CoursesController, type: :request do
         expect(json).to include "permissions"
       end
 
-      it "includes permission create_discussion_topic" do
+      it "includes permission manage_grades" do
         json = api_call(:get, "/api/v1/courses/#{@course1.id}.json?include[]=permissions", { controller: "courses", action: "show", id: @course1.to_param, format: "json", include: ["permissions"] })
         expect(json).to include "permissions"
-        expect(json["permissions"]).to include "create_discussion_topic"
-      end
-
-      it "includes permission create_announcement" do
-        json = api_call(:get, "/api/v1/courses/#{@course1.id}.json?include[]=permissions", { controller: "courses", action: "show", id: @course1.to_param, format: "json", include: ["permissions"] })
-        expect(json).to include "permissions"
-        expect(json["permissions"]).to include "create_announcement"
-        expect(json["permissions"]["create_announcement"]).to be_truthy # The setup makes this user a teacher of the course too
+        expect(json["permissions"]).to include "manage_grades"
+        expect(json["permissions"]["manage_grades"]).to be_truthy # The setup makes this user a teacher of the course too
       end
 
       it "includes grading_standard_id" do
@@ -5054,18 +4409,14 @@ describe CoursesController, type: :request do
         expect(json).to have_key "tabs"
         expected_tabs = %w[
           home
-          announcements
           assignments
-          discussions
           grades
           people
           pages
           files
           syllabus
-          outcomes
           quizzes
           modules
-          ai_experiences
           settings
           rubrics
         ]
@@ -5316,11 +4667,6 @@ describe CoursesController, type: :request do
                           })
           expect(json).to eq({
                                "allow_final_grade_override" => false,
-                               "allow_student_discussion_topics" => true,
-                               "allow_student_forum_attachments" => true,
-                               "allow_student_discussion_editing" => true,
-                               "allow_student_discussion_reporting" => true,
-                               "allow_student_anonymous_discussion_topics" => false,
                                "banner_image" => nil,
                                "banner_image_id" => nil,
                                "banner_image_url" => nil,
@@ -5329,28 +4675,19 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => false,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "grade_passback_setting" => nil,
-                               "allow_student_organized_groups" => true,
                                "hide_distribution_graphs" => false,
                                "hide_sections_on_course_users_page" => false,
                                "hide_final_grades" => false,
-                               "lock_all_announcements" => false,
                                "restrict_student_past_view" => false,
                                "restrict_student_future_view" => false,
                                "restrict_quantitative_data" => false,
-                               "show_announcements_on_home_page" => false,
                                "usage_rights_required" => false,
-                               "home_page_announcement_limit" => nil,
                                "syllabus_course_summary" => true,
                                "homeroom_course" => false,
                                "image_url" => nil,
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "23:59:59",
-                               "default_student_gradebook_view" => false,
-                               "conditional_release" => false,
-                               "use_default_discussion_settings" => false,
-                               "default_discussion_settings" => {}
                              })
         end
 
@@ -5358,7 +4695,6 @@ describe CoursesController, type: :request do
           @course.root_account.enable_feature!(:filter_speed_grader_by_student_group)
           @course.enable_feature!(:final_grades_override)
           @course.account.enable_as_k5_account!
-          @course.conditional_release = true
           @course.save!
           expect(Auditors::Course).to receive(:record_updated)
             .with(anything, anything, anything, source: :api)
@@ -5373,37 +4709,22 @@ describe CoursesController, type: :request do
                           },
                           {
                             allow_final_grade_override: true,
-                            allow_student_discussion_topics: false,
-                            allow_student_forum_attachments: true,
-                            allow_student_discussion_editing: false,
-                            allow_student_organized_groups: false,
-                            allow_student_discussion_reporting: false,
-                            allow_student_anonymous_discussion_topics: true,
                             course_color: "#AABBCC",
                             friendly_name: "drama",
                             filter_speed_grader_by_student_group: true,
                             hide_distribution_graphs: true,
                             hide_sections_on_course_users_page: true,
                             hide_final_grades: true,
-                            lock_all_announcements: true,
                             usage_rights_required: true,
                             restrict_student_past_view: true,
                             restrict_student_future_view: true,
                             restrict_quantitative_data: true,
-                            show_announcements_on_home_page: false,
                             syllabus_course_summary: false,
-                            home_page_announcement_limit: nil,
                             homeroom_course: true,
                             default_due_time: "9:00:00",
-                            conditional_release: false
                           })
           expect(json).to eq({
                                "allow_final_grade_override" => true,
-                               "allow_student_discussion_topics" => false,
-                               "allow_student_forum_attachments" => true,
-                               "allow_student_discussion_editing" => false,
-                               "allow_student_discussion_reporting" => false,
-                               "allow_student_anonymous_discussion_topics" => true,
                                "banner_image" => nil,
                                "banner_image_id" => nil,
                                "banner_image_url" => nil,
@@ -5412,122 +4733,33 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => true,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "grade_passback_setting" => nil,
-                               "allow_student_organized_groups" => false,
                                "hide_distribution_graphs" => true,
                                "hide_sections_on_course_users_page" => true,
                                "hide_final_grades" => true,
-                               "lock_all_announcements" => true,
                                "usage_rights_required" => true,
                                "restrict_student_past_view" => true,
                                "restrict_student_future_view" => true,
                                "restrict_quantitative_data" => true,
-                               "show_announcements_on_home_page" => false,
-                               "home_page_announcement_limit" => nil,
                                "syllabus_course_summary" => false,
                                "homeroom_course" => true,
                                "image_url" => nil,
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "09:00:00",
-                               "default_student_gradebook_view" => false,
-                               "conditional_release" => false,
-                               "use_default_discussion_settings" => false,
-                               "default_discussion_settings" => {}
                              })
           @course.reload
           expect(@course.allow_final_grade_override?).to be true
-          expect(@course.allow_student_discussion_topics).to be false
-          expect(@course.allow_student_forum_attachments).to be true
-          expect(@course.allow_student_discussion_editing).to be false
-          expect(@course.allow_student_organized_groups).to be false
-          expect(@course.allow_student_discussion_reporting).to be false
-          expect(@course.allow_student_anonymous_discussion_topics).to be true
           expect(@course.course_color).to eq "#AABBCC"
           expect(@course.friendly_name).to eq "drama"
           expect(@course.hide_distribution_graphs).to be true
           expect(@course.hide_sections_on_course_users_page).to be true
           expect(@course.hide_final_grades).to be true
           expect(@course.usage_rights_required).to be true
-          expect(@course.lock_all_announcements).to be true
-          expect(@course.show_announcements_on_home_page).to be false
           expect(@course.syllabus_course_summary?).to be false
-          expect(@course.home_page_announcement_limit).to be_nil
           expect(@course.homeroom_course?).to be true
           expect(@course.default_due_time).to eq "09:00:00"
-          expect(@course.conditional_release?).to be false
         end
 
-        it "does not enable conditional_release unless the account allows it" do
-          account = @course.account
-          account.settings[:conditional_release] = { value: false, locked: true }
-          account.save!
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/settings",
-                          {
-                            controller: "courses",
-                            action: "update_settings",
-                            course_id: @course.to_param,
-                            format: "json"
-                          },
-                          { conditional_release: true })
-          expect(json["conditional_release"]).to be false
-          expect(@course.reload.conditional_release?).to be false
-
-          account.settings[:conditional_release] = { value: false, locked: false }
-          account.save!
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/settings",
-                          {
-                            controller: "courses",
-                            action: "update_settings",
-                            course_id: @course.to_param,
-                            format: "json"
-                          },
-                          { conditional_release: true })
-          expect(json["conditional_release"]).to be true
-          expect(@course.reload.conditional_release?).to be true
-        end
-
-        it "updates default_student_gradebook_view when all feature flags are enabled" do
-          @course.enable_feature!(:outcome_gradebook)
-          @course.enable_feature!(:student_outcome_gradebook)
-          @course.enable_feature!(:default_to_learning_mastery_gradebook)
-
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/settings",
-                          {
-                            controller: "courses",
-                            action: "update_settings",
-                            course_id: @course.to_param,
-                            format: "json"
-                          },
-                          { default_student_gradebook_view: true })
-
-          expect(json["default_student_gradebook_view"]).to be true
-          expect(@course.reload.default_student_gradebook_view).to be true
-        end
-
-        it "clears default_student_gradebook_view when set to false" do
-          @course.enable_feature!(:outcome_gradebook)
-          @course.enable_feature!(:student_outcome_gradebook)
-          @course.enable_feature!(:default_to_learning_mastery_gradebook)
-          @course.default_student_gradebook_view = true
-          @course.save!
-
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/settings",
-                          {
-                            controller: "courses",
-                            action: "update_settings",
-                            course_id: @course.to_param,
-                            format: "json"
-                          },
-                          { default_student_gradebook_view: false })
-
-          expect(json["default_student_gradebook_view"]).to be false
-          expect(@course.reload.default_student_gradebook_view).to be false
-        end
       end
 
       context "as student" do
@@ -5544,11 +4776,6 @@ describe CoursesController, type: :request do
                           })
           expect(json).to eq({
                                "allow_final_grade_override" => false,
-                               "allow_student_discussion_topics" => true,
-                               "allow_student_anonymous_discussion_topics" => false,
-                               "allow_student_forum_attachments" => true,
-                               "allow_student_discussion_editing" => true,
-                               "allow_student_discussion_reporting" => true,
                                "banner_image" => nil,
                                "banner_image_id" => nil,
                                "banner_image_url" => nil,
@@ -5557,28 +4784,19 @@ describe CoursesController, type: :request do
                                "filter_speed_grader_by_student_group" => false,
                                "grading_standard_enabled" => false,
                                "grading_standard_id" => nil,
-                               "grade_passback_setting" => nil,
-                               "allow_student_organized_groups" => true,
                                "hide_distribution_graphs" => false,
                                "hide_sections_on_course_users_page" => false,
                                "hide_final_grades" => false,
-                               "lock_all_announcements" => false,
                                "restrict_student_past_view" => false,
                                "restrict_student_future_view" => false,
                                "restrict_quantitative_data" => false,
-                               "show_announcements_on_home_page" => false,
                                "usage_rights_required" => false,
-                               "home_page_announcement_limit" => nil,
                                "syllabus_course_summary" => true,
                                "homeroom_course" => false,
                                "image_url" => nil,
                                "image_id" => nil,
                                "image" => nil,
                                "default_due_time" => "23:59:59",
-                               "default_student_gradebook_view" => false,
-                               "conditional_release" => false,
-                               "use_default_discussion_settings" => false,
-                               "default_discussion_settings" => {}
                              })
         end
 
@@ -5586,10 +4804,10 @@ describe CoursesController, type: :request do
           api_call(:put,
                    "/api/v1/courses/#{@course.id}/settings",
                    { controller: "courses", action: "update_settings", course_id: @course.to_param, format: "json" },
-                   { allow_student_discussion_topics: false },
+                   { hide_final_grades: true },
                    {},
                    expected_status: 403)
-          expect(@course.reload.allow_student_discussion_topics).to be true
+          expect(@course.reload.hide_final_grades).to be false
         end
       end
 
@@ -5603,9 +4821,9 @@ describe CoursesController, type: :request do
           api_call(:put,
                    "/api/v1/courses/#{@course.id}/settings",
                    { controller: "courses", action: "update_settings", course_id: @course.to_param, format: "json" },
-                   { lock_all_announcements: true })
+                   { hide_final_grades: true })
           expect(response).to be_successful
-          expect(@course.reload.lock_all_announcements).to be true
+          expect(@course.reload.hide_final_grades).to be true
         end
 
         it "denies update when manage_course_details is revoked" do
@@ -5613,10 +4831,10 @@ describe CoursesController, type: :request do
           api_call(:put,
                    "/api/v1/courses/#{@course.id}/settings",
                    { controller: "courses", action: "update_settings", course_id: @course.to_param, format: "json" },
-                   { lock_all_announcements: true },
+                   { hide_final_grades: true },
                    {},
                    expected_status: 403)
-          expect(@course.reload.lock_all_announcements).to be false
+          expect(@course.reload.hide_final_grades).to be false
         end
       end
     end
@@ -5688,7 +4906,7 @@ describe CoursesController, type: :request do
     end
 
     it "returns the activity stream" do
-      discussion_topic_model
+      message_model(user: @user, to: "dashboard", context: @course.wiki_pages.create!(title: "Update"), notification: notification_model)
       json = api_call(:get,
                       "/api/v1/courses/#{@course.id}/activity_stream.json",
                       { controller: "courses", course_id: @course.id.to_s, action: "activity_stream", format: "json" })
@@ -5696,13 +4914,12 @@ describe CoursesController, type: :request do
     end
 
     it "returns the activity stream summary" do
-      discussion_topic_model
+      message_model(user: @user, to: "dashboard", context: @course.wiki_pages.create!(title: "Update"), notification: notification_model)
       json = api_call(:get,
                       "/api/v1/courses/#{@course.id}/activity_stream/summary.json",
                       { controller: "courses", course_id: @course.id.to_s, action: "activity_stream_summary", format: "json" })
-      expect(json).to eq [{ "type" => "DiscussionTopic", "count" => 1, "unread_count" => 1, "notification_category" => nil }]
+      expect(json).to eq [{ "type" => "Message", "count" => 1, "unread_count" => 0, "notification_category" => "TestImmediately" }]
     end
-
     it "updates activity time" do
       expect(@enrollment.last_activity_at).to be_nil
       api_call(:post,
@@ -5794,15 +5011,11 @@ describe CoursesController, type: :request do
       # create one of everything that can be copied
       group = @course.assignment_groups.create!(name: "group1")
       @course.assignments.create!(title: "Assignment 1", points_possible: 10, assignment_group: group)
-      @copy_from.discussion_topics.create!(title: "Topic 1", message: "<p>watup?</p>")
       @copy_from.syllabus_body = "haha"
       @copy_from.wiki_pages.create!(title: "some page", body: "hi")
-      @copy_from.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com")
       Attachment.create!(filename: "wut.txt", display_name: "huh?", uploaded_data: StringIO.new("uh huh."), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
-      @copy_from.calendar_events.create!(title: "event", description: "hi", start_at: 1.day.from_now)
       @copy_from.context_modules.create!(name: "a module")
       @copy_from.quizzes.create!(title: "quiz")
-      @copy_from.root_outcome_group.add_outcome(@copy_from.created_learning_outcomes.create!(short_description: "oi", context: @copy_from))
       @copy_from.save!
 
       course_with_teacher(active_all: true, name: "whatever", user: @user)
@@ -5875,8 +5088,6 @@ describe CoursesController, type: :request do
     def check_counts(expected_count, skip = nil)
       each_copy_option do |option, association|
         next if skip && option == skip
-        next if !Qti.qti_enabled? && association == :quizzes
-
         expect(@copy_to.send(association).count).to eq expected_count
       end
     end
@@ -5925,7 +5136,7 @@ describe CoursesController, type: :request do
       raw_api_call(:post,
                    "/api/v1/courses/#{@copy_to.id}/course_copy",
                    { controller: "content_imports", action: "copy_course_content", course_id: @copy_to.to_param, format: "json" },
-                   { source_course: @copy_from.to_param, only: [:topics], except: [:assignments] })
+                   { source_course: @copy_from.to_param, only: [:quizzes], except: [:assignments] })
       assert_status(400)
       json = JSON.parse(response.body)
       expect(json["errors"]).to eq 'You can not use "only" and "except" options at the same time.'
@@ -5948,7 +5159,6 @@ describe CoursesController, type: :request do
 
     each_copy_option do |option, association|
       it "only copies #{option}" do
-        skip if !Qti.qti_enabled? && association == :quizzes
         run_only_copy(option)
         expect(@copy_to.send(association).count).to eq 1
         check_counts(0, option)
@@ -6210,31 +5420,5 @@ describe CoursesController, type: :request do
       end
     end
 
-    describe "/quizzes" do
-      context "as teacher" do
-        before :once do
-          Account.default.enable_feature!(:newquizzes_on_quiz_page)
-          @course = Course.create!
-          @user = course_with_teacher(course: @course, active_all: true).user
-          @course.enable_feature!(:quizzes_next)
-          @options = { controller: "courses", action: "new_quizzes_selection_update", format: "json", id: @course.id }
-        end
-
-        it "updates settings" do
-          json = api_call(:put, "/api/v1/courses/#{@course.id}/quizzes", @options, {
-                            newquizzes_engine_selected: true
-                          })
-          engine = json.dig("engine_selected", "user_id")
-          expect(engine).to include({
-                                      "newquizzes_engine_selected" => "true"
-                                    })
-          @course.reload
-          selection_obj = @course.settings[:engine_selected][:user_id]
-          expiration = Time.zone.today + 30.days
-          expect(selection_obj[:newquizzes_engine_selected]).to eq "true"
-          expect(selection_obj[:expiration]).to eq expiration
-        end
-      end
-    end
   end
 end

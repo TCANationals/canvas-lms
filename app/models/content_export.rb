@@ -27,67 +27,31 @@ class ContentExport < ApplicationRecord
   belongs_to :attachment
   belongs_to :content_migration
   has_many :attachments, as: :context, inverse_of: :context, dependent: :destroy
-  has_one :sent_content_share
-  has_many :received_content_shares
-  has_many :quiz_migration_alerts, as: :migration, inverse_of: :migration, dependent: :destroy
-  has_one :epub_export
-  has_a_broadcast_policy
   serialize :settings
 
-  attr_writer :master_migration
-  attr_accessor :new_quizzes_export_url, :new_quizzes_export_state
 
   validates :context_id, :workflow_state, presence: true
 
   has_one :job_progress, class_name: "Progress", as: :context, inverse_of: :context
 
-  before_save :assign_quiz_migration_limitation_alert
-  before_save :set_new_quizzes_export_settings
   before_create :set_global_identifiers
 
   # export types
   COMMON_CARTRIDGE = "common_cartridge"
   COURSE_COPY = "course_copy"
-  MASTER_COURSE_COPY = "master_course_copy"
   COURSE_TEMPLATE_COPY = "course_template_copy"
   QTI = "qti"
   USER_DATA = "user_data"
   ZIP = "zip"
-  QUIZZES2 = "quizzes2"
-  CC_EXPORT_TYPES = [COMMON_CARTRIDGE, COURSE_COPY, MASTER_COURSE_COPY, QTI, QUIZZES2].freeze
-
-  class ExternalExportNotCompletedError < StandardError; end
+  CC_EXPORT_TYPES = [COMMON_CARTRIDGE, COURSE_COPY, QTI].freeze
 
   workflow do
     state :created
-    state :waiting_for_external_tool
     state :exporting
     state :exported
     state :exported_for_course_copy
     state :failed
     state :deleted
-  end
-
-  def send_notification?
-    context_type == "Course" &&
-      export_type != ZIP &&
-      content_migration.blank? &&
-      !settings[:skip_notifications] &&
-      !epub_export
-  end
-
-  set_broadcast_policy do |p|
-    p.dispatch :content_export_finished
-    p.to { [user] }
-    p.whenever do |record|
-      record.changed_state(:exported) && record.send_notification?
-    end
-
-    p.dispatch :content_export_failed
-    p.to { [user] }
-    p.whenever do |record|
-      record.changed_state(:failed) && record.send_notification?
-    end
   end
 
   set_policy do
@@ -115,10 +79,6 @@ class ContentExport < ApplicationRecord
     # non-admins can create zip or user-data exports, but not other types
     given { |user, session| [ZIP, USER_DATA].include?(export_type) && context.grants_right?(user, session, :read) }
     can :create
-
-    # users can read exports that are shared with them
-    given { |user| user && user.content_shares.where(content_export: self).exists? }
-    can :read
   end
 
   def set_global_identifiers
@@ -132,25 +92,7 @@ class ContentExport < ApplicationRecord
     !context.content_exports.where(export_type: CC_EXPORT_TYPES, global_identifiers: false).exists?
   end
 
-  def quizzes_next?
-    return false unless context.feature_enabled?(:quizzes_next)
-
-    export_type == QUIZZES2 || settings[:quizzes2].present?
-  end
-
-  def new_quizzes_page_enabled?
-    quizzes_next? && root_account.feature_enabled?(:newquizzes_on_quiz_page)
-  end
-
-  def waiting_for_external_tool?
-    workflow_state == "waiting_for_external_tool"
-  end
-
   def export(opts = {})
-    if waiting_for_external_tool? && !new_quizzes_export_state_completed?
-      raise ExternalExportNotCompletedError
-    end
-
     save if capture_job_id
 
     shard.activate do
@@ -160,10 +102,6 @@ class ContentExport < ApplicationRecord
         export_zip(opts)
       when USER_DATA
         export_user_data(**opts)
-      when QUIZZES2
-        return unless context.feature_enabled?(:quizzes_next)
-
-        new_quizzes_page_enabled? ? quizzes2_export_complete : export_quizzes2
       else
         export_course(opts)
       end
@@ -182,10 +120,6 @@ class ContentExport < ApplicationRecord
   def reset_and_start_job_progress
     job_progress.try :reset!
     job_progress.try :start!
-  end
-
-  def mark_waiting_for_external_tool
-    self.workflow_state = "waiting_for_external_tool"
   end
 
   def mark_exporting
@@ -233,7 +167,6 @@ class ContentExport < ApplicationRecord
       mark_failed
     ensure
       save
-      epub_export.try(:mark_exported) || true
     end
   end
 
@@ -272,120 +205,6 @@ class ContentExport < ApplicationRecord
     end
   end
 
-  def quizzes2_build_assignment(opts = {})
-    mark_exporting
-    reset_and_start_job_progress
-
-    @quiz_exporter = Exporters::Quizzes2Exporter.new(self)
-    if @quiz_exporter.export(opts)
-      update(
-        selected_content: {
-          quizzes: {
-            create_key(@quiz_exporter.quiz) => true
-          }
-        }
-      )
-      settings[:quizzes2] = @quiz_exporter.build_assignment_payload
-      save!
-      return true
-    else
-      add_error("Error running export to Quizzes 2.", $ERROR_INFO)
-      mark_failed
-    end
-
-    false
-  end
-
-  def quizzes2_export_complete
-    return unless quizzes_next?
-
-    assignment_id = settings.dig(:quizzes2, :assignment, :assignment_id)
-    assignment = Assignment.find_by(id: assignment_id)
-    if assignment.blank?
-      mark_failed
-      return
-    end
-
-    begin
-      if new_quizzes_bank_migration_enabled?
-        selected_content = self.selected_content || {}
-        selected_content["all_#{AssessmentQuestionBank.table_name}"] = true
-
-        update(
-          export_type: QTI,
-          selected_content:
-        )
-      else
-        update(export_type: QTI)
-      end
-      @cc_exporter = CC::CCExporter.new(self)
-
-      if @cc_exporter.export
-        update(
-          export_type: QUIZZES2
-        )
-        settings[:quizzes2][:qti_export] = {}
-        settings[:quizzes2][:qti_export][:url] = attachment.public_download_url
-        settings[:quizzes2][:anonymous_participants] = assignment.anonymous_participants?
-        self.progress = 100
-        mark_exported
-      else
-        assignment.fail_to_migrate
-        mark_failed
-      end
-    rescue
-      add_error("Error running export to Quizzes 2.", $ERROR_INFO)
-      assignment.fail_to_migrate
-      mark_failed
-    ensure
-      save
-    end
-  end
-
-  def disable_content_rewriting?
-    quizzes_next? && NewQuizzesFeaturesHelper.disable_content_rewriting?(context)
-  end
-
-  def export_quizzes2
-    mark_exporting
-    begin
-      reset_and_start_job_progress
-
-      @quiz_exporter = Exporters::Quizzes2Exporter.new(self)
-
-      if @quiz_exporter.export
-        update(
-          export_type: QTI,
-          selected_content: {
-            quizzes: {
-              create_key(@quiz_exporter.quiz) => true
-            },
-            "all_#{AssessmentQuestionBank.table_name}": new_quizzes_bank_migration_enabled? || nil
-          }.compact
-        )
-        settings[:quizzes2] = @quiz_exporter.build_assignment_payload
-        @cc_exporter = CC::CCExporter.new(self)
-      end
-
-      if @cc_exporter&.export
-        update(
-          export_type: QUIZZES2
-        )
-        settings[:quizzes2][:qti_export] = {}
-        settings[:quizzes2][:qti_export][:url] = attachment.public_download_url
-        self.progress = 100
-        mark_exported
-      else
-        mark_failed
-      end
-    rescue
-      add_error("Error running export to Quizzes 2.", $ERROR_INFO)
-      mark_failed
-    ensure
-      save
-    end
-  end
-
   def initialize_job_progress
     if job_progress
       p = job_progress
@@ -404,19 +223,11 @@ class ContentExport < ApplicationRecord
   end
 
   def for_course_copy?
-    export_type == COURSE_COPY || export_type == MASTER_COURSE_COPY || export_type == COURSE_TEMPLATE_COPY
-  end
-
-  def for_master_migration?
-    export_type == MASTER_COURSE_COPY
+    export_type == COURSE_COPY || export_type == COURSE_TEMPLATE_COPY
   end
 
   def for_course_template?
     export_type == COURSE_TEMPLATE_COPY
-  end
-
-  def master_migration
-    @master_migration ||= MasterCourses::MasterMigration.find(settings[:master_migration_id])
   end
 
   def common_cartridge?
@@ -425,10 +236,6 @@ class ContentExport < ApplicationRecord
 
   def qti_export?
     export_type == QTI
-  end
-
-  def quizzes2_export?
-    export_type == QUIZZES2
   end
 
   def zip_export?
@@ -459,30 +266,10 @@ class ContentExport < ApplicationRecord
     end
   end
 
-  def selected_new_quizzes=(copy_settings)
-    settings[:selected_new_quizzes] = copy_settings
-  end
-
-  def selected_new_quizzes
-    settings[:selected_new_quizzes]
-  end
-
   def create_key(obj, prepend = "")
     shard.activate do
-      if for_master_migration? && !is_external_object?(obj)
-        master_migration.master_template.migration_id_for(obj, prepend) # because i'm too scared to use normal migration ids
-      else
-        CC::CCHelper.create_key(obj, prepend, global: global_identifiers?)
-      end
+      CC::CCHelper.create_key(obj, prepend, global: global_identifiers?)
     end
-  end
-
-  def is_external_object?(obj)
-    (
-      obj.is_a?(ContextExternalTool) && obj.context_type == "Account"
-    ) || (
-      obj.is_a?(NavMenuLink) && obj.course_id.nil?
-    )
   end
 
   # Method Summary
@@ -494,32 +281,6 @@ class ContentExport < ApplicationRecord
     return false unless obj
     return true unless selective_export?
 
-    return true if for_master_migration? && master_migration.export_object?(obj, ignore_updated_at:) # fallback to selected_content otherwise
-
-    # because Announcement.table_name == 'discussion_topics'
-    if obj.is_a?(Announcement)
-      return true if selected_content["discussion_topics"] && is_set?(selected_content["discussion_topics"][select_content_key(obj)])
-
-      asset_type ||= "announcements"
-    end
-
-    if obj.is_a?(ContentTag) &&
-       Account.site_admin.feature_enabled?(:selective_content_tag_export) &&
-       context.try(:horizon_course?) &&
-       obj.context_module.present? &&
-       export_object?(obj.context_module)
-      if settings[:selective_content_tag_export]
-        # Selective mode: EXCLUDE content tags even when parent module is selected,
-        # unless the content tag is explicitly selected. This allows exporting individual
-        # module items (like ExternalUrls) without exporting all items in the module.
-        return false unless selected_content["content_tags"]
-
-        return is_set?(selected_content["content_tags"][select_content_key(obj)])
-      end
-
-      # parent module is being exported, export this content tag
-      return true
-    end
 
     asset_type ||= obj.class.table_name
     return true if is_set?(selected_content["all_#{asset_type}"])
@@ -552,34 +313,9 @@ class ContentExport < ApplicationRecord
 
   def selective_export?
     if @selective_export.nil?
-      @selective_export = if for_master_migration?
-                            (settings[:master_migration_type] == :selective)
-                          else
-                            !(selected_content.empty? || is_set?(selected_content[:everything]))
-                          end
+      @selective_export = !(selected_content.empty? || is_set?(selected_content[:everything]))
     end
     @selective_export
-  end
-
-  def exported_assets
-    @exported_assets ||= Set.new
-  end
-
-  def add_exported_asset(obj)
-    if for_master_migration? && settings[:primary_master_migration]
-      master_migration.master_template.ensure_tag_on_export(obj)
-      master_migration.add_exported_asset(obj)
-    end
-    return unless selective_export?
-    return if qti_export? || epub_export.present? || quizzes2_export?
-
-    # for integrating selective exports with external content
-    if (type = Canvas::Migration::ExternalContent::Translator::CLASSES_TO_TYPES[obj.class])
-      exported_assets << "#{type}_#{obj.id}"
-      if obj.respond_to?(:for_assignment?) && obj.for_assignment?
-        exported_assets << "assignment_#{obj.assignment_id}"
-      end
-    end
   end
 
   def add_error(user_message, exception_or_info = nil)
@@ -618,9 +354,6 @@ class ContentExport < ApplicationRecord
     content_migration&.update_conversion_progress(val)
     self.progress = val
     ContentExport.where(id: self).update_all(progress: val)
-    if EpubExport.where(content_export_id: id).exists?
-      epub_export.update_progress_from_content_export!(val)
-    end
     job_progress.try(:update_completion!, val)
   end
 
@@ -635,60 +368,13 @@ class ContentExport < ApplicationRecord
   def expired?
     return false unless ContentExport.expire?
 
-    return false if user && user.content_shares.where(content_export: self).exists?
-
     created_at < ContentExport.expire_days.days.ago
   end
 
-  def assign_quiz_migration_limitation_alert
-    if workflow_state_changed? && exported? && quizzes_next? && context.is_a?(Course) &&
-       NewQuizzesFeaturesHelper.new_quizzes_bank_migrations_enabled?(context)
-      context.create_or_update_quiz_migration_alert(user_id, self)
-    end
-  end
-
-  def prepare_new_quizzes_export(selected_assignments = nil)
-    unless new_quizzes_common_cartridge_enabled?
-      settings[:contains_new_quizzes] = false
-      return
-    end
-
-    nq_assignments = course.assignments.active.type_quiz_lti.where.not(workflow_state: ["failed_to_duplicate", "fail_to_import"])
-
-    is_selective_export = !selected_assignments.nil?
-    if is_selective_export
-      selected_new_quizzes_ids = nq_assignments.where(id: selected_assignments).map { |id| Shard.global_id_for(id) }
-
-      unless selected_new_quizzes_ids.blank?
-        self.selected_new_quizzes = selected_new_quizzes_ids
-      end
-    end
-
-    settings[:contains_new_quizzes] = is_selective_export ? selected_new_quizzes.present? : nq_assignments.count.positive?
-    mark_waiting_for_external_tool if contains_new_quizzes_setting?
-  end
-
-  def contains_new_quizzes?
-    new_quizzes_common_cartridge_enabled? && contains_new_quizzes_setting?
-  end
-
-  def contains_new_quizzes_setting?
-    settings[:contains_new_quizzes] == true
-  end
-
-  def include_new_quizzes_in_export?
-    return false unless new_quizzes_common_cartridge_enabled?
-    return false unless settings[:new_quizzes_export_state] == "completed"
-    return false unless settings[:new_quizzes_export_url].present?
-
-    true
-  end
-
   scope :active, -> { where("content_exports.workflow_state<>'deleted'") }
-  scope :not_for_copy, -> { where.not(content_exports: { export_type: [COURSE_COPY, MASTER_COURSE_COPY] }) }
+  scope :not_for_copy, -> { where.not(content_exports: { export_type: COURSE_COPY }) }
   scope :common_cartridge, -> { where(export_type: COMMON_CARTRIDGE) }
   scope :qti, -> { where(export_type: QTI) }
-  scope :quizzes2, -> { where(export_type: QUIZZES2) }
   scope :course_copy, -> { where(export_type: COURSE_COPY) }
   scope :running, -> { where(workflow_state: ["created", "exporting"]) }
   scope :admin, lambda { |user|
@@ -705,7 +391,6 @@ class ContentExport < ApplicationRecord
           ],
           user)
   }
-  scope :without_epub, -> { eager_load(:epub_export).where(epub_exports: { id: nil }) }
   scope :expired, lambda {
     if ContentExport.expire?
       where(created_at: ...ContentExport.expire_days.days.ago)
@@ -714,32 +399,9 @@ class ContentExport < ApplicationRecord
     end
   }
 
-  def set_new_quizzes_export_settings
-    return unless common_cartridge? && new_quizzes_export_state.present?
-
-    settings[:new_quizzes_export_url] = new_quizzes_export_url
-    settings[:new_quizzes_export_state] = new_quizzes_export_state
-  end
-
-  def new_quizzes_export_state_failed?
-    settings[:new_quizzes_export_state] == "failed"
-  end
-
-  def new_quizzes_export_state_completed?
-    settings[:new_quizzes_export_state] == "completed"
-  end
-
   private
 
   def is_set?(option)
     Canvas::Plugin.value_to_boolean option
-  end
-
-  def new_quizzes_bank_migration_enabled?
-    context_type == "Course" && NewQuizzesFeaturesHelper.new_quizzes_bank_migrations_enabled?(context)
-  end
-
-  def new_quizzes_common_cartridge_enabled?
-    context_type == "Course" && NewQuizzesFeaturesHelper.new_quizzes_common_cartridge_enabled?
   end
 end

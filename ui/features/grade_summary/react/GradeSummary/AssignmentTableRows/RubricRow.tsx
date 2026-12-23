@@ -25,7 +25,6 @@ import {Flex} from '@instructure/ui-flex'
 import {Table} from '@instructure/ui-table'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
-import {IconAiColoredSolid} from '@instructure/ui-icons'
 
 import Rubric from '@canvas/rubrics/react/Rubric'
 
@@ -72,7 +71,6 @@ export const rubricRow = (assignment, setOpenRubricDetailIds, openRubricDetailId
         id: criterion._id,
         description: criterion.description,
         long_description: criterion.long_description,
-        learning_outcome_id: criterion.outcome ? criterion.outcome : undefined,
         points: criterion.points,
         ratings,
         mastery_points: null,
@@ -111,7 +109,7 @@ export const rubricRow = (assignment, setOpenRubricDetailIds, openRubricDetailId
   return (
     <Table.Row key={`assignment_rubric_${assignment._id}`}>
       {/* @ts-expect-error */}
-      <Table.Cell colSpan="6" textAlign="center">
+      <Table.Cell colSpan="5" textAlign="center">
         <Flex direction="column" width="100%">
           <Flex.Item>
             <View as="div" margin="small" padding="0 0 small 0" borderWidth="0 0 small 0">
@@ -145,7 +143,6 @@ export const rubricRow = (assignment, setOpenRubricDetailIds, openRubricDetailId
           <Flex.Item>
             <Rubric
               // @ts-expect-error
-              customRatings={ENV.outcome_proficiency ? ENV.outcome_proficiency.ratings : []}
               rubric={transformToRubricShape(assignment.rubric)}
               // @ts-expect-error
               rubricAssessment={transformToRubricAssessmentShape(
@@ -153,7 +150,6 @@ export const rubricRow = (assignment, setOpenRubricDetailIds, openRubricDetailId
               )}
               rubricAssociation={transformToRubricAssociationShape(assignment.rubricAssociation)}
               isSummary={false}
-              isAiEvaluated={assignment?.submissionsConnection?.nodes?.[0]?.autoGradeResultPresent}
             >
               {null}
             </Rubric>

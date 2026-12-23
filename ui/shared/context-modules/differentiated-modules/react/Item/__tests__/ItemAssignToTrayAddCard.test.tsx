@@ -18,7 +18,7 @@
 
 import {act, cleanup} from '@testing-library/react'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {
   DEFAULT_PROPS,
   renderComponent,
@@ -48,15 +48,9 @@ describe('ItemAssignToTray - Add Card', () => {
       },
       HAS_GRADING_PERIODS: false,
       SECTION_LIST: [{id: '4'}, {id: '5'}],
-      POST_TO_SIS: false,
-      DUE_DATE_REQUIRED_FOR_ACCOUNT: false,
-      MASTER_COURSE_DATA: undefined,
     })
     // Setup base mocks
     server.use(
-      http.get('/api/v1/courses/1/settings', () => {
-        return HttpResponse.json({conditional_release: false})
-      }),
       http.get(/\/api\/v1\/courses\/.+\/sections/, () => {
         return HttpResponse.json(SECTIONS_DATA)
       }),
@@ -92,8 +86,9 @@ describe('ItemAssignToTray - Add Card', () => {
     )
     const {findAllByTestId, getAllByTestId} = renderComponent()
     const cards = await findAllByTestId('item-assign-to-card')
-    expect(cards).toHaveLength(1)
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toHaveTextContent('Dates for all assignees')
     act(() => getAllByTestId('add-card')[0].click())
-    expect(getAllByTestId('item-assign-to-card')).toHaveLength(2)
+    expect(getAllByTestId('item-assign-to-card')).toHaveLength(3)
   })
 })

@@ -22,7 +22,7 @@ class WikiPageLookup < ApplicationRecord
   extend RootAccountResolver
 
   belongs_to :wiki_page, inverse_of: :wiki_page_lookups
-  belongs_to :context, polymorphic: [:course, :group]
+  belongs_to :context, polymorphic: [:course]
   before_save :set_context
 
   resolves_root_account through: :wiki_page

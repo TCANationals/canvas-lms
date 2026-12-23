@@ -22,16 +22,16 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
   context "with true polymorphic associations" do
     it "allows joins to specific classes" do
       # no error
-      sql = StreamItem.joins(:discussion_topic).to_sql
+      sql = StreamItem.joins(:message).to_sql
       # and the sql
       expect(sql).to include("asset_type")
-      expect(sql).to include("DiscussionTopic")
+      expect(sql).to include("Message")
     end
 
     it "validates the type field" do
       si = StreamItem.new
       si.asset_type = "Submission"
-      si.data = {}
+      si.data = { id: 1 }
       expect(si.valid?).to be true
 
       si.context_type = "User"
@@ -40,47 +40,47 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
 
     it "doesn't allow mismatched assignment" do
       si = StreamItem.new
-      expect { si.discussion_topic = Course.new }.to raise_error(ActiveRecord::AssociationTypeMismatch)
+      expect { si.message = Course.new }.to raise_error(ActiveRecord::AssociationTypeMismatch)
       expect { si.asset = Course.new }.to raise_error(ActiveRecord::AssociationTypeMismatch)
-      si.asset = DiscussionTopic.new
+      si.asset = Message.new
       si.asset = nil
     end
 
     it "has the same backing store for both generic and specific accessors" do
       si = StreamItem.new
-      dt = DiscussionTopic.new
-      si.discussion_topic = dt
-      expect(si.asset_type).to eq "DiscussionTopic"
+      dt = Message.new
+      si.message = dt
+      expect(si.asset_type).to eq "Message"
       expect(si.asset_id).to eq dt.id
-      expect(si.asset.object_id).to eq si.discussion_topic.object_id
+      expect(si.asset.object_id).to eq si.message.object_id
     end
 
     it "returns nil for the specific type if it's not that type" do
       si = StreamItem.new
-      si.discussion_topic = DiscussionTopic.new
-      expect(si.conversation).to be_nil
+      si.message = Message.new
+      expect(si.submission).to be_nil
     end
 
     it "doesn't ignores specific type if we're setting nil" do
       si = StreamItem.new
-      dt = DiscussionTopic.new
-      si.discussion_topic = dt
-      si.conversation = nil
+      dt = Message.new
+      si.message = dt
+      si.submission = nil
       expect(si.asset).to eq dt
-      si.discussion_topic = nil
+      si.message = nil
       expect(si.asset).to be_nil
     end
 
     it "prefixes specific associations" do
-      expect(AssessmentRequest.reflections.keys).to include("assessor_asset_submission")
+      expect(AssetUserAccess.reflections.keys).to include("context_course")
     end
 
     it "prefixes specific associations with an explicit name" do
-      expect(LearningOutcomeResult.reflections.keys).to include("association_assignment")
+      expect(RubricAssociation.reflections.keys).to include("association_assignment")
     end
 
     it "passes the correct foreign key down to specific associations" do
-      expect(LearningOutcomeResult.reflections["association_assignment"].foreign_key.to_sym).to eq :association_id
+      expect(RubricAssociation.reflections["association_assignment"].foreign_key.to_sym).to eq :association_id
     end
 
     it "handles class resolution that doesn't match the association name" do
@@ -103,7 +103,7 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
 
     context "validations" do
       context "with optional false" do
-        subject { EstimatedDuration.new }
+        subject { RubricImport.new }
 
         context "when none of the context associations are set" do
           it "adds an error" do
@@ -115,8 +115,8 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
 
         context "when multiple context associations are set" do
           it "adds an error" do
-            subject.wiki_page = wiki_page_model
-            subject.assignment = assignment_model
+            subject.course = course_model
+            subject.account = account_model
             subject.valid?
 
             expect(subject.errors[:base]).to include(error_message)
@@ -125,7 +125,7 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
       end
 
       context "when only one context association is set" do
-        %i[announcement assignment attachment discussion_topic wiki_page].each do |model|
+        %i[announcement assignment attachment message wiki_page].each do |model|
           it "does not add an error for #{model}" do
             subject.public_send("#{model}=", public_send("#{model}_model"))
             subject.valid?
@@ -138,7 +138,7 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
 
     context "context methods" do
       describe "#context" do
-        %i[announcement assignment attachment discussion_topic wiki_page].each do |model|
+        %i[announcement assignment attachment message wiki_page].each do |model|
           context "with #{model}" do
             let(:context) { public_send("#{model}_model") }
 
@@ -151,7 +151,7 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
       end
 
       describe "#context=" do
-        %i[announcement assignment attachment discussion_topic wiki_page].each do |model|
+        %i[announcement assignment attachment message wiki_page].each do |model|
           context "with #{model}" do
             let(:context) { public_send("#{model}_model") }
 
@@ -165,7 +165,7 @@ describe Extensions::ActiveRecord::PolymorphicAssociations do
         context "when context is not supported" do
           it "raises an error" do
             expect { subject.context = PluginSetting.new }.to(
-              raise_error(TypeError, "PluginSetting is not one of Announcement, Assignment, Attachment, DiscussionTopic, WikiPage")
+              raise_error(TypeError, "PluginSetting is not one of Announcement, Assignment, Attachment, Message, WikiPage")
             )
           end
         end

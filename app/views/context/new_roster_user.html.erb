@@ -44,31 +44,13 @@
         <%= t "Access Report" %>
       </a>
     <% end %>
-    <% if @context.is_a?(Course) && @context.has_outcomes? && can_do(@context, @current_user, :manage) %>
-      <a href="<%= context_url(@context, :context_user_outcomes_results_url, @user.id) %>" class="btn button-sidebar-wide">
-        <i class="icon-outcomes" aria-hidden="true"></i>
-        <%= t "Outcomes Report" %>
-      </a>
-    <% end %>
     <% if @user.grants_right?(@current_user, :view_statistics) %>
       <a href="<%= user_path(@user.id) %>" class="btn button-sidebar-wide">
         <i class="icon-user" aria-hidden="true"></i>
         <%= t('links.user_account_details', %{User Account Details}) %>
       </a>
     <% end %>
-    <% roster_user_custom_links(@user).each do |link| %>
-      <a href="<%= link[:url] %>" class="btn button-sidebar-wide">
-        <i class="<%= link[:icon_class] %>" aria-hidden="true"></i>
-        <%= link[:text] %>
-      </a>
-    <% end %>
-    <% if @user.grants_right?(@current_user, :generate_observer_pairing_code) &&
-          @user.has_student_enrollment? &&
-          @domain_root_account.self_registration? %>
-      <div id="pairing-code"></div>
-    <% end %>
   </div>
-  <a href="<%= user_profile_path(@current_user) %>" class="profile_url" style="display: none;">&nbsp;</a>
 <% end %>
 
 <%= render :partial => 'shared/profile_main', :locals => { :is_roster_user_page => true }%>
@@ -89,7 +71,7 @@
         <% @enrollments.sort_by(&:id).each do |enrollment| %>
           <tr class="enrollment">
             <td scope="row" style="width: 30%;">
-              <a href="<%= context_url(@context, :context_section_url, enrollment.course_section_id) rescue "#" %>"><%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %></a>
+              <%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %>
             </td>
             <td style="width: 50%;">
               <%= t 'enrolled_as', "Enrolled as: %{enrollment_type}", :enrollment_type => enrollment.readable_role_name %>
@@ -98,12 +80,6 @@
               <% end %>
               <br />
               <%= t "Created %{created}", created: datetime_string(enrollment.created_at) %>
-              <% if enrollment.is_a?(ObserverEnrollment) %>
-                <br />
-                <%= t 'enrollment_linked_to', "Linked to *%{linked_user}*",
-                    :linked_user => context_user_name(@context, enrollment.associated_user),
-                    :wrapper => '<span class="associated_user_name">\1</span>' %>
-              <% end %>
               <div class="completed_at_holder" style="<%= hidden unless enrollment.completed? %>">
                 <%= t 'completed_enrollment', "Completed *%{completed_at}*", :completed_at => datetime_string(enrollment.completed_at), :wrapper => '<span class="completed_at">\1</span>' %>
               </div>
@@ -121,11 +97,7 @@
             </td>
             <td style="width: 70px;">
               <div>
-                <% if enrollment.defined_by_sis? && !@context.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis) %>
-                  <a href="#" title="<%= t('links.title.enrollment_sis_defined', %{This enrollment was defined by the university, and can't be deleted}) %>"><%= t('links.cant_delete', %{Can't Delete}) %></a>
-                <% else %>
                   <a class="delete_enrollment_link" href="<%= context_url(@context, :context_unenroll_url, enrollment.id) %>"><%= t('links.delete_enrollment', %{Delete}) %></a>
-                <% end %>
               </div>
             </td>
             <% end %>
@@ -156,19 +128,4 @@
   <% end %>
   <%= render :partial => 'users/logins' %>
 </div>
-<% end %>
-<% if @messages %>
-  <div class="more_user_information">
-    <fieldset>
-      <legend>
-        <h4 class="profileHeader">
-          <%= t('legends.recent_messages', %{Recent Messages}) %>
-        </h4>
-      </legend>
-      <%= t('no_messages', "No Messages") if @messages.empty? %>
-      <% @messages.each do |message| %>
-          <%= render :partial => 'discussion_topics/entry', :object => message, :locals => {:out_of_context => true, :show_context => true, :assignment_visible_to_user => message.discussion_topic.visible_for?(@current_user)} %>
-      <% end %>
-    </fieldset>
-  </div>
 <% end %>

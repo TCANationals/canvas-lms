@@ -43,20 +43,5 @@
         </li>
       <% end %>
     <% end %>
-
-    <% if can_do(@context, @current_user, :read_roster) %>
-      <li role="presentation">
-      <%= sidebar_button context_url(@context, :context_user_services_url),
-                         t('links.view_services', 'View Registered Services'),
-                         'link' %>
-      </li>
-    <% end %>
-    <% if @context.root_account.self_registration? && @context.grants_right?(@current_user, :generate_observer_pairing_code) %>
-      <li role="presentation">
-      <%= sidebar_button course_observer_pairing_codes_url(@context),
-                         t('Export Pairing Codes'),
-                         'export' %>
-      </li>
-    <%end %>
   </ul>
 </div>

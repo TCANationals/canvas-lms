@@ -152,22 +152,22 @@ describe ContentMigration do
     it "migrates syllabus links on copy" do
       course_model
 
-      topic = @copy_from.discussion_topics.create!(title: "some topic", message: "<p>some text</p>")
-      @copy_from.syllabus_body = "<a href='/courses/#{@copy_from.id}/discussion_topics/#{topic.id}'>link</a>"
+      copied_page = @copy_from.wiki_pages.create!(title: "linked content", body: "<p>some text</p>")
+      @copy_from.syllabus_body = "<a href='/courses/#{@copy_from.id}/pages/#{copied_page.url}'>link</a>"
       @copy_from.save!
 
       @cm.copy_options = {
         everything: false,
         all_syllabus_body: true,
-        all_discussion_topics: true
+        all_wiki_pages: true
       }
       @cm.save!
       run_course_copy
 
-      new_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      expect(new_topic).not_to be_nil
-      expect(new_topic.message).to eq topic.message
-      expect(@copy_to.syllabus_body).to match(%r{/courses/#{@copy_to.id}/discussion_topics/#{new_topic.id}})
+      new_page = @copy_to.wiki_pages.find_by(migration_id: mig_id(copied_page))
+      expect(new_page).not_to be_nil
+      expect(new_page.body).to eq copied_page.body
+      expect(@copy_to.syllabus_body).to match(%r{/courses/#{@copy_to.id}/pages/#{new_page.url}})
     end
 
     it "copies course syllabus when the everything option is selected" do
@@ -208,33 +208,33 @@ describe ContentMigration do
       att = Attachment.create!(filename: "test.txt", display_name: "testing.txt", uploaded_data: StringIO.new("file"), folder: Folder.root_folders(@copy_from).first, context: @copy_from)
       att.update_attribute(:hidden, true)
       expect(att.reload).to be_hidden
-      topic = @copy_from.discussion_topics.create!(title: "some topic", message: "<img src='/courses/#{@copy_from.id}/files/#{att.id}/preview'>", user: @user, saving_user: @user)
+      copied_page = @copy_from.wiki_pages.create!(title: "linked content", body: "<img src='/courses/#{@copy_from.id}/files/#{att.id}/preview'>", saving_user: @user)
 
       run_course_copy
 
       new_att = @copy_to.attachments.where(migration_id: mig_id(att)).first
       expect(new_att).not_to be_nil
 
-      new_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      expect(new_topic).not_to be_nil
-      expect(new_topic.message).to match(Regexp.new("/courses/#{@copy_to.id}/files/#{new_att.id}/preview"))
+      new_page = @copy_to.wiki_pages.find_by(migration_id: mig_id(copied_page))
+      expect(new_page).not_to be_nil
+      expect(new_page.body).to match(Regexp.new("/courses/#{@copy_to.id}/files/#{new_att.id}/preview"))
     end
 
     it "preserves links to files in poorly named folders" do
       rf = Folder.root_folders(@copy_from).first
       folder = rf.sub_folders.create!(name: "course files", context: @copy_from)
       att = Attachment.create!(filename: "test.txt", display_name: "testing.txt", uploaded_data: StringIO.new("file"), folder:, context: @copy_from)
-      topic = @copy_from.discussion_topics.create!(title: "some topic", message: "<img src='/courses/#{@copy_from.id}/files/#{att.id}/preview'>", user: @user, saving_user: @user)
+      copied_page = @copy_from.wiki_pages.create!(title: "linked content", body: "<img src='/courses/#{@copy_from.id}/files/#{att.id}/preview'>", saving_user: @user)
 
       run_course_copy
 
       new_att = @copy_to.attachments.where(migration_id: mig_id(att)).first
       expect(new_att).not_to be_nil
 
-      new_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      expect(new_topic).not_to be_nil
+      new_page = @copy_to.wiki_pages.find_by(migration_id: mig_id(copied_page))
+      expect(new_page).not_to be_nil
 
-      expect(new_topic.message).to match(Regexp.new("/courses/#{@copy_to.id}/files/#{new_att.id}/preview"))
+      expect(new_page.body).to match(Regexp.new("/courses/#{@copy_to.id}/files/#{new_att.id}/preview"))
     end
 
     it "keeps date-locked files locked" do
@@ -284,8 +284,6 @@ describe ContentMigration do
     end
 
     it "translates links to modules in quiz content" do
-      skip unless Qti.qti_enabled?
-
       mod1 = @copy_from.context_modules.create!(name: "some module")
       body = %(<p>Link to module: <a href="/courses/%s/modules/%s">some module</a></p>)
       quiz = @copy_from.quizzes.create!(title: "some page", description: body % [@copy_from.id, mod1.id])
@@ -336,7 +334,6 @@ describe ContentMigration do
       body = "<a class='instructure_file_link' href='/courses/#{@copy_from.id}/files/#{att1.id}/download'>link</a>"
       body += "<a class='instructure_file_link' href='/courses/#{@copy_from.id}/files/#{att2.id}/download'>link</a>"
       body += "<img src='/courses/#{@copy_from.id}/files/#{img.id}/preview'>"
-      dt = @copy_from.discussion_topics.create!(message: body, title: "discussion title", user: @user, saving_user: @user)
       page = @copy_from.wiki_pages.create!(title: "some page", body:, saving_user: @user)
 
       run_course_copy
@@ -350,23 +347,16 @@ describe ContentMigration do
       expect(page_to.body).to include "/courses/#{@copy_to.id}/files/#{att_to2.id}/download"
       expect(page_to.body).to include "/courses/#{@copy_to.id}/files/#{img_to.id}/preview"
 
-      dt_to = @copy_to.discussion_topics.where(migration_id: mig_id(dt)).first
-      expect(dt_to.message).to include "/courses/#{@copy_to.id}/files/#{att_to1.id}/download"
-      expect(dt_to.message).to include "/courses/#{@copy_to.id}/files/#{att_to2.id}/download"
-      expect(dt_to.message).to include "/courses/#{@copy_to.id}/files/#{img_to.id}/preview"
     end
 
     it "selectively copies items" do
-      dt1 = @copy_from.discussion_topics.create!(message: "hi", title: "discussion title")
-      dt2 = @copy_from.discussion_topics.create!(message: "hey", title: "discussion title 2")
-      dt3 = @copy_from.announcements.create!(message: "howdy", title: "announcement title")
       cm = @copy_from.context_modules.create!(name: "some module")
       cm2 = @copy_from.context_modules.create!(name: "another module")
       att = Attachment.create!(filename: "first.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
       att2 = Attachment.create!(filename: "second.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
       wiki = @copy_from.wiki_pages.create!(title: "wiki", body: "ohai")
       wiki2 = @copy_from.wiki_pages.create!(title: "wiki2", body: "ohais")
-      data = [{ points: 3, description: "Outcome row", id: 1, ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }] }]
+      data = valid_rubric_attributes[:data]
       rub1 = @copy_from.rubrics.build(title: "rub1")
       rub1.data = data
       rub1.save!
@@ -375,42 +365,18 @@ describe ContentMigration do
       rub2.data = data
       rub2.save!
       rub2.associate_with(@copy_from, @copy_from)
-      ef1 = @copy_from.external_feeds.create! url: "https://feed1.example.org", verbosity: "full"
-      ef2 = @copy_from.external_feeds.create! url: "https://feed2.example.org", verbosity: "full"
-      default = @copy_from.root_outcome_group
-      log = @copy_from.learning_outcome_groups.new
-      log.context = @copy_from
-      log.title = "outcome group"
-      log.description = "<p>Groupage</p>"
-      log.save!
-      default.adopt_outcome_group(log)
-
-      lo = @copy_from.created_learning_outcomes.new
-      lo.context = @copy_from
-      lo.short_description = "outcome1"
-      lo.workflow_state = "active"
-      lo.data = { rubric_criterion: { mastery_points: 2, ratings: [{ description: "e", points: 50 }, { description: "me", points: 2 }, { description: "Does Not Meet Expectations", points: 0.5 }], description: "First outcome", points_possible: 5 } }
-      lo.save!
-
-      log.add_outcome(lo)
 
       # only select one of each type
       @cm.copy_options = {
-        discussion_topics: { mig_id(dt1) => "1" },
-        announcements: { mig_id(dt3) => "1" },
         context_modules: { mig_id(cm) => "1", mig_id(cm2) => "0" },
         attachments: { mig_id(att) => "1", mig_id(att2) => "0" },
         wiki_pages: { mig_id(wiki) => "1", mig_id(wiki2) => "0" },
         rubrics: { mig_id(rub1) => "1", mig_id(rub2) => "0" },
-        external_feeds: { mig_id(ef1) => "1", mig_id(ef2) => "0" }
       }
       @cm.save!
 
       run_course_copy
 
-      expect(@copy_to.discussion_topics.where(migration_id: mig_id(dt1)).first).not_to be_nil
-      expect(@copy_to.discussion_topics.where(migration_id: mig_id(dt2)).first).to be_nil
-      expect(@copy_to.discussion_topics.where(migration_id: mig_id(dt3)).first).not_to be_nil
 
       expect(@copy_to.context_modules.where(migration_id: mig_id(cm)).first).not_to be_nil
       expect(@copy_to.context_modules.where(migration_id: mig_id(cm2)).first).to be_nil
@@ -424,38 +390,20 @@ describe ContentMigration do
       expect(@copy_to.rubrics.where(migration_id: mig_id(rub1)).first).not_to be_nil
       expect(@copy_to.rubrics.where(migration_id: mig_id(rub2)).first).to be_nil
 
-      expect(@copy_to.created_learning_outcomes.where(migration_id: mig_id(lo)).first).to be_nil
-      expect(@copy_to.learning_outcome_groups.where(migration_id: mig_id(log)).first).to be_nil
-
-      expect(@copy_to.external_feeds.where(migration_id: mig_id(ef1)).first).not_to be_nil
-      expect(@copy_to.external_feeds.where(migration_id: mig_id(ef2)).first).to be_nil
     end
 
     it "re-copies deleted items" do
-      dt1 = @copy_from.discussion_topics.create!(message: "hi", title: "discussion title")
       cm = @copy_from.context_modules.create!(name: "some module")
       att = Attachment.create!(filename: "first.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@copy_from), context: @copy_from)
       wiki = @copy_from.wiki_pages.create!(title: "wiki", body: "ohai")
-      quiz = @copy_from.quizzes.create! if Qti.qti_enabled?
+      quiz = @copy_from.quizzes.create!
       ag = @copy_from.assignment_groups.create!(name: "empty group")
       asmnt = @copy_from.assignments.create!(title: "some assignment")
-      cal = @copy_from.calendar_events.create!(title: "haha", description: "oi")
-      tool = @copy_from.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com", custom_fields: { "a" => "1", "b" => "2" })
-      tool.workflow_state = "public"
-      tool.save
-      data = [{ points: 3, description: "Outcome row", id: 1, ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }] }]
+      data = valid_rubric_attributes[:data]
       rub1 = @copy_from.rubrics.build(title: "rub1")
       rub1.data = data
       rub1.save!
       rub1.associate_with(@copy_from, @copy_from)
-      default = @copy_from.root_outcome_group
-      lo = @copy_from.created_learning_outcomes.new
-      lo.context = @copy_from
-      lo.short_description = "outcome1"
-      lo.workflow_state = "active"
-      lo.data = { rubric_criterion: { mastery_points: 2, ratings: [{ description: "e", points: 50 }, { description: "me", points: 2 }, { description: "Does Not Meet Expectations", points: 0.5 }], description: "First outcome", points_possible: 5 } }
-      lo.save!
-      default.add_outcome(lo)
       gs = @copy_from.grading_standards.new
       gs.title = "Standard eh"
       gs.data = [["A", 0.93], ["A-", 0.89], ["B+", 0.85], ["B", 0.83], ["B!-", 0.80], ["C+", 0.77], ["C", 0.74], ["C-", 0.70], ["D+", 0.67], ["D", 0.64], ["D-", 0.61], ["F", 0]]
@@ -463,18 +411,14 @@ describe ContentMigration do
 
       run_course_copy
 
-      @copy_to.discussion_topics.where(migration_id: mig_id(dt1)).first.destroy
       @copy_to.context_modules.where(migration_id: mig_id(cm)).first.destroy
       @copy_to.attachments.where(migration_id: mig_id(att)).first.destroy
       @copy_to.wiki_pages.where(migration_id: mig_id(wiki)).first.destroy
       @copy_to.rubrics.where(migration_id: mig_id(rub1)).first.destroy
-      @copy_to.created_learning_outcomes.where(migration_id: mig_id(lo)).first.destroy
-      @copy_to.quizzes.where(migration_id: mig_id(quiz)).first.destroy if Qti.qti_enabled?
-      @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first.destroy
+      @copy_to.quizzes.where(migration_id: mig_id(quiz)).first.destroy
       @copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.destroy
       @copy_to.assignments.where(migration_id: mig_id(asmnt)).first.destroy
       @copy_to.grading_standards.where(migration_id: mig_id(gs)).first.destroy
-      @copy_to.calendar_events.where(migration_id: mig_id(cal)).first.destroy
 
       @cm = ContentMigration.create!(
         context: @copy_to,
@@ -486,7 +430,6 @@ describe ContentMigration do
 
       run_course_copy
 
-      expect(@copy_to.discussion_topics.where(migration_id: mig_id(dt1)).first.workflow_state).to eq "active"
       expect(@copy_to.context_modules.where(migration_id: mig_id(cm)).first.workflow_state).to eq "active"
       expect(@copy_to.attachments.count).to eq 1
       expect(@copy_to.attachments.where(migration_id: mig_id(att)).first.file_state).to eq "available"
@@ -494,13 +437,10 @@ describe ContentMigration do
       rub2 = @copy_to.rubrics.where(migration_id: mig_id(rub1)).first
       expect(rub2.workflow_state).to eq "active"
       expect(rub2.rubric_associations.first.bookmarked).to be true
-      expect(@copy_to.created_learning_outcomes.where(migration_id: mig_id(lo)).first.workflow_state).to eq "active"
-      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first.workflow_state).to eq "unpublished" if Qti.qti_enabled?
-      expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool)).first.workflow_state).to eq "public"
+      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first.workflow_state).to eq "unpublished"
       expect(@copy_to.assignment_groups.where(migration_id: mig_id(ag)).first.workflow_state).to eq "available"
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt)).first.workflow_state).to eq asmnt.workflow_state
       expect(@copy_to.grading_standards.where(migration_id: mig_id(gs)).first.workflow_state).to eq "active"
-      expect(@copy_to.calendar_events.where(migration_id: mig_id(cal)).first.workflow_state).to eq "active"
     end
 
     it "copies course attributes" do
@@ -514,17 +454,11 @@ describe ContentMigration do
       @copy_from.name = "haha copy from test &amp;"
       @copy_from.course_code = "something funny"
       @copy_from.allow_student_wiki_edits = true
-      @copy_from.show_public_context_messages = false
-      @copy_from.allow_student_forum_attachments = false
       @copy_from.default_wiki_editing_roles = "teachers"
-      @copy_from.allow_student_organized_groups = false
-      @copy_from.show_announcements_on_home_page = false
-      @copy_from.home_page_announcement_limit = 3
       @copy_from.default_view = "modules"
       @copy_from.open_enrollment = true
       @copy_from.storage_quota = 444
       @copy_from.allow_wiki_comments = true
-      @copy_from.turnitin_comments = "Don't plagiarize"
       @copy_from.self_enrollment = true
       @copy_from.license = "cc_by_nc_nd"
       @copy_from.locale = "es"
@@ -536,15 +470,11 @@ describe ContentMigration do
       @copy_from.is_public = true
       @copy_from.public_syllabus = true
       @copy_from.public_syllabus_to_auth = true
-      @copy_from.lock_all_announcements = true
       @copy_from.usage_rights_required = true
-      @copy_from.allow_student_discussion_editing = false
       @copy_from.restrict_student_future_view = true
       @copy_from.restrict_student_past_view = true
       @copy_from.restrict_quantitative_data = true
       @copy_from.show_total_grade_as_points = true
-      @copy_from.organize_epub_by_content_type = true
-      @copy_from.enable_offline_web_export = true
       @copy_from.is_public_to_auth_users = true
       @copy_from.syllabus_course_summary = false
       @copy_from.homeroom_course = true
@@ -552,30 +482,6 @@ describe ContentMigration do
       @copy_from.alt_name = "drama"
       @copy_from.time_zone = "Alaska"
       @copy_from.save!
-      @copy_from.allow_student_discussion_reporting = true
-      @copy_from.allow_student_anonymous_discussion_topics = true
-
-      reg = lti_registration_with_tool(account: Account.default, configuration_params: {
-                                         target_link_uri: "https://example.com/1_3/launch",
-                                         domain: "example.com"
-                                       })
-
-      tool = reg.deployments.first
-      Lti::ContextControl.create!(course: @copy_from, deployment: tool, available: false)
-      reg.new_external_tool(@copy_from)
-
-      @copy_from.lti_resource_links.create!(
-        context_external_tool: tool,
-        custom: nil,
-        lookup_uuid: "1b302c1e-c0a2-42dc-88b6-c029699a7c7a",
-        url: "http://example.com/resource-link-url"
-      )
-      @copy_from.lti_resource_links.create!(
-        context_external_tool: tool,
-        custom: nil,
-        lookup_uuid: "1b302c1e-c0a2-42dc-88b6-c029699a7c7b",
-        url: nil
-      )
 
       run_course_copy
 
@@ -603,18 +509,6 @@ describe ContentMigration do
         expect(@copy_to.send(att)).to eq(@copy_from.send(att)), "@copy_to.#{att}: expected #{@copy_from.send(att)}, got #{@copy_to.send(att)}"
       end
       expect(@copy_to.tab_configuration).to eq @copy_from.tab_configuration
-
-      expect(@copy_to.lti_resource_links.size).to eq 2
-      controls = Lti::ContextControl.where(context: @copy_to)
-      expect(controls.size).to eq 1
-      expect(controls.first.deployment.context).to eq @copy_to
-      rla = @copy_to.lti_resource_links.find { |rl| rl.lookup_uuid == "1b302c1e-c0a2-42dc-88b6-c029699a7c7a" }
-      expect(rla.url).to eq "http://example.com/resource-link-url"
-
-      rlb = @copy_to.lti_resource_links.find { |rl| rl.lookup_uuid == "1b302c1e-c0a2-42dc-88b6-c029699a7c7b" }
-      expect(rlb.url).to be_nil
-      expect(@copy_to.allow_student_discussion_reporting).to be_truthy
-      expect(@copy_to.allow_student_anonymous_discussion_topics).to be_truthy
     end
 
     context "with prevent_course_availability_editing_by_teachers on" do
@@ -732,19 +626,13 @@ describe ContentMigration do
 
       mod = @copy_from.context_modules.create!(name: "some module")
       tag1 = mod.add_item({ title: "Example 1", type: "external_url", url: "http://derp.derp/something" })
-      tool = @copy_from.context_external_tools.create!(name: "b", url: "http://derp.derp/somethingelse", consumer_key: "12345", shared_secret: "secret")
-      tag2 = mod.add_item type: "context_external_tool", id: tool.id, url: "#{tool.url}?queryyyyy=something"
 
       @copy_from.syllabus_body = "<p><a href=\"http://derp.derp/stuff\">this is a link to an insecure domain that could cause problems</a></p>"
 
       run_course_copy
 
-      tool_to = @copy_to.context_external_tools.where(migration_id: mig_id(tool)).first
-      expect(tool_to.url).to eq tool.url.sub("http://derp.derp", "https://derp.derp")
       tag1_to = @copy_to.context_module_tags.where(migration_id: mig_id(tag1)).first
       expect(tag1_to.url).to eq tag1.url.sub("http://derp.derp", "https://derp.derp")
-      tag2_to = @copy_to.context_module_tags.where(migration_id: mig_id(tag2)).first
-      expect(tag2_to.url).to eq tag2.url.sub("http://derp.derp", "https://derp.derp")
 
       expect(@copy_to.syllabus_body).to eq @copy_from.syllabus_body.sub("http://derp.derp", "https://derp.derp")
     end
@@ -846,37 +734,6 @@ describe ContentMigration do
     end
 
     context "media objects" do
-      before do
-        kaltura_double = instance_double(CanvasKaltura::ClientV3)
-        flavor_asset = {
-          isOriginal: 1,
-          containerFormat: "mp4",
-          fileExt: "mp4",
-          id: "one",
-          size: 15,
-        }
-        allow(kaltura_double).to receive(:startSession)
-        allow(kaltura_double).to receive_messages(flavorAssetGetByEntryId: [flavor_asset],
-                                                  flavorAssetGetOriginalAsset: flavor_asset,
-                                                  media_sources: [{
-                                                    isOriginal: "0",
-                                                    fileExt: "mp4",
-                                                    url: "http://example.com/media_path",
-                                                    content_type: "video/mp4"
-                                                  }])
-        allow(CanvasKaltura::ClientV3).to receive_messages(config: true, new: kaltura_double)
-      end
-
-      it "updates media comment even if original attachment is deleted" do
-        og_att = attachment_model(display_name: "test.mp4", context: @copy_from, media_entry_id: "0_l4l5n0wt")
-        MediaObject.create! media_id: "0_l4l5n0wt", attachment: og_att
-        @copy_from.syllabus_body = "<a id=\"media_comment_0_l4l5n0wt\" class=\"instructure_inline_media_comment video_comment\" href=\"/media_objects/0_l4l5n0wt\"></a>"
-        og_att.destroy
-        run_course_copy
-        expect(Attachment.find_by(migration_id: mig_id(og_att)).file_state).to eq("hidden")
-        expect(@copy_to.syllabus_body).to include("src=\"/media_attachments_iframe/#{@copy_to.attachments.find_by(media_entry_id: "0_l4l5n0wt").id}?embedded=true&amp;type=video\"")
-      end
-
       it "updates media comment links to be media attachment links" do
         attachment_model(display_name: "test.mp4", context: @copy_from, media_entry_id: "0_l4l5n0wt")
         attachment_model(display_name: "test2.mp4", context: @copy_from, media_entry_id: "0_12345678")
@@ -928,76 +785,9 @@ describe ContentMigration do
         expect(@copy_to.wiki_pages.take.body).to eq translated_body
       end
 
-      it "updates media comment links to be media attachment links when the media object has an attachment in a different course" do
-        course_with_teacher(course_name: "from course", active_all: true)
-        media_object_model(title: "test0.mp4", context: @course, media_id: "m-index0")
-        media_object_model(title: "test1.mp4", context: @course, media_id: "m-index1")
-
-        @copy_from.wiki_pages.create!(title: "page", body: <<~HTML.strip)
-          with media comment: <a id="media_comment_m-index0" class="instructure_inline_media_comment video_comment" href="/media_objects/m-index0" data-media_comment_type="video" data-alt="">this is a media comment</a>
-          with media objects iframe url: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="m-index1" allowfullscreen="allowfullscreen" allow="fullscreen" src="/media_objects_iframe/m-index1?type=video&amp;embedded=true"></iframe>
-        HTML
-
-        run_course_copy
-
-        file0 = @copy_to.attachments.find_by(media_entry_id: "m-index0")
-        file1 = @copy_to.attachments.find_by(media_entry_id: "m-index1")
-
-        translated_body = <<~HTML.strip
-          with media comment: <iframe id="media_comment_m-index0" class="instructure_inline_media_comment video_comment" data-media_comment_type="video" data-alt="" style="width: 320px; height: 240px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{file0.id}?embedded=true&amp;type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="m-index0"></iframe>
-          with media objects iframe url: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="m-index1" allowfullscreen="allowfullscreen" allow="fullscreen" loading="lazy" src="/media_attachments_iframe/#{file1.id}?embedded=true&amp;type=video"></iframe>
-        HTML
-        expect(@copy_to.wiki_pages.take.body).to eq translated_body
-      end
-
-      it "updates media comment links to be media attachment links when the media object has an attachment in a different course that doesn't look like a media attachment" do
-        course_with_teacher(course_name: "from course", active_all: true)
-        mo = media_object_model(title: "test0", context: @course, media_id: "m-index0")
-        mo.attachment.update(media_entry_id: nil, content_type: "unknown/unknown", workflow_state: "pending_upload")
-
-        @copy_from.wiki_pages.create!(title: "page", body: <<~HTML.strip)
-          with media comment: <a id="media_comment_m-index0" class="instructure_inline_media_comment video_comment" href="/media_objects/m-index0" data-media_comment_type="video" data-alt="">this is a media comment</a>
-          with media objects iframe url: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="m-index0" allowfullscreen="allowfullscreen" allow="fullscreen" src="/media_objects_iframe/m-index1?type=video&amp;embedded=true"></iframe>
-        HTML
-
-        run_course_copy
-
-        file = @copy_to.attachments.take
-        expect(file.media_entry_id).to eq mo.media_id
-
-        translated_body = <<~HTML.strip
-          with media comment: <iframe id="media_comment_m-index0" class="instructure_inline_media_comment video_comment" data-media_comment_type="video" data-alt="" style="width: 320px; height: 240px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{file.id}?embedded=true&amp;type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="m-index0"></iframe>
-          with media objects iframe url: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="m-index0" allowfullscreen="allowfullscreen" allow="fullscreen" loading="lazy" src="/media_attachments_iframe/#{file.id}?embedded=true&amp;type=video"></iframe>
-        HTML
-        expect(@copy_to.wiki_pages.take.body).to eq translated_body
-      end
-
-      it "updates media comment links to be media attachment links when the attachment has a media_entry_id of 'maybe'" do
-        course_with_teacher(course_name: "from course", active_all: true)
-        mo = media_object_model(title: "test0", context: @course, media_id: "m-index0")
-        mo.attachment.update(media_entry_id: "maybe", content_type: "unknown/unknown", workflow_state: "pending_upload")
-
-        @copy_from.wiki_pages.create!(title: "page", body: <<~HTML.strip)
-          with media comment: <a id="media_comment_m-index0" class="instructure_inline_media_comment video_comment" href="/media_objects/m-index0" data-media_comment_type="video" data-alt="">this is a media comment</a>
-          with media objects iframe url: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="m-index0" allowfullscreen="allowfullscreen" allow="fullscreen" src="/media_objects_iframe/m-index1?type=video&amp;embedded=true"></iframe>
-        HTML
-
-        run_course_copy
-
-        file = @copy_to.attachments.take
-        expect(file.media_entry_id).to eq mo.media_id
-
-        translated_body = <<~HTML.strip
-          with media comment: <iframe id="media_comment_m-index0" class="instructure_inline_media_comment video_comment" data-media_comment_type="video" data-alt="" style="width: 320px; height: 240px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{file.id}?embedded=true&amp;type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="m-index0"></iframe>
-          with media objects iframe url: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="m-index0" allowfullscreen="allowfullscreen" allow="fullscreen" loading="lazy" src="/media_attachments_iframe/#{file.id}?embedded=true&amp;type=video"></iframe>
-        HTML
-        expect(@copy_to.wiki_pages.take.body).to eq translated_body
-      end
-
       it "updates media comment links to be media attachment links when the data-media-id is broken" do
-        course_with_teacher(course_name: "from course", active_all: true)
-        media_object_model(title: "test0.mp4", context: @course, media_id: "m-index0")
-        media_object_model(title: "test1.mp4", context: @course, media_id: "m-index1")
+        media_object_model(title: "test0.mp4", context: @copy_from, media_id: "m-index0")
+        media_object_model(title: "test1.mp4", context: @copy_from, media_id: "m-index1")
 
         @copy_from.wiki_pages.create!(title: "page", body: <<~HTML.strip)
           undefined data-media-id: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="undefined" allowfullscreen="allowfullscreen" allow="fullscreen" src="/media_objects_iframe/m-index0?type=video&amp;embedded=true"></iframe>
@@ -1014,30 +804,6 @@ describe ContentMigration do
           no data-media-id: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" loading="lazy" src="/media_attachments_iframe/#{file1.id}?embedded=true&amp;type=video" data-media-id="m-index1"></iframe>
         HTML
         expect(@copy_to.wiki_pages.take.body).to eq translated_body
-      end
-
-      it "updates media comment and media object links without crashing when there isn't an attachment associated with the media object" do
-        (0..1).each do |index|
-          mo = @copy_from.media_objects.create!(media_id: "m-index#{index}")
-          mo.attachment.update(workflow_state: "deleted", file_state: "deleted", media_entry_id: nil)
-          mo.update(attachment_id: nil)
-        end
-
-        @copy_from.syllabus_body = <<~HTML.strip
-          with media comment: <a id="media_comment_m-index0" class="instructure_inline_media_comment video_comment" href="/media_objects/m-index0" data-media_comment_type="video" data-alt="">this is a media comment</a>
-          with media objects iframe url: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="m-index1" allowfullscreen="allowfullscreen" allow="fullscreen" src="/media_objects_iframe/m-index1?type=video&amp;embedded=true"></iframe>
-        HTML
-
-        run_course_copy
-
-        file0 = @copy_to.attachments.find_by(media_entry_id: "m-index0")
-        file1 = @copy_to.attachments.find_by(media_entry_id: "m-index1")
-
-        translated_body = <<~HTML.strip
-          with media comment: <iframe id="media_comment_m-index0" class="instructure_inline_media_comment video_comment" data-media_comment_type="video" data-alt="" style="width: 320px; height: 240px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{file0.id}?embedded=true&amp;type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="m-index0"></iframe>
-          with media objects iframe url: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" data-media-id="m-index1" allowfullscreen="allowfullscreen" allow="fullscreen" loading="lazy" src="/media_attachments_iframe/#{file1.id}?embedded=true&amp;type=video"></iframe>
-        HTML
-        expect(@copy_to.syllabus_body).to eq translated_body
       end
 
       it "updates media attachment links" do
@@ -1127,7 +893,7 @@ describe ContentMigration do
         expect(@copy_to.wiki_pages.take.body).to eq translated_body
       end
 
-      it "re-uses kaltura media objects" do
+      it "retains media IDs on local course copy" do
         media_id = "0_deadbeef"
         @copy_from.media_objects.create!(media_id:)
         att = Attachment.create!(filename: "video.mp4", uploaded_data: StringIO.new("pixels and frames and stuff"), folder: Folder.root_folders(@copy_from).first, context: @copy_from)
@@ -1135,16 +901,13 @@ describe ContentMigration do
         att.content_type = "video/mp4"
         att.save!
 
-        expect do
-          run_course_copy
-
-          expect(@copy_to.attachments.where(migration_id: mig_id(att)).first.media_entry_id).to eq media_id
-        end.to change { Delayed::Job.jobs_count(:tag, "MediaObject.add_media_files") }.by(0)
+        run_course_copy
+        expect(@copy_to.attachments.where(migration_id: mig_id(att)).first.media_entry_id).to eq media_id
       end
 
       it "copies media tracks without creating new media objects" do
         media_id = "0_deadbeef"
-        media_object = @copy_from.media_objects.create!(media_id:)
+        media_object = media_object_model(context: @copy_from, media_id:)
         copy_from_track = media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "en subs")
 
         expect do
@@ -1188,7 +951,7 @@ describe ContentMigration do
         att.save!
         att.media_tracks.create!(content: "en subs", media_object_id: media_object, kind: "subtitles", locale: "en", user_id: att.user_id)
 
-        @copy_from.announcements.create!(title: "links", message: <<~HTML, user: @user, saving_user: @user)
+        @copy_from.wiki_pages.create!(title: "links", body: <<~HTML, saving_user: @user)
           <p><img src="/courses/#{@copy_from.id}/files/#{img_att.id}/preview" alt="assoc_1.png" /></p>
           <p><iframe data-media-type="video" src="/media_attachments_iframe/#{att}?type=video" data-media-id="#{media_id}"></iframe></p>
         HTML
@@ -1198,63 +961,13 @@ describe ContentMigration do
       end
     end
 
-    it "imports calendar events" do
-      body_with_link = "<p>Watup? <strong>eh?</strong><a href=\"/courses/%s/assignments\">Assignments</a></p>"
-      cal = @copy_from.calendar_events.new
-      cal.title = "Calendar event"
-      cal.description = body_with_link % @copy_from.id
-      cal.start_at = 1.week.from_now
-      cal.save!
-      cal.all_day = true
-      cal.save!
-      cal2 = @copy_from.calendar_events.new
-      cal2.title = "Stupid events"
-      cal2.start_at = 5.minutes.from_now
-      cal2.end_at = 10.minutes.from_now
-      cal2.all_day = false
-      cal2.save!
-      cal3 = @copy_from.calendar_events.create!(title: "deleted event")
-      cal3.destroy
-
-      series_uuid = "8233ffdc-9067-4eaf-a726-19c3718dab29"
-      rrule = "FREQ=DAILY;INTERVAL=1;UNTIL=20241001T055959Z"
-      cal4 = @copy_from.calendar_events.create!(series_uuid:, rrule:, series_head: true)
-      cal5 = @copy_from.calendar_events.create!(series_uuid:, rrule:)
-
-      run_course_copy
-
-      expect(@copy_to.calendar_events.count).to eq 4
-      cal_2 = @copy_to.calendar_events.where(migration_id: mig_id(cal)).first
-      expect(cal_2.title).to eq cal.title
-      expect(cal_2.start_at.to_i).to eq cal.start_at.to_i
-      expect(cal_2.end_at.to_i).to eq cal.end_at.to_i
-      expect(cal_2.all_day).to be true
-      expect(cal_2.all_day_date).to eq cal.all_day_date
-      cal_2.description = body_with_link % @copy_to.id
-
-      cal2_2 = @copy_to.calendar_events.where(migration_id: mig_id(cal2)).first
-      expect(cal2_2.title).to eq cal2.title
-      expect(cal2_2.start_at.to_i).to eq cal2.start_at.to_i
-      expect(cal2_2.end_at.to_i).to eq cal2.end_at.to_i
-      expect(cal2_2.description).to eq ""
-
-      cal_4 = @copy_to.calendar_events.where(migration_id: mig_id(cal4)).first
-      expect(cal_4.series_head).to be_truthy
-
-      cal_5 = @copy_to.calendar_events.where(migration_id: mig_id(cal5)).first
-      expect(cal_5.rrule).to eq rrule
-      expect(cal_5.series_head).to be_nil
-      expect(cal_5.series_uuid).to be_truthy
-      expect(cal_5.series_uuid).to eq cal_4.series_uuid
-    end
-
     it "does not leave link placeholders on catastrophic failure" do
       att = Attachment.create!(filename: "test.txt",
                                display_name: "testing.txt",
                                uploaded_data: StringIO.new("file"),
                                folder: Folder.root_folders(@copy_from).first,
                                context: @copy_from)
-      topic = @copy_from.discussion_topics.create!(title: "some topic", message: "<img src='/courses/#{@copy_from.id}/files/#{att.id}/preview'>", user: @user, saving_user: @user)
+      copied_page = @copy_from.wiki_pages.create!(title: "linked content", body: "<img src='/courses/#{@copy_from.id}/files/#{att.id}/preview'>", saving_user: @user)
 
       allow(Importers::WikiPageImporter).to receive(:process_migration).and_raise(ArgumentError)
 
@@ -1265,9 +978,9 @@ describe ContentMigration do
       new_att = @copy_to.attachments.where(migration_id: mig_id(att)).first
       expect(new_att).not_to be_nil
 
-      new_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      expect(new_topic).not_to be_nil
-      expect(new_topic.message).to match(Regexp.new("/courses/#{@copy_to.id}/files/#{new_att.id}/preview"))
+      new_page = @copy_to.wiki_pages.find_by(migration_id: mig_id(copied_page))
+      expect(new_page).not_to be_nil
+      expect(new_page.body).to match(Regexp.new("/courses/#{@copy_to.id}/files/#{new_att.id}/preview"))
     end
 
     it "is able to copy links to folders" do
@@ -1278,13 +991,13 @@ describe ContentMigration do
                          folder:,
                          context: @copy_from)
 
-      topic = @copy_from.discussion_topics.create!(title: "some topic",
-                                                   message: "<a href='/courses/#{@copy_from.id}/files/folder/#{folder.name}'>an ill-advised link</a>")
+      copied_page = @copy_from.wiki_pages.create!(title: "linked content",
+                                                  body: "<a href='/courses/#{@copy_from.id}/files/folder/#{folder.name}'>an ill-advised link</a>")
 
       run_course_copy
 
-      new_topic = @copy_to.discussion_topics.where(migration_id: mig_id(topic)).first
-      expect(new_topic.message).to match(Regexp.new("/courses/#{@copy_to.id}/files/folder/#{folder.name}"))
+      new_page = @copy_to.wiki_pages.find_by(migration_id: mig_id(copied_page))
+      expect(new_page.body).to match(Regexp.new("/courses/#{@copy_to.id}/files/folder/#{folder.name}"))
     end
 
     it "does not desync imported module item published status with existing content" do
@@ -1341,33 +1054,6 @@ describe ContentMigration do
       tag1 = mod.add_item({ title: "Example 1", type: "external_url", url: "http://derp.derp/something" })
       tag1.publish!
       tag2 = mod.add_item({ title: "Example 2", type: "external_url", url: "http://derp.derp/something2" })
-
-      run_course_copy
-
-      new_tag1 = @copy_to.context_module_tags.where(migration_id: mig_id(tag1)).first
-      new_tag2 = @copy_to.context_module_tags.where(migration_id: mig_id(tag2)).first
-      expect(new_tag1).to be_published
-      expect(new_tag2).to be_unpublished
-    end
-
-    it "copies over link_settings of external tool items" do
-      link_settings = { selection_width: 456, selection_height: 789 }
-      tool = @copy_from.context_external_tools.create!(name: "b", url: "http://derp.derp/somethingelse", consumer_key: "12345", shared_secret: "secret")
-      mod = @copy_from.context_modules.create!(name: "some module")
-      tag = mod.add_item({ id: tool.id, type: "context_external_tool", url: tool.url, link_settings: })
-
-      run_course_copy
-
-      new_tag = @copy_to.context_module_tags.where(migration_id: mig_id(tag)).first
-      expect(new_tag.link_settings).to eq link_settings.stringify_keys
-    end
-
-    it "preserves publish state of external tool items" do
-      tool = @copy_from.context_external_tools.create!(name: "b", url: "http://derp.derp/somethingelse", consumer_key: "12345", shared_secret: "secret")
-      mod = @copy_from.context_modules.create!(name: "some module")
-      tag1 = mod.add_item type: "context_external_tool", id: tool.id, url: "#{tool.url}?queryyyyy=something"
-      tag1.publish!
-      tag2 = mod.add_item type: "context_external_tool", id: tool.id, url: "#{tool.url}?queryyyyy=something"
 
       run_course_copy
 
@@ -1553,58 +1239,6 @@ describe ContentMigration do
         expect(copied_page2).not_to be_nil
         expect(copied_page2.body).to include("https://www.google.com//")
       end
-    end
-
-    it "copies resource links with same lookup_uuid but different custom parameters" do
-      registration = lti_registration_with_tool(account: @copy_from.root_account, created_by: user_model)
-      tool = registration.deployments.first
-      lookup_uuid = "1b302c1e-c0a2-42dc-88b6-c029699a7c7a"
-
-      # Create first assignment with resource link
-      assignment1 = @copy_from.assignments.create!(
-        title: "Assignment 1",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { content: tool,
-                                        url: tool.url, },
-        points_possible: 10
-      )
-      resource_link1 = assignment1.lti_resource_links.first
-      resource_link1.update!(
-        lookup_uuid:,
-        custom: { "param1" => "value1", "assignment" => "first" }
-      )
-
-      # Create second assignment with resource link using same lookup_uuid
-      assignment2 = @copy_from.assignments.create!(
-        title: "Assignment 2",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { content: tool,
-                                        url: tool.url, },
-        points_possible: 15
-      )
-      resource_link2 = assignment2.lti_resource_links.first
-      resource_link2.update!(
-        lookup_uuid:,
-        custom: { "param1" => "value2", "assignment" => "second" }
-      )
-
-      run_course_copy
-
-      # Verify assignments were copied
-      copied_assignment1 = @copy_to.assignments.where(migration_id: mig_id(assignment1)).first
-      copied_assignment2 = @copy_to.assignments.where(migration_id: mig_id(assignment2)).first
-      expect(copied_assignment1).not_to be_nil
-      expect(copied_assignment2).not_to be_nil
-
-      # Verify resource links were copied with correct custom parameters
-      copied_resource_link1 = copied_assignment1.lti_resource_links.first
-      copied_resource_link2 = copied_assignment2.lti_resource_links.first
-
-      expect(copied_resource_link1.lookup_uuid).to eq lookup_uuid
-      expect(copied_resource_link1.custom).to eq({ "param1" => "value1", "assignment" => "first" })
-
-      expect(copied_resource_link2.lookup_uuid).to eq lookup_uuid
-      expect(copied_resource_link2.custom).to eq({ "param1" => "value2", "assignment" => "second" })
     end
   end
 end

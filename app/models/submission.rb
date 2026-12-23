@@ -27,6 +27,25 @@ class Submission < ApplicationRecord
   include Workflow
   include LinkedAttachmentHandler
 
+  class StaleGradingRevision < StandardError; end
+
+  # Read the revision under the same row lock as the grade, rubric and any
+  # accompanying feedback. Group grades fan out; lock members in grading order.
+  def with_grading_revision(expected, serialize_creation: false)
+    return yield if expected.nil? && !serialize_creation
+
+    transaction do
+      if assignment.grade_as_group?
+        _, members = assignment.group_students(user)
+        assignment.all_submissions.where(user_id: members).order(:user_id).lock.pluck(:id)
+      end
+      lock!
+      raise StaleGradingRevision if !expected.nil? && grading_revision != expected
+
+      yield
+    end
+  end
+
   GRADE_STATUS_MESSAGES_MAP = {
     success: {
       status: true
@@ -53,10 +72,6 @@ class Submission < ApplicationRecord
     not_applicable: {
       status: false,
       message: I18n.t("This assignment is not applicable to this student")
-    }.freeze,
-    moderation_in_progress: {
-      status: false,
-      message: I18n.t("This assignment is currently being moderated")
     }.freeze
   }.freeze
 
@@ -119,7 +134,6 @@ class Submission < ApplicationRecord
                 :grade_change_event_author_id,
                 :grade_posting_in_progress,
                 :grading_error_message,
-                :override_lti_id_lock,
                 :require_submission_type_is_valid,
                 :saved_by,
                 :score_unchanged,
@@ -134,16 +148,11 @@ class Submission < ApplicationRecord
   # policy deductions don't happen again if the submission object is
   # saved again.
   attr_writer :regraded
-  attr_writer :audit_grade_changes
-  attr_writer :versioned_originality_reports
-  attr_writer :auto_grade_result_present
 
   belongs_to :attachment # this refers to the screenshot of the submission if it is a url submission
   belongs_to :assignment, inverse_of: :submissions, class_name: "AbstractAssignment"
   belongs_to :course, inverse_of: :submissions
   belongs_to :custom_grade_status, inverse_of: :submissions
-  has_many :observer_alerts, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :lti_assets, class_name: "Lti::Asset", inverse_of: :submission, dependent: :nullify
   belongs_to :user
   alias_method :student, :user
   belongs_to :grader, class_name: "User"
@@ -158,17 +167,13 @@ class Submission < ApplicationRecord
   has_many :all_submission_comments, -> { order(:created_at) }, class_name: "SubmissionComment", dependent: :destroy
   has_many :all_submission_comments_for_groups, -> { for_groups.order(:created_at) }, class_name: "SubmissionComment"
   has_many :group_memberships, through: :assignment
-  has_many :submission_comments, -> { order(:created_at).where(provisional_grade_id: nil) }
+  has_many :submission_comments, -> { order(:created_at) }
   has_many :visible_submission_comments,
-           -> { published.visible.for_final_grade.order(:created_at, :id) },
+           -> { published.visible.order(:created_at, :id) },
            class_name: "SubmissionComment"
-  has_many :hidden_submission_comments, -> { order(:created_at, :id).where(provisional_grade_id: nil, hidden: true) }, class_name: "SubmissionComment"
-  has_many :assessment_requests, as: :asset
-  has_many :assigned_assessments, class_name: "AssessmentRequest", as: :assessor_asset
+  has_many :hidden_submission_comments, -> { order(:created_at, :id).where(hidden: true) }, class_name: "SubmissionComment"
   has_many :rubric_assessments, as: :artifact
   has_many :attachment_associations, as: :context, inverse_of: :context
-  has_many :provisional_grades, class_name: "ModeratedGrading::ProvisionalGrade"
-  has_many :originality_reports
   has_one :rubric_assessment,
           lambda {
             joins(:rubric_association)
@@ -177,27 +182,16 @@ class Submission < ApplicationRecord
           },
           as: :artifact,
           inverse_of: :artifact
-  has_one :lti_result, inverse_of: :submission, class_name: "Lti::Result", dependent: :destroy
   has_many :submission_drafts, inverse_of: :submission, dependent: :destroy
-
-  # we no longer link submission comments and conversations, but we haven't fixed up existing
-  # linked conversations so this relation might be useful
-  # TODO: remove this when removing the conversationmessage asset columns
-  has_many :conversation_messages, as: :asset # one message per private conversation
 
   has_many :content_participations, as: :content
 
-  has_many :canvadocs_annotation_contexts, inverse_of: :submission, dependent: :destroy
-  has_many :canvadocs_submissions, dependent: :destroy
+  has_many :document_annotation_contexts, inverse_of: :submission, dependent: :destroy
 
   has_many :auditor_grade_change_records,
            class_name: "Auditors::ActiveRecord::GradeChangeRecord",
            dependent: :destroy,
            inverse_of: :submission
-  has_many :submission_texts, dependent: :destroy
-  has_many :auto_grade_results, dependent: :destroy
-
-  serialize :turnitin_data, type: Hash
 
   validates :assignment_id, :user_id, presence: true
   validates :body, length: { maximum: maximum_long_text_length, allow_blank: true }
@@ -213,7 +207,6 @@ class Submission < ApplicationRecord
   validate :extra_attempts_can_only_be_set_on_online_uploads
   validate :ensure_attempts_are_in_range, unless: :proxy_submission?
   validate :submission_type_is_valid, if: :require_submission_type_is_valid
-  validate :preserve_lti_id, on: :update
 
   scope :active, -> { where("submissions.workflow_state <> 'deleted'") }
   scope :deleted, -> { where("submissions.workflow_state = 'deleted'") }
@@ -250,24 +243,6 @@ class Submission < ApplicationRecord
       .limit(limit)
   }
 
-  # Returns true if an AutoGradeResult exists for this submission and attempt.
-  # Used by GraphQL SubmissionInterface to surface AI-grading disclaimer flags.
-  def auto_grade_result_present?
-    return @auto_grade_result_present if defined?(@auto_grade_result_present)
-
-    auto_grade_results.where(attempt: attempt || 1).exists?
-  end
-
-  alias_method :auto_grade_result_present, :auto_grade_result_present?
-
-  def self.preload_auto_grade_result_present(submissions)
-    ids_with_auto_grade_results = Submission.joins(:auto_grade_results)
-                                            .where(submissions: { id: submissions })
-                                            .where("auto_grade_results.attempt = COALESCE(submissions.attempt, 1)")
-                                            .pluck("submissions.id")
-    submissions.each { |sub| sub.auto_grade_result_present = ids_with_auto_grade_results.include?(sub.id) }
-  end
-
   scope :for_course, ->(course) { where(course_id: course) }
   scope :for_assignment, ->(assignment) { where(assignment:) }
 
@@ -293,8 +268,7 @@ class Submission < ApplicationRecord
             AND submission_type IS NULL
             /* we expect a digital submission */
             AND NOT (
-              cached_quiz_lti IS NOT TRUE AND
-              assignments.submission_types IN ('', 'none', 'not_graded', 'on_paper', 'wiki_page', 'external_tool', 'ams')
+              assignments.submission_types IN ('', 'none', 'not_graded', 'on_paper')
             )
             AND assignments.submission_types IS NOT NULL
             AND NOT (
@@ -378,9 +352,6 @@ class Submission < ApplicationRecord
   end
   alias_method :needs_review?, :pending_review?
 
-  delegate :auditable?, to: :assignment, prefix: true
-  delegate :can_be_moderated_grader?, to: :assignment, prefix: true
-
   def self.anonymous_ids_for(assignment)
     anonymized.for_assignment(assignment).pluck(:anonymous_id)
   end
@@ -418,18 +389,6 @@ class Submission < ApplicationRecord
         (send(:"score#{suffix}").nil? || !send(:"grade_matches_current_submission#{suffix}"))
        )
       )
-  end
-
-  def checkpoints_needs_grading?
-    return false if assignment.nil?
-    return false unless assignment.checkpoints_parent?
-
-    Submission.active.having_submission.where(user_id:)
-              .where(assignment_id: SubAssignment.active.select(:id).where(parent_assignment_id: assignment_id))
-              .find_each do |sub_assignment_submission|
-      return true if sub_assignment_submission.needs_grading?
-    end
-    false
   end
 
   def proxy_submission?
@@ -478,34 +437,28 @@ class Submission < ApplicationRecord
   before_save :apply_late_policy, if: :late_policy_relevant_changes?
   before_save :update_if_pending
   before_save :validate_single_submission, :infer_values
-  before_save :prep_for_submitting_to_plagiarism
   before_save :check_is_new_attempt
   before_save :check_reset_graded_anonymously
   before_save :set_root_account_id
   before_save :reset_redo_request
   before_save :remove_sticker, if: :will_save_change_to_attempt?
   before_save :clear_body_word_count, if: -> { body.nil? }
-  before_save :set_lti_id
+  before_save do
+    if !will_save_change_to_grading_revision? && (will_save_change_to_grade? || will_save_change_to_score? || will_save_change_to_excused?)
+      self.grading_revision = SecureRandom.hex(16)
+    end
+  end
   after_save :update_body_word_count_later, if: -> { saved_change_to_body? && get_word_count_from_body? }
-  after_save :extract_text_later, if: -> { need_to_extract_text? }
   after_save :touch_user
   after_save :clear_user_submissions_cache
   after_save :touch_graders
   after_save :update_assignment
-  after_save :submit_attachments_to_canvadocs
   after_save :queue_websnap
-  after_save :aggregate_checkpoint_submissions, if: :checkpoint_changes?
   after_save :update_final_score
-  after_save :submit_to_plagiarism_later
   after_save :update_admins_if_just_submitted
-  after_save :check_for_media_object
   after_save :update_quiz_submission
   after_save :update_participation
-  after_save :update_line_item_result
-  after_save :delete_ignores
-  after_save :create_alert
   after_save :reset_regraded
-  after_save :create_audit_event!
   after_save :handle_posted_at_changed, if: :saved_change_to_posted_at?
   after_save :delete_submission_drafts!, if: :saved_change_to_attempt?
   after_save :send_timing_data_if_needed
@@ -521,7 +474,6 @@ class Submission < ApplicationRecord
 
   after_create :needs_grading_count_updated, if: :needs_grading?
   after_update :needs_grading_count_updated, if: :needs_grading_changed?
-  after_update :update_planner_override
   def needs_grading_count_updated
     self.class.connection.after_transaction_commit do
       assignment.clear_cache_key(:needs_grading)
@@ -544,18 +496,6 @@ class Submission < ApplicationRecord
     end
   end
 
-  def update_planner_override
-    return unless saved_change_to_workflow_state?
-
-    if submission_type == "online_quiz" && workflow_state == "graded"
-      # unless it's an auto-graded quiz
-      return unless workflow_state_before_last_save == "unsubmitted"
-    else
-      return unless workflow_state == "submitted"
-    end
-    PlannerHelper.complete_planner_override_for_submission(self)
-  end
-
   attr_reader :group_broadcast_submission
 
   has_a_broadcast_policy
@@ -570,14 +510,13 @@ class Submission < ApplicationRecord
   after_save :grade_change_audit
 
   def new_version_needed?
-    turnitin_data_changed? || vericite_data_changed? || (changes.keys - %w[
+    (changes.keys - %w[
       updated_at
       posted_at
       processed
       grade_matches_current_submission
       published_score
       published_grade
-      lti_id
     ]).present?
   end
 
@@ -622,130 +561,17 @@ class Submission < ApplicationRecord
     end
     can :read and can :read_grade
 
-    given do |user|
-      assignment&.context &&
-        user &&
-        self.user &&
-        assignment.context.observer_enrollments.where(
-          user_id: user,
-          associated_user_id: self.user,
-          workflow_state: "active"
-        ).exists?
-    end
-    can :read and can :read_comments
-
-    given do |user|
-      assignment &&
-        posted? &&
-        assignment.context &&
-        user &&
-        self.user &&
-        assignment.context.observer_enrollments.where(
-          user_id: user,
-          associated_user_id: self.user,
-          workflow_state: "active"
-        ).first.try(:grants_right?, user, :read_grades)
-    end
-    can :read_grade
-
-    given do |user|
-      peer_reviewer?(user) && if assignment&.context&.feature_enabled?(:peer_review_allocation_and_grading)
-                                !assignment.peer_review_submission_required || !!assignment.submitted?(user:)
-                              else
-                                !!assignment&.submitted?(user:)
-                              end
-    end
-    can :read and can :comment and can :make_group_comment
-
-    given { |user, session| can_view_plagiarism_report("turnitin", user, session) }
-    can :view_turnitin_report
-
-    given { |user, session| can_view_plagiarism_report("vericite", user, session) }
-    can :view_vericite_report
-  end
-
-  def observer?(user)
-    assignment.context.observer_enrollments.where(
-      user_id: user.id,
-      associated_user_id: user_id,
-      workflow_state: "active"
-    ).exists?
-  end
-
-  def peer_reviewer?(user)
-    assignment.published? &&
-      assignment.peer_reviews &&
-      assignment.context.participating_students.where(id: self.user).exists? &&
-      user &&
-      assessment_requests.map(&:assessor_id).include?(user.id)
-  end
-
-  # Cached version of peer_reviewer? to prevent N+1 queries when checking
-  # multiple times for the same user (e.g., when loading multiple file attachments)
-  def peer_reviewer_for?(user)
-    @_peer_reviewer_cache ||= {}
-    user_id = user&.id
-    return @_peer_reviewer_cache[user_id] if @_peer_reviewer_cache.key?(user_id)
-
-    @_peer_reviewer_cache[user_id] = peer_reviewer?(user)
   end
 
   def can_view_details?(user)
-    return false unless grants_right?(user, :read)
-    return true unless assignment.anonymize_students?
+    grants_right?(user, :read)
 
-    user == self.user || peer_reviewer?(user) || observer?(user) || Account.site_admin.grants_right?(user, :update)
   end
 
-  def can_view_plagiarism_report(type, user, session)
-    if type == "vericite"
-      return false unless vericite_data_hash[:provider].to_s == "vericite"
-
-      plagData = vericite_data_hash
-      @submit_to_vericite = false
-      settings = assignment.vericite_settings
-      type_can_peer_review = true
-    else
-      unless vericite_data_hash[:provider].to_s != "vericite" ||
-             AssignmentConfigurationToolLookup.where(assignment_id:).where.not(tool_product_code: "vericite").exists?
-        return false
-      end
-
-      plagData = turnitin_data
-      @submit_to_turnitin = false
-      settings = assignment.turnitin_settings
-      type_can_peer_review = false
-    end
-    plagData &&
-      (user_can_read_grade?(user, session, for_plagiarism: true) || (type_can_peer_review && user_can_peer_review_plagiarism?(user))) &&
-      (assignment.context.grants_any_right?(user, session, :manage_grades, :view_all_grades) ||
-        case settings[:originality_report_visibility]
-        when "immediate" then true
-        when "after_grading" then current_submission_graded?
-        when "after_due_date"
-          assignment.due_at && assignment.due_at < Time.now.utc
-        when "never" then false
-        end
-      )
-  end
-
-  def user_can_peer_review_plagiarism?(user)
-    assignment.peer_reviews &&
-      assignment.current_submissions_and_assessors[:submissions].select do |submission|
-        # first filter by submissions for the requested reviewer
-        user.id == submission.user_id &&
-          submission.assigned_assessments
-      end.any? do |submission|
-        # next filter the assigned assessments by the submission user_id being reviewed
-        submission.assigned_assessments.any? { |review| user_id == review.user_id }
-      end
-  end
-
-  def user_can_read_grade?(user, session = nil, for_plagiarism: false)
+  def user_can_read_grade?(user, session = nil)
     # improves performance by checking permissions on the assignment before the submission
-    # for asset reports permissions, see also app/graphql/types/submission_type.rb#lti_asset_reports_connection
     return true if assignment.user_can_read_grades?(user, session)
-    return false if hide_grade_from_student?(for_plagiarism:)
+    return false if hide_grade_from_student?
     return true if user && user.id == user_id # this is fast, so skip the policy cache check if possible
 
     grants_right?(user, session, :read_grade)
@@ -759,13 +585,8 @@ class Submission < ApplicationRecord
   end
 
   def can_read_submission_user_name?(user, session)
-    if user_id != user.id && (assignment.anonymize_students? || assignment.new_quizzes_anonymous_participants?)
-      return false
-    end
+    user_id == user.id || assignment.user_can_read_grades?(user, session)
 
-    !assignment.anonymous_peer_reviews? ||
-      user_id == user.id ||
-      assignment.context.grants_right?(user, session, :view_all_grades)
   end
 
   def update_final_score
@@ -781,73 +602,13 @@ class Submission < ApplicationRecord
         end
       end
 
-      unless ConditionalRelease::Rule.is_trigger_assignment?(assignment)
-        # trigger assignments have to wait for ConditionalRelease::OverrideHandler#handle_grade_change
-        assignment&.delay_if_production&.multiple_module_actions([user_id], :scored, score)
-      end
+      assignment&.delay_if_production&.multiple_module_actions([user_id], :scored, score)
     end
     true
   end
 
-  def create_alert
-    return unless saved_change_to_score? && grader_id && !autograded? &&
-                  assignment.points_possible && assignment.points_possible > 0
-    return if hide_grade_from_student?
-
-    prev_score = saved_changes["score"][0]
-    prev_percentage = prev_score.present? ? prev_score.to_f / assignment.points_possible * 100 : nil
-    percentage = score.present? ? score.to_f / assignment.points_possible * 100 : nil
-    create_assignment_grade_alerts(prev_percentage, percentage)
-  end
-
-  def create_alert_on_post
-    return unless grader_id && !autograded? &&
-                  assignment.points_possible && assignment.points_possible > 0
-    return unless graded?
-
-    percentage = score.present? ? score.to_f / assignment.points_possible * 100 : nil
-    create_assignment_grade_alerts(nil, percentage)
-  end
-
-  def create_assignment_grade_alerts(prev_percentage, percentage)
-    thresholds = ObserverAlertThreshold.active.where(student: user,
-                                                     alert_type: ["assignment_grade_high", "assignment_grade_low"])
-
-    thresholds.each do |threshold|
-      next unless threshold.did_pass_threshold(prev_percentage, percentage)
-
-      observer = threshold.observer
-      next unless observer
-      next unless observer.observer_enrollments.active
-                          .where(course_id: assignment.context_id, associated_user: user).any?
-
-      begin
-        ObserverAlert.create!(
-          observer:,
-          student: user,
-          observer_alert_threshold: threshold,
-          context: assignment,
-          alert_type: threshold.alert_type,
-          action_date: graded_at,
-          title: I18n.t("Assignment graded: %{grade} on %{assignment_name} in %{course_code}",
-                        {
-                          grade:,
-                          assignment_name: assignment.title,
-                          course_code: assignment.course.course_code
-                        })
-        )
-      rescue ActiveRecord::RecordInvalid
-        Rails.logger.error(
-          "Couldn't create ObserverAlert for submission #{id} observer #{threshold.observer_id}"
-        )
-      end
-    end
-  end
-  private :create_assignment_grade_alerts
-
   def update_quiz_submission
     return true if @saved_by == :quiz_submission || !quiz_submission_id || entered_score == quiz_submission.kept_score
-
     quiz_submission.set_final_score(score)
     true
   end
@@ -867,569 +628,10 @@ class Submission < ApplicationRecord
     strip_tags((body || "").gsub(%r{<\s*br\s*/>}, "\n<br/>").gsub(%r{</p>}, "</p>\n"))
   end
 
-  TURNITIN_STATUS_RETRY = 11
-  def check_turnitin_status(attempt = 1)
-    self.turnitin_data ||= {}
-    turnitin = nil
-    needs_retry = false
-
-    # check all assets in the turnitin_data (self.turnitin_assets is only the
-    # current assets) so that we get the status for assets of previous versions
-    # of the submission as well
-    self.turnitin_data.each_key do |asset_string|
-      data = self.turnitin_data[asset_string]
-      next unless data.is_a?(Hash) && data[:object_id]
-
-      if data[:similarity_score].blank?
-        if attempt < TURNITIN_STATUS_RETRY
-          turnitin ||= Turnitin::Client.new(*context.turnitin_settings)
-          res = turnitin.generateReport(self, asset_string)
-          if res[:similarity_score]
-            data[:similarity_score] = res[:similarity_score].to_f
-            data[:web_overlap] = res[:web_overlap].to_f
-            data[:publication_overlap] = res[:publication_overlap].to_f
-            data[:student_overlap] = res[:student_overlap].to_f
-            data[:state] = Turnitin.state_from_similarity_score data[:similarity_score]
-            data[:status] = "scored"
-          else
-            needs_retry ||= true
-          end
-        else
-          data[:status] = "error"
-          data[:public_error_message] = I18n.t("turnitin.no_score_after_retries", "Turnitin has not returned a score after %{max_tries} attempts to retrieve one.", max_tries: TURNITIN_RETRY)
-        end
-      else
-        data[:status] = "scored"
-      end
-      self.turnitin_data[asset_string] = data
-    end
-
-    delay(run_at: (2**attempt).minutes.from_now).check_turnitin_status(attempt + 1) if needs_retry
-    turnitin_data_changed!
-    save
-  end
-
-  def turnitin_report_url(asset_string, user)
-    if self.turnitin_data && self.turnitin_data[asset_string] && self.turnitin_data[asset_string][:similarity_score]
-      turnitin = Turnitin::Client.new(*context.turnitin_settings)
-      delay.check_turnitin_status
-      if grants_right?(user, :grade)
-        turnitin.submissionReportUrl(self, asset_string)
-      elsif grants_right?(user, :view_turnitin_report)
-        turnitin.submissionStudentReportUrl(self, asset_string)
-      end
-    else
-      nil
-    end
-  end
-
-  TURNITIN_JOB_OPTS = { n_strand: "turnitin", priority: Delayed::LOW_PRIORITY, max_attempts: 2 }.freeze
-
-  TURNITIN_RETRY = 5
-  def submit_to_turnitin(attempt = 0)
-    return unless turnitinable? && context.turnitin_settings
-
-    turnitin = Turnitin::Client.new(*context.turnitin_settings)
-    reset_turnitin_assets
-
-    # Make sure the assignment exists and user is enrolled
-    assignment_created = assignment.create_in_turnitin
-    turnitin_enrollment = turnitin.enrollStudent(context, user)
-    if assignment_created && turnitin_enrollment.success?
-      delete_turnitin_errors
-    else
-      if attempt < TURNITIN_RETRY
-        delay(run_at: 5.minutes.from_now, **TURNITIN_JOB_OPTS).submit_to_turnitin(attempt + 1)
-      else
-        assignment_error = assignment.turnitin_settings[:error]
-        self.turnitin_data[:status] = "error"
-        self.turnitin_data[:assignment_error] = assignment_error if assignment_error.present?
-        self.turnitin_data[:student_error] = turnitin_enrollment.error_hash if turnitin_enrollment.error?
-        turnitin_data_changed!
-        save
-      end
-      return false
-    end
-
-    # Submit the file(s)
-    submission_response = turnitin.submitPaper(self)
-    submission_response.each do |res_asset_string, response|
-      self.turnitin_data[res_asset_string].merge!(response)
-      turnitin_data_changed!
-      if !response[:object_id] && attempt >= TURNITIN_RETRY
-        self.turnitin_data[res_asset_string][:status] = "error"
-      end
-    end
-
-    delay(run_at: 5.minutes.from_now, **TURNITIN_JOB_OPTS).check_turnitin_status
-    save
-
-    # Schedule retry if there were failures
-    submit_status = submission_response.present? && submission_response.values.all? { |v| v[:object_id] }
-    unless submit_status
-      delay(run_at: 5.minutes.from_now, **TURNITIN_JOB_OPTS).submit_to_turnitin(attempt + 1) if attempt < TURNITIN_RETRY
-      return false
-    end
-
-    true
-  end
-
-  # This method pulls data from the OriginalityReport table
-  # Preload OriginalityReport before using this method in a collection of submissions
-  def originality_data
-    return {} if assignment.cpf_migrated?
-
-    data = originality_reports_for_display.to_h do |originality_report|
-      [originality_report.asset_key,
-       {
-         similarity_score: originality_report.originality_score&.round(2),
-         state: originality_report.state,
-         attachment_id: originality_report.attachment_id,
-         report_url: originality_report.report_launch_path(assignment),
-         view_report_url: view_report_url("originality_report", originality_report.asset_key),
-         status: originality_report.workflow_state,
-         error_message: originality_report.error_message,
-         created_at: originality_report.created_at,
-         updated_at: originality_report.updated_at,
-       }]
-    end
-
-    legacy_turnitin_data = turnitin_data.except(:webhook_info, :provider, :last_processed_attempt)
-    merged_data = legacy_turnitin_data.merge(data)
-
-    return merged_data if assignment.vericite_enabled?
-
-    legacy_turnitin_data.each_key do |asset_key|
-      next unless merged_data[asset_key].is_a?(Hash)
-      next if merged_data[asset_key].key?(:view_report_url)
-
-      merged_data[asset_key][:view_report_url] = view_report_url("turnitin", asset_key)
-    end
-
-    merged_data
-  end
-
-  def view_report_url(report_type, asset_key)
-    submission_identifier = assignment.anonymize_students? ? anonymous_id : user_id
-    url_path_prefix = assignment.anonymize_students? ? "anonymous_submissions" : "submissions"
-
-    "/courses/#{assignment.context_id}/assignments/#{assignment_id}/#{url_path_prefix}/#{submission_identifier}/#{report_type}/#{asset_key}?attempt=#{attempt}"
-  end
-  private :view_report_url
-
-  # Returns an array of the versioned originality reports in a sorted order. The ordering goes
-  # from least preferred report to most preferred reports, assuming there are reports that share
-  # the same submission and attachment combination. Otherwise, the ordering can be safely ignored.
-  #
-  # @return [Array<OriginalityReport>]
-  def originality_reports_for_display
-    versioned_originality_reports.uniq.sort_by do |report|
-      [OriginalityReport::ORDERED_VALID_WORKFLOW_STATES.index(report.workflow_state) || -1, report.updated_at]
-    end
-  end
-
-  def turnitin_assets
-    case submission_type
-    when "online_upload"
-      attachments.select(&:turnitinable?)
-    when "online_text_entry"
-      [self]
-    else
-      []
-    end
-  end
-
-  # Preload OriginalityReport before using this method
-  def originality_report_url(asset_string, user, attempt = nil)
-    return unless grants_right?(user, :view_turnitin_report)
-
-    # Find the attachment, returning early if requested but not found.
-    is_attachment_request = (asset_string != self.asset_string)
-    requested_attachment = find_versioned_attachment(asset_string) if is_attachment_request
-    return nil if is_attachment_request && requested_attachment.nil?
-
-    # Start with a base scope for reports.
-    base_scope = association(:originality_reports).loaded? ? versioned_originality_reports : originality_reports
-
-    report = nil
-
-    # Try to find a report for the specific attempt.
-    if attempt.present?
-      submission_version = submission_for_attempt(attempt)
-      if submission_version
-        attempt_scope = base_scope.where(submission_time: submission_version.submitted_at)
-        report = find_preferred_report(attempt_scope, requested_attachment)
-      end
-    end
-
-    # If no report was found (or no attempt was given), search all attempts as a fallback.
-    # We sometimes show scores for the same attachment from a different attempt (see 32f7585d)
-    report ||= find_preferred_report(base_scope, requested_attachment)
-
-    # Return the final launch path.
-    report&.report_launch_path(assignment)
-  end
-
-  def submission_for_attempt(attempt_number)
-    return self if attempt_number.to_i == attempt
-
-    versions.find { |v| v.model&.attempt == attempt_number.to_i }&.model
-  end
-  private :submission_for_attempt
-
-  def find_versioned_attachment(asset_string)
-    all_versioned_attachments.find_by_asset_string(asset_string)
-  end
-  private :find_versioned_attachment
-
-  def find_preferred_report(scope, attachment)
-    scope.where(attachment:)
-         .in_order_of(:workflow_state, %w[scored error pending])
-         .order(updated_at: :desc)
-         .first
-  end
-  private :find_preferred_report
-
-  def has_originality_report?
-    versioned_originality_reports.present?
-  end
-
-  def audit_events
-    AuditEventService.new(self).call
-  end
-
-  def enriched_audit_events
-    AuditEventService.new(self).enrich(audit_events)
-  end
-
-  def all_versioned_attachments
-    attachment_ids = submission_history.map(&:attachment_ids_for_version).flatten.uniq
-    Attachment.where(id: attachment_ids)
-  end
-  private :all_versioned_attachments
-
   def attachment_ids_for_version(include_attachment_id: true)
     ids = (attachment_ids || "").split(",").map(&:to_i)
     ids << attachment_id if include_attachment_id && attachment_id
     ids.uniq
-  end
-
-  def delete_turnitin_errors
-    self.turnitin_data.delete(:status)
-    self.turnitin_data.delete(:assignment_error)
-    self.turnitin_data.delete(:student_error)
-  end
-  private :delete_turnitin_errors
-
-  def reset_turnitin_assets
-    self.turnitin_data ||= {}
-    delete_turnitin_errors
-    turnitin_assets.each do |a|
-      asset_data = self.turnitin_data[a.asset_string] || {}
-      asset_data[:status] = "pending"
-      %i[error_code error_message public_error_message].each do |key|
-        asset_data.delete(key)
-      end
-      self.turnitin_data[a.asset_string] = asset_data
-      turnitin_data_changed!
-    end
-  end
-
-  def resubmit_to_turnitin
-    reset_turnitin_assets
-    save
-
-    @submit_to_turnitin = true
-    turnitinable_by_lti? ? retrieve_lti_tii_score : submit_to_plagiarism_later
-  end
-
-  def retrieve_lti_tii_score
-    if (tool = Lti::ToolFinder.from_assignment(assignment))
-      turnitin_data.select { |_, v| v.try(:key?, :outcome_response) }.each do |k, v|
-        Turnitin::OutcomeResponseProcessor.new(tool, assignment, user, v[:outcome_response].as_json).resubmit(self, k)
-      end
-    end
-  end
-
-  def turnitinable?
-    %w[online_upload online_text_entry].include?(submission_type) &&
-      assignment.turnitin_enabled?
-  end
-
-  def turnitinable_by_lti?
-    turnitin_data.any? { |_, v| v.is_a?(Hash) && v.key?(:outcome_response) }
-  end
-
-  def text_entry_submission?
-    submission_type == "online_text_entry" && body.present?
-  end
-
-  def asset_processor_compatible?
-    (submission_type == "online_upload" || text_entry_submission?) && root_account.feature_enabled?(:lti_asset_processor)
-  end
-
-  def asset_processor_for_discussions_compatible?
-    assignment.discussion_topic? && root_account.feature_enabled?(:lti_asset_processor) && root_account.feature_enabled?(:lti_asset_processor_discussions)
-  end
-
-  # VeriCite
-
-  # this function will check if the score needs to be updated and update/save the new score if so,
-  # otherwise, it just returns the vericite_data_hash
-  def vericite_data(lookup_data: false)
-    self.vericite_data_hash ||= {}
-    # check to see if the score is stale, if so, fetch it again
-    update_scores = false
-    if Canvas::Plugin.find(:vericite).try(:enabled?) && !readonly? && lookup_data
-      self.vericite_data_hash.each_value do |data|
-        next unless data.is_a?(Hash) && data[:object_id]
-
-        update_scores ||= vericite_recheck_score(data)
-      end
-      # we have found at least one score that is stale, call VeriCite and save the results
-      if update_scores
-        check_vericite_status(0)
-      end
-    end
-
-    # Return a copy with the provider flag set, without mutating the original hash
-    # This prevents the vericite provider from being added to turnitin_data when
-    # both turnitinData and vericiteData GraphQL fields are queried together.
-    # Mutating the shared hash causes turnitin permission checks to fail.
-    result = self.vericite_data_hash.dup
-    unless result.empty?
-      # only set vericite provider flag if the hash isn't empty
-      result[:provider] = :vericite
-    end
-    result
-  end
-
-  def vericite_data_hash
-    # use the same backend structure to store "content review" data
-    self.turnitin_data
-  end
-
-  # this function looks at a vericite data object and determines whether the score needs to be rechecked (i.e. cache for 20 mins)
-  def vericite_recheck_score(data)
-    update_scores = false
-    # only recheck scores if an old score exists
-    unless data[:similarity_score_time].blank?
-      now = Time.now.to_i
-      score_age = Time.now.to_i - data[:similarity_score_time]
-      score_cache_time = 1200 # by default cache scores for 20 mins
-      # change the cache based on how long it has been since the paper was submitted
-      # if !data[:submit_time].blank? && (now - data[:submit_time]) > 86400
-      # # it has been more than 24 hours since this was submitted, increase cache time
-      #   score_cache_time = 86400
-      # end
-      # only cache the score for 20 minutes or 24 hours based on when the paper was submitted
-      if score_age > score_cache_time
-        # check if we just recently requested this score
-        last_checked = 1000 # default to a high number so that if it is not set, it won't effect the outcome
-        unless data[:similarity_score_check_time].blank?
-          last_checked = now - data[:similarity_score_check_time]
-        end
-        # only update if we didn't just ask VeriCite for the scores 20 seconds again (this is in the case of an error, we don't want to keep asking immediately)
-        if last_checked > 20
-          update_scores = true
-        end
-      end
-    end
-    update_scores
-  end
-
-  VERICITE_STATUS_RETRY = 16 # this caps the retries off at 36 hours (checking once every 4 hours)
-
-  def check_vericite_status(attempt = 1)
-    self.vericite_data_hash ||= {}
-    vericite = nil
-    needs_retry = false
-    # check all assets in the vericite_data (self.vericite_assets is only the
-    # current assets) so that we get the status for assets of previous versions
-    # of the submission as well
-
-    # flag to make sure that all scores are just updates and not new
-    recheck_score_all = true
-    data_changed = false
-    self.vericite_data_hash.each do |asset_string, data|
-      # keep track whether the score state changed
-      data_orig = data.dup
-      next unless data.is_a?(Hash) && data[:object_id]
-
-      # check to see if the score is stale, if so, delete it and fetch again
-      recheck_score = vericite_recheck_score(data)
-      # keep track whether all scores are updates or if any are new
-      recheck_score_all &&= recheck_score
-      # look up scores if:
-      if recheck_score || data[:similarity_score].blank?
-        if attempt < VERICITE_STATUS_RETRY
-          data[:similarity_score_check_time] = Time.now.to_i
-          vericite ||= VeriCite::Client.new
-          res = vericite.generateReport(self, asset_string)
-          if res[:similarity_score]
-            # keep track of when we updated the score so that we can ask VC again once it is stale (i.e. cache for 20 mins)
-            data[:similarity_score_time] = Time.now.to_i
-            data[:similarity_score] = res[:similarity_score].to_i
-            data[:state] = VeriCite.state_from_similarity_score data[:similarity_score]
-            data[:status] = "scored"
-            # since we have a score, we know this report shouldn't have any errors, clear them out
-            data = clear_vericite_errors(data)
-          else
-            needs_retry ||= true
-          end
-        elsif !recheck_score # if we already have a score, continue to use it and do not set an error
-          data[:status] = "error"
-          data[:public_error_message] = I18n.t("vericite.no_score_after_retries", "VeriCite has not returned a score after %{max_tries} attempts to retrieve one.", max_tries: VERICITE_RETRY)
-        end
-      else
-        data[:status] = "scored"
-      end
-      self.vericite_data_hash[asset_string] = data
-      data_changed = data_changed ||
-                     data_orig[:similarity_score] != data[:similarity_score] ||
-                     data_orig[:state] != data[:state] ||
-                     data_orig[:status] != data[:status] ||
-                     data_orig[:public_error_message] != data[:public_error_message]
-    end
-
-    if !self.vericite_data_hash.empty? && self.vericite_data_hash[:provider].nil?
-      # only set vericite provider flag if the hash isn't empty
-      self.vericite_data_hash[:provider] = :vericite
-      data_changed = true
-    end
-    retry_mins = 2**attempt
-    if retry_mins > 240
-      # cap the retry max wait to 4 hours
-      retry_mins = 240
-    end
-    # if attempt <= 0, then that means no retries should be attempted
-    delay(run_at: retry_mins.minutes.from_now).check_vericite_status(attempt + 1) if attempt > 0 && needs_retry
-    # if all we did was recheck scores, do not version this save (i.e. increase the attempt number)
-    if data_changed
-      vericite_data_changed!
-      if recheck_score_all
-        without_versioning(&:save!)
-      else
-        save
-      end
-    end
-  end
-
-  def vericite_report_url(asset_string, user, session)
-    if self.vericite_data_hash && self.vericite_data_hash[asset_string] && self.vericite_data_hash[asset_string][:similarity_score]
-      vericite = VeriCite::Client.new
-      if grants_right?(user, :grade)
-        vericite.submissionReportUrl(self, user, asset_string)
-      elsif can_view_plagiarism_report("vericite", user, session)
-        vericite.submissionStudentReportUrl(self, user, asset_string)
-      end
-    else
-      nil
-    end
-  end
-
-  VERICITE_JOB_OPTS = { n_strand: "vericite", priority: Delayed::LOW_PRIORITY, max_attempts: 2 }.freeze
-
-  VERICITE_RETRY = 5
-  def submit_to_vericite(attempt = 0)
-    Rails.logger.info("VERICITE #submit_to_vericite submission ID: #{id}, vericiteable? #{vericiteable?}")
-    if vericiteable?
-      Rails.logger.info("VERICITE #submit_to_vericite submission ID: #{id}, plugin: #{Canvas::Plugin.find(:vericite)}, vericite plugin enabled? #{Canvas::Plugin.find(:vericite).try(:enabled?)}")
-    end
-    return unless vericiteable? && Canvas::Plugin.find(:vericite).try(:enabled?)
-
-    vericite = VeriCite::Client.new
-    reset_vericite_assets
-
-    # Make sure the assignment exists and user is enrolled
-    assignment_created = assignment.create_in_vericite
-    # vericite_enrollment = vericite.enrollStudent(self.context, self.user)
-    if assignment_created
-      delete_vericite_errors
-    else
-      assignment_error = assignment.vericite_settings[:error]
-      self.vericite_data_hash[:assignment_error] = assignment_error if assignment_error.present?
-      # self.vericite_data_hash[:student_error] = vericite_enrollment.error_hash if vericite_enrollment.error?
-      vericite_data_changed!
-      unless self.vericite_data_hash.empty?
-        # only set vericite provider flag if the hash isn't empty
-        self.vericite_data_hash[:provider] = :vericite
-      end
-      save
-    end
-    # even if the assignment didn't save, VeriCite will still allow this file to be submitted
-    # Submit the file(s)
-    submission_response = vericite.submitPaper(self)
-    # VeriCite will not resubmit a file if it already has a similarity_score (i.e. success)
-    update = false
-    submission_response.each do |res_asset_string, response|
-      update = true
-      self.vericite_data_hash[res_asset_string].merge!(response)
-      # keep track of when we first submitted
-      self.vericite_data_hash[res_asset_string][:submit_time] = Time.now.to_i if self.vericite_data_hash[res_asset_string][:submit_time].blank?
-      vericite_data_changed!
-      if !response[:object_id] && attempt >= VERICITE_RETRY
-        self.vericite_data_hash[res_asset_string][:status] = "error"
-      elsif response[:object_id]
-        # success, make sure any error messages are cleared
-        self.vericite_data_hash[res_asset_string] = clear_vericite_errors(self.vericite_data_hash[res_asset_string])
-      end
-    end
-    # only save if there were newly submitted attachments
-    if update
-      delay(run_at: 5.minutes.from_now, **VERICITE_JOB_OPTS).check_vericite_status
-      unless self.vericite_data_hash.empty?
-        # only set vericite provider flag if the hash isn't empty
-        self.vericite_data_hash[:provider] = :vericite
-      end
-      save
-
-      # Schedule retry if there were failures
-      submit_status = submission_response.present? && submission_response.values.all? { |v| v[:object_id] }
-      unless submit_status
-        delay(run_at: 5.minutes.from_now, **VERICITE_JOB_OPTS).submit_to_vericite(attempt + 1) if attempt < VERICITE_RETRY
-        return false
-      end
-    end
-
-    true
-  end
-
-  def vericite_assets
-    case submission_type
-    when "online_upload"
-      attachments.select(&:vericiteable?)
-    when "online_text_entry"
-      [self]
-    else
-      []
-    end
-  end
-
-  def delete_vericite_errors
-    self.vericite_data_hash.delete(:status)
-    self.vericite_data_hash.delete(:assignment_error)
-    self.vericite_data_hash.delete(:student_error)
-  end
-  private :delete_vericite_errors
-
-  def reset_vericite_assets
-    self.vericite_data_hash ||= {}
-    delete_vericite_errors
-    vericite_assets.each do |a|
-      asset_data = self.vericite_data_hash[a.asset_string] || {}
-      asset_data[:status] = "pending"
-      asset_data = clear_vericite_errors(asset_data)
-      self.vericite_data_hash[a.asset_string] = asset_data
-      vericite_data_changed!
-    end
-  end
-
-  def clear_vericite_errors(asset_data)
-    %i[error_code error_message public_error_message].each do |key|
-      asset_data.delete(key)
-    end
-    asset_data
   end
 
   def submission_type_is_valid
@@ -1443,115 +645,6 @@ class Submission < ApplicationRecord
         errors.add(:url, "URL entry submission cannot be empty")
       end
     end
-  end
-
-  def resubmit_to_vericite
-    reset_vericite_assets
-    unless self.vericite_data_hash.empty?
-      # only set vericite provider flag if the hash isn't empty
-      self.vericite_data_hash[:provider] = :vericite
-    end
-
-    @submit_to_vericite = true
-    save
-  end
-
-  def vericiteable?
-    %w[online_upload online_text_entry].include?(submission_type) &&
-      assignment.vericite_enabled?
-  end
-
-  def vericite_data_changed!
-    @vericite_data_changed = true
-  end
-
-  def vericite_data_changed?
-    @vericite_data_changed
-  end
-
-  # End VeriCite
-
-  # Plagiarism functions:
-
-  def plagiarism_service_to_use
-    return @plagiarism_service_to_use if defined? @plagiarism_service_to_use
-
-    # Because vericite is new and people are moving to vericite, not
-    # moving from vericite to turnitin, we'll give vericite precedence
-    # for now.
-    @plagiarism_service_to_use = if Canvas::Plugin.find(:vericite).try(:enabled?)
-                                   :vericite
-                                 elsif !context.turnitin_settings.nil?
-                                   :turnitin
-                                 end
-  end
-
-  def prep_for_submitting_to_plagiarism
-    return unless plagiarism_service_to_use
-
-    if plagiarism_service_to_use == :vericite
-      plagData = self.vericite_data_hash
-      @submit_to_vericite = false
-      canSubmit = vericiteable?
-    else
-      plagData = self.turnitin_data
-      @submit_to_turnitin = false
-      canSubmit = turnitinable?
-    end
-    last_attempt = plagData && plagData[:last_processed_attempt]
-    Rails.logger.info("#prep_for_submitting_to_plagiarism submission ID: #{id}, type: #{plagiarism_service_to_use}, canSubmit? #{canSubmit}")
-    Rails.logger.info("#prep_for_submitting_to_plagiarism submission ID: #{id}, last_attempt: #{last_attempt}, self.attempt: #{attempt}, @group_broadcast_submission: #{@group_broadcast_submission}, self.group: #{group}")
-    if canSubmit && (!last_attempt || last_attempt < attempt) && (@group_broadcast_submission || !group)
-      if plagData[:last_processed_attempt] != attempt
-        plagData[:last_processed_attempt] = attempt
-      end
-      if plagiarism_service_to_use == :vericite
-        @submit_to_vericite = true
-      else
-        @submit_to_turnitin = true
-      end
-    end
-  end
-
-  def submit_to_plagiarism_later
-    return unless plagiarism_service_to_use
-
-    if plagiarism_service_to_use == :vericite
-      submitPlag = @submit_to_vericite
-      canSubmit = vericiteable?
-      delayName = "vericite_submission_delay_seconds"
-      delayFunction = :submit_to_vericite
-      delayOpts = VERICITE_JOB_OPTS
-    else
-      submitPlag = @submit_to_turnitin
-      canSubmit = turnitinable?
-      delayName = "turnitin_submission_delay_seconds"
-      delayFunction = :submit_to_turnitin
-      delayOpts = TURNITIN_JOB_OPTS
-    end
-    Rails.logger.info("#submit_to_plagiarism_later submission ID: #{id}, type: #{plagiarism_service_to_use}, canSubmit? #{canSubmit}, submitPlag? #{submitPlag}")
-    if canSubmit && submitPlag
-      delay = Setting.get(delayName, 60.to_s).to_i
-      delay(run_at: delay.seconds.from_now, **delayOpts).__send__(delayFunction)
-    end
-  end
-  # End Plagiarism functions
-
-  def tool_default_query_params(current_user)
-    return {} unless cached_quiz_lti?
-
-    grade_by_question_enabled = current_user.preferences.fetch(:enable_speedgrader_grade_by_question, false)
-    { grade_by_question_enabled: }
-  end
-
-  def external_tool_url(query_params: {})
-    return unless submission_type == "basic_lti_launch"
-
-    external_url = url
-    return unless external_url
-
-    external_url = UrlHelper.add_query_params(external_url, query_params) if query_params.any?
-    URI::DEFAULT_PARSER.escape(external_url)
   end
 
   def clear_user_submissions_cache
@@ -1628,7 +721,6 @@ class Submission < ApplicationRecord
   end
 
   def attachment_fake_belongs_to_group(attachment)
-    return false if submission_type == "discussion_topic"
     return false unless attachment.context_type == "User" &&
                         assignment.has_group_category?
 
@@ -1637,64 +729,28 @@ class Submission < ApplicationRecord
   end
   private :attachment_fake_belongs_to_group
 
-  def submit_attachments_to_canvadocs
-    if saved_change_to_attachment_ids? && submission_type != "discussion_topic"
-      attachments.preload(:canvadoc).find_each do |a|
-        # associate previewable-document and submission for permission checks
-        if a.canvadocable? && Canvadocs.annotations_supported?
-          submit_to_canvadocs = true
-          a.create_canvadoc! unless a.canvadoc
-          a.shard.activate do
-            CanvadocsSubmission.find_or_create_by(submission_id: id, canvadoc_id: a.canvadoc.id)
-          end
-        end
-
-        next unless submit_to_canvadocs
-
-        opts = {
-          preferred_plugins: [Canvadocs::RENDER_PDFJS, Canvadocs::RENDER_BOX],
-          wants_annotation: true,
-        }
-
-        if context.root_account.settings[:canvadocs_prefer_office_online]
-          # Office 365 should take priority over pdfjs
-          opts[:preferred_plugins].unshift Canvadocs::RENDER_O365
-        end
-
-        a.delay(
-          n_strand: "canvadocs",
-          priority: Delayed::LOW_PRIORITY
-        )
-         .submit_to_canvadocs(1, **opts)
-      end
-    end
-  end
-
   def annotation_context(attempt: nil, in_progress: false, draft: false)
     if draft
-      canvadocs_annotation_contexts.find_or_create_by(
+      document_annotation_contexts.find_or_create_by(
         attachment_id: assignment.annotatable_attachment_id,
         submission_attempt: nil
       )
     elsif in_progress
-      canvadocs_annotation_contexts.find_by(
+      document_annotation_contexts.find_by(
         attachment_id: assignment.annotatable_attachment_id,
         submission_attempt: nil
       )
     else
-      canvadocs_annotation_contexts.find_by(submission_attempt: attempt)
+      document_annotation_contexts.find_by(submission_attempt: attempt)
     end
   end
 
   def infer_review_needed?
-    (submission_type == "online_quiz" && quiz_submission.try(:latest_submitted_attempt).try(:pending_review?)) || lti_result&.reload&.needs_review?
+    submission_type == "online_quiz" && quiz_submission.try(:latest_submitted_attempt).try(:pending_review?)
   end
 
   def inferred_workflow_state
     inferred_state = workflow_state
-
-    # New Quizzes returned a partial grade, but manual review is needed from a human
-    return workflow_state if pending_review? && cached_quiz_lti
 
     inferred_state = "submitted" if unsubmitted? && submitted_at
     inferred_state = "unsubmitted" if submitted? && !has_submission?
@@ -1721,8 +777,13 @@ class Submission < ApplicationRecord
     end
     self.media_comment_id = nil if media_comment_id && media_comment_id.strip.empty?
     if media_comment_id && (media_comment_id_changed? || !media_object_id)
-      mo = MediaObject.by_media_id(media_comment_id).first
-      self.media_object_id = mo && mo.id
+      mo = MediaObject.active.by_media_id(media_comment_id).first
+      if media_comment_id_changed? && !mo&.attachment&.media_accessible_to?(user, nil)
+        errors.add(:media_comment_id, :invalid)
+        throw :abort
+      end
+      self.media_object_id = mo&.id
+      self.media_comment_type = mo.media_type if mo && media_comment_id_changed?
       if mo && submission_type == "media_recording" && mo.attachment_id
         self.attachment_id = mo.attachment_id
       end
@@ -1768,17 +829,9 @@ class Submission < ApplicationRecord
 
   def update_admins_if_just_submitted
     if @just_submitted
-      context.delay_if_production.resubmission_for(assignment)
+      context.delay_if_production.resubmission_for
     end
     true
-  end
-
-  def check_for_media_object
-    if media_comment_id.present? && saved_change_to_media_comment_id?
-      MediaObject.ensure_media_object(media_comment_id,
-                                      user:,
-                                      context: user)
-    end
   end
 
   def type_for_attempt(attempt)
@@ -1803,14 +856,6 @@ class Submission < ApplicationRecord
       seen_submitted_ats = Set.new
       versions.sort_by(&:created_at).reverse_each do |version|
         model = version.model
-        # since vericite_data is a function, make sure you are cloning the most recent vericite_data_hash
-        if vericiteable?
-          model.turnitin_data = vericite_data(lookup_data: true)
-        # only use originality data if it's loaded, we want to avoid making N+1 queries
-        elsif association(:originality_reports).loaded?
-          model.turnitin_data = originality_data
-        end
-
         if model.submitted_at && !seen_submitted_ats.include?(model.submitted_at.to_i)
           res << (include_version ? { model:, version: } : model)
           seen_submitted_ats << model.submitted_at.to_i
@@ -1862,18 +907,13 @@ class Submission < ApplicationRecord
     return if points_deducted_changed? || grading_period&.closed?
 
     incoming_assignment ||= assignment
-    return unless late_policy_status_manually_applied? || incoming_assignment.expects_submission? || for_new_quiz?(incoming_assignment) || submitted_to_lti_assignment?(incoming_assignment)
+    return unless late_policy_status_manually_applied? || incoming_assignment.expects_submission?
 
     late_policy ||= incoming_assignment.course.late_policy
     return score_missing(late_policy, incoming_assignment.points_possible, incoming_assignment.grading_type) if missing?
 
     score_late_or_none(late_policy, incoming_assignment.points_possible, incoming_assignment.grading_type)
   end
-
-  def submitted_to_lti_assignment?(assignment_submitted_to)
-    submitted_at.present? && assignment_submitted_to.external_tool?
-  end
-  private :submitted_to_lti_assignment?
 
   def score_missing(late_policy, points_possible, grading_type)
     if points_deducted.present?
@@ -1924,7 +964,6 @@ class Submission < ApplicationRecord
   def late_policy_relevant_changes?
     return true if @regraded
     return false if grade_matches_current_submission == false # nil is treated as true
-    return false if assignment.has_sub_assignments?
 
     changes.slice(:score, :submitted_at, :seconds_late_override, :late_policy_status, :custom_grade_status_id).any?
   end
@@ -2012,8 +1051,6 @@ class Submission < ApplicationRecord
   def can_grade_symbolic_status(user = nil)
     user ||= grader
 
-    return :moderation_in_progress unless assignment.grades_published? || grade_posting_in_progress || assignment.permits_moderation?(user)
-
     return :not_applicable if deleted?
     return :unpublished unless assignment.published?
     return :cant_manage_grades unless context.grants_right?(user, nil, :manage_grades)
@@ -2031,33 +1068,6 @@ class Submission < ApplicationRecord
     if !attachment_id && @attempt_changed && url && submission_type == "online_url"
       delay(priority: Delayed::LOW_PRIORITY).get_web_snapshot
     end
-  end
-
-  # Determines if an originality report is associated with this submission version
-  # based on matching submission times or attachment relationships.
-  #
-  # @param originality_report [OriginalityReport] The report to check
-  # @return [Boolean] true if the report is associated with this submission version
-  def originality_report_matches_current_version?(originality_report)
-    originality_report.submission_time&.iso8601(6) == submitted_at&.iso8601(6) ||
-      # ...and sometimes originality reports don't have submission times, so we're doing our
-      # best to guess based on attachment_id (or the lack) and creation times
-      (originality_report.attachment_id.present? && attachment_ids&.split(",")&.include?(originality_report.attachment_id.to_s)) ||
-      (originality_report.submission_time.nil? && originality_report.created_at > submitted_at &&
-        (attachment_ids&.split(",").presence || [""]).include?(originality_report.attachment_id.to_s))
-  end
-
-  def versioned_originality_reports
-    # Turns out the database stores timestamps with 9 decimal places, but Ruby/Rails only serves
-    # up 6 (plus three zeros). However, submission versions (when deserialized into a Submission
-    # model) like to show 9.
-    # This logic is duplicated in the bulk_load_versioned_originality_reports method
-    @versioned_originality_reports ||=
-      if submitted_at.nil?
-        []
-      else
-        originality_reports.select { |o| originality_report_matches_current_version?(o) }
-      end
   end
 
   def versioned_attachments
@@ -2114,62 +1124,7 @@ class Submission < ApplicationRecord
 
   def self.bulk_load_attachments_and_previews(submissions)
     bulk_load_versioned_attachments(submissions)
-    attachments = submissions.flat_map(&:versioned_attachments)
-    ActiveRecord::Associations.preload(attachments, :canvadoc)
     Version.preload_version_number(submissions)
-  end
-
-  # use this method to pre-load the versioned_originality_reports for a bunch of
-  # submissions (avoids having O(N) originality report queries)
-  # NOTE: all submissions must belong to the same shard
-  def self.bulk_load_versioned_originality_reports(submissions)
-    reports = originality_reports_by_submission_id_submission_time_attachment_id(submissions)
-    submissions.each do |s|
-      unless s.submitted_at
-        s.versioned_originality_reports = []
-        next
-      end
-      reports_for_sub = reports.dig(s.id, :by_time, s.submitted_at.iso8601(6)) || []
-
-      # nil for originality reports with no submission time
-      reports.dig(s.id, :by_attachment)&.each do |attach_id, reports_for_attach_id|
-        # Handles the following cases:
-        # 1) student submits same attachment multiple times. There will only be
-        #    one originality report for each unique attachment. The originality
-        #    report has a submission_time but it will be submission time of the
-        #    first submission, so we need to match up by attachment ids.
-        # 2) The originality report does not have a submission time. We link up
-        #    via attachment id or lack of attachment id. That isn't particularly
-        #    specific to the submission version. We don't have a good way of
-        #    matching them (though at least in the case of using the same Canvas
-        #    attachment id, it should be the same document) In submission
-        #    histories, we're just giving all of the originality reports we can't
-        #    rule out, but we can at least rule out any report that was created
-        #    before a new submission as belonging to that submission
-
-        if attach_id.present? && s.attachment_ids&.split(",")&.include?(attach_id.to_s)
-          reports_for_sub += reports_for_attach_id
-        elsif attach_id.blank? && s.attachment_ids.blank?
-          # Sub and originality report both missing attachment ids -- add
-          # just originality reports with submission_time is nil
-          reports_for_sub += reports_for_attach_id.select { |r| r.submission_time.blank? && r.created_at > s.submitted_at }
-        end
-      end
-      s.versioned_originality_reports = reports_for_sub.uniq
-    end
-  end
-
-  def self.originality_reports_by_submission_id_submission_time_attachment_id(submissions)
-    unique_ids = submissions.map(&:id).uniq
-    reports = OriginalityReport.where(submission_id: unique_ids)
-    reports.each_with_object({}) do |report, hash|
-      report_submission_time = report.submission_time&.iso8601(6)
-      hash[report.submission_id] ||= { by_time: {}, by_attachment: {} }
-      if report_submission_time
-        (hash[report.submission_id][:by_time][report_submission_time] ||= []) << report
-      end
-      (hash[report.submission_id][:by_attachment][report.attachment_id] ||= []) << report
-    end
   end
 
   # Avoids having O(N) attachment queries.  If preload_only is true, sets the
@@ -2268,7 +1223,7 @@ class Submission < ApplicationRecord
     p.data { course_broadcast_data }
 
     p.dispatch :submission_graded
-    p.to { [student] + User.observing_students_in_course(student, assignment.context) }
+    p.to { [student] }
     p.whenever do |submission|
       BroadcastPolicies::SubmissionPolicy.new(submission)
                                          .should_dispatch_submission_graded?
@@ -2276,7 +1231,7 @@ class Submission < ApplicationRecord
     p.data { course_broadcast_data }
 
     p.dispatch :submission_grade_changed
-    p.to { [student] + User.observing_students_in_course(student, assignment.context) }
+    p.to { [student] }
     p.whenever do |submission|
       BroadcastPolicies::SubmissionPolicy.new(submission)
                                          .should_dispatch_submission_grade_changed?
@@ -2284,7 +1239,7 @@ class Submission < ApplicationRecord
     p.data { course_broadcast_data }
 
     p.dispatch :submission_posted
-    p.to { [student] + User.observing_students_in_course(student, assignment.context) }
+    p.to { [student] }
     p.whenever do |submission|
       BroadcastPolicies::SubmissionPolicy.new(submission)
                                          .should_dispatch_submission_posted?
@@ -2365,48 +1320,11 @@ class Submission < ApplicationRecord
       end
       self.class.connection.after_transaction_commit do
         Auditors::GradeChange.record(submission: self, skip_insert: !grade_changed)
-        maybe_queue_conditional_release_grade_change_handler if grade_changed || (force_audit && posted_at.present?)
+
       end
     end
   end
 
-  def queue_conditional_release_grade_change_handler
-    strand = "conditional_release_grade_change:#{global_assignment_id}"
-
-    progress = Progress.create!(context: self, tag: "conditional_release_handler")
-    priority = case Canvas::Plugin.find("conditional_release_tuning").settings[:priority]
-               when "high"
-                 Delayed::HIGH_PRIORITY
-               when "normal"
-                 Delayed::NORMAL_PRIORITY
-               else
-                 Delayed::LOW_PRIORITY
-               end
-
-    progress.process_job(ConditionalRelease::OverrideHandler,
-                         :handle_grade_change,
-                         { priority:, strand: },
-                         self)
-
-    assignment&.delay_if_production(strand:)&.multiple_module_actions([user_id], :scored, score)
-  end
-
-  def maybe_queue_conditional_release_grade_change_handler
-    shard.activate do
-      if Account.site_admin.feature_enabled? :mastery_path_submission_trigger_reloaded_evaluation
-        reloaded = Submission.find(id)
-        return unless reloaded.graded? && reloaded.posted?
-      else
-        return unless graded? && posted?
-      end
-
-      if assignment.present? && assignment.queue_conditional_release_grade_change_handler?
-        queue_conditional_release_grade_change_handler
-      elsif assignment.blank?
-        logger.warn("No assignment present for submission #{id}; skipping conditional release handler")
-      end
-    end
-  end
 
   scope :with_assignment, -> { joins(:assignment).merge(Assignment.active) }
 
@@ -2426,7 +1344,6 @@ class Submission < ApplicationRecord
 
   scope :include_user, -> { preload(:user) }
 
-  scope :include_assessment_requests, -> { preload(:assessment_requests, :assigned_assessments) }
   scope :include_versions, -> { preload(:versions) }
   scope :include_submission_comments, -> { preload(:submission_comments) }
   scope :speed_grader_includes, -> { preload(:versions, :submission_comments, :attachments, :rubric_assessment) }
@@ -2523,84 +1440,6 @@ class Submission < ApplicationRecord
     false
   end
 
-  def provisional_grade(scorer, final: false, preloaded_grades: nil, default_to_null_grade: true)
-    pg = if preloaded_grades
-           pgs = preloaded_grades[id] || []
-           if final
-             pgs.detect(&:final)
-           else
-             pgs.detect { |pg2| !pg2.final && pg2.scorer_id == scorer.id }
-           end
-         elsif final
-           provisional_grades.final.first
-         else
-           provisional_grades.not_final.where(scorer_id: scorer).first
-         end
-
-    if default_to_null_grade && pg.nil?
-      ModeratedGrading::NullProvisionalGrade.new(self, scorer.id, final)
-    else
-      pg
-    end
-  end
-
-  def find_or_create_provisional_grade!(scorer, attrs = {})
-    ModeratedGrading::ProvisionalGrade.unique_constraint_retry do
-      if attrs[:final] && !assignment.permits_moderation?(scorer)
-        raise Assignment::GradeError, "User not authorized to give final provisional grades"
-      end
-
-      pg = find_existing_provisional_grade(scorer, attrs[:final]) || provisional_grades.build
-      pg = update_provisional_grade(pg, scorer, attrs)
-      pg.save! if attrs[:force_save] || pg.new_record? || pg.changed?
-      pg
-    end
-  end
-
-  def find_existing_provisional_grade(scorer, final)
-    final ? provisional_grades.final.first : provisional_grades.not_final.find_by(scorer:)
-  end
-
-  def moderated_grading_allow_list(current_user = user, loaded_attachments: nil)
-    return nil unless assignment.moderated_grading? && current_user.present?
-
-    moderation_allow_list_for_user(current_user).map(&:moderated_grading_ids)
-  end
-
-  def moderation_allow_list_for_user(current_user)
-    allow_list = []
-    return allow_list unless current_user.present? && assignment.moderated_grading?
-
-    if assignment.annotated_document?
-      # The student's annotations are what make up the submission in this case.
-      allow_list.push(user)
-    end
-
-    if posted?
-      allow_list.push(grader, user, current_user)
-    elsif user == current_user
-      # Requesting user is the student.
-      allow_list << current_user
-    elsif assignment.permits_moderation?(current_user)
-      # Requesting user is the final grader or an administrator.
-      allow_list.push(*assignment.moderation_grader_users_with_slot_taken, user, current_user)
-    elsif assignment.can_be_moderated_grader?(current_user)
-      # Requesting user is a provisional grader, or eligible to be one.
-      if assignment.grader_comments_visible_to_graders
-        allow_list.push(*assignment.moderation_grader_users_with_slot_taken, user, current_user)
-      else
-        allow_list.push(current_user, user)
-      end
-    end
-    allow_list.compact.uniq
-  end
-
-  def anonymous_identities
-    @anonymous_identities ||= assignment.anonymous_grader_identities_by_user_id.merge({
-                                                                                        user_id => { name: I18n.t("Student"), id: anonymous_id }
-                                                                                      })
-  end
-
   def add_comment(opts = {})
     opts = opts.symbolize_keys
     opts[:author] ||= opts[:commenter] || opts[:author] || opts[:user] || user unless opts[:skip_author]
@@ -2615,14 +1454,10 @@ class Submission < ApplicationRecord
         opts[:comment] = t("attached_files_comment", "Please see attached files.")
       end
     end
-    if opts[:provisional]
-      pg = find_or_create_provisional_grade!(opts[:author], final: opts[:final])
-      opts[:provisional_grade_id] = pg.id
-    end
 
     if new_record?
       save!
-    elsif comment_causes_posting?(author: opts[:author], draft: opts[:draft], provisional: opts[:provisional])
+    elsif comment_causes_posting?(author: opts[:author], draft: opts[:draft])
       opts[:hidden] = false
       update!(posted_at: Time.zone.now)
     else
@@ -2633,17 +1468,14 @@ class Submission < ApplicationRecord
                     media_comment_id
                     media_comment_type
                     group_comment_id
-                    assessment_request
                     attachments
                     anonymous
                     hidden
-                    provisional_grade_id
                     draft
                     attempt]
     if opts[:comment].present? || opts[:media_comment_id]
       comment = submission_comments.create!(opts.slice(*valid_keys))
     end
-    opts[:assessment_request].comment_added if opts[:assessment_request] && comment
 
     comment
   end
@@ -2669,25 +1501,8 @@ class Submission < ApplicationRecord
     @comment_limiting_session = session
   end
 
-  def apply_provisional_grade_filter!(provisional_grade)
-    @provisional_grade_filter = provisional_grade
-    self.grade = provisional_grade.grade
-    self.score = provisional_grade.score
-    self.graded_at = provisional_grade.graded_at
-    self.grade_matches_current_submission = provisional_grade.grade_matches_current_submission
-    readonly!
-  end
-
-  def provisional_grade_id
-    @provisional_grade_filter&.id
-  end
-
   def submission_comments(*args)
-    comments = if @provisional_grade_filter
-                 @provisional_grade_filter.submission_comments
-               else
-                 super
-               end
+    comments = super
     comments.preload(submission: :assignment)
 
     if @comment_limiting_user
@@ -2698,11 +1513,7 @@ class Submission < ApplicationRecord
   end
 
   def visible_submission_comments(*args)
-    comments = if @provisional_grade_filter
-                 @provisional_grade_filter.submission_comments.where(hidden: false)
-               else
-                 super
-               end
+    comments = super
 
     if @comment_limiting_user
       comments.select { |comment| comment.grants_right?(@comment_limiting_user, @comment_limiting_session, :read) }
@@ -2714,15 +1525,6 @@ class Submission < ApplicationRecord
   def visible_submission_comments_for(current_user)
     displayable_comments = if assignment.grade_as_group? && assignment.has_groups?
                              all_submission_comments_for_groups
-                           elsif assignment.moderated_grading? && assignment.grades_published?
-                             # When grades are published for a moderated assignment, provisional
-                             # comments made by the chosen grader are duplicated as non-provisional
-                             # comments. Ignore the provisional copies of that grader's comments.
-                             if association(:all_submission_comments).loaded?
-                               all_submission_comments.reject { |comment| comment.provisional_grade_id.present? && comment.author_id == grader_id }
-                             else
-                               all_submission_comments.where.not("author_id = ? AND provisional_grade_id IS NOT NULL", grader_id)
-                             end
                            else
                              all_submission_comments
                            end
@@ -2739,47 +1541,6 @@ class Submission < ApplicationRecord
       comment.author_id != user_id &&
         ((comment.attempt&.nonzero? ? comment.attempt : 1) == (self.attempt || 1))
     end
-  end
-
-  def assessment_request_count
-    @assessment_requests_count ||= assessment_requests.size
-  end
-
-  def assigned_assessment_count
-    @assigned_assessment_count ||= assigned_assessments.size
-  end
-
-  def assign_assessment(obj)
-    @assigned_assessment_count ||= 0
-    @assigned_assessment_count += 1
-    assigned_assessments << obj
-    touch
-  end
-  protected :assign_assessment
-
-  def assign_assessor(obj)
-    @assessment_request_count ||= 0
-    @assessment_request_count += 1
-    user = obj.try(:user)
-    assignment = AbstractAssignment.find(assignment_id)
-    association = assignment.active_rubric_association? ? assignment.rubric_association : nil
-    res = assessment_requests.where(assessor_asset_id: obj.id, assessor_asset_type: obj.class.to_s, assessor_id: user.id, rubric_association_id: association.try(:id))
-                             .first_or_initialize
-    res.user_id = user_id
-    res.workflow_state = "assigned" if res.new_record?
-
-    # To maintain backward compatibility with legacy peer reviews, we link the assessment
-    # request to the peer_review_sub_assignment regardless of the feature flag state
-    peer_review_sub = assignment.peer_review_sub_assignment
-    if res.new_record? &&
-       assignment.peer_reviews? &&
-       peer_review_sub.present?
-      res.peer_review_sub_assignment_id = peer_review_sub.id
-    end
-
-    res.send_reminder! # this method also saves the assessment_request
-    obj.assign_assessment(res) if obj.is_a?(Submission) && res.previously_new_record?
-    res
   end
 
   def students
@@ -2830,13 +1591,9 @@ class Submission < ApplicationRecord
       return false if submitted_at.present?
       return false unless past_due?
 
-      for_new_quiz? || assignment.expects_submission?
+      assignment.expects_submission?
     end
     alias_method :missing, :missing?
-
-    def for_new_quiz?(quiz_assignment = assignment)
-      cached_quiz_lti? || !!quiz_assignment&.quiz_lti?
-    end
 
     def extended?
       return false if excused?
@@ -2860,49 +1617,11 @@ class Submission < ApplicationRecord
 
     def time_of_submission
       time = submitted_at || Time.zone.now
-      time -= 60.seconds if submission_type == "online_quiz" || cached_quiz_lti?
-
-      if discussion_checkpoint_submission_with_required_replies?
-        checkpoint_completion_time = calculate_checkpoint_completion_time
-        time = checkpoint_completion_time if checkpoint_completion_time.present?
-      end
+      time -= 60.seconds if submission_type == "online_quiz"
 
       time
     end
     private :time_of_submission
-
-    def discussion_checkpoint_submission_with_required_replies?
-      return false unless submission_type == "discussion_topic"
-      return false unless assignment
-
-      assignment.is_a?(SubAssignment) && assignment.sub_assignment_tag == "reply_to_entry"
-    end
-
-    def calculate_checkpoint_completion_time
-      return @calculate_checkpoint_completion_time if defined?(@calculate_checkpoint_completion_time)
-
-      @calculate_checkpoint_completion_time = fetch_checkpoint_completion_time
-    end
-
-    def fetch_checkpoint_completion_time
-      return nil unless user_id && assignment
-
-      discussion_topic = assignment.parent_assignment&.discussion_topic
-      return nil unless discussion_topic
-
-      required_count = discussion_topic.reply_to_entry_required_count
-      return nil if required_count <= 0
-
-      discussion_topic.discussion_entries
-                      .non_top_level_for_user(user_id)
-                      .order(created_at: :asc)
-                      .offset(required_count - 1)
-                      .limit(1)
-                      .pick(:created_at)
-    end
-    private :discussion_checkpoint_submission_with_required_replies?,
-            :calculate_checkpoint_completion_time,
-            :fetch_checkpoint_completion_time
   end
   include Tardiness
 
@@ -2912,20 +1631,6 @@ class Submission < ApplicationRecord
 
   def context
     self.course ||= assignment&.context
-  end
-
-  def to_atom(opts = {})
-    author_name = (assignment.present? && assignment.context.present?) ? assignment.context.name : t("atom_no_author", "No Author")
-
-    {
-      title: "#{user.name} -- #{assignment.title}#{", " + assignment.context.name if opts[:include_context]}",
-      updated: updated_at,
-      published: created_at,
-      id: "tag:#{HostUrl.default_host},#{created_at.strftime("%Y-%m-%d")}:/submissions/#{feed_code}_#{updated_at.strftime("%Y-%m-%d")}",
-      content: body || "",
-      link: "#{assignment.direct_link}/submissions/#{id}",
-      author: author_name
-    }
   end
 
   # include the versioned_attachments in as_json if this was loaded from a
@@ -2966,14 +1671,6 @@ class Submission < ApplicationRecord
 
   def to_param
     user_id
-  end
-
-  def turnitin_data_changed!
-    @turnitin_data_changed = true
-  end
-
-  def turnitin_data_changed?
-    @turnitin_data_changed
   end
 
   def get_web_snapshot
@@ -3023,46 +1720,12 @@ class Submission < ApplicationRecord
     end
   end
 
-  def visible_provisional_comments(current_user, provisional_comments: nil)
-    return [] unless assignment.moderated_grading?
-
-    if provisional_comments.nil?
-      provisional_comments = SubmissionComment.where(provisional_grade_id: provisional_grades.pluck(:id))
-    end
-
-    grades_published = assignment.grades_published?
-    can_moderate = assignment.permits_moderation?(current_user)
-    comments_visible_to_graders = assignment.grader_comments_visible_to_graders?
-    current_grader_id = grader_id if grades_published
-
-    # If grades are published, filter out the selected grader's provisional comments
-    # since they've been duplicated as non-provisional comments
-    if grades_published && current_grader_id
-      provisional_comments = provisional_comments.reject { |comment| comment.author_id == current_grader_id }
-    end
-
-    if current_user.id == user_id
-      []
-    elsif !can_moderate && !comments_visible_to_graders
-      if grades_published
-        author_ids = provisional_comments.map(&:author_id).uniq
-        authors = User.where(id: author_ids).index_by(&:id)
-        moderator_ids = author_ids.select do |author_id|
-          assignment.permits_moderation?(authors[author_id])
-        end
-
-        provisional_comments.select do |comment|
-          comment.author_id == current_user.id || moderator_ids.include?(comment.author_id)
-        end
-      else
-        provisional_comments.select { |comment| comment.author_id == current_user.id }
-      end
-    else
-      provisional_comments
-    end
-  end
-
   def filter_attributes_for_user(hash, user, session)
+    # Permission to see a posted score does not imply access to its author.
+    unless assignment.user_can_read_grades?(user, session)
+      hash.delete("grader_id")
+      hash.delete("graded_anonymously")
+    end
     unless user_can_read_grade?(user, session)
       %w[score grade published_score published_grade entered_score entered_grade].each do |secret_attr|
         hash.delete secret_attr
@@ -3082,29 +1745,6 @@ class Submission < ApplicationRecord
     return unless context.grants_right?(user, :participate_as_student)
 
     mark_item_unread("grade")
-  end
-
-  def update_line_item_result
-    return unless saved_change_to_score?
-    return if autograded? # Submission changed by LTI Tool, it will set result score directly
-
-    unless lti_result
-      assignment.line_items.first&.results&.create!(
-        submission: self, user:, created_at: Time.zone.now, updated_at: Time.zone.now
-      )
-    end
-    Lti::Result.update_score_for_submission(self, score)
-  end
-
-  def delete_ignores
-    if !submission_type.nil? || excused
-      Ignore.where(asset_type: "Assignment", asset_id: assignment_id, user_id:, purpose: "submitting").delete_all
-
-      unless Submission.where(assignment_id:).where(Submission.needs_grading_conditions).exists?
-        Ignore.where(asset_type: "Assignment", asset_id: assignment_id, purpose: "grading", permanent: false).delete_all
-      end
-    end
-    true
   end
 
   def delete_submission_drafts!
@@ -3204,7 +1844,6 @@ class Submission < ApplicationRecord
     new_state = read_state(user)
 
     StreamItem.update_read_state_for_asset(self, new_state, user.id)
-    PlannerHelper.clear_planner_cache(user)
 
     participant
   end
@@ -3214,7 +1853,6 @@ class Submission < ApplicationRecord
     return true if new_state == read_state(current_user)
 
     StreamItem.update_read_state_for_asset(self, new_state, current_user.id)
-    PlannerHelper.clear_planner_cache(current_user)
 
     ContentParticipation.create_or_update({
                                             content: self,
@@ -3243,9 +1881,7 @@ class Submission < ApplicationRecord
   end
   private :graded_or_resubmitted_without_posting?
 
-  def hide_grade_from_student?(for_plagiarism: false)
-    return false if for_plagiarism
-
+  def hide_grade_from_student?
     if assignment.post_manually?
       posted_at.blank?
     else
@@ -3284,44 +1920,16 @@ class Submission < ApplicationRecord
     !has_submission? && !graded?
   end
 
-  def visible_rubric_assessments_for(viewing_user, attempt: nil, include_provisional: false, provisional_assessments: nil)
+  def visible_rubric_assessments_for(viewing_user, attempt: nil)
     return [] unless assignment.active_rubric_association?
-
-    # When grades are published in moderated grading, only show the selected rubric assessment
-    if assignment.moderated_grading? && assignment.grades_published?
-      return unposted_rubric_assessments_for(viewing_user, attempt:) if !posted? && !grants_right?(viewing_user, :read_grade)
-
-      selected_assessment = rubric_assessments_for_attempt(attempt:).find do |a|
-        a.assessment_type == "grading" &&
-          a.rubric_association == assignment.rubric_association
-      end
-      return selected_assessment ? [selected_assessment] : []
-    end
 
     return unposted_rubric_assessments_for(viewing_user, attempt:) if !posted? && !grants_right?(viewing_user, :read_grade)
 
-    can_moderate = include_provisional && assignment.permits_moderation?(viewing_user)
     target_rubric_association = assignment.rubric_association
 
     filtered_assessments = rubric_assessments_for_attempt(attempt:).select do |a|
       a.grants_right?(viewing_user, :read) &&
         a.rubric_association == target_rubric_association
-    end
-
-    if include_provisional && provisional_assessments.present?
-      filtered_provisional = provisional_assessments.select do |assessment|
-        can_moderate || assessment.assessor_id == viewing_user.id
-      end
-
-      filtered_assessments.concat(filtered_provisional)
-    end
-
-    if assignment.anonymous_peer_reviews? && !grants_right?(viewing_user, :grade)
-      filtered_assessments.each do |a|
-        if a.assessment_type == "peer_review" && viewing_user&.id != a.assessor&.id
-          a.assessor = nil # hide peer reviewer's identity
-        end
-      end
     end
 
     filtered_assessments.sort_by do |a|
@@ -3581,71 +2189,6 @@ class Submission < ApplicationRecord
     end
   end
 
-  def extracted_text
-    read_or_calc_extracted_text[:text]
-  end
-
-  def contains_images
-    read_or_calc_extracted_text[:contains_images]
-  end
-
-  def read_extracted_text
-    rows = submission_texts.where(attempt:).pluck(:text, :contains_images)
-
-    rows.each_with_object({ text: +"", contains_images: false }) do |(row_txt, has_img), result|
-      result[:text] << "\n\n" unless result[:text].empty?
-      result[:text] << row_txt.to_s
-      result[:contains_images] ||= has_img
-    end
-  end
-
-  def extract_text_from_upload?
-    submission_type == "online_upload" && Account.site_admin.feature_enabled?(:grading_assistance_file_uploads) && attachments.any?
-  end
-
-  def effective_checkpoint_submission(sub_assignment_tag)
-    return self unless sub_assignment_tag.present?
-    return self unless assignment.checkpoints_parent?
-
-    sub_assignment = assignment.find_checkpoint(sub_assignment_tag)
-
-    return self if sub_assignment.nil?
-
-    # TODO: see if we should be throwing an error here instead of defaulting to `submission`
-    sub_assignment.all_submissions.find_by(user:) || self
-  end
-
-  def aggregate_checkpoint_submissions
-    Checkpoints::SubmissionAggregatorService.call(
-      assignment: assignment.parent_assignment,
-      student: user
-    )
-  end
-
-  def partially_submitted?
-    return false if assignment.nil?
-    return false unless assignment.has_sub_assignments?
-
-    assignment.sub_assignments.each do |sub_assignment|
-      return true if sub_assignment.submissions.where(user_id:, submission_type: "discussion_topic").where.not(submitted_at: nil).exists?
-    end
-
-    false
-  end
-
-  # Incomplete submissions for discussions with checkpoints have null
-  # submission_type, but they can still have Asset Reports (LTI Asset Processor
-  # spec), so we need to pretend these are of type "discussion_topic"
-  def submission_type_for_asset_reports
-    return submission_type if submission_type
-
-    if assignment.submission_types == "discussion_topic" && assignment.has_sub_assignments?
-      "discussion_topic"
-    else
-      nil
-    end
-  end
-
   # For large body text, this can be SLOW. Call this method in a delayed job.
   def calc_body_word_count
     return 0 if body.nil?
@@ -3657,29 +2200,7 @@ class Submission < ApplicationRecord
     end
   end
 
-  def lti_attempt_id(attempt = nil)
-    "#{lti_id}:#{attempt || self.attempt}"
-  end
-
-  def skip_broadcasts
-    super || assignment.rollcall_assignment?
-  end
-
   private
-
-  def checkpoint_changes?
-    checkpoint_submission? && checkpoint_attributes_changed?
-  end
-
-  def checkpoint_submission?
-    assignment.present? && assignment.checkpoint? && !!assignment.context.discussion_checkpoints_enabled?
-  end
-
-  def checkpoint_attributes_changed?
-    tracked_attributes = Checkpoints::SubmissionAggregatorService::AggregateSubmission.members.map(&:to_s) - ["updated_at"]
-    relevant_changes = tracked_attributes & saved_changes.keys
-    relevant_changes.any?
-  end
 
   def clear_body_word_count
     self.body_word_count = nil
@@ -3734,74 +2255,17 @@ class Submission < ApplicationRecord
     self.root_account_id ||= assignment&.course&.root_account_id
   end
 
-  def preserve_lti_id
-    errors.add(:lti_id, "Cannot change lti_id!") if lti_id_changed? && !lti_id_was.nil? && !override_lti_id_lock
-  end
-
-  def set_lti_id
-    # Old records may not have an lti_id, so we need to set one
-    self.lti_id ||= SecureRandom.uuid
-  end
-
   def set_anonymous_id
     self.anonymous_id = Anonymity.generate_id(existing_ids: Submission.anonymous_ids_for(assignment))
   end
 
-  def update_provisional_grade(pg, scorer, attrs = {})
-    # Adding a comment calls update_provisional_grade, but will not have the
-    # grade or score keys included.
-    if (attrs.key?(:grade) || attrs.key?(:score)) && pg.selection.present? && pg.scorer_id != assignment.final_grader_id
-      raise Assignment::GradeError.new(error_code: Assignment::GradeError::PROVISIONAL_GRADE_MODIFY_SELECTED)
-    end
-
-    pg.scorer = pg.current_user = scorer
-    pg.final = !!attrs[:final]
-    if attrs.key?(:score)
-      pg.score = attrs[:score]
-      pg.grade = attrs[:grade].presence
-    elsif attrs.key?(:grade)
-      pg.grade = attrs[:grade]
-    end
-    pg.source_provisional_grade = attrs[:source_provisional_grade] if attrs.key?(:source_provisional_grade)
-    pg.graded_anonymously = attrs[:graded_anonymously] unless attrs[:graded_anonymously].nil?
-    pg.force_save = !!attrs[:force_save]
-    pg
-  end
-
-  def create_audit_event!
-    return unless assignment&.auditable? && @audit_grade_changes
-
-    auditable_attributes = %w[score grade excused]
-    auditable_changes = saved_changes.slice(*auditable_attributes)
-    return if auditable_changes.empty?
-
-    event =
-      {
-        assignment:,
-        submission: self,
-        event_type: "submission_updated",
-        payload: auditable_changes
-      }
-
-    if !autograded?
-      event[:user] = grader
-    elsif quiz_submission_id
-      event[:quiz_id] = -grader_id
-    else
-      event[:context_external_tool_id] = -grader_id
-    end
-
-    AnonymousOrModerationEvent.create!(event)
-  end
-
-  def comment_causes_posting?(author:, draft:, provisional:)
+  def comment_causes_posting?(author:, draft:)
     return false if posted? || assignment.post_manually?
-    return false if draft || provisional
+    return false if draft
     return false if author.blank?
 
     assignment.context.instructor_ids.include?(author.id) || assignment.context.account_membership_allows(author)
   end
-
   def handle_posted_at_changed
     previously_posted = posted_at_before_last_save.present?
 
@@ -3838,7 +2302,7 @@ class Submission < ApplicationRecord
     return unless saved_change_to_workflow_state? &&
                   state == :graded &&
                   workflow_state_before_last_save == "pending_review" &&
-                  (submission_type == "online_quiz" || (submission_type == "basic_lti_launch" && url.include?("quiz-lti")))
+                  submission_type == "online_quiz"
 
     time = graded_at - submitted_at
     return if time < 30
@@ -3846,99 +2310,7 @@ class Submission < ApplicationRecord
     InstStatsd::Statsd.gauge("submission.manually_graded.grading_time",
                              time,
                              Setting.get("submission_grading_timing_sample_rate", "1.0").to_f,
-                             tags: { quiz_type: (submission_type == "online_quiz") ? "classic_quiz" : "new_quiz" })
+                             tags: { quiz_type: "classic_quiz" })
   end
 
-  # we should only extract text when the content associated with the submission has changed, and is present.
-  def need_to_extract_text?
-    # the submission body or the attached files get updated in the same update that changes the attempt number
-    return false unless saved_change_to_attempt?
-
-    if extract_text_from_upload?
-      # the attachment_ids change when something new gets uploaded
-      # and we don't want to create a SubmissionText record when there's no attachment
-      saved_change_to_attachment_ids? && attachment_ids.present?
-    else
-      # we don't want to create a SubmissionText record when there's no attachment nor body
-      saved_change_to_body? && body.present?
-    end
-  end
-
-  def extract_text_later
-    return unless course&.feature_enabled?(:project_lhotse)
-
-    delay(
-      n_strand: ["Submission#extract_text", global_root_account_id],
-      singleton: "extract_text#{global_id}-attempt#{attempt}"
-    ).extract_text
-  end
-
-  def extract_text
-    upsert_rows = []
-    unique_index = nil
-
-    if extract_text_from_upload?
-      upsert_rows = attachments.filter_map do |attachment|
-        result = FileTextExtractionService.new(attachment:).call
-        next unless result && result.text.present?
-
-        build_upsert_row(
-          text: result.text,
-          contains_images: result.contains_images,
-          attachment_id: attachment.id
-        )
-      end
-      unique_index = :index_on_sub_attempt_attach
-    elsif body.present?
-      upsert_rows = [
-        build_upsert_row(
-          text: body,
-          contains_images: contains_rce_file_link?(body)
-        )
-      ]
-      unique_index = :index_on_sub_attempt
-    end
-    return unless upsert_rows.any?
-
-    begin
-      SubmissionText.upsert_all(upsert_rows, unique_by: unique_index)
-    rescue => e
-      Rails.logger.error("Failed to upsert SubmissionText records (#{unique_index}): #{e.message}")
-    end
-  end
-
-  def build_upsert_row(text:, contains_images:, attachment_id: nil)
-    {
-      submission_id: id,
-      attachment_id:,
-      root_account_id: root_account.id,
-      text:,
-      contains_images:,
-      attempt:,
-      updated_at: Time.current,
-      created_at: Time.current,
-      submission_type:
-    }
-  end
-
-  def read_or_calc_extracted_text
-    @read_or_calc_extracted_text ||= begin
-      result = read_extracted_text
-
-      if result[:text].blank? && !result[:contains_images]
-        extract_text
-        result = read_extracted_text
-      end
-
-      result
-    end
-  end
-
-  def contains_rce_file_link?(html_body)
-    return false if html_body.blank?
-
-    normalized_html = html_body.gsub('\"', '"')
-    decoded_html = CGI.unescapeHTML(normalized_html)
-    decoded_html.match?(/<(img|a)[^>]+(data-api-returntype="File"|class="instructure_file_link")[^>]*>/)
-  end
 end

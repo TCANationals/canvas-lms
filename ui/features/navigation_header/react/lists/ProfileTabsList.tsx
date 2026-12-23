@@ -26,7 +26,7 @@ import HighContrastModeToggle from '../trays/HighContrastModeToggle'
 import {ActiveText} from './utils'
 import profileQuery from '../queries/profileQuery'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('CoursesTray')
 

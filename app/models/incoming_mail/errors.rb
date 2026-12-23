@@ -27,7 +27,6 @@ module IncomingMail
 
     class ReplyToLockedTopic < ReplyFrom; end
 
-    class ReplyToDeletedDiscussion < ReplyFrom; end
 
     class InvalidParticipant < ReplyFrom; end
 

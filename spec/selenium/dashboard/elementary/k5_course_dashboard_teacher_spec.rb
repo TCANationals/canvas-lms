@@ -25,7 +25,6 @@ require_relative "../pages/k5_modules_tab_page"
 require_relative "../pages/k5_resource_tab_page"
 require_relative "../../../helpers/k5_common"
 require_relative "../../courses/pages/course_settings_page"
-require_relative "../shared_examples/k5_announcements_shared_examples"
 require_relative "../shared_examples/k5_navigation_tabs_shared_examples"
 
 describe "teacher k5 course dashboard" do
@@ -55,7 +54,6 @@ describe "teacher k5 course dashboard" do
 
       expect(retrieve_title_text).to match(/#{@subject_course_title}/)
       expect(home_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(modules_tab).to be_displayed
       expect(grades_tab).to be_displayed
     end
@@ -63,33 +61,14 @@ describe "teacher k5 course dashboard" do
     it "saves tab information for refresh" do
       get "/courses/#{@subject_course.id}#home"
 
-      select_schedule_tab
+      grades_tab.click
       refresh_page
       wait_for_ajaximations
 
-      expect(driver.current_url).to match(/#schedule/)
+      expect(driver.current_url).to match(/#grades/)
     end
 
-    it "shows recent announcements when teacher is also a student", :ignore_js_errors do
-      create_course(
-        enroll_user: @homeroom_teacher,
-        enrollment_type: "StudentEnrollment",
-        account_associations: true
-      )
-
-      announcement_heading = "Do science stuff"
-      announcement = new_announcement(@homeroom_course, announcement_heading, "it is super fun!")
-      announcement.update!(posted_at: 14.days.ago)
-
-      get "/"
-      wait_for_ajaximations
-
-      keep_trying_for_attempt_times(attempts: 2, sleep_interval: 0.5) do
-        expect(announcement_title(announcement_heading)).to be_displayed
-      end
-    end
   end
-
   context "home tab" do
     it "has front page displayed if there is one" do
       wiki_page_data = "Here's where we have content"
@@ -136,8 +115,6 @@ describe "teacher k5 course dashboard" do
 
       expect(leave_student_view).to include_text("Leave Student View")
     end
-
-    it_behaves_like "K5 Subject Home Tab"
   end
 
   context "course modules tab" do
@@ -210,18 +187,10 @@ describe "teacher k5 course dashboard" do
   end
 
   context "course tab navigation" do
-    let(:lti_a) { "LTI Resource A" }
-    let(:lti_b) { "LTI Resource B" }
-    let(:navigation_names) { ["Home", "Schedule", "Modules", "Grades", "Groups", lti_a, lti_b] }
+    let(:navigation_names) { %w[Home Modules Grades Groups] }
 
-    before :once do
-      @resource_a = "context_external_tool_#{create_lti_resource(lti_a).id}"
-      @resource_b = "context_external_tool_#{create_lti_resource(lti_b).id}"
-    end
-
-    it "shows the k5 navigation tabs and LTIs on the settings page" do
+    it "shows the course navigation tabs on the settings page" do
       get "/courses/#{@subject_course.id}/settings#tab-navigation"
-
       # Wait for React component to load
       wait_for_ajaximations
 
@@ -231,8 +200,7 @@ describe "teacher k5 course dashboard" do
       end
 
       navigation_list = navigation_items
-      # AI Experiences is excluded from subject tabs
-      expect(navigation_list.count).to eq(7)
+      expect(navigation_list.count).to eq(navigation_names.size)
 
       navigation_names.count.times do |x|
         expect(navigation_list[x]).to include_text(navigation_names[x])
@@ -266,7 +234,6 @@ describe "teacher k5 course dashboard" do
     it "shows the Important Info for subject resources tab" do
       important_info_text = "Show me what you can do"
       create_important_info_content(@subject_course, important_info_text)
-      create_lti_resource("fake LTI")
       get "/courses/#{@subject_course.id}#resources"
 
       expect(important_info_content).to include_text(important_info_text)

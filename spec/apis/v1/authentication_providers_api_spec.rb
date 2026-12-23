@@ -26,23 +26,13 @@ describe "AuthenticationProviders API", type: :request do
     user_with_pseudonym(active_all: true, account: @account)
     @account.authentication_providers.scope.delete_all
     @account.account_users.create!(user: @user)
-    @cas_hash = { "auth_type" => "cas",
-                  "auth_base" => "127.0.0.1",
-                  "jit_provisioning" => false }
     @saml_hash = { "auth_type" => "saml",
                    "idp_entity_id" => "http://example.com/saml1",
                    "log_in_url" => "http://example.com/saml1/sli",
                    "log_out_url" => "http://example.com/saml1/slo",
                    "certificate_fingerprint" => "111222",
                    "identifier_format" => "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
-                   "federated_attributes" => {},
-                   "jit_provisioning" => false }
-    @ldap_hash = { "auth_type" => "ldap",
-                   "auth_host" => "127.0.0.1",
-                   "auth_filter" => "filter1",
-                   "auth_username" => "username1",
-                   "auth_password" => "password1",
-                   "jit_provisioning" => false }
+                   "federated_attributes" => {} }
   end
 
   context "/index" do
@@ -135,65 +125,29 @@ describe "AuthenticationProviders API", type: :request do
       expect(aac2.position).to eq 2
     end
 
-    it "creates an ldap aac" do
-      call_create(@ldap_hash)
-      aac = @account.authentication_providers.first
-      expect(aac.auth_type).to eq "ldap"
-      expect(aac.auth_host).to eq "127.0.0.1"
-      expect(aac.auth_filter).to eq "filter1"
-      expect(aac.auth_username).to eq "username1"
-      expect(aac.auth_decrypted_password).to eq "password1"
-      expect(aac.position).to eq 1
+    it "rejects removed provider types" do
+      %w[apple cas clever facebook github google ldap linkedin microsoft openid_connect].each do |type|
+        call_create({ auth_type: type }, 400)
+      end
+      expect(@account.authentication_providers.active).to be_empty
     end
 
-    it "creates multiple ldap aacs" do
-      call_create(@ldap_hash)
-      call_create(@ldap_hash.merge("auth_host" => "127.0.0.2"))
-      aac = @account.authentication_providers.first
-      expect(aac.auth_host).to eq "127.0.0.1"
-      expect(aac.position).to eq 1
-      aac2 = @account.authentication_providers.last
-      expect(aac2.auth_host).to eq "127.0.0.2"
-      expect(aac2.position).to eq 2
-    end
-
-    it "defaults ldap auth_over_tls to 'start_tls'" do
-      call_create(@ldap_hash)
-      expect(@account.authentication_providers.first.auth_over_tls).to eq "start_tls"
-    end
-
-    it "creates a cas aac" do
-      call_create(@cas_hash)
-
-      aac = @account.authentication_providers.first
-      expect(aac.auth_type).to eq "cas"
-      expect(aac.auth_base).to eq "127.0.0.1"
-      expect(aac.position).to eq 1
-    end
-
-    it "allows setting jit_provisioning attribute" do
-      call_create(@cas_hash.merge!(jit_provisioning: true))
-
-      aac = @account.authentication_providers.take
-      expect(aac.jit_provisioning).to be_truthy
-    end
-
-    it "does not error when mixing auth_types (for now)" do
-      call_create(@ldap_hash)
-      call_create(@saml_hash, 200)
+    it "does not enable automatic user creation" do
+      call_create(@saml_hash.merge(jit_provisioning: true))
+      expect(@account.authentication_providers.first).not_to be_jit_provisioning
     end
 
     it "updates positions" do
-      call_create(@ldap_hash)
-      call_create(@ldap_hash.merge("auth_host" => "127.0.0.2", "position" => 1))
+      call_create(@saml_hash)
+      call_create(@saml_hash.merge("idp_entity_id" => "127.0.0.2", "position" => 1))
 
-      expect(@account.authentication_providers.first.auth_host).to eq "127.0.0.2"
+      expect(@account.authentication_providers.first.idp_entity_id).to eq "127.0.0.2"
 
-      call_create(@ldap_hash.merge("auth_host" => "127.0.0.3", "position" => 2))
+      call_create(@saml_hash.merge("idp_entity_id" => "127.0.0.3", "position" => 2))
 
-      expect(@account.authentication_providers[0].auth_host).to eq "127.0.0.2"
-      expect(@account.authentication_providers[1].auth_host).to eq "127.0.0.3"
-      expect(@account.authentication_providers[2].auth_host).to eq "127.0.0.1"
+      expect(@account.authentication_providers[0].idp_entity_id).to eq "127.0.0.2"
+      expect(@account.authentication_providers[1].idp_entity_id).to eq "127.0.0.3"
+      expect(@account.authentication_providers[2].idp_entity_id).to eq "http://example.com/saml1"
     end
 
     it "errors if empty post params sent" do
@@ -228,13 +182,13 @@ describe "AuthenticationProviders API", type: :request do
     it "disables open registration when setting delegated auth" do
       @account.settings = { open_registration: true }
       @account.save!
-      call_create(@cas_hash)
+      call_create(@saml_hash)
       expect(@account.open_registration?).to be_falsey
     end
 
     it "does not allow creation of duplicate singleton providers" do
-      call_create({ auth_type: "facebook" })
-      call_create({ auth_type: "facebook" }, 422)
+      call_create({ auth_type: "canvas" })
+      call_create({ auth_type: "canvas" }, 422)
     end
   end
 
@@ -263,7 +217,7 @@ describe "AuthenticationProviders API", type: :request do
                         account_id: @account.id.to_s,
                         id: @aac.to_param,
                         format: "json" },
-                      { authentication_provider: { log_in_url: "http://example.com/updated_cool_log_in", auth_type: "facebook" } },
+                      { authentication_provider: { log_in_url: "http://example.com/updated_cool_log_in", auth_type: "canvas" } },
                       {},
                       expected_status: 400)
       expect(json["message"]).to eq "Can not change type of authorization config, please delete and create new config."
@@ -317,46 +271,18 @@ describe "AuthenticationProviders API", type: :request do
       expect(aac.idp_entity_id).to eq "hahahaha"
     end
 
-    it "updates an ldap aac" do
-      aac = @account.authentication_providers.create!(@ldap_hash)
-      @ldap_hash["auth_host"] = "192.168.0.1"
-      call_update(aac.id, @ldap_hash)
-
-      aac.reload
-      expect(aac.auth_host).to eq "192.168.0.1"
-    end
-
-    it "updates a cas aac" do
-      aac = @account.authentication_providers.create!(@cas_hash)
-      @cas_hash["auth_base"] = "192.168.0.1"
-      call_update(aac.id, @cas_hash)
-
-      aac.reload
-      expect(aac.auth_base).to eq "192.168.0.1"
-    end
-
-    it "allows updating jit_provisioning attribute" do
-      aac = @account.authentication_providers.create!(@cas_hash)
-      expect(aac.jit_provisioning).to be_falsey
-
-      @cas_hash["jit_provisioning"] = true
-      call_update(aac.id, @cas_hash)
-
-      expect(aac.reload.jit_provisioning).to be_truthy
-    end
-
     it "errors when mixing auth_types" do
       aac = @account.authentication_providers.create!(@saml_hash)
-      json = call_update(aac.id, @cas_hash, 400)
+      json = call_update(aac.id, { auth_type: "canvas" }, 400)
       expect(json["message"]).to eq "Can not change type of authorization config, please delete and create new config."
     end
 
     it "updates positions" do
-      @account.authentication_providers.create!(@ldap_hash)
-      @ldap_hash["auth_host"] = "192.168.0.1"
-      aac2 = @account.authentication_providers.create!(@ldap_hash)
-      @ldap_hash["position"] = 1
-      call_update(aac2.id, @ldap_hash)
+      @account.authentication_providers.create!(@saml_hash)
+      @saml_hash["idp_entity_id"] = "192.168.0.1"
+      aac2 = @account.authentication_providers.create!(@saml_hash)
+      @saml_hash["position"] = 1
+      call_update(aac2.id, @saml_hash)
 
       expect(@account.authentication_providers.first.id).to eq aac2.id
     end
@@ -373,11 +299,11 @@ describe "AuthenticationProviders API", type: :request do
     it "can disable MFA" do
       @account.settings[:mfa_settings] = :optional
       @account.save!
-      aac = @account.authentication_providers.new(@cas_hash)
+      aac = @account.authentication_providers.new(@saml_hash)
       aac.mfa_required = true
       aac.save!
-      @cas_hash["mfa_required"] = "0"
-      call_update(aac.id, @cas_hash)
+      @saml_hash["mfa_required"] = "0"
+      call_update(aac.id, @saml_hash)
 
       aac.reload
       expect(aac).not_to be_mfa_required
@@ -405,7 +331,6 @@ describe "AuthenticationProviders API", type: :request do
       @saml_hash["requested_authn_context"] = nil
       @saml_hash["login_attribute"] = "NameID"
       @saml_hash["unknown_user_url"] = nil
-      @saml_hash["parent_registration"] = false
       @saml_hash["metadata_uri"] = nil
       @saml_hash["sig_alg"] = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
       @saml_hash["strip_domain_from_login_attribute"] = false
@@ -413,40 +338,6 @@ describe "AuthenticationProviders API", type: :request do
       @saml_hash["skip_internal_mfa"] = false
       @saml_hash["otp_via_sms"] = true
       expect(json.slice(*@saml_hash.keys)).to eql @saml_hash
-    end
-
-    it "returns ldap aac" do
-      aac = @account.authentication_providers.create!(@ldap_hash)
-      json = call_show(aac.id)
-
-      @ldap_hash.delete "auth_password"
-      @ldap_hash["id"] = aac.id
-      @ldap_hash["auth_port"] = nil
-      @ldap_hash["auth_base"] = nil
-      @ldap_hash["auth_over_tls"] = "start_tls"
-      @ldap_hash["identifier_format"] = nil
-      @ldap_hash["position"] = 1
-      @ldap_hash["mfa_required"] = false
-      @ldap_hash["skip_internal_mfa"] = false
-      @ldap_hash["internal_ca"] = nil
-      @ldap_hash["verify_tls_cert_opt_in"] = false
-      @ldap_hash["otp_via_sms"] = true
-      expect(json).to eql @ldap_hash
-    end
-
-    it "returns cas aac" do
-      aac = @account.authentication_providers.create!(@cas_hash)
-      json = call_show(aac.id)
-
-      @cas_hash["log_in_url"] = nil
-      @cas_hash["id"] = aac.id
-      @cas_hash["position"] = 1
-      @cas_hash["unknown_user_url"] = nil
-      @cas_hash["federated_attributes"] = {}
-      @cas_hash["mfa_required"] = false
-      @cas_hash["skip_internal_mfa"] = false
-      @cas_hash["otp_via_sms"] = true
-      expect(json.slice(*@cas_hash.keys)).to eql @cas_hash
     end
 
     it "404s" do
@@ -518,28 +409,6 @@ describe "AuthenticationProviders API", type: :request do
       call_destroy(0, 403)
     end
 
-    context "when provider is on the discovery page" do
-      let(:aac) { @account.authentication_providers.create!(@saml_hash) }
-
-      before do
-        allow(Account.site_admin).to receive(:feature_enabled?).and_call_original
-        allow(Account.site_admin).to receive(:feature_enabled?)
-          .with(:new_login_ui_identity_discovery_page).and_return(true)
-        @account.settings[:discovery_page] = {
-          active: true,
-          primary: [{ authentication_provider_id: aac.id, label: "Test Provider" }],
-          secondary: []
-        }
-        @account.save!
-      end
-
-      it "returns 422" do
-        json = call_destroy(aac.id, 422)
-
-        expect(json["errors"]).to include(match(/remove.*from the discovery page/))
-        expect(aac.reload.workflow_state).to eq("active")
-      end
-    end
   end
 
   describe "sso settings" do
@@ -680,16 +549,6 @@ describe "AuthenticationProviders API", type: :request do
                                                      "provisioning_only" => true } }
         )
         expect(aac.federated_attributes_for_api).to eq("integration_id" => "internal_id")
-      end
-
-      it "uses full form when jit_provisioning is on" do
-        federated_attributes = { "integration_id" => { "attribute" => "internal_id",
-                                                       "provisioning_only" => false },
-                                 "sis_user_id" => { "attribute" => "external_id",
-                                                    "provisioning_only" => true } }
-        aac = AuthenticationProvider::SAML.new(federated_attributes:,
-                                               jit_provisioning: true)
-        expect(aac.federated_attributes_for_api).to eq(federated_attributes)
       end
     end
   end

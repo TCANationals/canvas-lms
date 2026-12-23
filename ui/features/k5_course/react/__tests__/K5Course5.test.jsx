@@ -17,8 +17,6 @@
  */
 
 import {TAB_IDS} from '@canvas/k5/react/utils'
-import {OBSERVER_COOKIE_PREFIX} from '@canvas/observer-picker/ObserverGetObservee'
-import {MOCK_OBSERVED_USERS_LIST} from '@canvas/observer-picker/react/__tests__/fixtures'
 import {act, render, waitFor} from '@testing-library/react'
 import React from 'react'
 import {http, HttpResponse} from 'msw'
@@ -26,20 +24,17 @@ import {setupServer} from 'msw/node'
 import {K5Course} from '../K5Course'
 import {
   MOCK_ASSIGNMENT_GROUPS,
-  MOCK_ASSIGNMENT_GROUPS_WITH_OBSERVED_USERS,
-  MOCK_COURSE_APPS,
   MOCK_COURSE_SYLLABUS,
   MOCK_COURSE_TABS,
   MOCK_ENROLLMENTS,
-  MOCK_ENROLLMENTS_WITH_OBSERVED_USERS,
   MOCK_GRADING_PERIODS_EMPTY,
   MOCK_GROUPS,
 } from './mocks'
 
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn().mockReturnValue(vi.fn()),
@@ -54,7 +49,6 @@ const currentUser = {
   display_name: 'Geoffrey Jellineck',
   avatar_image_url: 'http://avatar',
 }
-const observedUserCookieName = `${OBSERVER_COOKIE_PREFIX}${currentUser.id}`
 const defaultEnv = {
   current_user: currentUser,
   course_id: '30',
@@ -92,7 +86,6 @@ const defaultTabs = [
   {id: '10'},
   {id: '7'},
   {id: '5'},
-  {id: 'context_external_tool_1'},
 ]
 const defaultProps = {
   currentUser,
@@ -101,7 +94,6 @@ const defaultProps = {
   id: '30',
   timeZone: defaultEnv.TIMEZONE,
   canManage: false,
-  canReadAnnouncements: true,
   canReadAsAdmin: false,
   courseOverview: {
     body: '<h2>Time to learn!</h2>',
@@ -112,31 +104,12 @@ const defaultProps = {
   userIsStudent: true,
   showStudentView: false,
   studentViewPath: '/courses/30/student_view/1',
-  showLearningMasteryGradebook: false,
   tabs: defaultTabs,
   settingsPath: '/courses/30/settings',
   groupsPath: '/courses/30/groups',
-  latestAnnouncement: {
-    id: '12',
-    title: 'Important announcement',
-    message: '<p>Read this closely.</p>',
-    html_url: '/courses/30/discussion_topics/12',
-    attachments: [
-      {
-        filename: 'hw.pdf',
-        display_name: 'hw.pdf',
-        url: 'http://address/to/hw.pdf',
-      },
-    ],
-    permissions: {
-      update: true,
-    },
-    posted_at: `2021-${getOneMonthAgo()}-14T17:06:21-06:00`,
-  },
   pagesPath: '/courses/30/pages',
   hasWikiPages: true,
   hasSyllabusBody: true,
-  observedUsersList: [{id: currentUser.id, name: currentUser.display_name}],
   selfEnrollment: {
     option: null,
     url: null,
@@ -145,10 +118,7 @@ const defaultProps = {
   assignmentsMissing: {},
   assignmentsCompletedForToday: {},
   currentUserRoles: ['user', 'student', 'teacher'],
-  isMasterCourse: false,
-  showImmersiveReader: false,
 }
-
 const createModulesPartial = () => {
   const modulesContainer = document.createElement('div')
   modulesContainer.id = 'k5-modules-container'
@@ -205,9 +175,6 @@ beforeEach(() => {
       }
       return HttpResponse.json({})
     }),
-    http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-      return HttpResponse.json(MOCK_COURSE_APPS)
-    }),
     http.get('*/api/v1/courses/30/tabs', () => {
       return HttpResponse.json(MOCK_COURSE_TABS)
     }),
@@ -216,9 +183,6 @@ beforeEach(() => {
     }),
     http.get('*/api/v1/courses/30/enrollments', () => {
       return HttpResponse.json(MOCK_ENROLLMENTS)
-    }),
-    http.get('*/api/v1/announcements', () => {
-      return HttpResponse.json([])
     }),
     http.get('*/api/v1/courses/30/groups', () => {
       return HttpResponse.json(MOCK_GROUPS)
@@ -339,39 +303,8 @@ describe('K-5 Subject Course', () => {
       })
     })
 
-    describe('apps section', () => {
-      it("displays user's apps", async () => {
-        const {getByText} = render(<K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />)
-        await waitFor(() => {
-          expect(getByText('Studio')).toBeInTheDocument()
-          expect(getByText('Student Applications')).toBeInTheDocument()
-        })
-      })
-
-      it('shows some loading skeletons while apps are loading', async () => {
-        const {getAllByText, queryByText} = render(
-          <K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />,
-        )
-        await waitFor(() => {
-          expect(getAllByText('Loading apps...')[0]).toBeInTheDocument()
-          expect(queryByText('Studio')).not.toBeInTheDocument()
-        })
-      })
-
-      it('shows an error if apps fail to load', async () => {
-        server.use(
-          http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-            return new HttpResponse(null, {status: 400})
-          }),
-        )
-        render(<K5Course {...defaultProps} defaultTab={TAB_IDS.RESOURCES} />)
-        await waitFor(() => expect(showFlashError).toHaveBeenCalledWith('Failed to load apps.'))
-      })
-    })
-
     it('does not load content until tab is active', async () => {
       let syllabusRequested = false
-      let appsRequested = false
       server.use(
         http.get('*/api/v1/courses/30', ({request}) => {
           const url = new URL(request.url)
@@ -385,21 +318,15 @@ describe('K-5 Subject Course', () => {
           }
           return HttpResponse.json({})
         }),
-        http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-          appsRequested = true
-          return HttpResponse.json(MOCK_COURSE_APPS)
-        }),
       )
       const {getByText, findByText} = render(
         <K5Course {...defaultProps} defaultTab={TAB_IDS.HOME} />,
       )
       expect(getByText('Time to learn!')).toBeInTheDocument()
       expect(syllabusRequested).toBe(false)
-      expect(appsRequested).toBe(false)
       act(() => getByText('Resources').click())
       expect(await findByText('This is really important.')).toBeInTheDocument()
       expect(syllabusRequested).toBe(true)
-      expect(appsRequested).toBe(true)
     })
   })
 })

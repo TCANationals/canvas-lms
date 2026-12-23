@@ -16,17 +16,13 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {cleanup, waitFor} from '@testing-library/react'
+import {cleanup} from '@testing-library/react'
 import {
-  DEFAULT_PROPS,
-  OVERRIDES_URL,
   renderComponent,
   server,
   setupBaseMocks,
   setupEnv,
   setupFlashHolder,
-  http,
-  HttpResponse,
 } from './ItemAssignToTrayTestUtils'
 
 describe('ItemAssignToTray - Rendering', () => {
@@ -78,32 +74,15 @@ describe('ItemAssignToTray - Rendering', () => {
     expect(queryByLabelText('Edit assignment Item Name')).not.toBeInTheDocument()
     expect(queryByText('Save')).not.toBeInTheDocument()
     expect(container.querySelector('#manage-assign-to-container')).toBeInTheDocument()
-    // the tray is mocking an api response that makes 2 cards
     const cards = await findAllByTestId('item-assign-to-card')
-    expect(cards).toHaveLength(2)
+    expect(cards).toHaveLength(3)
+    expect(cards[0]).toHaveTextContent('Dates for all assignees')
   })
 
   it('renders a quiz', () => {
     const {getByTestId, getByText} = renderComponent({itemType: 'quiz', iconType: 'quiz'})
     expect(getByText('Quiz | 10 pts')).toBeInTheDocument()
     const icon = getByTestId('icon-quiz')
-    expect(icon).toBeInTheDocument()
-  })
-
-  it('renders a new quiz', () => {
-    const {getByTestId, getByText} = renderComponent({itemType: 'lti-quiz', iconType: 'lti-quiz'})
-    expect(getByText('Quiz | 10 pts')).toBeInTheDocument()
-    const icon = getByTestId('icon-lti-quiz')
-    expect(icon).toBeInTheDocument()
-  })
-
-  it('renders a discussion', () => {
-    const {getByTestId, getByText} = renderComponent({
-      itemType: 'discussion',
-      iconType: 'discussion',
-    })
-    expect(getByText('Discussion | 10 pts')).toBeInTheDocument()
-    const icon = getByTestId('icon-discussion')
     expect(icon).toBeInTheDocument()
   })
 
@@ -174,28 +153,6 @@ describe('ItemAssignToTray - Rendering', () => {
     expect(onDismiss).toHaveBeenCalled()
   })
 
-  it('fetches assignee options when defaultCards are passed', async () => {
-    const overridesFetched = vi.fn()
-    server.use(
-      http.get(OVERRIDES_URL, () => {
-        overridesFetched()
-        return HttpResponse.json({
-          id: '23',
-          due_at: '2023-10-05T12:00:00Z',
-          unlock_at: '2023-10-01T12:00:00Z',
-          lock_at: '2023-11-01T12:00:00Z',
-          only_visible_to_overrides: false,
-          visible_to_everyone: true,
-          overrides: [],
-        })
-      }),
-    )
-    renderComponent({defaultCards: []})
-    await waitFor(() => {
-      expect(overridesFetched).toHaveBeenCalledTimes(1)
-    })
-  })
-
   // TODO: flaky in Vitest - times out waiting for cards to load
   it.skip('calls customAddCard if passed when a card is added', async () => {
     const customAddCard = vi.fn()
@@ -206,39 +163,5 @@ describe('ItemAssignToTray - Rendering', () => {
 
     getAllByTestId('add-card')[0].click()
     expect(customAddCard).toHaveBeenCalled()
-  })
-
-  describe('in a paced course', () => {
-    let overridesFetched: ReturnType<typeof vi.fn>
-
-    beforeEach(() => {
-      ENV.IN_PACED_COURSE = true
-      ENV.FEATURES ||= {}
-      ENV.FEATURES.course_pace_pacing_with_mastery_paths = true
-      overridesFetched = vi.fn()
-      server.use(
-        http.get(OVERRIDES_URL, () => {
-          overridesFetched()
-          return HttpResponse.json({})
-        }),
-      )
-    })
-
-    afterEach(() => {
-      ENV.IN_PACED_COURSE = false
-      ENV.FEATURES.course_pace_pacing_with_mastery_paths = false
-    })
-
-    it('shows the course pacing notice', () => {
-      const {getByTestId} = renderComponent()
-      expect(getByTestId('CoursePacingNotice')).toBeInTheDocument()
-    })
-
-    it('does not request existing overrides', async () => {
-      renderComponent()
-      // Wait a tick to ensure no async fetch would have been triggered
-      await new Promise(resolve => setTimeout(resolve, 50))
-      expect(overridesFetched).not.toHaveBeenCalled()
-    })
   })
 })

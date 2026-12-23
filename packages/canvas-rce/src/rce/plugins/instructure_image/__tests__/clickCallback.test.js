@@ -22,9 +22,7 @@ import {getAllByLabelText} from '@testing-library/react'
 
 describe('Instructure Image Plugin: clickCallback', () => {
   let trayProps
-  const editor = {
-    getParam: () => {},
-  }
+  const editor = {}
 
   beforeEach(() => {
     trayProps = {

@@ -31,8 +31,7 @@ module Api::V1
                          grading_standard_id
                          root_account_id
                          uuid
-                         license
-                         grade_passback_setting].freeze
+                         license].freeze
 
     INCLUDE_CHECKERS = { grading: "needs_grading_count",
                          syllabus: "syllabus_body",
@@ -118,9 +117,6 @@ module Api::V1
       if has_permission?(:read_sis, :manage_sis)
         hash["sis_course_id"] = @course.sis_source_id
       end
-      if has_permission?(:manage_sis)
-        hash["sis_import_id"] = @course.sis_batch_id
-      end
     end
 
     def set_integration_id(hash)
@@ -137,7 +133,7 @@ module Api::V1
     end
 
     def permissions_to_include
-      [:create_discussion_topic, :create_announcement] if include_permissions
+      [:manage_grades] if include_permissions
     end
 
     def extract_enrollments(enrollments)
@@ -165,7 +161,6 @@ module Api::V1
 
     def enrollment_hash(enrollment)
       enrollment_hash = default_enrollment_attributes(enrollment)
-      enrollment_hash[:associated_user_id] = enrollment.associated_user_id if enrollment.assigned_observer?
       enrollment_hash.merge!(grading_period_info) if include_grading_period_info? && enrollment.student?
       enrollment_hash.merge!(total_scores(enrollment)) if include_total_scores? && enrollment.student?
       enrollment_hash

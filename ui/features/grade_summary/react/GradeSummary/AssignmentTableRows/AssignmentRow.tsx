@@ -29,7 +29,6 @@ import {
   IconMutedLine,
   IconAnalyticsLine,
   IconRubricLine,
-  IconAiSolid,
 } from '@instructure/ui-icons'
 import {IconButton} from '@instructure/ui-buttons'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
@@ -40,7 +39,6 @@ import {View} from '@instructure/ui-view'
 
 import WhatIfGrade from '../WhatIfGrade'
 import {getDisplayStatus, getDisplayScore, submissionCommentsPresent} from '../utils'
-import LtiAssetProcessorCell from '../../LtiAssetProcessorCell'
 
 const I18n = createI18nScope('grade_summary')
 
@@ -111,7 +109,6 @@ export const assignmentRow = (
   setActiveWhatIfScores,
   // @ts-expect-error
   activeWhatIfScores,
-  showDocumentProcessors = false,
 ) => {
   const submission = assignment?.submissionsConnection?.nodes[0]
 
@@ -281,18 +278,6 @@ export const assignmentRow = (
                 </Flex.Item>
               )}
           </Flex>
-        )}
-      </Table.Cell>
-      <Table.Cell textAlign="start">
-        {showDocumentProcessors && (
-          <span style={{whiteSpace: 'nowrap'}}>
-            <LtiAssetProcessorCell
-              assetProcessors={assignment?.ltiAssetProcessorsConnection?.nodes}
-              assetReports={submission?.ltiAssetReportsConnection?.nodes}
-              submissionType={submission?.submissionType}
-              assignmentName={assignment?.name}
-            />
-          </span>
         )}
       </Table.Cell>
       <Table.Cell textAlign="end">

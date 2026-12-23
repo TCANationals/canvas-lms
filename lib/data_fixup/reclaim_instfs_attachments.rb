@@ -46,7 +46,6 @@ module DataFixup::ReclaimInstfsAttachments
     # between all the subqueries below, we have all the enumerated context
     # types for an attachment from attachment.rb lines 51-59 except:
     #   * other attachments (recursive)
-    #   * eportfolios
     #   * purgatory
     #   * users
     #   * specific instances of other context types (e.g. folders) that are
@@ -70,11 +69,9 @@ module DataFixup::ReclaimInstfsAttachments
       Attachment.joins(assignment: :course),
       Attachment.joins(content_export: :course),
       Attachment.joins(content_migration: :course),
-      Attachment.joins(epub_export: :course),
       Attachment.joins(gradebook_upload: :course),
       Attachment.joins(submission: { assignment: :course }),
       Attachment.joins(context_folder: :course),
-      Attachment.joins(context_outcome_import: :course),
       Attachment.joins(quiz: :course),
       Attachment.joins(quiz_statistics: { quiz: :course }),
       Attachment.joins(quiz_submission: { quiz: :course }),
@@ -94,8 +91,6 @@ module DataFixup::ReclaimInstfsAttachments
       Attachment.joins(assessment_question: { assessment_question_bank: :account }),
       Attachment.joins(content_migration: :account),
       Attachment.joins(context_folder: :account),
-      Attachment.joins(context_sis_batch: :account),
-      Attachment.joins(context_outcome_import: :account),
     ].map { |scope| scope.where("#{Account.resolved_root_account_id_sql} IN (?)", root_account_ids) }
 
     (course_queries + group_queries + account_queries)

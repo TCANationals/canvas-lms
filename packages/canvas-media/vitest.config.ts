@@ -21,10 +21,4 @@ export default defineConfig({
       shuffle: true,
     },
   },
-  resolve: {
-    alias: {
-      '@instructure/studio-player/dist/index.css': 'vitest-mock-css',
-      '@instructure/studio-player/dist/StudioPlayer/StudioPlayer.d.ts': 'vitest-mock-css',
-    },
-  },
 })

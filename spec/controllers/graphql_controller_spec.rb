@@ -52,6 +52,13 @@ describe GraphQLController do
   end
 
   context "graphql, without a session" do
+    it "does not accept client query text under an anonymous persisted operation name" do
+      Account.default.enable_feature!(:graphql_persisted_queries)
+      allow(controller).to receive(:in_app?).and_return(false)
+      post :execute, params: { operationName: "GetModulesQuery", query: "{ __typename }" }, format: :json
+      expect(response).to be_unauthorized
+    end
+
     it "requires a user" do
       post :execute, params: { query: "{}" }, format: :json
       expect(response).to be_unauthorized
@@ -154,95 +161,6 @@ describe GraphQLController do
       end
     end
 
-    context "discussions" do
-      def mutation_str(
-        discussion_topic_id: nil,
-        message: nil
-      )
-        <<~GQL
-          mutation {
-            createDiscussionEntry(input: {
-              discussionTopicId: #{discussion_topic_id}
-              message: "#{message}"
-              }) {
-              discussionEntry {
-                _id
-                message
-                parentId
-                attachment {
-                  _id
-                }
-              }
-              errors {
-                message
-                attribute
-              }
-            }
-          }
-        GQL
-      end
-
-      def create_discussion_entry(message)
-        post :execute,
-             params: {
-               query: mutation_str(discussion_topic_id: @topic.id, message:),
-               operationName: "CreateDiscussionEntry",
-               variables: {
-                 courseID: @course.id,
-                 discussionTopicId: @topic.id
-               }
-             },
-             format: :json
-      end
-
-      it "increments participate_score on participate for DiscussionTopic" do
-        course_with_teacher(active_all: true)
-        student_in_course(active_all: true)
-        dt = discussion_topic_model({ context: @course, discussion_type: DiscussionTopic::DiscussionTypes::THREADED })
-
-        user_session(@student)
-
-        create_discussion_entry("Post 1")
-        expect(AssetUserAccess.last.participate_score).to eq 1.0
-
-        create_discussion_entry("Post 2")
-        expect(AssetUserAccess.last.participate_score).to eq 2.0
-
-        dt.locked = true
-        dt.save!
-        create_discussion_entry("failure")
-        expect(AssetUserAccess.last.participate_score).to eq 2.0
-      end
-
-      it "correctly sets the course context for a Live event" do
-        allow(LiveEvents).to receive(:post_event)
-        course_with_teacher(active_all: true)
-        student_in_course(active_all: true)
-        discussion_topic_model({ context: @course, discussion_type: DiscussionTopic::DiscussionTypes::THREADED })
-
-        user_session(@teacher)
-
-        expect(LiveEvents).to receive(:post_event).with(hash_including({
-                                                                         event_name: "discussion_entry_created"
-                                                                       })) do |payload|
-          # Add an expectation to check the context within the payload
-          expect(payload[:text]).to eq("Post 1")
-          expect(payload[:user_id]).to eq(@teacher.id.to_s)
-
-          # The post_event method in the live_events.rb uses the materialized_context to set the liveEvent context before sending it
-          # This only gets run if the LiveEvents is configured, so tests like this are only able to capture the information that goes to that method
-          # This tests the context that the LiveEvent is set to right before it is sent out
-          # The context must be retrieved here because it will get set to nil after the event is sent
-          live_event_context = LiveEvents.get_context
-          expect(live_event_context[:context_type]).to eq "Course"
-          expect(live_event_context[:context_id]).to eq @course.id.to_s
-          expect(live_event_context[:context_account_id]).to eq @course.account.id.to_s
-        end
-
-        create_discussion_entry("Post 1")
-      end
-    end
-
     context "datadog metrics" do
       before { allow(InstStatsd::Statsd).to receive(:increment).and_call_original }
 
@@ -333,33 +251,9 @@ describe GraphQLController do
         end
       end
 
-      context "on creating discussion entries" do
-        before do
-          @course = Course.create!
-          @group = Group.create!(context: @course)
-
-          @course_discussion_topic = DiscussionTopic.create!(context: @course)
-          @group_discussion_topic = DiscussionTopic.create!(context: @group)
-        end
-
-        context "when the discussion is under a course" do
-          it "sets context based on the course" do
-            params = { operationName: "CreateDiscussionEntry", variables: { discussionTopicId: @course_discussion_topic.id } }
-            expect { post :execute, params:, format: :json }.to change { subject.context }.from(nil).to(@course)
-          end
-        end
-
-        context "when the discussion is under a group" do
-          it "sets context based on the group" do
-            params = { operationName: "CreateDiscussionEntry", variables: { discussionTopicId: @group_discussion_topic.id } }
-            expect { post :execute, params:, format: :json }.to change { subject.context }.from(nil).to(@group)
-          end
-        end
-      end
-
       context "on other operations" do
         it "does not change the context" do
-          params = { operationName: "CreateDiscussionTopic" }
+          params = { operationName: "CreateAssignment" }
           expect { post :execute, params:, format: :json }.not_to change { subject.context }
         end
       end

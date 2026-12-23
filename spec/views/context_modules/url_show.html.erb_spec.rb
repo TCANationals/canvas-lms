@@ -21,7 +21,7 @@
 require_relative "../views_helper"
 
 describe "context_modules/url_show" do
-  it "renders iframe for non-new-tab external URLs" do
+  it "keeps external resources as links without embedding them" do
     course_factory
     view_context(@course, @user)
     @module = @course.context_modules.create!(name: "teh module")
@@ -32,7 +32,7 @@ describe "context_modules/url_show" do
     assign(:tag, @tag)
     render "context_modules/url_show"
     doc = Nokogiri::HTML5(response.body)
-    expect(doc.at_css("iframe")["src"]).to eq "http://example.com/lolcats"
+    expect(doc.css("iframe")).to be_empty
     expect(doc.css("a").collect { |a| [a["href"], a.inner_text] }).to include ["http://example.com/lolcats", "pls view"]
   end
 

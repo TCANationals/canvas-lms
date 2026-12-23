@@ -33,11 +33,9 @@ import OverrideAttempts from '../Overrides/OverrideAttempts'
 import {
   IconArrowOpenEndLine,
   IconArrowOpenStartLine,
-  IconEmailLine,
   IconSpeedGraderLine,
   IconUploadLine,
 } from '@instructure/ui-icons'
-import MessageStudents from '@canvas/message-students-modal'
 
 const I18n = createI18nScope('assignments_2')
 
@@ -62,7 +60,6 @@ export default class StudentTray extends React.Component {
   constructor(props) {
     super(props)
     this.state = {
-      messageFormOpen: false,
       // @ts-expect-error
       allowedAttempts: this.props.assignment.allowedAttempts,
     }
@@ -132,28 +129,6 @@ export default class StudentTray extends React.Component {
   }
 
   // @ts-expect-error
-  handleMessageButtonClick = e => {
-    e.preventDefault()
-    this.setState({
-      messageFormOpen: true,
-    })
-  }
-
-  // @ts-expect-error
-  handleMessageFormClose = e => {
-    e.preventDefault()
-    this.setState(
-      {
-        messageFormOpen: false,
-      },
-      () => {
-        // @ts-expect-error
-        this.messageStudentsButton.focus()
-      },
-    )
-  }
-
-  // @ts-expect-error
   onChangeDueAt = (_event, newValue) => {
     // Should we be using this.state.dueAt with <DateTimeInput> below?
 
@@ -172,23 +147,6 @@ export default class StudentTray extends React.Component {
           {I18n.t('Actions')}
         </Heading>
         <View display="block" margin="x-small none" padding="small">
-          <Link
-            as="button"
-            renderIcon={IconEmailLine}
-            // @ts-expect-error
-            elementRef={b => (this.messageStudentsButton = b)}
-            onClick={this.handleMessageButtonClick}
-            isWithinText={false}
-            themeOverride={{
-              iconSize: '1.25rem',
-              // @ts-expect-error
-              mediumPaddingHorizontal: '0',
-              mediumHeight: '1',
-              iconPlusTextMargin: '.5rem',
-            }}
-          >
-            {I18n.t('Message Student')}
-          </Link>
           <Link
             as="button"
             renderIcon={IconUploadLine}
@@ -342,26 +300,6 @@ export default class StudentTray extends React.Component {
   render() {
     return (
       <div>
-        {/* @ts-expect-error */}
-        {this.state.messageFormOpen ? (
-          <MessageStudents
-            // @ts-expect-error
-            contextCode={`course_${this.props.assignment.course.lid}`}
-            onRequestClose={this.handleMessageFormClose}
-            // @ts-expect-error
-            open={this.state.messageFormOpen}
-            recipients={[
-              {
-                // @ts-expect-error
-                id: this.props.student.lid,
-                // @ts-expect-error
-                displayName: this.props.student.shortName,
-              },
-            ]}
-            title={I18n.t('Send a message')}
-          />
-        ) : null}
-
         <Tray
           label={I18n.t('Student Details')}
           // @ts-expect-error

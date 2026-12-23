@@ -18,16 +18,10 @@ import React from 'react'
 import {render as testingLibraryRender} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import MobileNavigation from '../MobileNavigation'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import {act} from 'react-dom/test-utils'
-import {setupServer} from 'msw/node'
-import {http, HttpResponse} from 'msw'
-
-const server = setupServer()
-
 const setOnSuccess = vi.fn()
 const setOnFailure = vi.fn()
 
@@ -48,8 +42,6 @@ vi.mock('../MobileGlobalMenu', () => ({
 }))
 
 describe('MobileNavigation', () => {
-  beforeAll(() => server.listen())
-  afterAll(() => server.close())
 
   beforeEach(() => {
     fakeENV.setup({
@@ -60,22 +52,13 @@ describe('MobileNavigation', () => {
 
     // Reset the query client before each test
     queryClient.clear()
-
-    server.use(
-      http.get('/api/v1/accounts/test-account-id/lti_apps/launch_definitions', () =>
-        HttpResponse.json([]),
-      ),
-      http.get('/api/v1/conversations/unread_count', () => HttpResponse.json({unread_count: 123})),
-    )
   })
 
   afterEach(() => {
     fakeENV.teardown()
-    server.resetHandlers()
     vi.clearAllMocks()
     document.body.innerHTML = ''
   })
-
   describe('screen reader announcements for menu expand/collapse', () => {
     beforeEach(() => {
       document.body.insertAdjacentHTML(
@@ -131,30 +114,4 @@ describe('MobileNavigation', () => {
     })
   })
 
-  describe('inbox badge', () => {
-    beforeEach(() => {
-      document.body.insertAdjacentHTML('beforeend', '<div class="mobile-header-hamburger"></div>')
-      // Create a mock element for the badge that the component will update
-      const badge = document.createElement('div')
-      badge.id = 'mobileHeaderInboxUnreadBadge'
-      badge.style.display = 'none'
-      document.body.appendChild(badge)
-    })
-
-    it('renders the badge based on incoming state', async () => {
-      // Mock the component behavior directly
-      await act(async () => {
-        // Set up the query data
-        queryClient.setQueryData(['unread_count', 'conversations'], 123)
-
-        // Manually update the badge element to simulate what the component would do
-        const badge = document.getElementById('mobileHeaderInboxUnreadBadge')
-        if (badge) badge.style.display = ''
-      })
-
-      // Verify the badge is displayed
-      const badge = document.getElementById('mobileHeaderInboxUnreadBadge')
-      if (badge) expect(badge.style.display).toBe('')
-    })
-  })
 })

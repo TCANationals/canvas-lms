@@ -93,13 +93,8 @@ module CC::Importer::Standard
       assignment["group_category"] = get_node_val(meta_doc, "group_category")
       assignment["grading_standard_id"] = get_node_val(meta_doc, "grading_standard_external_identifier")
       assignment["rubric_migration_id"] = get_node_val(meta_doc, "rubric_identifierref")
-      assignment["rubric_id"] = get_node_val(meta_doc, "rubric_external_identifier")
       assignment["quiz_migration_id"] = get_node_val(meta_doc, "quiz_identifierref")
       assignment["workflow_state"] = get_node_val(meta_doc, "workflow_state") if meta_doc.at_css("workflow_state")
-      assignment["external_tool_migration_id"] = get_node_val(meta_doc, "external_tool_identifierref") if meta_doc.at_css("external_tool_identifierref")
-      assignment["external_tool_id"] = get_node_val(meta_doc, "external_tool_external_identifier") if meta_doc.at_css("external_tool_external_identifier")
-      assignment["tool_setting"] = get_tool_setting(meta_doc) if meta_doc.at_css("tool_setting").present?
-      assignment["resource_link_lookup_uuid"] = get_node_val(meta_doc, "resource_link_lookup_uuid") if meta_doc.at_css("resource_link_lookup_uuid")
 
       if meta_doc.at_css("saved_rubric_comments comment")
         assignment[:saved_rubric_comments] = {}
@@ -108,77 +103,28 @@ module CC::Importer::Standard
           assignment[:saved_rubric_comments][comment_node["criterion_id"]] << comment_node.text.strip
         end
       end
-      if meta_doc.at_css("similarity_detection_tool")
-        node = meta_doc.at_css("similarity_detection_tool")
-        similarity_settings = node.attributes.transform_values(&:value)
-        assignment[:similarity_detection_tool] = similarity_settings
-      end
-      if meta_doc.at_css("lti_context_id")
-        node = meta_doc.at_css("lti_context_id")
-        lti_context_id = node.text.strip
-        assignment[:lti_context_id] = lti_context_id if lti_context_id.present?
-      end
-
-      if meta_doc.at_css("asset_processors")
-        fields = %w[url title text custom icon window iframe report context_external_tool_url]
-        asset_processors = meta_doc.css("asset_processors asset_processor").map do |ap_node|
-          asset_processor_data = {}
-          asset_processor_data[:migration_id] = ap_node["identifier"]
-          fields.each do |field|
-            val = get_node_val(ap_node, field)
-            next if val.blank?
-
-            asset_processor_data[field.to_sym] = val
-          end
-          global_id_val = get_node_val(ap_node, "context_external_tool_global_id")
-          if global_id_val.present?
-            asset_processor_data[:context_external_tool_global_id] = global_id_val.to_i
-          end
-          asset_processor_data
-        end
-        assignment[:asset_processors] = asset_processors if asset_processors.any?
-      end
 
       %w[title
          allowed_extensions
          grading_type
          submission_types
-         external_tool_url
-         external_tool_data_json
-         external_tool_link_settings_json
-         turnitin_settings
          time_zone_edited].each do |string_type|
         val = get_node_val(meta_doc, string_type)
         assignment[string_type] = val unless val.nil?
       end
-      %w[turnitin_enabled
-         vericite_enabled
-         peer_reviews
-         automatic_peer_reviews
-         anonymous_peer_reviews
-         freeze_on_copy
+      %w[freeze_on_copy
          grade_group_students_individually
-         external_tool_new_tab
          rubric_hide_points
-         rubric_hide_outcome_results
          rubric_use_for_grading
          rubric_hide_score_total
          has_group_category
          omit_from_final_grade
          hide_in_gradebook
-         intra_group_peer_reviews
-         only_visible_to_overrides
-         post_to_sis
-         moderated_grading
-         grader_comments_visible_to_graders
-         anonymous_grading
-         graders_anonymous_to_graders
-         grader_names_visible_to_final_grader
-         anonymous_instructor_annotations].each do |bool_val|
+         only_visible_to_overrides].each do |bool_val|
         val = get_bool_val(meta_doc, bool_val)
         assignment[bool_val] = val unless val.nil?
       end
-      %w[due_at lock_at unlock_at peer_reviews_due_at].each do |date_type|
+      %w[due_at lock_at unlock_at].each do |date_type|
         val = get_time_val(meta_doc, date_type)
         assignment[date_type] = val
       end
@@ -189,8 +135,6 @@ module CC::Importer::Standard
       ["position", "allowed_attempts"].each do |i_type|
         assignment[i_type] = get_int_val(meta_doc, i_type)
       end
-      assignment["peer_review_count"] = get_int_val(meta_doc, "peer_review_count")
-      assignment["grader_count"] = get_int_val(meta_doc, "grader_count")
       if meta_doc.at_css("assignment_overrides override")
         assignment[:assignment_overrides] = []
         meta_doc.css("assignment_overrides override").each do |override_node|
@@ -207,50 +151,15 @@ module CC::Importer::Standard
           assignment[:assignment_overrides] << override
         end
       end
-      if meta_doc.at_css("post_policy")
+      if get_bool_val(meta_doc, "moderated_grading") || get_bool_val(meta_doc, "anonymous_grading")
+        assignment[:post_policy] = { post_manually: true }
+      elsif meta_doc.at_css("post_policy")
         assignment[:post_policy] = { post_manually: get_bool_val(meta_doc, "post_policy post_manually") || false }
-      end
-      if meta_doc.at_css("line_items")
-        assignment[:line_items] = meta_doc.css("line_items line_item").map do |li_node|
-          {
-            client_id: get_int_val(li_node, "client_id"),
-            coupled: get_bool_val(li_node, "coupled"),
-            extensions: get_node_val(li_node, "extensions"),
-            label: get_node_val(li_node, "label"),
-            resource_id: get_node_val(li_node, "resource_id"),
-            score_maximum: get_float_val(li_node, "score_maximum"),
-            tag: get_node_val(li_node, "tag"),
-          }.compact
-        end
       end
       if meta_doc.at_css("annotatable_attachment_migration_id")
         assignment[:annotatable_attachment_migration_id] = get_node_val(meta_doc, "annotatable_attachment_migration_id")
       end
-      if @is_discussion_checkpoints_enabled && meta_doc.at_css("sub_assignments")
-        assignment[:sub_assignments] = parse_canvas_sub_assignment_data(meta_doc.css("sub_assignments sub_assignment"))
-      end
       assignment
-    end
-
-    private
-
-    def parse_canvas_sub_assignment_data(sub_assignments_node)
-      return [] unless sub_assignments_node
-
-      sub_assignments_node.map do |sub_assignment_node|
-        sub_assignment = parse_canvas_assignment_data(sub_assignment_node)
-        sub_assignment[:tag] = sub_assignment_node[:tag]
-        sub_assignment
-      end
-    end
-
-    def get_tool_setting(meta_doc)
-      {
-        product_code: meta_doc.at_css("tool_setting tool_proxy").attribute("product_code").value,
-        vendor_code: meta_doc.at_css("tool_setting tool_proxy").attribute("vendor_code").value,
-        custom: meta_doc.css("tool_setting custom property").to_h { |el| [el.attr("name"), el.text] },
-        custom_parameters: meta_doc.css("tool_setting custom_parameters property").to_h { |el| [el.attr("name"), el.text] }
-      }
     end
   end
 end

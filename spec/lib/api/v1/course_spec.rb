@@ -21,10 +21,6 @@
 describe Api::V1::Course do
   include Api::V1::Course
 
-  def feeds_calendar_url(feed_code)
-    "feed_calendar_url(#{feed_code.inspect})"
-  end
-
   describe "#course_settings_json" do
     before :once do
       @course = Course.create!
@@ -35,9 +31,6 @@ describe Api::V1::Course do
       @course.grading_standard = grading_standard
       @course.save
       course_settings = course_settings_json(@course)
-      expect(course_settings[:allow_student_discussion_topics]).to be true
-      expect(course_settings[:allow_student_forum_attachments]).to be true
-      expect(course_settings[:allow_student_discussion_editing]).to be true
       expect(course_settings[:grading_standard_enabled]).to be true
       expect(course_settings[:grading_standard_id]).to eq grading_standard.id
     end
@@ -47,10 +40,6 @@ describe Api::V1::Course do
       expect(course_settings).to have_key :filter_speed_grader_by_student_group
     end
 
-    it "includes conditional_release value in the settings hash" do
-      course_settings = course_settings_json(@course)
-      expect(course_settings).to have_key :conditional_release
-    end
   end
 
   describe "#course_json" do

@@ -1,84 +1,54 @@
 # frozen_string_literal: true
 
-#
-# Copyright (C) 2011 - present Instructure, Inc.
-#
-# This file is part of Canvas.
-#
-# Canvas is free software: you can redistribute it and/or modify it under
-# the terms of the GNU Affero General Public License as published by the Free
-# Software Foundation, version 3 of the License.
-#
-# Canvas is distributed in the hope that it will be useful, but WITHOUT ANY
-# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
-# A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
-# details.
-#
-# You should have received a copy of the GNU Affero General Public License along
-# with this program. If not, see <http://www.gnu.org/licenses/>.
-#
 module CC::Importer::Canvas
   module QuizConverter
     include CC::Importer
     include QuizMetadataConverter
 
     def convert_quizzes
-      assessments = []
-      qti_folder = @package_root.item_path(ASSESSMENT_NON_CC_FOLDER)
+      quizzes = []
+      questions = []
+      empty_banks = []
+      seen = Set.new
+      skipped = resources_by_type("imsqti").map { |resource| resource[:migration_id] }.to_set
+      resources_by_type("associatedcontent").each do |resource|
+        resource[:files].each do |file|
+          path = file[:href]
+          if path.start_with?("#{ASSESSMENT_NON_CC_FOLDER}/") && path.end_with?(QTI_EXTENSION)
+            skipped << resource[:migration_id]
+            next
+          end
+          next unless (match = CC::NativeQuiz::PATH.match(path))
 
-      return unless File.exist?(qti_folder) && File.directory?(qti_folder)
-
-      run_qti_converter(qti_folder)
-      @course[:assessment_questions] = convert_questions
-      @course[:assessments] = convert_assessments
-      post_process_assessments
-
-      assessments
-    end
-
-    def run_qti_converter(qti_folder)
-      # convert to 2.1
-      @dest_dir_2_1 = File.join(qti_folder, "qti_2_1")
-      return unless File.exist?(qti_folder)
-
-      command = Qti.get_conversion_command(@dest_dir_2_1, qti_folder)
-      logger.debug "Running migration command: #{command}"
-      python_std_out = `#{command}`
-
-      if $?.exitstatus == 0
-        @converted = true
-      else
-        make_export_dir
-        qti_error_file = File.join(@base_export_dir, "qti_conversion_error.log")
-        File.open(qti_error_file, "w") { |f| f << python_std_out }
-        raise "Couldn't convert QTI 1.2 to 2.1, see error log: #{qti_error_file}"
+          id = match[1]
+          CC::NativeQuiz.invalid! unless seen.add?(id)
+          data = CC::NativeQuiz.parse(File.binread(@package_root.item_path(path)), identifiers: seen) do |value, html|
+            value.replace(Sanitize.clean(value, CanvasSanitize::SANITIZE)) if html && !content_migration&.for_course_copy?
+          end
+          if data.key?("bank_title")
+            CC::NativeQuiz.invalid! unless id == resource[:migration_id]
+            empty_banks << { migration_id: id, title: data["bank_title"], count: 0 } if data["questions"].empty?
+            data["questions"].each do |question|
+              question["question_bank_migration_id"] = id
+              question["question_bank_name"] = data["bank_title"]
+              questions << question
+            end
+          else
+            meta = "#{id}/#{ASSESSMENT_META}"
+            CC::NativeQuiz.invalid! unless skipped.delete?(id) && resource[:files].any? { |f| f[:href] == meta }
+            doc = open_file_xml(@package_root.item_path(meta))
+            quizzes << get_quiz_meta(doc, { migration_id: id, questions: data["questions"] })
+          end
+        end
       end
-    end
-
-    def convert_questions
-      raise "The QTI must be converted to 2.1 before converting to JSON" unless @converted
-
-      questions = {}
-      begin
-        manifest_file = File.join(@dest_dir_2_1, Qti::Converter::MANIFEST_FILE)
-        questions[:assessment_questions] = Qti.convert_questions(manifest_file, flavor: Qti::Flavors::CANVAS)
-      rescue
-        questions[:qti_error] = "#{$!}: #{$!.backtrace.join("\n")}"
+      if skipped.any?
+        warn_unsupported_quizzes
+        @course[:modules].each do |mod|
+          mod[:items].reject! { |item| skipped.include?(item[:linked_resource_id]) }
+        end
       end
-      questions
-    end
-
-    def convert_assessments
-      raise "The QTI must be converted to 2.1 before converting to JSON" unless @converted
-
-      quizzes = {}
-      begin
-        manifest_file = File.join(@dest_dir_2_1, Qti::Converter::MANIFEST_FILE)
-        quizzes[:assessments] = Qti.convert_assessments(manifest_file, { flavor: Qti::Flavors::CANVAS, package_root: @package_root })
-      rescue
-        quizzes[:qti_error] = "#{$!}: #{$!.backtrace.join("\n")}"
-      end
-      quizzes
+      @course[:assessment_questions] = { assessment_questions: questions, empty_banks: empty_banks }
+      @course[:assessments] = { assessments: quizzes }
     end
   end
 end

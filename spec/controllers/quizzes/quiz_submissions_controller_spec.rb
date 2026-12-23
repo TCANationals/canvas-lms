@@ -170,6 +170,7 @@ describe Quizzes::QuizSubmissionsController do
       expect(response).to be_successful
 
       expect(@qs.reload.submission_data[:a]).to eq "test"
+      expect(@qs.submission_data).not_to have_key(:validation_token)
     end
 
     it "returns the time left to finish a quiz" do
@@ -195,7 +196,7 @@ describe Quizzes::QuizSubmissionsController do
       expect(json["backup"]).to be_falsey
     end
 
-    it "allows anonymous backup for ungraded quizzes in public courses" do
+    it "denies anonymous backup even for ungraded quizzes in public courses" do
       @course.update!(is_public: true)
       @quiz.update!(quiz_type: "practice_quiz")
       temp_code = "tmp_#{SecureRandom.hex}"
@@ -204,8 +205,8 @@ describe Quizzes::QuizSubmissionsController do
       Quizzes::QuizSubmission.where(id: qs).update_all(updated_at: 1.hour.ago)
 
       put "backup", params: { quiz_id: @quiz.id, course_id: @course.id, a: "test" }
-      expect(response).to be_successful
-      expect(qs.reload.submission_data[:a]).to eq "test"
+      assert_unauthorized
+      expect(qs.reload.submission_data[:a]).to be_nil
     end
   end
 
@@ -260,22 +261,23 @@ describe Quizzes::QuizSubmissionsController do
                                   question_type: "multiple_choice_question" }])
     end
 
-    it "allows anonymous quiz submission via create" do
+    it "denies anonymous quiz submission via create" do
       temp_code = "tmp_#{SecureRandom.hex}"
       session[:temporary_user_code] = temp_code
       @quiz.generate_submission(temp_code)
 
       post "create", params: { course_id: @course.id, quiz_id: @quiz.id }
-      expect(response).to be_redirect
+      assert_unauthorized
     end
 
-    it "allows anonymous record_answer" do
+    it "denies anonymous record_answer" do
       temp_code = "tmp_#{SecureRandom.hex}"
       session[:temporary_user_code] = temp_code
       qs = @quiz.generate_submission(temp_code)
 
       post "record_answer", params: { quiz_id: @quiz.id, course_id: @course.id, id: qs.id, a: "test" }
-      expect(response).to be_redirect
+      assert_unauthorized
+      expect(qs.reload.submission_data[:a]).to be_nil
     end
   end
 

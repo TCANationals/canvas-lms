@@ -26,22 +26,13 @@ import 'jqueryui/dialog'
 import '@canvas/jquery/jquery.instructure_misc_plugins'
 import 'jquery-tinypubsub'
 import React from 'react'
-import {render, rerender} from '@canvas/react'
 import {windowAlert} from '@canvas/util/globalUtils'
 
 // # this is a partial needed by the 'SetDefaultGradeDialog' template
 // # since you cant declare a dependency in a handlebars file, we need to do it here
 import '../jst/_grading_box.handlebars'
-import CheckpointsGradeInputs from '@canvas/grading/react/CheckpointsGradeInputs'
-import {CheckpointsDefaultGradeInfo} from '@canvas/grading/react/CheckpointsDefaultGradeInfo'
 
 const I18n = createI18nScope('sharedSetDefaultGradeDialog')
-
-const REPLY_TO_TOPIC = 'reply_to_topic'
-const REPLY_TO_ENTRY = 'reply_to_entry'
-const DEFAULT_GRADE_WITH_CHECKPOINTS_MOUNT_POINT = 'default_grade_with_checkpoints_mount_point'
-const DEFAULT_GRADE_WITH_CHECKPOINTS_INFO_MOUNT_POINT =
-  'default_grade_with_checkpoints_info_mount_point'
 
 const noop = function () {}
 const slice = [].slice
@@ -65,10 +56,8 @@ SetDefaultGradeDialog.prototype.show = function (onClose) {
     onClose = this.onClose
   }
 
-  const hasCheckpoints = this.assignment.has_sub_assignments
   const templateLocals = {
     assignment: this.assignment,
-    hasCheckpoints,
     showPointsPossible:
       (this.assignment.points_possible || this.assignment.points_possible === '0') &&
       this.assignment.grading_type !== 'gpa_scale',
@@ -121,7 +110,7 @@ SetDefaultGradeDialog.prototype.show = function (onClose) {
             return results
           }.call(_this)
 
-          const makeRequests = (grade, subAssignmentTag = null) => {
+          const makeRequests = grade => {
             return pages.map(function (page) {
               let finalGrade = grade
 
@@ -133,22 +122,12 @@ SetDefaultGradeDialog.prototype.show = function (onClose) {
               const params = {
                 ...studentParams,
                 dont_overwrite_grades: !formData.overwrite_existing_grades,
-                ...(subAssignmentTag ? {sub_assignment_tag: subAssignmentTag} : {}),
               }
               return $.ajaxJSON($form.attr('action'), 'POST', params)
             })
           }
 
-          if (hasCheckpoints) {
-            const replyToTopicGrade = formData.reply_to_topic_input
-            const replyToEntryGrade = formData.reply_to_entry_input
-
-            await makeRequests(replyToTopicGrade, REPLY_TO_TOPIC)[0].promise()
-            // We only get the results of the last set of requests, that should have the submissions with both updates.
-            postDfds = makeRequests(replyToEntryGrade, REPLY_TO_ENTRY)
-          } else {
             postDfds = makeRequests(defaultGrade)
-          }
 
           return $.when.apply($, postDfds).then(function () {
             let responses = arguments.length >= 1 ? slice.call(arguments, 0) : []
@@ -221,31 +200,6 @@ SetDefaultGradeDialog.prototype.show = function (onClose) {
       return Object.fromEntries(pairs)
     }
   })(this)
-
-  const mountPoint = document.getElementById(DEFAULT_GRADE_WITH_CHECKPOINTS_MOUNT_POINT)
-
-  if (mountPoint) {
-    render(<CheckpointsGradeInputs assignment={this.assignment} canEdit={true} />, mountPoint)
-  }
-
-  const overwriteExitingGrades = document.getElementsByName('overwrite_existing_grades')[0]
-  const infoMountPoint = document.getElementById(DEFAULT_GRADE_WITH_CHECKPOINTS_INFO_MOUNT_POINT)
-  const infoRoot = infoMountPoint ? render(<span />, infoMountPoint) : null
-
-  overwriteExitingGrades.addEventListener(
-    'change',
-    () => {
-      if (!infoRoot) {
-        return
-      }
-
-      rerender(
-        infoRoot,
-        overwriteExitingGrades.checked ? <CheckpointsDefaultGradeInfo /> : <span />,
-      )
-    },
-    false,
-  )
 
   // # uniq on id is required because for group assignments the api will
   // # return all submission in a group assignment leading to duplicates

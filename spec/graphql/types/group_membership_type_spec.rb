@@ -24,7 +24,7 @@ describe Types::GroupMembershipType do
   before(:once) do
     course_with_student(active_all: true)
     group_category = @course.group_categories.create! name: "test group set"
-    @group = @course.groups.create(group_category:, join_level: "parent_context_auto_join")
+    @group = @course.groups.create!(group_category:)
     @membership = @group.add_user(@student, "accepted")
   end
 

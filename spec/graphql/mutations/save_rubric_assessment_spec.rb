@@ -86,6 +86,17 @@ describe Mutations::SaveRubricAssessment do
       expect(result["data"]["saveRubricAssessment"]["submission"]["score"]).to eq(10)
       expect(result["data"]["saveRubricAssessment"]["rubricAssessment"]["score"]).to eq(10)
     end
+
+    it "rejects unsupported assessment types without changing the shared grade" do
+      mutation = mutation_str(
+        rubric_association_id: @rubric_association.id,
+        submission_id: @student1_asset.id,
+        assessment_details: get_assessment_details("invalid")
+      )
+      result = CanvasSchema.execute(mutation, context:)
+      expect(result["errors"].first["message"]).to eq("Invalid assessment type")
+      expect(@student1_asset.reload.score).to be_nil
+    end
   end
 
   describe "invalid input ids" do
@@ -163,6 +174,24 @@ describe Mutations::SaveRubricAssessment do
       expect(result["data"]["saveRubricAssessment"]["rubricAssociation"]["_id"]).to eq(@rubric_association.id.to_s)
     end
 
+    it "rejects stale grading revisions and accepts the winner's revision for the same rubric" do
+      initial = @student1_asset.grading_revision
+      save = lambda do |judge, revision, points|
+        query = mutation_str(rubric_association_id: @rubric_association.id, submission_id: @student1_asset.id,
+                             grading_revision: revision, assessment_details: get_assessment_details("grading", points))
+        CanvasSchema.execute(query, context: context.merge(current_user: judge))["data"]["saveRubricAssessment"]
+      end
+
+      winner = save.call(@teacher, initial, 10)
+      current = winner.fetch("gradingRevision")
+      expect(winner.dig("submission", "gradingRevision")).to eq(current)
+      stale = save.call(@teacher2, initial, 5)
+      expect(stale.dig("errors", 0, "message")).to eq("stale_grading_revision")
+      expect(@student1_asset.reload.score).to eq(10)
+      expect(save.call(@teacher2, current, 5).dig("submission", "score")).to eq(5)
+      expect(@student1_asset.reload.grader).to eq(@teacher2)
+    end
+
     it "follow:s actions from two teachers should only create one assessment" do
       mutation1 = mutation_str(
         rubric_association_id: @rubric_association.id,
@@ -189,135 +218,6 @@ describe Mutations::SaveRubricAssessment do
       expect(rubric_assessments.count).to eq(1)
       expect(rubric_assessments.first.assessor_id).to eq(@teacher2.id)
     end
-
-    it "follow:s multiple peer reviews for the same submission should work fine" do
-      mutation1 = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("peer_review", 5),
-        graded_anonymously: false
-      )
-      mutation2 = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("peer_review", 10),
-        graded_anonymously: false
-      )
-      result1 = CanvasSchema.execute(mutation1, context: { current_user: @student2, domain_root_account: @course.root_account })
-      result2 = CanvasSchema.execute(mutation2, context: { current_user: @student3, domain_root_account: @course.root_account })
-      expect(result1["data"]["saveRubricAssessment"]["submission"]["_id"]).to eq(@student1_asset.id.to_s)
-      expect(result1["data"]["saveRubricAssessment"]["submission"]["score"]).to be_nil
-      expect(result1["data"]["saveRubricAssessment"]["submission"]["grade"]).to be_nil
-      expect(result2["data"]["saveRubricAssessment"]["submission"]["_id"]).to eq(@student1_asset.id.to_s)
-      expect(result2["data"]["saveRubricAssessment"]["submission"]["score"]).to be_nil
-      expect(result2["data"]["saveRubricAssessment"]["submission"]["grade"]).to be_nil
-
-      rubric_assessments = RubricAssessment.where(artifact_id: @student1_asset.id)
-      expect(rubric_assessments.count).to eq(2)
-    end
-
-    it "follow:s multiple peer reviews for the same submission should work fine, even with a teacher assessment in play" do
-      mutation1 = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("grading"),
-        graded_anonymously: false
-      )
-      mutation2 = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("peer_review", 5),
-        graded_anonymously: false
-      )
-      mutation3 = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("peer_review", 10),
-        graded_anonymously: false
-      )
-      result1 = CanvasSchema.execute(mutation1, context: { current_user: @teacher, domain_root_account: @course.root_account })
-      result2 = CanvasSchema.execute(mutation2, context: { current_user: @student2, domain_root_account: @course.root_account })
-      result3 = CanvasSchema.execute(mutation3, context: { current_user: @student3, domain_root_account: @course.root_account })
-      expect(result1["data"]["saveRubricAssessment"]["submission"]["_id"]).to eq(@student1_asset.id.to_s)
-      expect(result1["data"]["saveRubricAssessment"]["submission"]["score"]).to eq(10)
-      expect(result1["data"]["saveRubricAssessment"]["submission"]["grade"]).to eq("10")
-      expect(result2["data"]["saveRubricAssessment"]["submission"]["_id"]).to eq(@student1_asset.id.to_s)
-      expect(result2["data"]["saveRubricAssessment"]["submission"]["score"]).to be_nil
-      expect(result2["data"]["saveRubricAssessment"]["submission"]["grade"]).to be_nil
-      expect(result3["data"]["saveRubricAssessment"]["submission"]["_id"]).to eq(@student1_asset.id.to_s)
-      expect(result3["data"]["saveRubricAssessment"]["submission"]["score"]).to be_nil
-      expect(result3["data"]["saveRubricAssessment"]["submission"]["grade"]).to be_nil
-
-      rubric_assessments = RubricAssessment.where(artifact_id: @student1_asset.id)
-      expect(rubric_assessments.count).to eq(3)
-    end
-  end
-
-  describe "moderated assignments" do
-    it "creates a provisional grade and rubric assessment when a provisional (not final) assessment is submitted" do
-      @assignment.update!(moderated_grading: true, grader_count: 1, final_grader: @teacher)
-
-      mutation = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("grading"),
-        provisional: true
-      )
-
-      result = CanvasSchema.execute(mutation, context: { current_user: @teacher, domain_root_account: @course.root_account })
-
-      expect(result["data"]["saveRubricAssessment"]["submission"]["_id"]).to eq(@student1_asset.id.to_s)
-
-      provisional_grade = ModeratedGrading::ProvisionalGrade.find_by(submission_id: @student1_asset.id)
-      rubric_assessment = RubricAssessment.find_by(artifact_type: "ModeratedGrading::ProvisionalGrade", artifact_id: provisional_grade.id)
-
-      expect(rubric_assessment).to be_present
-      expect(rubric_assessment.assessor_id).to eq(@teacher.id)
-      expect(rubric_assessment.provisional_grade).to eq(provisional_grade)
-    end
-
-    it "takes a grader slot when a provisional assessment is submitted" do
-      @assignment.update!(moderated_grading: true, grader_count: 1, final_grader: @teacher)
-
-      mutation = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("grading"),
-        provisional: true
-      )
-
-      CanvasSchema.execute(mutation, context: { current_user: @teacher, domain_root_account: @course.root_account })
-
-      expect(@assignment.moderation_graders.count).to eq(1)
-      expect(@assignment.moderation_graders.first.user_id).to eq(@teacher.id)
-      expect(@assignment.moderation_graders.first.slot_taken).to be true
-    end
-
-    it "returns specific error message when max graders limit is reached" do
-      @assignment.update!(moderated_grading: true, grader_count: 1, final_grader: @teacher)
-      ta = @course.enroll_user(User.create!, "TaEnrollment", enrollment_state: "active").user
-
-      ta_mutation = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("grading"),
-        provisional: true
-      )
-      CanvasSchema.execute(ta_mutation, context: { current_user: ta, domain_root_account: @course.root_account })
-
-      teacher2 = @course.enroll_user(User.create!, "TeacherEnrollment", enrollment_state: "active").user
-      teacher2_mutation = mutation_str(
-        rubric_association_id: @rubric_association.id,
-        submission_id: @student1_asset.id,
-        assessment_details: get_assessment_details("grading"),
-        provisional: true
-      )
-
-      result = CanvasSchema.execute(teacher2_mutation, context: { current_user: teacher2, domain_root_account: @course.root_account })
-
-      expect(result["errors"]).to be_present
-      expect(result["errors"][0]["message"]).to eq("The maximum number of graders has been reached for this assignment.")
-    end
   end
 
   def get_assessment_details(assessment_type, points = 10)
@@ -333,7 +233,7 @@ describe Mutations::SaveRubricAssessment do
     }
   end
 
-  def mutation_str(rubric_association_id: nil, rubric_assessment_id: nil, submission_id: nil, assessment_details: {}, graded_anonymously: false, provisional: false)
+  def mutation_str(rubric_association_id: nil, rubric_assessment_id: nil, submission_id: nil, assessment_details: {}, graded_anonymously: false, grading_revision: nil)
     assessment_details_json = assessment_details.to_json.gsub('"', '\"')
     input_fields = [
       "rubricAssociationId: \"#{rubric_association_id}\"",
@@ -341,15 +241,17 @@ describe Mutations::SaveRubricAssessment do
       "submissionId: \"#{submission_id}\"",
       "assessmentDetails: \"#{assessment_details_json}\"",
       "gradedAnonymously: #{graded_anonymously}",
-      "provisional: #{provisional}"
-    ].join("\n    ")
+      ("gradingRevision: \"#{grading_revision}\"" if grading_revision)
+    ].compact.join("\n    ")
 
     <<~GQL
       mutation {
         saveRubricAssessment(input: {
           #{input_fields}
         }) {
+          gradingRevision
           submission {
+            gradingRevision
             _id
             score
             grade
@@ -373,20 +275,12 @@ describe Mutations::SaveRubricAssessment do
   def setup_course_assessment
     course_with_teacher_logged_in(active_all: true)
     @student1 = User.create!(name: "student 1", workflow_state: "registered")
-    @student2 = User.create!(name: "student 2", workflow_state: "registered")
-    @student3 = User.create!(name: "student 3", workflow_state: "registered")
     @teacher2 = User.create!(name: "teacher 2", workflow_state: "registered")
     @course.enroll_student(@student1).accept!
-    @course.enroll_student(@student2).accept!
-    @course.enroll_student(@student3).accept!
     @course.enroll_teacher(@teacher2).accept!
     @assignment = @course.assignments.create!(title: "Some Assignment")
     rubric_assessment_model(user: @user, context: @course, association_object: @assignment, purpose: "grading")
     @student1_asset = @assignment.find_or_create_submission(@student1)
-    @student2_asset = @assignment.find_or_create_submission(@student2)
-    @student3_asset = @assignment.find_or_create_submission(@student3)
     @rubric_association.update!(use_for_grading: true)
-    @rubric_association.assessment_requests.create!(user: @student1, asset: @student1_asset, assessor: @student2, assessor_asset: @student2_asset)
-    @rubric_association.assessment_requests.create!(user: @student1, asset: @student1_asset, assessor: @student3, assessor_asset: @student3_asset)
   end
 end

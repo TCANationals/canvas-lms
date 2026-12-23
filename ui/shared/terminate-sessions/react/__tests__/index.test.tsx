@@ -23,8 +23,8 @@ import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import TerminateSessions from '../index'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashSuccess: vi.fn(() => vi.fn()),
@@ -32,7 +32,7 @@ vi.mock('@instructure/platform-alerts', async () => {
   }
 })
 
-import {showFlashSuccess, showFlashError} from '@instructure/platform-alerts'
+import {showFlashSuccess, showFlashError} from '@canvas/alerts'
 
 const server = setupServer()
 

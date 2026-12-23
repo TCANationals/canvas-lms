@@ -21,7 +21,6 @@ module Accessibility
   # TODO: RCX-4765 - This controller is dead code and should be removed.
   # The UI that consumed these endpoints was removed in commit 70d63e25976.
   # The new accessibility checker uses AccessibilityResourceScan instead.
-  # Keeping for now to maintain API compatibility if any external tools use it.
   class IssuesController < ApplicationController
     before_action :require_context
     before_action :check_authorized_action

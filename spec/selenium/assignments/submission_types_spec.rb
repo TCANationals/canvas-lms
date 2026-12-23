@@ -45,15 +45,6 @@ describe "assignments" do
       @assignment = @course.assignments.create!(title: "default assignment", name: "default assignment", due_at: @due_date)
     end
 
-    it "validates an assignment created with the type of discussion" do
-      @assignment.update(submission_types: "discussion_topic")
-
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-
-      expect(driver.current_url).to match %r{/courses/\d+/discussion_topics/\d+}
-      expect(f('[data-testid="message_title"]')).to include_text(@assignment.title)
-    end
-
     it "validates an assignment created with the type of not graded" do
       @assignment.update(submission_types: "not_graded")
       get "/courses/#{@course.id}/assignments/#{@assignment.id}"

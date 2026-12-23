@@ -39,16 +39,6 @@ describe('transformRubricData', () => {
     expect(criterion._id).toBe(undefined)
   })
 
-  it('assigns the outcome _id to the criterion learning_outcome_id', () => {
-    const criterion = transformRubricData({
-      _id: '123',
-      criteria: [{_id: '456', outcome: {_id: '789'}}],
-    }).criteria[0]
-
-    expect(criterion.learning_outcome_id).toBe('789')
-    expect(criterion.outcome).toBe(undefined)
-  })
-
   it('assigns the criterion rating _id to id', () => {
     const criterion = transformRubricData({
       _id: '123',
@@ -89,14 +79,5 @@ describe('transformRubricAssessmentData', () => {
     }).data[0]
     expect(rating.criterion_id).toBe('789')
     expect(rating.criterion).toBe(undefined)
-  })
-
-  it('assigns the rating outcome _id to learning_outcome_id', () => {
-    const rating = transformRubricAssessmentData({
-      _id: '123',
-      data: [{_id: '456', outcome: {_id: '789'}}],
-    }).data[0]
-    expect(rating.learning_outcome_id).toBe('789')
-    expect(rating.outcome).toBe(undefined)
   })
 })

@@ -378,125 +378,6 @@ describe AssignmentOverrideApplicator do
         expect(@teachers_assignment.due_at.to_i).to eq course_override_due_at.to_i
       end
     end
-
-    context "give teachers the more lenient of base or override due at for PeerReviewSubAssignment" do
-      before do
-        teacher_in_course
-        @section = @course.course_sections.create! name: "Overridden Section"
-        student_in_section(@section)
-        @student = @user
-        @peer_review_sub_assignment = peer_review_model(parent_assignment: @assignment)
-      end
-
-      def create_peer_review_override(set, due_at, parent_override:)
-        peer_review_override = @peer_review_sub_assignment.assignment_overrides.build(
-          set:,
-          parent_override:,
-          dont_touch_assignment: true
-        )
-        peer_review_override.override_due_at(due_at)
-        peer_review_override.save!
-        peer_review_override
-      end
-
-      def create_section_override(section, due_at)
-        parent_override = assignment_override_model(assignment: @assignment, set: section)
-        create_peer_review_override(section, due_at, parent_override:)
-      end
-
-      def create_course_override(course, due_at)
-        parent_override = assignment_override_model(assignment: @assignment, due_at:)
-        parent_override.set = course
-        parent_override.save!
-        create_peer_review_override(course, due_at, parent_override:)
-      end
-
-      it "uses base due_at when it is more lenient than the section override due_at" do
-        section_due_at = 5.days.from_now
-        base_due_at = 1.year.from_now
-        create_section_override(@section, section_due_at)
-        @peer_review_sub_assignment.update_column(:due_at, base_due_at)
-
-        teachers_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @teacher)
-        students_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @student)
-
-        expect(teachers_assignment.due_at.to_i).to eq base_due_at.to_i
-        expect(students_assignment.due_at.to_i).to eq section_due_at.to_i
-      end
-
-      it "uses section override due_at when it is more lenient than base due_at" do
-        section_due_at = 1.year.from_now
-        base_due_at = 5.days.from_now
-        create_section_override(@section, section_due_at)
-        @peer_review_sub_assignment.update_column(:due_at, base_due_at)
-
-        teachers_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @teacher)
-        students_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @student)
-
-        expect(teachers_assignment.due_at.to_i).to eq section_due_at.to_i
-        expect(students_assignment.due_at.to_i).to eq section_due_at.to_i
-      end
-
-      it "uses base due_at when multiple, but not all, sections are overridden" do
-        section2 = @course.course_sections.create! name: "Another Section"
-        section_due_at = 5.days.from_now
-        section2_due_at = 10.days.from_now
-        base_due_at = 1.year.from_now
-        create_section_override(@section, section_due_at)
-        create_section_override(section2, section2_due_at)
-        @peer_review_sub_assignment.update_column(:due_at, base_due_at)
-
-        teachers_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @teacher)
-        students_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @student)
-
-        expect(teachers_assignment.due_at.to_i).to eq base_due_at.to_i
-        expect(students_assignment.due_at.to_i).to eq section_due_at.to_i
-      end
-
-      it "uses most lenient override due_at when all sections are overridden" do
-        base_due_at = 5.days.from_now
-        lenient_due_at = 1.year.from_now
-        stricter_due_at = 6.months.from_now
-        create_section_override(@course.default_section, stricter_due_at)
-        create_section_override(@section, lenient_due_at)
-        @peer_review_sub_assignment.update_column(:due_at, base_due_at)
-
-        teachers_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @teacher)
-
-        expect(teachers_assignment.due_at.to_i).to eq lenient_due_at.to_i
-      end
-
-      it "returns nil when base due_at is nil and only some sections are overridden" do
-        section_due_at = 5.days.from_now
-        create_section_override(@section, section_due_at)
-        @peer_review_sub_assignment.update_column(:due_at, nil)
-
-        teachers_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @teacher)
-
-        expect(teachers_assignment.due_at).to be_nil
-      end
-
-      it "uses course override due_at when it is more lenient than base due_at" do
-        course_override_due_at = 1.year.from_now
-        base_due_at = 5.days.from_now
-        create_course_override(@course, course_override_due_at)
-        @peer_review_sub_assignment.update_column(:due_at, base_due_at)
-
-        teachers_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @teacher)
-
-        expect(teachers_assignment.due_at.to_i).to eq course_override_due_at.to_i
-      end
-
-      it "uses course override due_at when base due_at is nil" do
-        course_override_due_at = 5.days.from_now
-        create_course_override(@course, course_override_due_at)
-        @peer_review_sub_assignment.update_column(:due_at, nil)
-
-        teachers_assignment = AssignmentOverrideApplicator.assignment_overridden_for(@peer_review_sub_assignment, @teacher)
-
-        expect(teachers_assignment.due_at.to_i).to eq course_override_due_at.to_i
-      end
-    end
   end
 
   describe "overrides_for_assignment_and_user" do
@@ -741,24 +622,6 @@ describe AssignmentOverrideApplicator do
         end
       end
 
-      describe "for observers" do
-        it "works" do
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@assignment, @observer)
-          expect(overrides).to eq [@override]
-        end
-
-        it "includes context module overrides" do
-          @override.destroy!
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-          create_context_module_and_override_adhoc
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@assignment, @observer)
-          expect(overrides).to eq [@module_override]
-        end
-      end
-
       describe "for admins" do
         it "works" do
           account_admin_user
@@ -778,32 +641,6 @@ describe AssignmentOverrideApplicator do
         before do
           teacher_in_course(active_all: true)
           account_admin_user
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-        end
-
-        it "works for ungraded discussions" do
-          discussion = @course.discussion_topics.create!
-          discussion_override = discussion.assignment_overrides.create!
-          discussion_override_student = discussion_override.assignment_override_students.build
-          discussion_override_student.user = @student
-          discussion_override_student.save!
-
-          # students
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(discussion, @student)
-          expect(overrides).to eq [discussion_override]
-
-          # teachers
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(discussion, @teacher)
-          expect(overrides).to eq [discussion_override]
-
-          # admins
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(discussion, @admin)
-          expect(overrides).to eq [discussion_override]
-
-          # observers
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(discussion, @observer)
-          expect(overrides).to eq [discussion_override]
         end
 
         it "works for wiki pages" do
@@ -824,10 +661,6 @@ describe AssignmentOverrideApplicator do
           # admins
           overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(wiki_page, @admin)
           expect(overrides).to eq [wiki_page_override]
-
-          # observers
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(wiki_page, @observer)
-          expect(overrides).to eq [wiki_page_override]
         end
       end
     end
@@ -841,40 +674,6 @@ describe AssignmentOverrideApplicator do
         it "returns group overrides" do
           result = AssignmentOverrideApplicator.group_overrides(@assignment, @student)
           expect(result).to eq [@override]
-        end
-
-        it "returns groups overrides for graded discussions" do
-          create_group_override_for_discussion
-          result = AssignmentOverrideApplicator.group_overrides(@assignment, @student)
-          expect(result).to eq [@override]
-        end
-
-        it "returns group overrides for ungraded group discussions" do
-          @category = group_category(name: "ungraded_discussion_group")
-          @group = @category.groups.create!(context: @course)
-
-          @discussion_topic = @course.discussion_topics.create!(
-            message: "ungraded group discussion",
-            group_category_id: @category.id
-          )
-
-          @override = @discussion_topic.assignment_overrides.create!
-          @override.set = @group
-          @override.save!
-
-          @membership = @group.add_user(@student)
-
-          result = AssignmentOverrideApplicator.group_overrides(@discussion_topic, @student)
-          expect(result).to eq [@override]
-        end
-
-        it "returns nil for ungraded non group discussions" do
-          @discussion_topic = @course.discussion_topics.create!(
-            message: "ungraded discussion without groups"
-          )
-
-          result = AssignmentOverrideApplicator.group_overrides(@discussion_topic, @student)
-          expect(result).to be_nil
         end
 
         it "does not include group override for groups other than the user's" do
@@ -927,34 +726,6 @@ describe AssignmentOverrideApplicator do
           result = AssignmentOverrideApplicator.group_overrides(@assignment, @teacher)
           expect(result).to eq [@override]
         end
-
-        it "works for ungraded group discussions" do
-          teacher_in_course
-
-          @category = group_category(name: "ungraded_discussion_group")
-          @group = @category.groups.create!(context: @course)
-
-          @discussion_topic = @course.discussion_topics.create!(
-            message: "ungraded group discussion",
-            group_category_id: @category.id
-          )
-
-          @override = @discussion_topic.assignment_overrides.create!
-          @override.set = @group
-          @override.save!
-
-          result = AssignmentOverrideApplicator.group_overrides(@discussion_topic, @teacher)
-          expect(result).to eq [@override]
-        end
-      end
-
-      describe "for observers" do
-        it "works" do
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@assignment, @observer)
-          expect(overrides).to eq [@override]
-        end
       end
 
       describe "for admins" do
@@ -962,26 +733,6 @@ describe AssignmentOverrideApplicator do
           account_admin_user
           user_session(@admin)
           result = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@assignment, @admin)
-          expect(result).to eq [@override]
-        end
-
-        it "works for ungraded group discussions" do
-          account_admin_user
-          user_session(@admin)
-
-          @category = group_category(name: "ungraded_discussion_group")
-          @group = @category.groups.create!(context: @course)
-
-          @discussion_topic = @course.discussion_topics.create!(
-            message: "ungraded group discussion",
-            group_category_id: @category.id
-          )
-
-          @override = @discussion_topic.assignment_overrides.create!
-          @override.set = @group
-          @override.save!
-
-          result = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@discussion_topic, @admin)
           expect(result).to eq [@override]
         end
       end
@@ -1113,25 +864,6 @@ describe AssignmentOverrideApplicator do
         end
       end
 
-      describe "for observers" do
-        it "works" do
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student2.id })
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@assignment, @observer)
-          expect(overrides).to eq [@override2]
-        end
-
-        it "includes context module overrides" do
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student2.id })
-
-          create_section_context_module_override(@section2)
-
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@assignment, @observer)
-          expect(overrides).to eq [@override2, @module_override]
-        end
-      end
-
       describe "for admins" do
         it "works" do
           account_admin_user
@@ -1151,31 +883,6 @@ describe AssignmentOverrideApplicator do
         before do
           teacher_in_course(active_all: true)
           account_admin_user
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-        end
-
-        it "works for ungraded discussions" do
-          discussion = @course.discussion_topics.create!
-          discussion_override = discussion.assignment_overrides.create!
-          discussion_override.set = @course.default_section
-          discussion_override.save!
-
-          # students
-          overrides = AssignmentOverrideApplicator.section_overrides(discussion, @student)
-          expect(overrides).to eq [discussion_override]
-
-          # teachers
-          overrides = AssignmentOverrideApplicator.section_overrides(discussion, @teacher)
-          expect(overrides).to eq [discussion_override]
-
-          # admins
-          overrides = AssignmentOverrideApplicator.section_overrides(discussion, @admin)
-          expect(overrides).to eq [discussion_override]
-
-          # observers
-          overrides = AssignmentOverrideApplicator.section_overrides(discussion, @observer)
-          expect(overrides).to eq [discussion_override]
         end
 
         it "works for wiki pages" do
@@ -1194,10 +901,6 @@ describe AssignmentOverrideApplicator do
 
           # admins
           overrides = AssignmentOverrideApplicator.section_overrides(wiki_page, @admin)
-          expect(overrides).to eq [wiki_page_override]
-
-          # observers
-          overrides = AssignmentOverrideApplicator.section_overrides(wiki_page, @observer)
           expect(overrides).to eq [wiki_page_override]
         end
       end
@@ -1232,15 +935,6 @@ describe AssignmentOverrideApplicator do
         end
       end
 
-      describe "for observers" do
-        it "works" do
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@assignment, @observer)
-          expect(overrides).to eq [@override]
-        end
-      end
-
       describe "for admins" do
         it "works" do
           account_admin_user
@@ -1253,31 +947,6 @@ describe AssignmentOverrideApplicator do
         before do
           teacher_in_course(active_all: true)
           account_admin_user
-          course_with_observer({ course: @course, active_all: true })
-          @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-        end
-
-        it "works for ungraded discussions" do
-          discussion = @course.discussion_topics.create!
-          discussion_override = discussion.assignment_overrides.create!
-          discussion_override.set = @course
-          discussion_override.save!
-
-          # students
-          overrides = AssignmentOverrideApplicator.course_overrides(discussion, @student)
-          expect(overrides).to eq [discussion_override]
-
-          # teachers
-          overrides = AssignmentOverrideApplicator.course_overrides(discussion, @teacher)
-          expect(overrides).to eq [discussion_override]
-
-          # admins
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(discussion, @admin)
-          expect(overrides).to eq [discussion_override]
-
-          # observers
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(discussion, @observer)
-          expect(overrides).to eq [discussion_override]
         end
 
         it "works for wiki pages" do
@@ -1297,35 +966,7 @@ describe AssignmentOverrideApplicator do
           # admins
           overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(wiki_page, @admin)
           expect(overrides).to eq [wiki_page_override]
-
-          # observers
-          overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(wiki_page, @observer)
-          expect(overrides).to eq [wiki_page_override]
         end
-      end
-    end
-
-    describe "#observer_overrides" do
-      it "returns all dates visible to observer" do
-        @override = assignment_override_model(assignment: @assignment)
-        @override_student = @override.assignment_override_students.build
-        @override_student.user = @student
-        @override_student.save!
-        course_with_observer({ course: @course, active_all: true })
-        @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-
-        @section2 = @course.course_sections.create!(name: "Summer session")
-        @override2 = assignment_override_model(assignment: @assignment)
-        @override2.set_type = "ADHOC"
-        @override2.due_at = 7.days.from_now
-        @override2.save!
-        @override2_student = @override2.assignment_override_students.build
-        @student2 = student_in_section(@section2, { active_all: true })
-        @override2_student.user = @student2
-        @override2_student.save!
-        @course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student2.id })
-        result = AssignmentOverrideApplicator.observer_overrides(@assignment, @observer)
-        expect(result.length).to eq 2
       end
     end
 
@@ -1602,7 +1243,6 @@ describe AssignmentOverrideApplicator do
     it "copies pre-loaded associations" do
       expect(@overridden.association(:context).loaded?).to eq @assignment.association(:context).loaded?
       expect(@overridden.association(:rubric).loaded?).to eq @assignment.association(:rubric).loaded?
-      @overridden.learning_outcome_alignments.loaded? == @assignment.learning_outcome_alignments.loaded?
     end
 
     it "is locked in between overrides" do

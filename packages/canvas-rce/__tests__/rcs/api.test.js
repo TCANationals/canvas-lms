@@ -170,20 +170,6 @@ describe('sources/api', () => {
       )
     })
 
-    // this endpoint isn't actually used yet, but could be if media_objects all had associated Attachments
-    it('gets media', () => {
-      const uri = noHostApiSource.uriFor('media', setProps)
-      expect(uri).toEqual(
-        '/api/documents?contextType=course&contextId=17&content_types=video,audio&sort=name&order=asc&search_term=hello%20world',
-      )
-    })
-
-    it('gets media_objects', () => {
-      const uri = noHostApiSource.uriFor('media_objects', setProps)
-      expect(uri).toEqual(
-        '/api/media_objects?contextType=course&contextId=17&sort=title&order=asc&search_term=hello%20world',
-      )
-    })
   })
 
   describe('fetchPage', () => {
@@ -786,25 +772,6 @@ describe('sources/api', () => {
       jest.spyOn(fileUrl, 'downloadToWrap')
       const file = await apiSource.getFile(id)
       expect(file.display_name).toEqual(name)
-    })
-  })
-
-  describe('media object apis', () => {
-    describe('updateMediaObject', () => {
-      it('PUTs to the media_object endpoint', async () => {
-        const mediaId = 'm-id'
-        const title = 'new title'
-        let capturedRequest
-        server.use(
-          http.put(`${BASE}/api/media_objects/:mediaId`, ({request}) => {
-            capturedRequest = request
-            return HttpResponse.json({media_id: mediaId, title})
-          }),
-        )
-        const response = await apiSource.updateMediaObject({}, {media_object_id: mediaId, title})
-        expect(capturedRequest.headers.get('Authorization')).toEqual('Bearer theJWT')
-        expect(response).toEqual({media_id: mediaId, title})
-      })
     })
   })
 

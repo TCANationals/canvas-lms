@@ -16,16 +16,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React from 'react'
 import {compact, flatMap, groupBy, map} from 'es-toolkit/compat'
 import {getOverriddenAssignees} from '@canvas/context-modules/differentiated-modules/utils/assignToHelper'
-import {showFlashAlert} from '@instructure/platform-alerts'
-import {View} from '@instructure/ui-view'
-import {Link} from '@instructure/ui-link'
-import {useScope as createI18nScope} from '@canvas/i18n'
-import {IconEditLine} from '@instructure/ui-icons'
-
-const I18n = createI18nScope('DueDateOverrideView')
 
 export const cloneObject = object => JSON.parse(JSON.stringify(object))
 
@@ -49,12 +41,6 @@ export const datesFromOverride = override => ({
   due_at: override ? override.due_at : null,
   lock_at: override ? override.lock_at : null,
   unlock_at: override ? override.unlock_at : null,
-  reply_to_topic_due_at: override ? override.reply_to_topic_due_at : null,
-  required_replies_due_at: override ? override.required_replies_due_at : null,
-  peer_review_available_from: override ? override.peer_review_available_from : null,
-  peer_review_due_at: override ? override.peer_review_due_at : null,
-  peer_review_available_to: override ? override.peer_review_available_to : null,
-  peer_review_override_id: override ? override.peer_review_override_id : null,
 })
 
 export const getAllOverridesFromCards = givenCards => {
@@ -95,7 +81,6 @@ export const areCardsEqual = (preSavedCard, currentCard) => {
         override?.course_section_id ||
         override?.student_ids ||
         override?.course_id ||
-        override?.noop_id === '1' ||
         override?.group_id,
     )
     .map(override => {
@@ -277,32 +262,3 @@ export const processModuleOverrides = (overrides, initialModuleOverrides) => {
 
   return withoutModuleOverrides
 }
-
-export const showPostToSisFlashAlert =
-  (assignToButtonId, isTray = false) =>
-  () =>
-    showFlashAlert({
-      message: (
-        <>
-          {I18n.t('Please set a due date or change your selection for the “Sync to SIS” option.')}
-          {isTray && (
-            <>
-              <br />
-              <View display="flex">
-                <View as="div" margin="xx-small none none none" width="25px">
-                  <IconEditLine size="x-small" color="primary" />
-                </View>
-                <Link
-                  margin="xx-small none none none"
-                  isWithinText={false}
-                  onClick={() => document.getElementById(assignToButtonId)?.click()}
-                >
-                  {I18n.t('Manage Due Dates and Assign To')}
-                </Link>
-              </View>
-            </>
-          )}
-        </>
-      ),
-      type: 'error',
-    })

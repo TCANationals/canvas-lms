@@ -98,11 +98,6 @@ module Factories
     course_with_ta(opts)
   end
 
-  def observer_in_course(opts = {})
-    opts[:course] = @course if @course && !opts[:course]
-    course_with_observer(opts)
-  end
-
   def designer_in_course(opts = {})
     opts[:course] = @course if @course && !opts[:course]
     course_with_designer(opts)
@@ -174,7 +169,4 @@ module Factories
     user_data
   end
 
-  def add_linked_observer(student, observer, root_account: nil)
-    UserObservationLink.create_or_restore(student:, observer:, root_account: root_account || Account.default)
-  end
 end

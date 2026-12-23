@@ -27,14 +27,14 @@ import useModuleCourseSearchApi, {
 } from '../../effects/useModuleCourseSearchApi'
 import DirectShareCoursePanel from '../DirectShareCoursePanel'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
 const server = setupServer()
 
 vi.mock('../../effects/useManagedCourseSearchApi')
 vi.mock('../../effects/useModuleCourseSearchApi')
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn().mockReturnValue(vi.fn()),
@@ -113,7 +113,7 @@ describe('DirectShareCoursePanel', () => {
     const {getByText, getAllByText, getByLabelText, queryByText} = render(
       <DirectShareCoursePanel
         sourceCourseId="42"
-        contentSelection={{discussion_topics: ['1123']}}
+        contentSelection={{wiki_pages: ['1123']}}
       />,
     )
     const input = getByLabelText(/select a course/i)
@@ -125,7 +125,7 @@ describe('DirectShareCoursePanel', () => {
     await rtl.waitFor(() => {
       expect(lastRequestBody).toMatchObject({
         migration_type: 'course_copy_importer',
-        select: {discussion_topics: ['1123']},
+        select: {wiki_pages: ['1123']},
         settings: {source_course_id: '42'},
       })
     })
@@ -148,7 +148,7 @@ describe('DirectShareCoursePanel', () => {
     const {getByText, getByLabelText, queryByText} = render(
       <DirectShareCoursePanel
         sourceCourseId="42"
-        contentSelection={{discussion_topics: ['1123']}}
+        contentSelection={{wiki_pages: ['1123']}}
       />,
     )
     const courseSelector = getByText(/select a course/i)

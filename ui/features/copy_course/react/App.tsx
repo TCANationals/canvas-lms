@@ -17,7 +17,7 @@
  */
 import React from 'react'
 import CourseCopy from './components/CourseCopy'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 
 export const App = ({
@@ -26,19 +26,16 @@ export const App = ({
   rootAccountId,
   userTimeZone,
   courseTimeZone,
-  canImportAsNewQuizzes,
 }: {
   courseId: string
   accountId: string
   rootAccountId: string
   userTimeZone?: string
   courseTimeZone?: string
-  canImportAsNewQuizzes: boolean
 }) => {
   return (
     <QueryClientProvider client={queryClient}>
       <CourseCopy
-        canImportAsNewQuizzes={canImportAsNewQuizzes}
         courseId={courseId}
         accountId={accountId}
         rootAccountId={rootAccountId}

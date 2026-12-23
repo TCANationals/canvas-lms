@@ -20,7 +20,7 @@ import {MockedProvider} from '@apollo/client/testing'
 import {render} from '@testing-library/react'
 import {QueryClientProvider} from '@tanstack/react-query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {
   mockAssignmentAndSubmission,
   mockQuery,
@@ -35,11 +35,6 @@ import ContextModuleApi from '../../apis/ContextModuleApi'
 injectGlobalAlertContainers()
 vi.mock('../AttemptSelect')
 vi.mock('../../apis/ContextModuleApi')
-vi.mock('../../../../../shared/immersive-reader/ImmersiveReader', () => {
-  return {
-    initializeReaderButton: vi.fn(),
-  }
-})
 function gradedOverrides() {
   return {
     Submission: {

@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManager} from '@instructure/platform-alerts'
+import {AlertManager} from '@canvas/alerts'
 import {Heading} from '@instructure/ui-heading'
 import {InternalSettingsQuery} from './InternalSettingsQuery'
 import {useScope as createI18nScope} from '@canvas/i18n'

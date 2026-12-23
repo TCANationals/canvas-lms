@@ -17,11 +17,5 @@
  */
 
 export type GlobalRemotes = Partial<{
-  canvascareer: string
   speedgrader: string
-  ltiUsage: string
-  ams: {
-    launch_url: string
-    api_url: string
-  }
 }>

@@ -102,7 +102,7 @@ module RCENextPage
   end
 
   def formatting_dropdown
-    f("button[aria-label='Blocks'")
+    f('button[data-mce-name="blocks"]')
   end
 
   def click_formatting_dropdown
@@ -110,7 +110,7 @@ module RCENextPage
   end
 
   def preformatted_option
-    f('[role^="menuitem"][title=" Preformatted"]')
+    f('[role^="menuitem"][aria-label="Preformatted"]')
   end
 
   def click_preformatted_option
@@ -230,14 +230,6 @@ module RCENextPage
     fj('[data-testid="instructure_links-AccordionSection"] button:contains("Quizzes")')
   end
 
-  def announcements_accordion_button
-    fj('[data-testid="instructure_links-AccordionSection"] button:contains("Announcements")')
-  end
-
-  def discussions_accordion_button
-    fj('[data-testid="instructure_links-AccordionSection"] button:contains("Discussions")')
-  end
-
   def modules_accordion_button
     fj('[data-testid="instructure_links-AccordionSection"] button:contains("Modules")')
   end
@@ -256,14 +248,6 @@ module RCENextPage
 
   def click_quizzes_accordion
     quizzes_accordion_button.click
-  end
-
-  def click_announcements_accordion
-    announcements_accordion_button.click
-  end
-
-  def click_discussions_accordion
-    discussions_accordion_button.click
   end
 
   def click_modules_accordion
@@ -374,7 +358,7 @@ module RCENextPage
   # Header
 
   def header_option
-    f('[role="menuitemcheckbox"][title="Heading 2"]')
+    f('[role="menuitemcheckbox"][aria-label="Heading 2"]')
   end
 
   def click_header_option
@@ -382,7 +366,7 @@ module RCENextPage
   end
 
   def subheader_option
-    f('[role="menuitemcheckbox"][title=" Heading 3"]')
+    f('[role="menuitemcheckbox"][aria-label="Heading 3"]')
   end
 
   def click_subheader_option
@@ -390,7 +374,7 @@ module RCENextPage
   end
 
   def small_header_option
-    f('[role="menuitemcheckbox"][title=" Heading 4"]')
+    f('[role="menuitemcheckbox"][aria-label="Heading 4"]')
   end
 
   def click_small_header_option
@@ -838,7 +822,7 @@ module RCENextPage
   # Embed
 
   def embed_toolbar_button
-    possibly_hidden_toolbar_button('button[title="Embed"]')
+    possibly_hidden_toolbar_button('button[aria-label="Embed"]')
   end
 
   def click_embed_toolbar_button
@@ -853,7 +837,7 @@ module RCENextPage
   end
 
   def lti_favorite_button
-    possibly_hidden_toolbar_button('button[aria-label="Commons Favorites"')
+    possibly_hidden_toolbar_button('button[aria-label="Commons Favorites"]')
   end
 
   def lti_favorite_modal
@@ -861,7 +845,7 @@ module RCENextPage
   end
 
   def lti_tools_button
-    possibly_hidden_toolbar_button('button[aria-label="Apps"][aria-hidden="false"]')
+    possibly_hidden_toolbar_button('button[aria-label="Apps"]')
   end
 
   def lti_tools_button_with_mru
@@ -890,12 +874,8 @@ module RCENextPage
   #=====================================================================================================================
   # Lists
 
-  def lists_toolbar_splitbutton
-    possibly_hidden_toolbar_button('[role="button"][title="Ordered and Unordered Lists"]')
-  end
-
   def lists_toolbar_quickaction
-    possibly_hidden_toolbar_button('[role="button"][title="Ordered and Unordered Lists"] .tox-tbtn')
+    possibly_hidden_toolbar_button('button[data-mce-name="bullist"]')
   end
 
   def click_lists_toolbar_quickaction
@@ -903,7 +883,7 @@ module RCENextPage
   end
 
   def lists_toolbar_menubutton
-    possibly_hidden_toolbar_button('[role="button"][title="Ordered and Unordered Lists"] .tox-split-button__chevron')
+    possibly_hidden_toolbar_button('button[data-mce-name="bullist-chevron"]')
   end
 
   def click_lists_toolbar_menubutton
@@ -1101,7 +1081,7 @@ module RCENextPage
   end
 
   def more_toolbar_button
-    f('button[aria-label="More..."]')
+    f('button[data-mce-name="overflow-button"]')
   end
 
   def click_more_toolbar_button
@@ -1125,16 +1105,11 @@ module RCENextPage
   end
 
   def toolbar_menubutton(button_label)
-    # There are two types of buttons in the toolbar with menus:
-    # Menu buttons are actual <button> elements and can be selected directly
-    # Split buttons aren't <button> but have role="button", and we need the chevron
     possibly_hidden_toolbar_button("[role=toolbar] button[aria-label=\"#{button_label}\"]")
-  rescue Selenium::WebDriver::Error::NoSuchElementError
-    f("[role=toolbar] [aria-label=\"#{button_label}\"] .tox-split-button__chevron")
   end
 
   def toolbar_menuitem(button_or_label, menuitem_label)
-    selector = "[role=menu] [role^=menuitem][title=\"#{menuitem_label}\"]"
+    selector = "[role=menu] [role^=menuitem][aria-label=\"#{menuitem_label}\"]"
 
     begin
       f(selector)
@@ -1151,11 +1126,9 @@ module RCENextPage
   def toolbar_menuitems(button_or_label)
     menubutton = button_or_label.is_a?(String) ? toolbar_menubutton(button_or_label) : button_or_label
 
-    # The aria-owns attribute is only present when the menu is open
-    # So we click the menubutton unless it's already open
-    menubutton.click unless menubutton.attribute("aria-owns")
+    menubutton.click unless menubutton.attribute("aria-expanded") == "true"
 
-    menuid = menubutton.attribute("aria-owns")
+    menuid = menubutton.attribute("aria-controls")
 
     ff("##{menuid} [role^=menuitem]")
   end
@@ -1197,7 +1170,7 @@ module RCENextPage
   end
 
   def menubar_menu_item_css(item_name)
-    "[role^='menuitem'][title='#{item_name}']"
+    "[role^='menuitem'][aria-label='#{item_name}']"
   end
 
   def menubar_menu_item(item_name)

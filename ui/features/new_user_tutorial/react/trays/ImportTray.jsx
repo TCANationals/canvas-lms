@@ -51,7 +51,7 @@ const ImportTray = () => (
     ]}
   >
     {I18n.t(`Easily import or copy content from another Canvas course into
-        your course, or import content from other formats, such as Moodle or QTI.`)}
+        your course, or import a Common Cartridge file.`)}
   </TutorialTrayContent>
 )
 

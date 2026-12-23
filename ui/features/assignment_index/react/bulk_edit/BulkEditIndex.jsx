@@ -17,7 +17,7 @@
  */
 
 import React, {Suspense} from 'react'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 
 const BulkEdit = React.lazy(() => import('./BulkEdit'))
 

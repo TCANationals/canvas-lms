@@ -18,9 +18,9 @@
 
 import React from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
-import ErrorShip from '@instructure/platform-images/assets/ErrorShip.svg'
+import ErrorShip from '@canvas/images/ErrorShip.svg'
 import {ScanHandler} from './ScanHandler'
 import type {ScanViewProps} from '../types'
 

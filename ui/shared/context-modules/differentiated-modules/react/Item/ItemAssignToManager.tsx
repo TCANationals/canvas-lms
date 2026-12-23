@@ -18,7 +18,7 @@
 
 import React from 'react'
 import ItemAssignToTray, {type ItemAssignToTrayProps} from './ItemAssignToTray'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 
 export default function ItemAssignToManager({
@@ -47,9 +47,7 @@ export default function ItemAssignToManager({
   defaultSectionId,
   useApplyButton,
   removeDueDateInput,
-  isCheckpointed,
   onInitialStateSet,
-  postToSIS,
   isTray,
   setOverrides,
 }: ItemAssignToTrayProps) {
@@ -81,9 +79,7 @@ export default function ItemAssignToManager({
         defaultSectionId={defaultSectionId}
         useApplyButton={useApplyButton}
         removeDueDateInput={removeDueDateInput}
-        isCheckpointed={isCheckpointed}
         onInitialStateSet={onInitialStateSet}
-        postToSIS={postToSIS}
         isTray={isTray}
         setOverrides={setOverrides}
       />

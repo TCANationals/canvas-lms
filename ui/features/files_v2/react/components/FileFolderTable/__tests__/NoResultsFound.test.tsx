@@ -20,7 +20,7 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import {NoResultsFound} from '../NoResultsFound'
 
-vi.mock('@instructure/platform-images', () => ({
+vi.mock('@canvas/images', () => ({
   EmptyDesert: () => <div data-testid="empty-desert" />,
 }))
 

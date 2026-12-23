@@ -31,11 +31,8 @@ type SubmissionPartialProp = Pick<
   'excused' | 'missing' | 'late' | 'latePolicyStatus' | 'customGradeStatusId' | 'secondsLate'
 >
 
-function checkedValue(submission: SubmissionPartialProp, anonymizeStudents: boolean) {
-  // If students are anonymized we don't want to leak any information about the submission
-  if (anonymizeStudents) {
-    return 'none'
-  } else if (submission.customGradeStatusId) {
+function checkedValue(submission: SubmissionPartialProp) {
+  if (submission.customGradeStatusId) {
     return submission.customGradeStatusId
   } else if (submission.excused) {
     return 'excused'
@@ -55,9 +52,6 @@ type ColorValues = 'late' | 'missing' | 'excused' | 'extended'
 type StandardOptions = ColorValues | 'none'
 
 export type SubmissionTrayRadioInputGroupProps = {
-  assignment: {
-    anonymizeStudents: boolean
-  }
   colors: Record<ColorValues, string>
   customGradeStatuses?: GradeStatus[]
   customGradeStatusesEnabled: boolean
@@ -76,9 +70,7 @@ export type PendingUpdateData = {
   latePolicyStatus?: string
   secondsLateOverride?: number
   customGradeStatusId?: string
-  subAssignmentTag?: string
 }
-
 type RadioInputOption = {
   name: string
   checked: boolean
@@ -89,7 +81,6 @@ type RadioInputOption = {
 
 export default function SubmissionTrayRadioInputGroup({
   submissionUpdating,
-  assignment,
   colors,
   customGradeStatuses = [],
   customGradeStatusesEnabled,
@@ -115,7 +106,7 @@ export default function SubmissionTrayRadioInputGroup({
     const {
       target: {value},
     } = event
-    const alreadyChecked = checkedValue(submission, assignment.anonymizeStudents) === value
+    const alreadyChecked = checkedValue(submission) === value
     if (alreadyChecked && !submissionUpdating) {
       return
     }
@@ -149,7 +140,7 @@ export default function SubmissionTrayRadioInputGroup({
       const isNone = status === 'none'
       return {
         name: isNone ? I18n.t('None') : statusesTitleMap[status],
-        checked: checkedValue(submission, assignment.anonymizeStudents) === status,
+        checked: checkedValue(submission) === status,
         color: isNone ? undefined : colors[status],
         isCustom: false,
         key: status,
@@ -159,7 +150,7 @@ export default function SubmissionTrayRadioInputGroup({
     const customGradingStatusOptions: RadioInputOption[] = customGradeStatusesEnabled
       ? customGradeStatuses.map(status => ({
           name: status.name,
-          checked: checkedValue(submission, assignment.anonymizeStudents) === status.id,
+          checked: checkedValue(submission) === status.id,
           color: status.color,
           key: status.id,
           isCustom: true,

@@ -25,10 +25,6 @@ class GradeChangeEventTestHarness
     "http://www.example.com"
   end
 
-  def feeds_calendar_url(feed_code)
-    "feed_calendar_url(#{feed_code.inspect})"
-  end
-
   def course_assignment_url(_course, _assignment)
     url_root
   end

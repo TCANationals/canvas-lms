@@ -19,20 +19,12 @@
 import {useEffect, useState, useRef, useMemo} from 'react'
 
 import {useGetAssigneeOptions} from './useGetAssigneeOptions'
-import {getCourseSettings, CourseSettings} from './queryFn'
-import {showFlashError} from '@instructure/platform-alerts'
 import {uniqBy} from 'es-toolkit/compat'
-import {useScope as createI18nScope} from '@canvas/i18n'
 import {type AssigneeOption} from '../../react/Item/types'
-import {useQuery} from '@tanstack/react-query'
-
-const I18n = createI18nScope('differentiated_modules')
-
 interface Props {
   courseId: string
   everyoneOption?: AssigneeOption
   groupCategoryId?: string | null
-  checkMasteryPaths?: boolean
   disableFetch?: boolean // avoid mutating the state when closing the tray
   defaultValues: AssigneeOption[]
   customAllOptions?: AssigneeOption[]
@@ -46,8 +38,8 @@ const useFetchAssignees = ({
   courseId,
   defaultValues,
   groupCategoryId = null,
+  disableFetch = false,
   everyoneOption,
-  checkMasteryPaths = false,
   customAllOptions,
   customSetSearchTerm,
   onError = () => {},
@@ -59,53 +51,22 @@ const useFetchAssignees = ({
   const [hasErrors, setHasErrors] = useState(false)
   const groupCategoryRef = useRef<string | null>(null)
 
-  const shouldFetch = !ENV?.IN_PACED_COURSE
-
   const params: Record<string, string | number> = useMemo(() => {
     return {per_page: 100}
   }, [])
-
-  const {
-    data: fetchedCourseSettings,
-    isSuccess: courseSettingsIsSuccess,
-    isError: courseSettingsIsError,
-    error: courseSettingsError,
-  } = useQuery<CourseSettings>({
-    queryKey: ['courseSettings', courseId],
-    queryFn: getCourseSettings,
-    enabled: shouldFetch && checkMasteryPaths,
-  })
 
   const {baseFetchedOptions, isLoading} = useGetAssigneeOptions({
     allOptions,
     courseId,
     defaultOptions: defaultValues,
     groupCategoryId,
-    shouldFetch,
+    shouldFetch: !disableFetch,
     params,
     setHasErrors,
     onGroupCategoryNotFound,
   })
 
-  const baseDefaultOptions = useMemo(() => {
-    const defaultOptions = everyoneOption ? [everyoneOption] : []
-    if (courseSettingsIsSuccess) {
-      const courseSettings = fetchedCourseSettings
-      if (courseSettings?.conditional_release) {
-        defaultOptions.push({id: 'mastery_paths', value: I18n.t('Mastery Paths')})
-      }
-    }
-
-    return defaultOptions
-  }, [courseSettingsIsSuccess, everyoneOption, fetchedCourseSettings])
-
-  useEffect(() => {
-    if (courseSettingsIsError) {
-      showFlashError(I18n.t('Failed to load course settings'))(courseSettingsError)
-      setHasErrors(true)
-    }
-  }, [courseSettingsIsError, courseSettingsError])
-
+  const baseDefaultOptions = useMemo(() => (everyoneOption ? [everyoneOption] : []), [everyoneOption])
   useEffect(() => {
     const newOptions = uniqBy([...baseDefaultOptions, ...baseFetchedOptions], 'id')
 

@@ -9,7 +9,6 @@
   "ignorePatterns": [
     "**/doc/**",
     "**/es/**",
-    "Jenkinsfile.js",
     "**/ui/shared/jquery/**",
     "**/*.config.*",
     "**/jest/**",

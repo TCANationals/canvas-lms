@@ -247,38 +247,6 @@ describe Enrollment do
         @enrollment.destroy
         expect(override_student).to be_deleted
       end
-
-      context "when the user is a final grader" do
-        before(:once) do
-          @teacher = User.create!
-          @another_teacher = User.create!
-          @course.enroll_teacher(@teacher, enrollment_state: "active", allow_multiple_enrollments: true)
-          @course.enroll_teacher(@another_teacher, enrollment_state: "active", allow_multiple_enrollments: true)
-          2.times { @course.assignments.create!(moderated_grading: true, final_grader: @teacher, grader_count: 2) }
-          @course.assignments.create!(moderated_grading: true, final_grader: @another_teacher, grader_count: 2)
-        end
-
-        it "removes the user as final grader from all course assignments" do
-          expect { @course.enrollments.find_by!(user: @teacher).destroy }.to change {
-            @course.assignments.order(:created_at).pluck(:final_grader_id)
-          }.from([nil, @teacher.id, @teacher.id, @another_teacher.id]).to([nil, nil, nil, @another_teacher.id])
-        end
-
-        it "does not remove the user as final grader from assignments if the user has other active enrollments of the same type" do
-          section_one = @course.course_sections.create!
-          @course.enroll_teacher(@teacher, active_all: true, allow_multiple_enrollments: true, section: section_one)
-          expect { @course.enrollments.find_by!(user: @teacher).destroy }.not_to change {
-            @course.assignments.order(:created_at).pluck(:final_grader_id)
-          }.from([nil, @teacher.id, @teacher.id, @another_teacher.id])
-        end
-
-        it "does not remove the user as final grader from assignments if the user has other active instructor enrollments" do
-          @course.enroll_ta(@teacher, active_all: true, allow_multiple_enrollments: true)
-          expect { @course.enrollments.find_by!(user: @teacher).destroy }.not_to change {
-            @course.assignments.order(:created_at).pluck(:final_grader_id)
-          }.from([nil, @teacher.id, @teacher.id, @another_teacher.id])
-        end
-      end
     end
 
     it "updates user_account_associations" do
@@ -1263,28 +1231,6 @@ describe Enrollment do
     end
   end
 
-  it "does not allow an associated_user_id on a non-observer enrollment" do
-    observed = User.create!
-
-    @enrollment.type = "ObserverEnrollment"
-    @enrollment.associated_user_id = observed.id
-    expect(@enrollment).to be_valid
-
-    @enrollment.type = "StudentEnrollment"
-    expect(@enrollment).not_to be_valid
-
-    @enrollment.associated_user_id = nil
-    expect(@enrollment).to be_valid
-  end
-
-  it "does not allow an associated_user_id = user_id" do
-    observed = User.create!
-    @enrollment.type = "ObserverEnrollment"
-    @enrollment.user_id = observed.id
-    @enrollment.associated_user_id = observed.id
-    expect(@enrollment).not_to be_valid
-  end
-
   it "does not allow an enrollment to be created in a template course" do
     course = course_factory
     course.template = true
@@ -1300,24 +1246,24 @@ describe Enrollment do
       course_with_student(active_all: true)
     end
 
-    it "allows post_to_forum permission on a course if date is current" do
+    it "allows participate_as_student permission on a course if date is current" do
       @enrollment.start_at = 2.days.ago
       @enrollment.end_at = 4.days.from_now
       @enrollment.workflow_state = "active"
       @enrollment.save!
 
       expect(@enrollment.reload.state_based_on_date).to eq :active
-      expect(@course.grants_right?(@enrollment.user, :post_to_forum)).to be(true)
+      expect(@course.grants_right?(@enrollment.user, :participate_as_student)).to be(true)
     end
 
-    it "does not allow post_to_forum permission on a course if date in future" do
+    it "does not allow participate_as_student permission on a course if date in future" do
       @enrollment.start_at = 2.days.from_now
       @enrollment.end_at = 4.days.from_now
       @enrollment.workflow_state = "active"
       @enrollment.save!
 
       expect(@enrollment.reload.state_based_on_date).to eq :accepted
-      expect(@course.grants_right?(@enrollment.user, :post_to_forum)).to be(false)
+      expect(@course.grants_right?(@enrollment.user, :participate_as_student)).to be(false)
     end
 
     it "does not allow read permission on a course if date inactive" do
@@ -1330,36 +1276,31 @@ describe Enrollment do
       @course.save!
       expect(@course.grants_right?(@enrollment.user, :read)).to be(false)
 
-      # post to forum comes from role_override; inactive enrollments should not
-      # get any permissions form role_override
-      expect(@course.grants_right?(@enrollment.user, :post_to_forum)).to be(false)
+      expect(@course.grants_right?(@enrollment.user, :participate_as_student)).to be(false)
     end
 
     it "does not allow read permission on a course if explicitly inactive" do
       @enrollment.workflow_state = "inactive"
       @enrollment.save!
       expect(@course.grants_right?(@enrollment.user, :read)).to be(false)
-      expect(@course.grants_right?(@enrollment.user, :post_to_forum)).to be(false)
+      expect(@course.grants_right?(@enrollment.user, :participate_as_student)).to be(false)
     end
 
-    it "allows read, but not post_to_forum on a course if date completed" do
+    it "allows read, but not participate_as_student on a course if date completed" do
       @enrollment.start_at = 4.days.ago
       @enrollment.end_at = 2.days.ago
       @enrollment.workflow_state = "active"
       @enrollment.save!
       expect(@course.grants_right?(@enrollment.user, :read)).to be(true)
-      # post to forum comes from role_override; completed enrollments should not
-      # get any permissions form role_override
-      expect(@course.grants_right?(@enrollment.user, :post_to_forum)).to be(false)
+      expect(@course.grants_right?(@enrollment.user, :participate_as_student)).to be(false)
     end
 
-    it "allows read, but not post_to_forum on a course if explicitly completed" do
+    it "allows read, but not participate_as_student on a course if explicitly completed" do
       @enrollment.workflow_state = "completed"
       @enrollment.save!
       expect(@course.grants_right?(@enrollment.user, :read)).to be(true)
-      expect(@course.grants_right?(@enrollment.user, :post_to_forum)).to be(false)
+      expect(@course.grants_right?(@enrollment.user, :participate_as_student)).to be(false)
     end
-
     it "grants read rights to account members with the ability to read_roster" do
       role = Role.get_built_in_role("AccountMembership", root_account_id: Account.default.id)
       user = account_admin_user(role:)
@@ -1399,10 +1340,6 @@ describe Enrollment do
 
     it "allows TaEnrollment" do
       expect(Enrollment.typed_enrollment("TaEnrollment")).to eql(TaEnrollment)
-    end
-
-    it "allows ObserverEnrollment" do
-      expect(Enrollment.typed_enrollment("ObserverEnrollment")).to eql(ObserverEnrollment)
     end
 
     it "allows DesignerEnrollment" do
@@ -1466,12 +1403,12 @@ describe Enrollment do
   end
 
   context "notifications" do
-    it "sends out invitations if the course is already published" do
+    it "does not email invitations even if the course is already published" do
       Notification.create!(name: "Enrollment Registration")
       course_with_teacher(active_all: true)
       user_with_pseudonym
       e = @course.enroll_student(@user)
-      expect(e.messages_sent).to include("Enrollment Registration")
+      expect(e.messages_sent).not_to include("Enrollment Registration")
     end
 
     it "does not send out invitations immediately if the course restricts future viewing" do
@@ -1495,36 +1432,19 @@ describe Enrollment do
       end
     end
 
-    it "does not send out invitations to an observer if the student doesn't receive an invitation (e.g. sis import)" do
+    it "does not email students with or without no_notify" do
       Notification.create!(name: "Enrollment Registration", category: "Registration")
 
       course_with_teacher(active_all: true)
       student = user_with_pseudonym
-      observer = user_with_pseudonym
-      add_linked_observer(student, observer)
 
       @course.enroll_student(student, no_notify: true)
       expect(student.messages).to be_empty
-      expect(observer.messages).to be_empty
 
       course_with_teacher(active_all: true)
       @course.enroll_student(student)
       student.reload
-      observer.reload
-      expect(student.messages).not_to be_empty
-      expect(observer.messages).to be_empty
-    end
-
-    it "does not send out invitations to an observer if the course is not published" do
-      Notification.create!(name: "Enrollment Registration", category: "Registration")
-
-      course_with_teacher
-      student = user_with_pseudonym
-      observer = user_with_pseudonym
-      add_linked_observer(student, observer)
-
-      @course.enroll_student(student)
-      expect(observer.messages).to be_empty
+      expect(student.messages).to be_empty
     end
 
     it "does not send out invitations if the course is not yet published" do
@@ -1535,7 +1455,7 @@ describe Enrollment do
       expect(e.messages_sent).not_to include("Enrollment Registration")
     end
 
-    it "sends out invitations for previously-created enrollments when the course is published" do
+    it "makes existing invitations available without email when the course is published" do
       n = Notification.create(name: "Enrollment Registration", category: "Registration")
       course_with_teacher
       user_with_pseudonym
@@ -1547,102 +1467,16 @@ describe Enrollment do
       expect(e).to be_invited
       expect(e.user).not_to be_nil
       expect(e.user.pseudonym).not_to be_nil
-      expect(Message.last).not_to be_nil
-      expect(Message.last.notification).to eql(n)
-      expect(Message.last.to).to eql(@user.email)
+      expect(@user.messages.where(notification: n)).not_to exist
     end
 
-    it "sends out notifications for enrollment acceptance correctly" do
+    it "accepts enrollment without emailing the teacher" do
       teacher = user_with_pseudonym(active_all: true)
-      n = Notification.create!(name: "Enrollment Accepted")
-      NotificationPolicy.create!(notification: n, communication_channel: @user.communication_channel, frequency: "immediately")
+      notification = Notification.create!(name: "Enrollment Accepted")
       course_with_teacher(active_all: true, user: teacher)
-      student = user_factory
-      e = @course.enroll_student(student)
-      e.accept!
-      expect(teacher.messages).to be_exists
-    end
-
-    it "does not send out notifications for enrollment acceptance to admins who are section restricted and in other sections" do
-      teacher = user_with_pseudonym(active_all: true)
-      n = Notification.create!(name: "Enrollment Accepted")
-      NotificationPolicy.create!(notification: n, communication_channel: @user.communication_channel, frequency: "immediately")
-      course_with_teacher(active_all: true, user: teacher)
-      teacher.enrollments.first.update_attribute(:limit_privileges_to_course_section, true)
-      other_section = @course.course_sections.create!
-      e1 = @course.enroll_student(user_factory, section: other_section)
-      e1.accept!
-      expect(teacher.messages).not_to exist
-      e2 = @course.enroll_student(user_factory, section: @course.default_section)
-      e2.accept!
-      expect(teacher.reload.messages).to exist
-    end
-
-    context "for course admin temporary enrollments" do
-      before(:once) do
-        Account.default.enable_feature!(:temporary_enrollments)
-        provider = user_factory(active_all: true)
-        @recipient = user_with_pseudonym(active_all: true)
-        @course = course_with_teacher(active_all: true, user: provider).course
-        pairing = TemporaryEnrollmentPairing.create!(root_account: Account.default, created_by: account_admin_user)
-        @temp_enrollment = @course.enroll_user(@recipient,
-                                               "TeacherEnrollment",
-                                               {
-                                                 role: teacher_role,
-                                                 temporary_enrollment_source_user_id: provider.id,
-                                                 temporary_enrollment_pairing_id: pairing.id,
-                                               })
-      end
-
-      it "does not send out notifications for enrollment acceptance with inactive / future enrollments" do
-        @temp_enrollment.update!(start_at: 1.day.from_now, end_at: 1.week.from_now)
-        n = Notification.create!(name: "Enrollment Accepted")
-        NotificationPolicy.create!(notification: n, communication_channel: @recipient.communication_channel, frequency: "immediately")
-        e = @course.enroll_student(user_factory, section: @course.default_section)
-        e.accept!
-        expect(@recipient.reload.messages).not_to exist
-      end
-
-      it "sends out notifications for enrollment acceptance with active temp enrollments" do
-        @temp_enrollment.update!(start_at: 1.day.ago, end_at: 1.day.from_now)
-        n = Notification.create!(name: "Enrollment Accepted")
-        NotificationPolicy.create!(notification: n, communication_channel: @recipient.communication_channel, frequency: "immediately")
-        e = @course.enroll_student(user_factory, section: @course.default_section)
-        e.accept!
-        expect(@recipient.reload.messages).to exist
-        expect(@recipient.messages.take.notification).to eq(n)
-      end
-
-      it "sends out notifications for enrollment acceptance with non-temporary enrollments" do
-        @course.enroll_user(@recipient, "TeacherEnrollment", { role: teacher_role })
-        n = Notification.create!(name: "Enrollment Accepted")
-        NotificationPolicy.create!(notification: n, communication_channel: @recipient.communication_channel, frequency: "immediately")
-        e = @course.enroll_student(user_factory, section: @course.default_section)
-        e.accept!
-        expect(@recipient.reload.messages).to exist
-        expect(@recipient.messages.take.notification).to eq(n)
-      end
-    end
-  end
-
-  it "does not touch observer when set to skip" do
-    course_model
-    student = user_with_pseudonym
-    observer = user_with_pseudonym
-    old_time = observer.updated_at
-    add_linked_observer(student, observer)
-    @course.enrollments.create(user: student, skip_touch_user: true, type: "StudentEnrollment")
-    expect(observer.reload.updated_at).to eq old_time
-  end
-
-  context "atom" do
-    it "uses the course and user name to derive a title" do
-      expect(@enrollment.to_atom[:title]).to eql("#{@enrollment.user.name} in #{@enrollment.course.name}")
-    end
-
-    it "links to the enrollment" do
-      link_path = @enrollment.to_atom[:link]
-      expect(link_path).to eql("/courses/#{@enrollment.course.id}/enrollments/#{@enrollment.id}")
+      enrollment = @course.enroll_student(user_factory)
+      expect { enrollment.accept! }.not_to change { teacher.messages.where(notification:).count }
+      expect(enrollment).to be_active
     end
   end
 
@@ -2468,7 +2302,6 @@ describe Enrollment do
       # he should be removed from the group
       expect(group.users.size).to eq 1
       expect(group.users).not_to include(user2)
-      expect(group).to have_common_section
     end
 
     it "ungroups the user when the enrollment is rejected" do
@@ -2482,7 +2315,7 @@ describe Enrollment do
       expect(gm.reload).to be_deleted
     end
 
-    it "ungroups the user when a changed enrollment causes conflict" do
+    it "keeps team membership when the student changes sections" do
       # set up course with two users in one section
       user1 = user_model
       user2 = user_model
@@ -2490,44 +2323,7 @@ describe Enrollment do
       section1.enroll_user(user1, "StudentEnrollment")
       section1.enroll_user(user2, "StudentEnrollment")
 
-      # set up a group category in that course with restricted self sign-up and
-      # put both users in one of its groups
       category = group_category
-      category.configure_self_signup(true, true)
-      category.save
-      group = category.groups.create(context: @course)
-      group.add_user(user1)
-      group.add_user(user2)
-      expect(category).not_to have_heterogenous_group
-
-      # move a user to a new section
-      section2 = @course.course_sections.create
-      enrollment = user2.enrollments.first
-      enrollment.course_section = section2
-      enrollment.save
-      group.reload
-      category.reload
-
-      # he should be removed from the group, keeping the group and the category
-      # happily satisfying the self sign-up restriction.
-      expect(group.users.size).to eq 1
-      expect(group.users).not_to include(user2)
-      expect(group).to have_common_section
-      expect(category).not_to have_heterogenous_group
-    end
-
-    it "does not ungroup the user when a the group doesn't care" do
-      # set up course with two users in one section
-      user1 = user_model
-      user2 = user_model
-      section1 = @course.course_sections.create
-      section1.enroll_user(user1, "StudentEnrollment")
-      section1.enroll_user(user2, "StudentEnrollment")
-
-      # set up a group category in that course *without* restrictions on self
-      # sign-up and put both users in one of its groups
-      category = group_category
-      category.configure_self_signup(true, false)
       category.save
       group = category.groups.create(context: @course)
       group.add_user(user1)
@@ -2546,7 +2342,7 @@ describe Enrollment do
       expect(group.users).to include(user2)
     end
 
-    it "ungroups the user from all groups, restricted and unrestricted when completely unenrolling from the course" do
+    it "removes the student from all teams when leaving the course" do
       user1 = user_model name: "Andy"
       user2 = user_model name: "Bruce"
 
@@ -2555,22 +2351,16 @@ describe Enrollment do
       @course.enroll_user(user1, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
       @course.enroll_user(user2, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
 
-      # created category for restricted groups
       res_category = group_category name: "restricted"
-      res_category.configure_self_signup(true, true)
       res_category.save
 
-      # created category for unrestricted groups
       unrestricted_category = group_category name: "unrestricted"
-      unrestricted_category.configure_self_signup(true, false)
       unrestricted_category.save
 
-      # Group 1 - restricted group
       group1 = res_category.groups.create(name: "Group1", context: @course)
       group1.add_user(user1)
       group1.add_user(user2)
 
-      # Group 2 - unrestricted group
       group2 = unrestricted_category.groups.create(name: "Group2 (Unrestricted)", context: @course)
       group2.add_user(user1)
       group2.add_user(user2)
@@ -2583,62 +2373,23 @@ describe Enrollment do
       expect(group2.users.size).to eq 1
       expect(group1.users).not_to include(user2)
       expect(group2.users).not_to include(user2)
-      expect(group1).to have_common_section
     end
 
-    it "ungroups the user from the restricted group when deleting enrollment to one section but user is still enrolled in another section" do
+    it "keeps team membership when the student is still enrolled in another section" do
       user1 = user_model name: "Andy"
       user2 = user_model name: "Bruce"
 
       section1 = @course.course_sections.create name: "Section 1"
       section2 = @course.course_sections.create name: "Section 2"
 
-      # we should have more than one student enrolled in section to exercise common_to_section check.
       @course.enroll_user(user1, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
       @course.enroll_user(user2, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
       # enroll user2 in a second section
       @course.enroll_user(user2, "StudentEnrollment", section: section2, enrollment_state: "active", allow_multiple_enrollments: true)
 
-      # set up a group category for restricted groups
-      # and put both users in one of its groups
-      category = group_category name: "restricted category"
-      category.configure_self_signup(true, true)
-      category.save
-
-      # restricted group
-      group = category.groups.create(name: "restricted group", context: @course)
-      group.add_user(user1)
-      group.add_user(user2)
-
-      # remove user2 from the section (effectively unenrolled from a section of the course)
-      user2.enrollments.where(course_section_id: section1.id).first.destroy
-      group.reload
-
-      # user2 should be removed from the group
-      expect(group.users.size).to eq 1
-      expect(group.users).not_to include(user2)
-      expect(group).to have_common_section
-    end
-
-    it "does not ungroup the user from unrestricted group when deleting enrollment to one section but user is still enrolled in another section" do
-      user1 = user_model name: "Andy"
-      user2 = user_model name: "Bruce"
-
-      section1 = @course.course_sections.create name: "Section 1"
-      section2 = @course.course_sections.create name: "Section 2"
-
-      # we should have more than one student enrolled in section to exercise common_to_section check.
-      @course.enroll_user(user1, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
-      @course.enroll_user(user2, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
-      # enroll user2 in a second section
-      @course.enroll_user(user2, "StudentEnrollment", section: section2, enrollment_state: "active", allow_multiple_enrollments: true)
-
-      # set up a group category for unrestricted groups
       unrestricted_category = group_category name: "unrestricted category"
-      unrestricted_category.configure_self_signup(true, false)
       unrestricted_category.save
 
-      # unrestricted group
       group = unrestricted_category.groups.create(name: "unrestricted group", context: @course)
       group.add_user(user1)
       group.add_user(user2)
@@ -2650,36 +2401,6 @@ describe Enrollment do
       # user2 should not be removed from group 2
       expect(group.users.size).to eq 2
       expect(group.users).to include(user2)
-      expect(group).not_to have_common_section
-    end
-
-    it "does not ungroup the user from restricted group when there's not another user in the group and user is still enrolled in another section" do
-      user1 = user_model name: "Andy"
-
-      section1 = @course.course_sections.create name: "Section 1"
-      section2 = @course.course_sections.create name: "Section 2"
-
-      # enroll user in two sections
-      @course.enroll_user(user1, "StudentEnrollment", section: section1, enrollment_state: "active", allow_multiple_enrollments: true)
-      @course.enroll_user(user1, "StudentEnrollment", section: section2, enrollment_state: "active", allow_multiple_enrollments: true)
-
-      # set up a group category for restricted groups
-      restricted_category = group_category name: "restricted category"
-      restricted_category.configure_self_signup(true, true)
-      restricted_category.save
-
-      # restricted group
-      group = restricted_category.groups.create(name: "restricted group", context: @course)
-      group.add_user(user1)
-
-      # remove user from the section (effectively unenrolled from a section of the course)
-      user1.enrollments.where(course_section_id: section1.id).first.destroy
-      group.reload
-
-      # he should not be removed from the group
-      expect(group.users.size).to eq 1
-      expect(group.users).to include(user1)
-      expect(group).to have_common_section
     end
 
     it "ungroups the user even when there's not another user in the group if the enrollment is deleted" do
@@ -2688,10 +2409,7 @@ describe Enrollment do
       section1 = @course.course_sections.create
       section1.enroll_user(user1, "StudentEnrollment")
 
-      # set up a group category in that course with restricted self sign-up and
-      # put the user in one of its groups
       category = group_category
-      category.configure_self_signup(true, false)
       category.save
       group = category.groups.create(context: @course)
       group.add_user(user1)
@@ -2711,10 +2429,7 @@ describe Enrollment do
       section1 = @course.course_sections.create
       section1.enroll_user(user1, "StudentEnrollment")
 
-      # set up a group category in that course with restricted self sign-up and
-      # put the user in one of its groups
       category = group_category
-      category.configure_self_signup(true, false)
       category.save
       group = category.groups.create(context: @course)
       group.add_user(user1)
@@ -3171,237 +2886,6 @@ describe Enrollment do
     end
   end
 
-  describe "observing users" do
-    before :once do
-      @student = user_factory(active_all: true)
-      @parent = user_with_pseudonym(active_all: true)
-      add_linked_observer(@student, @parent)
-    end
-
-    it "gets new observer enrollments when an observed user gets a new enrollment" do
-      se = course_with_student(active_all: true, user: @student)
-      pe = @parent.observer_enrollments.first
-
-      expect(pe).not_to be_nil
-      expect(pe.course_id).to eql se.course_id
-      expect(pe.course_section_id).to eql se.course_section_id
-      expect(pe.workflow_state).to eql se.workflow_state
-      expect(pe.associated_user_id).to eql se.user_id
-    end
-
-    it 'defaults observer enrollments to "active" state' do
-      course_factory(active_all: true)
-      @course.enroll_student(@student, enrollment_state: "invited")
-      pe = @parent.observer_enrollments.where(course_id: @course).first
-      expect(pe).not_to be_nil
-      expect(pe.workflow_state).to eql "active"
-    end
-
-    it "updates their observer enrollments when an observed user's enrollment is updated" do
-      se = course_with_student(user: @student)
-      pe = @parent.observer_enrollments.first
-      expect(pe).not_to be_nil
-
-      se.invite
-      se.accept
-      expect(pe.reload).to be_active
-
-      se.complete
-      expect(pe.reload).to be_completed
-    end
-
-    it "does not undelete observer enrollments if the student enrollment wasn't already deleted" do
-      se = course_with_student(user: @student)
-      pe = @parent.observer_enrollments.first
-      expect(pe).not_to be_nil
-      pe.destroy
-
-      se.invite
-      expect(pe.reload).to be_deleted
-
-      se.accept
-      expect(pe.reload).to be_deleted
-    end
-
-    it "does not allow an observer to be observed by a user they are observing" do
-      @observed = User.create!
-      @observer = User.create!
-      @course = Course.create!
-
-      @enrollment = StudentEnrollment.create!(user: @observed, course: @course)
-      @enrollment2 = StudentEnrollment.create!(user: @observer, course: @course)
-
-      add_linked_observer(@observed, @observer)
-      add_linked_observer(@observer, @observed)
-
-      @enrollment.type = "ObserverEnrollment"
-      @enrollment.associated_user_id = @enrollment2.user_id
-      @enrollment.save!
-
-      @enrollment2.type = "ObserverEnrollment"
-      @enrollment2.associated_user_id = @enrollment.user_id
-
-      expect(@enrollment).to be_valid
-      expect { @enrollment2.save! }.to raise_error("Validation failed: Associated user Cannot observe observer observing self")
-    end
-
-    it "allows existing observer enrollment cycles to be deleted" do
-      u1 = User.create!
-      u2 = User.create!
-      course = Course.create!
-
-      e1 = ObserverEnrollment.create!(course:, user: u1, associated_user_id: u2.id)
-      e2 = ObserverEnrollment.create!(course:, user: u2)
-      ObserverEnrollment.where(id: e2).update_all(associated_user_id: u1.id) # bypass the validation
-
-      expect(e1).not_to be_valid
-
-      e1.destroy
-
-      expect(e1).to be_valid
-      expect(e1).to be_deleted
-    end
-
-    context "sharding" do
-      specs_require_sharding
-
-      it "allows enrolling a user that is observed from another shard" do
-        se = @shard1.activate do
-          @other_account = Account.create!
-          expect_any_instance_of(User).to receive(:can_be_enrolled_in_course?).and_return(true)
-          course_with_student(account: @other_account, active_all: true, user: @student)
-        end
-        add_linked_observer(@student, @parent, root_account: @other_account)
-        pe = @parent.observer_enrollments.shard(@shard1).first
-
-        expect(pe).not_to be_nil
-        expect(pe.course_id).to eql se.course_id
-        expect(pe.course_section_id).to eql se.course_section_id
-        expect(pe.workflow_state).to eql se.workflow_state
-        expect(pe.associated_user_id).to eql se.user_id
-      end
-    end
-  end
-
-  describe "temporary enrollments" do
-    before(:once) do
-      Account.default.enable_feature!(:temporary_enrollments)
-      @source_user = user_factory(active_all: true)
-      @temporary_enrollment_recipient = user_factory(active_all: true)
-      temporary_enrollment_recipient2 = user_factory(active_all: true)
-      @course1 = course_with_teacher(active_all: true, user: @source_user).course
-      temporary_enrollment_pairing = TemporaryEnrollmentPairing.create!(root_account: Account.default, created_by: account_admin_user)
-      @recipient_temp_enrollment = @course1.enroll_user(
-        @temporary_enrollment_recipient,
-        "TeacherEnrollment",
-        {
-          role: teacher_role,
-          temporary_enrollment_source_user_id: @source_user.id,
-          temporary_enrollment_pairing_id: temporary_enrollment_pairing.id
-        }
-      )
-      course2 = course_with_teacher(active_all: true, user: @source_user).course
-      @recipient2_temp_enrollment = course2.enroll_user(
-        temporary_enrollment_recipient2,
-        "TeacherEnrollment",
-        {
-          role: teacher_role,
-          temporary_enrollment_source_user_id: @source_user.id,
-          temporary_enrollment_pairing_id: temporary_enrollment_pairing.id
-        }
-      )
-    end
-
-    it "retrieves temporary enrollment recipients for provider" do
-      expect(Enrollment.temporary_enrollment_recipients_for_provider(@source_user).sort)
-        .to eq([@recipient_temp_enrollment, @recipient2_temp_enrollment].sort)
-    end
-
-    it "retrieves temporary enrollments for recipient" do
-      expect(Enrollment.temporary_enrollments_for_recipient(@temporary_enrollment_recipient).take)
-        .to eq(@recipient_temp_enrollment)
-    end
-
-    it "returns a boolean value if self is a temporary enrollment" do
-      @recipient2_temp_enrollment.update!(temporary_enrollment_source_user_id: nil)
-      expect(@recipient_temp_enrollment.temporary_enrollment?).to be_truthy
-      expect(@recipient2_temp_enrollment.temporary_enrollment?).to be_falsey
-    end
-
-    describe ".excluding_pending_temporary_enrollments" do
-      it "includes non-temporary enrollments" do
-        student = user_factory(active_all: true)
-        enrollment = @course1.enroll_student(student, enrollment_state: "active")
-
-        expect(Enrollment.excluding_pending_temporary_enrollments).to include(enrollment)
-      end
-
-      it "includes temporary enrollments that have started" do
-        @recipient_temp_enrollment.update!(start_at: 1.day.ago, end_at: 1.week.from_now)
-
-        expect(@recipient_temp_enrollment.enrollment_state.state).to eq("active")
-        expect(Enrollment.excluding_pending_temporary_enrollments).to include(@recipient_temp_enrollment)
-      end
-
-      it "excludes temporary enrollments that have not started yet" do
-        @recipient_temp_enrollment.update!(start_at: 1.day.from_now, end_at: 1.week.from_now)
-
-        # Admin enrollments get 'inactive' when future (not view_restrictable?)
-        expect(@recipient_temp_enrollment.enrollment_state.state).to eq("inactive")
-        expect(Enrollment.excluding_pending_temporary_enrollments).not_to include(@recipient_temp_enrollment)
-      end
-
-      it "includes temporary enrollments with no date restrictions" do
-        expect(Enrollment.excluding_pending_temporary_enrollments).to include(@recipient_temp_enrollment)
-      end
-    end
-
-    describe "#temporary_enrollment_display_state" do
-      it "returns nil for non-temporary enrollments" do
-        student = user_factory(active_all: true)
-        enrollment = @course1.enroll_student(student, enrollment_state: "active")
-        expect(enrollment.temporary_enrollment_display_state).to be_nil
-      end
-
-      it "returns 'active' for current temporary enrollments" do
-        expect(@recipient_temp_enrollment.temporary_enrollment_display_state).to eq("active")
-      end
-
-      it "returns 'future' for future temporary enrollments" do
-        @recipient_temp_enrollment.update!(start_at: 1.day.from_now, end_at: 1.week.from_now)
-        expect(@recipient_temp_enrollment.temporary_enrollment_display_state).to eq("future")
-      end
-
-      it "returns 'completed' for completed temporary enrollments" do
-        @recipient_temp_enrollment.enrollment_state.update!(state: "completed", state_is_current: true)
-        expect(@recipient_temp_enrollment.temporary_enrollment_display_state).to eq("completed")
-      end
-
-      it "returns 'inactive' for deactivated temporary enrollments" do
-        @recipient_temp_enrollment.enrollment_state.update!(state: "inactive", state_is_current: true, state_valid_until: nil)
-        expect(@recipient_temp_enrollment.temporary_enrollment_display_state).to eq("inactive")
-      end
-
-      it "returns 'future' for future student temporary enrollments" do
-        student = user_factory(active_all: true)
-        pairing = TemporaryEnrollmentPairing.create!(root_account: Account.default, created_by: account_admin_user)
-        enrollment = @course1.enroll_user(
-          student,
-          "StudentEnrollment",
-          {
-            role: student_role,
-            temporary_enrollment_source_user_id: @source_user.id,
-            temporary_enrollment_pairing_id: pairing.id
-          }
-        )
-        enrollment.update!(start_at: 1.day.from_now, end_at: 1.week.from_now)
-        # Student enrollments (view_restrictable?) get pending_active when future
-        expect(enrollment.enrollment_state.state).to eq("pending_active")
-        expect(enrollment.temporary_enrollment_display_state).to eq("future")
-      end
-    end
-  end
-
   describe "#can_be_deleted_by" do
     describe "on a student enrollment" do
       let(:user) { instance_double(User, id: 42) }
@@ -3438,34 +2922,6 @@ describe Enrollment do
         expect(@enrollment.can_be_deleted_by(user, @course, session)).to be_falsey
       end
     end
-
-    describe "on an observer enrollment" do
-      let(:user) { instance_double(User, id: 42) }
-      let(:session) { instance_double(ActionDispatch::Request::Session) }
-
-      before do
-        course_with_observer
-        @enrollment.reload
-      end
-
-      it "is true with :remove_observer_from_course" do
-        allow(@course).to receive(:grants_right?).and_return(false)
-        allow(@course).to receive(:grants_right?).with(user, session, :remove_observer_from_course).and_return(true)
-        expect(@enrollment.can_be_deleted_by(user, @course, session)).to be_truthy
-      end
-
-      it "is false with :allow_course_admin_actions but not the granular" do
-        allow(@course).to receive(:grants_right?).and_return(false)
-        allow(@course).to receive(:grants_right?).with(user, session, :allow_course_admin_actions).and_return(true)
-        expect(@enrollment.can_be_deleted_by(user, @course, session)).to be_falsey
-      end
-
-      it "is false otherwise" do
-        allow(@course).to receive(:grants_right?).and_return(false)
-        expect(@enrollment.can_be_deleted_by(user, @course, session)).to be_falsey
-      end
-    end
-
     describe "on a teacher enrollment" do
       let(:user) { instance_double(User, id: 42) }
       let(:session) { instance_double(ActionDispatch::Request::Session) }
@@ -3545,43 +3001,6 @@ describe Enrollment do
       @enrollment.destroy
     end
 
-    context "with mastery paths" do
-      before do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-        assignment_override_model(
-          assignment: @assignments.first,
-          set_type: AssignmentOverride::SET_TYPE_NOOP,
-          set_id: AssignmentOverride::NOOP_MASTERY_PATHS
-        )
-        @override = assignment_override_model(assignment: @assignments.first)
-        @student_override = @override.assignment_override_students.create(user: @student)
-      end
-
-      it "restores assignment override from mastery paths" do
-        @enrollment.destroy
-        expect(@override.reload.workflow_state).to eq "deleted"
-        expect(@student_override.reload.workflow_state).to eq "deleted"
-        @enrollment.enrollment_state.update(state: "invited")
-        @enrollment.update(workflow_state: "invited")
-        @enrollment.reload.accept!
-        expect(@override.reload.workflow_state).to eq "active"
-        expect(@student_override.reload.workflow_state).to eq "active"
-      end
-
-      it "restores student assignment override from mastery paths" do
-        other_student = User.create!
-        @course.enroll_student(other_student, enrollment_state: :active)
-        @override.assignment_override_students.create!(user: other_student)
-        @enrollment.destroy
-        expect(@override.reload.workflow_state).to eq "active"
-        expect(@student_override.reload.workflow_state).to eq "deleted"
-        @enrollment.enrollment_state.update(state: "invited")
-        @enrollment.update(workflow_state: "invited")
-        @enrollment.reload.accept!
-        expect(@override.reload.workflow_state).to eq "active"
-        expect(@student_override.reload.workflow_state).to eq "active"
-      end
-    end
   end
 
   describe "#student_with_conditions?" do
@@ -3872,72 +3291,6 @@ describe Enrollment do
     end
   end
 
-  describe "#sync_microsoft_group" do
-    let(:course) { course_factory }
-    let(:enrollment_type) { "StudentEnrollment" }
-
-    before do
-      MicrosoftSync::Group.create!(course:)
-    end
-
-    # enroll user without running callbacks like update_user_account_associations,
-    # so that the only jobs getting enqueued are the MSFT sync group type
-    def enroll_user
-      course.enroll_user(user_factory, enrollment_type, skip_touch_user: true)
-    end
-
-    context "when feature flag is off" do
-      before do
-        course.root_account.disable_feature!(:microsoft_group_enrollments_syncing)
-      end
-
-      it "does not enqueue a job" do
-        expect { enroll_user }.to not_change { Delayed::Job.where(tag: "MicrosoftSync::StateMachineJob#run_later").count }
-      end
-    end
-
-    context "when feature flag is on" do
-      before do
-        course.root_account.enable_feature!(:microsoft_group_enrollments_syncing)
-      end
-
-      context "when account has turned sync off" do
-        before do
-          course.root_account.settings[:microsoft_sync_enabled] = false
-          course.root_account.save!
-        end
-
-        it "does not enqueue a job" do
-          expect { enroll_user }.to not_change { Delayed::Job.where(tag: "MicrosoftSync::StateMachineJob#run_later").count }
-        end
-      end
-
-      context "when account has turned sync on" do
-        before do
-          course.root_account.settings[:microsoft_sync_enabled] = true
-          course.root_account.save!
-        end
-
-        it "enqueues a job" do
-          expect { enroll_user }.to change { Delayed::Job.where(tag: "MicrosoftSync::StateMachineJob#run_later").count }.by 1
-        end
-
-        it "calls MicrosoftSync::Group#enqueue_future_partial_sync" do
-          expect_any_instance_of(MicrosoftSync::Group).to receive(:enqueue_future_partial_sync)
-          enroll_user
-        end
-
-        context "when the enrollment is a StudentViewEnrollment" do
-          let(:enrollment_type) { "StudentViewEnrollment" }
-
-          it "does not enqueue a job" do
-            expect { enroll_user }.to not_change { Delayed::Job.where(tag: "MicrosoftSync::StateMachineJob#run_later").count }
-          end
-        end
-      end
-    end
-  end
-
   describe ".all_student" do
     before(:once) do
       @student = @user
@@ -3968,102 +3321,6 @@ describe Enrollment do
       it "deleted" do
         @course.update_attribute(:workflow_state, "deleted")
         expect(Enrollment.all_student).not_to include(@enrollment)
-      end
-    end
-  end
-
-  describe "#delete_student_allocation_rules" do
-    context "when the student enrollment is concluded" do
-      before :once do
-        @enrollment1 = course_with_student(active_all: 1)
-        @course = @enrollment1.course
-        @student1 = @enrollment1.user
-        enrollment2 = course_with_student(active_all: 1, course: @course)
-        @student2 = enrollment2.user
-        @assignment = assignment_model(course: @course)
-      end
-
-      it "deletes allocation rules in the course associated to the concluded user" do
-        assessor_rule = AllocationRule.create!(
-          assessor_id: @student1.id,
-          assessee_id: @student2.id,
-          assignment: @assignment,
-          course: @course
-        )
-
-        assessee_rule = AllocationRule.create!(
-          assessor_id: @student2.id,
-          assessee_id: @student1.id,
-          assignment: @assignment,
-          course: @course
-        )
-
-        expect { @enrollment1.conclude }
-          .to change { AllocationRule.where(id: [assessor_rule.id, assessee_rule.id]).pluck(:workflow_state).uniq }
-          .from(["active"]).to(["deleted"])
-      end
-
-      it "doesn't delete allocation rules associated to the concluded user from another course" do
-        other_course = course_factory(active_all: true)
-        other_course.enroll_student(@student1, enrollment_state: "active")
-        other_course.enroll_student(@student2, enrollment_state: "active")
-        other_assignment = assignment_model(course: other_course)
-        other_course_rule = AllocationRule.create!(
-          assessor_id: @student1.id,
-          assessee_id: @student2.id,
-          assignment: other_assignment,
-          course: other_course
-        )
-
-        @enrollment1.conclude
-        expect(other_course_rule.reload.workflow_state).to eq "active"
-      end
-    end
-
-    context "when the student enrollment is deactivated" do
-      before :once do
-        @enrollment1 = course_with_student(active_all: 1)
-        @course = @enrollment1.course
-        @student1 = @enrollment1.user
-        enrollment2 = course_with_student(active_all: 1, course: @course)
-        @student2 = enrollment2.user
-        @assignment = assignment_model(course: @course)
-      end
-
-      it "deletes allocation rules in the course associated to the deactivate user" do
-        assessor_rule = AllocationRule.create!(
-          assessor_id: @student1.id,
-          assessee_id: @student2.id,
-          assignment: @assignment,
-          course: @course
-        )
-
-        assessee_rule = AllocationRule.create!(
-          assessor_id: @student2.id,
-          assessee_id: @student1.id,
-          assignment: @assignment,
-          course: @course
-        )
-
-        expect { @enrollment1.deactivate }
-          .to change { AllocationRule.where(id: [assessor_rule.id, assessee_rule.id]).pluck(:workflow_state).uniq }
-          .from(["active"]).to(["deleted"])
-      end
-
-      it "doesn't delete allocation rules associated to the deactivate user from another course" do
-        other_course = course_factory(active_all: true)
-        other_course.enroll_student(@student1, enrollment_state: "active")
-        other_course.enroll_student(@student2, enrollment_state: "active")
-        other_assignment = assignment_model(course: other_course, peer_reviews: true)
-        other_course_rule = AllocationRule.create!(
-          assessor_id: @student1.id,
-          assessee_id: @student2.id,
-          assignment: other_assignment,
-          course: other_course
-        )
-
-        @enrollment1.deactivate
-        expect(other_course_rule.reload.workflow_state).to eq "active"
       end
     end
   end
@@ -4110,67 +3367,6 @@ describe Enrollment do
     it "does not auto-favorite the new course when the user has never favorited a course" do
       new_enrollment.add_to_favorites
       expect(user.favorites.where(context: new_course)).not_to exist
-    end
-  end
-
-  describe "web conference syncing" do
-    include ExternalToolsSpecHelper
-
-    before do
-      allow(WebConference).to receive(:plugins).and_return(
-        [
-          web_conference_plugin_mock("big_blue_button", { domain: "bbb.instructure.com", secret_dec: "secret" })
-        ]
-      )
-    end
-
-    let(:course) { course_factory(active_all: true) }
-    let(:user) { user_model }
-    let(:teacher) { user_model }
-    let(:conference) do
-      conference = BigBlueButtonConference.create!(
-        title: "Test Conference",
-        user: teacher,
-        context: course
-      )
-      conference.invite_all_enabled = true
-      conference.save!
-      conference
-    end
-
-    it "syncs new active enrollments to invite_all conferences" do
-      conference # Force lazy evaluation to create conference first
-      enrollment = course.enroll_student(user, enrollment_state: "invited")
-
-      expect do
-        enrollment.workflow_state = "active"
-        enrollment.save!
-      end.to change { conference.reload.invitees.include?(user) }.from(false).to(true)
-    end
-
-    it "does not sync to conferences without invite_all" do
-      conference.invite_all_enabled = false
-      conference.save!
-
-      enrollment = course.enroll_student(user, enrollment_state: "invited")
-
-      expect do
-        enrollment.workflow_state = "active"
-        enrollment.save!
-      end.not_to change { conference.reload.invitees.include?(user) }
-    end
-
-    it "respects remove_observers setting" do
-      conference.remove_observers_enabled = true
-      conference.save!
-
-      observer = user_model
-      enrollment = course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "invited")
-
-      expect do
-        enrollment.workflow_state = "active"
-        enrollment.save!
-      end.not_to change { conference.reload.invitees.include?(observer) }
     end
   end
 end

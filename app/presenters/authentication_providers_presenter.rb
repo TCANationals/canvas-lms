@@ -48,14 +48,7 @@ class AuthenticationProvidersPresenter
 
   def login_url_options(aac)
     options = { controller: "login/#{aac.auth_type}", action: :new }
-    if !aac.is_a?(AuthenticationProvider::LDAP) &&
-       configs.many? { |other| other.auth_type == aac.auth_type }
-      if aac.is_a?(AuthenticationProvider::OpenIDConnect) && aac.issuer.present?
-        options[:iss] = aac.issuer
-      else
-        options[:id] = aac
-      end
-    end
+    options[:id] = aac if configs.many? { |other| other.auth_type == aac.auth_type }
     options
   end
 
@@ -63,24 +56,8 @@ class AuthenticationProvidersPresenter
     configs.any?
   end
 
-  def ldap_config?
-    !ldap_configs.empty?
-  end
-
-  def ldap_ips
-    ldap_configs.map(&:ldap_ip).to_sentence
-  end
-
-  def ldap_configs
-    configs.grep(AuthenticationProvider::LDAP)
-  end
-
   def saml_configs
     configs.grep(AuthenticationProvider::SAML)
-  end
-
-  def cas_configs
-    configs.grep(AuthenticationProvider::CAS)
   end
 
   def sso_options
@@ -129,10 +106,6 @@ class AuthenticationProvidersPresenter
     AuthenticationProvider.new(auth_type:, account:)
   end
 
-  def parent_reg_selected
-    account.parent_registration?
-  end
-
   def available_federated_attributes(aac)
     AuthenticationProvider::CANVAS_ALLOWED_FEDERATED_ATTRIBUTES - aac.federated_attributes.keys
   end
@@ -157,5 +130,4 @@ class AuthenticationProvidersPresenter
     suf
   end
 
-  delegate :discovery_page_active?, to: :account
 end

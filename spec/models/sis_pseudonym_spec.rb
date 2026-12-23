@@ -211,13 +211,13 @@ describe SisPseudonym do
 
   context "with multiple acceptable sis pseudonyms" do
     before do
-      ldap_ap = Account.default.authentication_providers.create!(auth_type: "ldap")
-      cas_ap = Account.default.authentication_providers.create!(auth_type: "cas")
+      secondary_ap = Account.default.authentication_providers.create!(auth_type: "saml")
+      primary_ap = Account.default.authentication_providers.create!(auth_type: "saml")
 
       u.pseudonyms.create!(pseud_params("alphabet@example.com")) do |p|
         p.workflow_state = "active"
         p.sis_user_id = "SIS1"
-        p.authentication_provider = cas_ap
+        p.authentication_provider = primary_ap
       end
       u.pseudonyms.create!(pseud_params("zebra@example.com")) do |p|
         p.workflow_state = "active"
@@ -226,7 +226,7 @@ describe SisPseudonym do
       u.pseudonyms.create!(pseud_params("alphabet2@example.com")) do |p|
         p.workflow_state = "active"
         p.sis_user_id = "SIS3"
-        p.authentication_provider = ldap_ap
+        p.authentication_provider = secondary_ap
       end
       u.reload # to clear psuedonyms collection for sure
     end
@@ -241,7 +241,7 @@ describe SisPseudonym do
         found_pseudonym = SisPseudonym.for(u, Account.default)
         expect(found_pseudonym.unique_id).to eq("alphabet@example.com")
         expect(found_pseudonym.position).to eq(1)
-        expect(found_pseudonym.authentication_provider.auth_type).to eq("cas")
+        expect(found_pseudonym.authentication_provider.auth_type).to eq("saml")
       end
     end
 
@@ -259,7 +259,7 @@ describe SisPseudonym do
         found_pseudonym = SisPseudonym.for(u, Account.default)
         expect(found_pseudonym.unique_id).to eq("alphabet@example.com")
         expect(found_pseudonym.position).to eq(1)
-        expect(found_pseudonym.authentication_provider.auth_type).to eq("cas")
+        expect(found_pseudonym.authentication_provider.auth_type).to eq("saml")
       end
     end
   end

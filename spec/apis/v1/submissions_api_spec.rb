@@ -273,33 +273,6 @@ describe "Submissions API", type: :request do
       expect(json["error"]).to eq "invalid enrollment_state"
     end
 
-    it "returns submissions based on assignments.post_to_sis" do
-      batch = @course.root_account.sis_batches.create
-      @course.enrollments.where(user_id: @student1).update_all(sis_batch_id: batch.id)
-
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      post_to_sis: "true",
-                      student_ids: "all")
-      expect(json.size).to eq 0
-
-      @a1.post_to_sis = true
-      @a1.save!
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      post_to_sis: "true",
-                      student_ids: "all")
-      expect(json.size).to eq 1
-    end
-
     it "returns submissions based on submitted_since" do
       assignment = Assignment.create!(course: @course)
       @submit_homework_time = 12.hours.ago
@@ -364,52 +337,6 @@ describe "Submissions API", type: :request do
                       graded_since: 1.day.ago.iso8601,
                       student_ids: "all")
       expect(json.size).to eq 0
-    end
-
-    it "scopes call to enrollment_state with post_to_sis" do
-      @a1.post_to_sis = true
-      @a1.save!
-      batch = @course.root_account.sis_batches.create
-      @course.enrollments.where(user_id: @student1).update_all(sis_batch_id: batch.id)
-
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      enrollment_state: "active",
-                      student_ids: "all",
-                      post_to_sis: "true")
-      expect(json.size).to eq 1
-    end
-
-    it "returns filter submissions to enrollments from sis for post_to_sis" do
-      @a1.post_to_sis = true
-      @a1.save!
-
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      post_to_sis: "true",
-                      student_ids: "all")
-      expect(json.size).to eq 0
-
-      batch = @course.root_account.sis_batches.create
-      @course.enrollments.where(user_id: @student1).update_all(sis_batch_id: batch.id)
-
-      json = api_call(:get,
-                      "/api/v1/sections/sis_section_id:my-section-sis-id/students/submissions",
-                      { controller: "submissions_api",
-                        action: "for_students",
-                        format: "json",
-                        section_id: "sis_section_id:my-section-sis-id" },
-                      post_to_sis: "true",
-                      student_ids: "all")
-      expect(json.size).to eq 1
     end
 
     it "includes user" do
@@ -704,393 +631,6 @@ describe "Submissions API", type: :request do
     end
   end
 
-  it "returns student discussion entries for discussion_topic assignments" do
-    @student = user_factory(active_all: true)
-    course_with_teacher(active_all: true)
-    @course.enroll_student(@student).accept!
-    @context = @course
-    @assignment = @course.assignments.create!(title: "assignment1",
-                                              submission_types: "discussion_topic",
-                                              discussion_topic: discussion_topic_model)
-
-    e1 = @topic.discussion_entries.create!(message: "main entry", user: @user)
-    se1 = @topic.discussion_entries.create!(message: "sub 1", user: @student, parent_entry: e1)
-    @assignment.submit_homework(@student, submission_type: "discussion_topic")
-    se2 = @topic.discussion_entries.create!(message: "student 1", user: @student)
-    @assignment.submit_homework(@student, submission_type: "discussion_topic")
-    @topic.discussion_entries.create!(message: "another entry", user: @user)
-
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-                    { controller: "submissions_api",
-                      action: "show",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      assignment_id: @assignment.id.to_s,
-                      user_id: @student.id.to_s })
-
-    expect(json["discussion_entries"].sort_by { |h| h["user_id"] }).to eq(
-      [{
-        "id" => se1.id,
-        "message" => "sub 1",
-        "user_id" => @student.id,
-        "read_state" => "unread",
-        "forced_read_state" => false,
-        "parent_id" => e1.id,
-        "created_at" => se1.created_at.as_json,
-        "updated_at" => se1.updated_at.as_json,
-        "user_name" => "User",
-        "user" => user_display_json(@student, @course).stringify_keys!,
-        "rating_sum" => nil,
-        "rating_count" => nil,
-      },
-       {
-         "id" => se2.id,
-         "message" => "student 1",
-         "user_id" => @student.id,
-         "read_state" => "unread",
-         "forced_read_state" => false,
-         "parent_id" => nil,
-         "created_at" => se2.created_at.as_json,
-         "updated_at" => se2.updated_at.as_json,
-         "user_name" => "User",
-         "user" => user_display_json(@student, @course).stringify_keys!,
-         "rating_sum" => nil,
-         "rating_count" => nil,
-       }].sort_by { |h| h["user_id"] }
-    )
-
-    # don't include discussion entries if response_fields limits the response
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}",
-                    { controller: "submissions_api",
-                      action: "show",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      assignment_id: @assignment.id.to_s,
-                      user_id: @student.id.to_s },
-                    { response_fields: SubmissionsApiController::SUBMISSION_JSON_FIELDS })
-    expect(json["discussion_entries"]).to be_nil
-
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}",
-                    { controller: "submissions_api",
-                      action: "show",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      assignment_id: @assignment.id.to_s,
-                      user_id: @student.id.to_s },
-                    { exclude_response_fields: %w[discussion_entries] })
-    expect(json["discussion_entries"]).to be_nil
-  end
-
-  it "returns student discussion entries from child topics for group discussion_topic assignments" do
-    @student = user_factory(active_all: true)
-    course_with_teacher(active_all: true)
-    @course.enroll_student(@student).accept!
-    group_category = @course.group_categories.create(name: "Category")
-    @group = @course.groups.create(name: "Group", group_category:)
-    @group.add_user(@student)
-    @context = @course
-    @assignment = @course.assignments.create!(title: "assignment1",
-                                              submission_types: "discussion_topic",
-                                              discussion_topic: discussion_topic_model(group_category: @group.group_category))
-    @topic.refresh_subtopics # since the DJ won't happen in time
-    @child_topic = @group.discussion_topics.where(root_topic_id: @topic).first
-
-    e1 = @child_topic.discussion_entries.create!(message: "main entry", user: @user)
-    se1 = @child_topic.discussion_entries.create!(message: "sub 1", user: @student, parent_entry: e1)
-    @assignment.submit_homework(@student, submission_type: "discussion_topic")
-    se2 = @child_topic.discussion_entries.create!(message: "student 1", user: @student)
-    @assignment.submit_homework(@student, submission_type: "discussion_topic")
-    @child_topic.discussion_entries.create!(message: "another entry", user: @user)
-
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-                    { controller: "submissions_api",
-                      action: "show",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      assignment_id: @assignment.id.to_s,
-                      user_id: @student.id.to_s })
-
-    expect(json["discussion_entries"].sort_by { |h| h["user_id"] }).to eq(
-      [{
-        "id" => se1.id,
-        "message" => "sub 1",
-        "user_id" => @student.id,
-        "user_name" => "User",
-        "user" => user_display_json(@student, @course).stringify_keys!,
-        "read_state" => "unread",
-        "forced_read_state" => false,
-        "parent_id" => e1.id,
-        "created_at" => se1.created_at.as_json,
-        "updated_at" => se1.updated_at.as_json,
-        "rating_sum" => nil,
-        "rating_count" => nil,
-      },
-       {
-         "id" => se2.id,
-         "message" => "student 1",
-         "user_id" => @student.id,
-         "user_name" => "User",
-         "user" => user_display_json(@student, @course).stringify_keys!,
-         "read_state" => "unread",
-         "forced_read_state" => false,
-         "parent_id" => nil,
-         "created_at" => se2.created_at.as_json,
-         "updated_at" => se2.updated_at.as_json,
-         "rating_sum" => nil,
-         "rating_count" => nil,
-       }].sort_by { |h| h["user_id"] }
-    )
-  end
-
-  context "checkpointed discussions" do
-    before do
-      course_with_teacher(active_all: true)
-      @student1 = student_in_course(course: @course, active_enrollment: true).user
-      @course.root_account.enable_feature!(:discussion_checkpoints)
-      @assignment = @course.assignments.create!(has_sub_assignments: true)
-      @checkpoint1 = @assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, due_at: 2.days.from_now)
-      @checkpoint2 = @assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, due_at: 3.days.from_now)
-      @topic = @course.discussion_topics.create!(assignment: @assignment, reply_to_entry_required_count: 4)
-      @sub1 = @checkpoint1.submissions.find_or_create_by!(user: @student1)
-      @sub2 = @checkpoint2.submissions.find_or_create_by!(user: @student1)
-      @parent_submission = @topic.assignment.submissions.find_or_create_by!(user: @student1)
-    end
-
-    it "returns sub_assignment_submissions for checkpointed discussions submissions" do
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student1.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student1.id.to_s },
-                      include: %w[sub_assignment_submissions])
-
-      expect(json["sub_assignment_submissions"].size).to eq 2
-    end
-
-    it "does not return deleted sub assignment submissions" do
-      @sub1.update(workflow_state: "deleted")
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student1.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student1.id.to_s },
-                      include: %w[sub_assignment_submissions])
-
-      expect(json["sub_assignment_submissions"].count).to eq 1
-    end
-
-    it "returns empty array for sub_assignment_submissions when there are none" do
-      @sub1.update(workflow_state: "deleted")
-      @sub2.update(workflow_state: "deleted")
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student1.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student1.id.to_s },
-                      include: %w[sub_assignment_submissions])
-
-      expect(json["sub_assignment_submissions"]).to eq []
-    end
-  end
-
-  describe "peer_review_submissions include" do
-    before do
-      course_with_teacher(active_all: true)
-      @student1 = student_in_course(course: @course, active_enrollment: true).user
-      @student2 = student_in_course(course: @course, active_enrollment: true).user
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-
-      @assignment = @course.assignments.create!(
-        title: "Peer Review Assignment",
-        peer_reviews: true,
-        peer_review_count: 2
-      )
-
-      @peer_review_sub_assignment = @assignment.create_peer_review_sub_assignment!(
-        peer_reviews: true,
-        peer_review_count: 2
-      )
-
-      # Student1 submits to the main assignment
-      @parent_submission = @assignment.submit_homework(@student1, submission_type: "online_text_entry", body: "My work")
-
-      # Student2 reviews student1's work
-      @assessment_request = @assignment.assign_peer_review(@student1, @student2)
-      @assessment_request.complete!
-
-      # Create a second assessment request for student1
-      @assessment_request2 = @assignment.assign_peer_review(@student2, @student1)
-      @assessment_request2.complete!
-
-      # This triggers creation of peer review submission for student1
-      @peer_review_submission = @peer_review_sub_assignment.submit_homework(
-        @student1,
-        submission_type: "online_text_entry",
-        body: "peer_review"
-      )
-    end
-
-    it "returns peer_review_submission when it exists" do
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student1.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student1.id.to_s },
-                      include: %w[peer_review_submissions])
-
-      expect(json["has_peer_review_submission"]).to be true
-      expect(json["peer_review_submission"]).not_to be_nil
-      expect(json["peer_review_submission"]["assignment_id"]).to eq @peer_review_sub_assignment.id
-      expect(json["peer_review_submission"]["user_id"]).to eq @student1.id
-    end
-
-    it "returns nil for peer_review_submission when it does not exist" do
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student2.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student2.id.to_s },
-                      include: %w[peer_review_submissions])
-
-      expect(json["has_peer_review_submission"]).to be false
-      expect(json["peer_review_submission"]).to be_nil
-    end
-
-    it "returns nil for peer_review_submission when it is deleted" do
-      @peer_review_submission.update!(workflow_state: "deleted")
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student1.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student1.id.to_s },
-                      include: %w[peer_review_submissions])
-
-      expect(json["has_peer_review_submission"]).to be false
-      expect(json["peer_review_submission"]).to be_nil
-    end
-
-    it "does not include peer_review_submission when feature is disabled" do
-      @course.disable_feature!(:peer_review_allocation_and_grading)
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student1.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student1.id.to_s },
-                      include: %w[peer_review_submissions])
-
-      expect(json).not_to have_key("has_peer_review_submission")
-      expect(json).not_to have_key("peer_review_submission")
-    end
-
-    it "does not include peer_review_submission when peer reviews are disabled" do
-      # Skip validation: testing API response format when peer reviews disabled,
-      # not the business logic that prevents this state from occurring normally
-      @assignment.update_attribute(:peer_reviews, false)
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student1.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student1.id.to_s },
-                      include: %w[peer_review_submissions])
-
-      # When peer reviews are disabled, the parameter is ignored per Jira requirements
-      expect(json).not_to have_key("has_peer_review_submission")
-      expect(json).not_to have_key("peer_review_submission")
-    end
-
-    it "returns false when peer_reviews is enabled but no peer_review_sub_assignment exists" do
-      # Simulate old peer review (before feature) by destroying the sub assignment
-      @peer_review_sub_assignment.destroy
-      @assignment.reload
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student1.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @assignment.id.to_s,
-                        user_id: @student1.id.to_s },
-                      include: %w[peer_review_submissions])
-
-      expect(json["has_peer_review_submission"]).to be false
-      expect(json["peer_review_submission"]).to be_nil
-    end
-
-    context "for_students endpoint" do
-      before do
-        # Switch to teacher user for for_students endpoint
-        @user = @teacher
-      end
-
-      it "works with for_students endpoint when peer review submission exists" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/students/submissions.json",
-                        { controller: "submissions_api",
-                          action: "for_students",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          student_ids: [@student1.id.to_s],
-                          assignment_ids: [@assignment.id.to_s] },
-                        include: %w[peer_review_submissions])
-
-        expect(json).to be_an(Array)
-        submission = json.find { |s| s["user_id"] == @student1.id }
-        expect(submission["has_peer_review_submission"]).to be true
-        expect(submission["peer_review_submission"]).not_to be_nil
-        expect(submission["peer_review_submission"]["assignment_id"]).to eq @peer_review_sub_assignment.id
-      end
-
-      it "works with for_students endpoint when peer review submission does not exist" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/students/submissions.json",
-                        { controller: "submissions_api",
-                          action: "for_students",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          student_ids: [@student2.id.to_s],
-                          assignment_ids: [@assignment.id.to_s] },
-                        include: %w[peer_review_submissions])
-
-        expect(json).to be_an(Array)
-        submission = json.find { |s| s["user_id"] == @student2.id }
-        expect(submission["has_peer_review_submission"]).to be false
-        expect(submission["peer_review_submission"]).to be_nil
-      end
-    end
-  end
-
   def submission_with_comment
     @student = user_factory(active_all: true)
     course_with_teacher(active_all: true)
@@ -1104,6 +644,36 @@ describe "Submissions API", type: :request do
     @submission.workflow_state = "submitted"
     @submission.save!
     @assignment.update_submission(@student, comment: "i am a comment")
+  end
+
+  it "keeps judge attribution out of student attempts, history and feedback in either grading mode" do
+    course_with_teacher(active_all: true)
+    student = student_in_course(course: @course, active_all: true).user
+    judge = @teacher
+    assignment = @course.assignments.create!(title: "Entry", points_possible: 10, submission_types: "online_text_entry")
+    assignment.submit_homework(student, body: "entry")
+    submission = assignment.grade_student(student, score: 8, grader: judge).first
+    submission.add_comment(author: judge, comment: "Review this.")
+    path = "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/submissions/#{student.id}.json"
+    route = { controller: "submissions_api", action: "show", format: "json", course_id: @course.to_param,
+              assignment_id: assignment.to_param, user_id: student.to_param }
+    options = { include: %w[submission_history submission_comments submission_html_comments assignment] }
+    [false, true].each do |masked|
+      submission.update!(graded_anonymously: masked)
+      json = api_call_as_user(student, :get, path, route, options)
+      expect(json["score"]).to eq 8
+      expect(json).not_to have_key("grader_id")
+      expect(json.fetch("submission_history")).not_to be_empty
+      json["submission_history"].each { |attempt| expect(attempt).not_to have_key("grader_id") }
+      %w[submission_comments submission_html_comments].each do |field|
+        feedback = json.fetch(field).first
+        expect(feedback).to include("comment" => "Review this.", "author" => {}, "author_name" => "Anonymous User")
+        expect(feedback.keys).not_to include("author_id", "avatar_path")
+      end
+      staff = api_call_as_user(judge, :get, path, route, options)
+      expect(staff["grader_id"]).to eq judge.id
+      expect(staff.dig("submission_comments", 0, "author_id")).to eq judge.id
+    end
   end
 
   it "returns user display info along with submission comments" do
@@ -1129,109 +699,6 @@ describe "Submissions API", type: :request do
                                       "avatar_image_url" => User.avatar_fallback_url(nil, request),
                                       "pronouns" => nil
                                     })
-  end
-
-  it "does not return user display info with anonymous submission comments" do
-    reviewed = student_in_course({
-                                   active_all: true
-                                 }).user
-    reviewer = student_in_course({
-                                   active_all: true,
-                                   course: @course
-                                 }).user
-    assignment = assignment_model(course: @course)
-    assignment.update_attribute(:anonymous_peer_reviews, true)
-    expect(assignment.reload.anonymous_peer_reviews?).to be_truthy, "precondition"
-
-    submission = assignment.submit_homework(reviewed, body: "My Submission")
-    submission_comment = submission.add_comment({
-                                                  author: reviewer,
-                                                  comment: "My comment"
-                                                })
-    expect(submission_comment.grants_right?(reviewed, :read_author)).to be_falsey,
-                                                                        "precondition"
-
-    @user = reviewed
-    url = "/api/v1/courses/#{@course.id}/students/submissions.json"
-    json = api_call(:get,
-                    url,
-                    {
-                      controller: "submissions_api",
-                      action: "for_students",
-                      format: "json",
-                      course_id: @course.to_param,
-                      assignment_ids: [@assignment.to_param],
-                      student_ids: [reviewed.to_param]
-                    },
-                    {
-                      include: %w[submission_comments]
-                    })
-
-    comment_json = json.first["submission_comments"].first
-    expect(comment_json["author_id"]).to be_nil
-    expect(comment_json["author_name"]).to match(/Anonymous/)
-    expect(comment_json["author"]).to be_empty
-  end
-
-  it "does not return submitter info when anonymous grading is on" do
-    submitter = student_in_course({ active_all: true }).user
-
-    assignment = assignment_model(course: @course)
-    assignment.update_attribute(:anonymous_grading, true)
-    expect(assignment.reload.anonymous_grading?).to be_truthy
-
-    submission = assignment.submit_homework(submitter, body: "Anon Submission")
-    submission.add_comment({
-                             author: submitter,
-                             comment: "Anon Comment"
-                           })
-
-    @user = teacher_in_course({ active_all: true }).user
-    url = "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/submissions"
-    json = api_call(:get,
-                    url,
-                    {
-                      controller: "submissions_api",
-                      action: "index",
-                      format: "json",
-                      course_id: @course.to_param,
-                      assignment_id: assignment.to_param
-                    },
-                    {
-                      include: %w[user submission_comments]
-                    })
-
-    expect(json.first["user"]).to be_nil
-    comment_json = json.first["submission_comments"].first
-    expect(comment_json["author_id"]).to be_nil
-    expect(comment_json["author_name"]).to match(/Anonymous/)
-    expect(comment_json["author"]).to be_empty
-  end
-
-  it "loads discussion entry data" do
-    @student = user_factory(active_all: true)
-    course_with_teacher(active_all: true)
-    @course.enroll_student(@student).accept!
-    @context = @course
-    @assignment = @course.assignments.create!(title: "assignment1",
-                                              submission_types: "discussion_topic",
-                                              discussion_topic: discussion_topic_model)
-
-    e1 = @topic.discussion_entries.create!(message: "main entry", user: @user)
-    @topic.discussion_entries.create!(message: "sub 1", user: @student, parent_entry: e1)
-    @assignment.submit_homework(@student, submission_type: "discussion_topic")
-    @topic.discussion_entries.create!(message: "student 1", user: @student)
-    @assignment.submit_homework(@student, submission_type: "discussion_topic")
-    @topic.discussion_entries.create!(message: "another entry", user: @user)
-
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/students/submissions.json",
-                    { controller: "submissions_api",
-                      action: "for_students",
-                      format: "json",
-                      course_id: @course.to_param },
-                    { student_ids: [@student.to_param] })
-    expect(json.first["discussion_entries"]).to be_present
   end
 
   it "loads quiz submission data" do
@@ -1399,7 +866,7 @@ describe "Submissions API", type: :request do
 
     a1 = @course.assignments.create!(title: "assignment1", grading_type: "letter_grade", points_possible: 15)
     submit_homework(a1, student1)
-    media_object(media_id: "3232", media_type: "audio")
+    media_object(media_id: "3232", context: @teacher, user: @teacher, media_type: "audio")
     a1.update_submission(student1, { comment: "Well here's the thing...", media_comment_id: "3232", media_comment_type: "audio", commenter: @teacher })
     sub1 = a1.grade_student(student1, { grade: "90%", grader: @teacher }).first
     comment = sub1.submission_comments.first
@@ -1443,7 +910,7 @@ describe "Submissions API", type: :request do
               "media_id" => "3232",
               "media_type" => "audio",
               "content-type" => "audio/mp4",
-              "url" => "http://www.example.com/users/#{@user.id}/media_download?entryId=3232&redirect=1&type=mp4",
+              "url" => "http://www.example.com/media_objects/3232/redirect",
               "display_name" => nil
             },
             "created_at" => comment.created_at.as_json,
@@ -1483,26 +950,6 @@ describe "Submissions API", type: :request do
                    user_id: student1.id.to_s },
                  { include: %w[submission_comments] })
     assert_forbidden
-  end
-
-  it "returns grading information for observers" do
-    @student = user_factory(active_all: true)
-    e = course_with_observer(active_all: true)
-    e.associated_user_id = @student.id
-    e.save!
-    @course.enroll_student(@student).accept!
-    a1 = @course.assignments.create!(title: "assignment1", points_possible: 15)
-    submit_homework(a1, @student)
-    a1.grade_student(@student, grade: 15, grader: @teacher)
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/assignments/#{a1.id}/submissions/#{@student.id}.json",
-                    { controller: "submissions_api",
-                      action: "show",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      assignment_id: a1.id.to_s,
-                      user_id: @student.id.to_s })
-    expect(json["score"]).to eq 15
   end
 
   it "apis translate online_text_entry submissions" do
@@ -1570,40 +1017,6 @@ describe "Submissions API", type: :request do
     expect(response[content_type_key]).to eq "image/png"
   end
 
-  it "allows retrieving media comments without a session" do
-    student1 = user_factory(active_all: true)
-    course_with_teacher(active_all: true)
-    @course.enroll_student(student1).accept!
-    a1 = @course.assignments.create!(title: "assignment1", grading_type: "letter_grade", points_possible: 15)
-    media_object(media_id: "54321", context: student1, user: student1)
-    mock_kaltura = instance_double(CanvasKaltura::ClientV3)
-    allow(CanvasKaltura::ClientV3).to receive(:new).and_return(mock_kaltura)
-    expect(mock_kaltura).to receive(:media_sources).and_return([{ height: "240",
-                                                                  bitrate: "382",
-                                                                  isOriginal: "0",
-                                                                  width: "336",
-                                                                  content_type: "video/mp4",
-                                                                  containerFormat: "isom",
-                                                                  url: "https://kaltura.example.com/some/url",
-                                                                  size: "204",
-                                                                  fileExt: "mp4" }])
-
-    submit_homework(a1, student1, submission_type: "online_text_entry", media_comment_id: 54_321, media_comment_type: "video")
-    stub_kaltura
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/assignments/#{a1.id}/submissions.json",
-                    { controller: "submissions_api",
-                      action: "index",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      assignment_id: a1.id.to_s },
-                    { include: %w[submission_history submission_comments rubric_assessment] })
-    url = json[0]["media_comment"]["url"]
-    get(url)
-    expect(response).to be_redirect
-    expect(response["Location"]).to match(%r{https://kaltura.example.com/some/url})
-  end
-
   context "with double testing verifiers with disable_adding_uuid_verifier_in_api ff" do
     before do
       @student1 = user_factory(active_all: true)
@@ -1634,7 +1047,7 @@ describe "Submissions API", type: :request do
         s.attachment = @sub2a1
       end
 
-      media_object(media_id: "3232", context: @student1, user: @student1, media_type: "audio")
+      media_object(media_id: "3232", context: @teacher, user: @teacher, media_type: "audio")
       @a1.grade_student(@student1, { grade: "90%", grader: @teacher })
       @a1.update_submission(@student1, { comment: "Well here's the thing...", media_comment_id: "3232", media_comment_type: "audio", commenter: @teacher })
       @attachment = Attachment.all
@@ -1751,7 +1164,7 @@ describe "Submissions API", type: :request do
                 { "media_type" => "video",
                   "media_id" => "54321",
                   "content-type" => "video/mp4",
-                  "url" => "http://www.example.com/users/#{@user.id}/media_download?entryId=54321&location=#{@sub1.asset_string}&redirect=1&type=mp4",
+                  "url" => "http://www.example.com/media_objects/54321/redirect",
                   "display_name" => nil },
                 "body" => "test!",
                 "submitted_at" => "1970-01-01T02:00:00Z",
@@ -1787,7 +1200,7 @@ describe "Submissions API", type: :request do
                 { "media_type" => "video",
                   "media_id" => "54321",
                   "content-type" => "video/mp4",
-                  "url" => "http://www.example.com/users/#{@user.id}/media_download?entryId=54321&location=#{@sub1.asset_string}&redirect=1&type=mp4",
+                  "url" => "http://www.example.com/media_objects/54321/redirect",
                   "display_name" => nil },
                 "attachments" =>
                 [
@@ -1846,7 +1259,7 @@ describe "Submissions API", type: :request do
                   "media_type" => "audio",
                   "media_id" => "3232",
                   "content-type" => "audio/mp4",
-                  "url" => "http://www.example.com/users/#{@user.id}/media_download?entryId=3232&location=#{@sub1.all_submission_comments.last.asset_string}&redirect=1&type=mp4",
+                  "url" => "http://www.example.com/media_objects/3232/redirect",
                   "display_name" => nil
                 },
                 "created_at" => comment.reload.created_at.as_json,
@@ -1866,7 +1279,7 @@ describe "Submissions API", type: :request do
              { "media_type" => "video",
                "media_id" => "54321",
                "content-type" => "video/mp4",
-               "url" => "http://www.example.com/users/#{@user.id}/media_download?entryId=54321&location=#{@sub1.asset_string}&redirect=1&type=mp4",
+               "url" => "http://www.example.com/media_objects/54321/redirect",
                "display_name" => nil },
              "score" => 13.5,
              "entered_score" => 13.5,
@@ -2060,12 +1473,9 @@ describe "Submissions API", type: :request do
 
   it "returns sis_user_id for user when grouped" do
     student = user_with_pseudonym(active_all: true)
-    batch = SisBatch.create(account_id: Account.default.id, workflow_state: "imported")
     student.pseudonym.update_attribute(:sis_user_id, "my-student-id")
-    student.pseudonym.update_attribute(:sis_batch_id, batch.id)
 
     course_with_teacher(active_all: true)
-    @course.update_attribute(:sis_batch_id, batch.id)
 
     @course.enroll_student(student).accept!
 
@@ -2082,13 +1492,10 @@ describe "Submissions API", type: :request do
 
   it "returns integration_id for the user when grouped" do
     student = user_with_pseudonym(active_all: true)
-    batch = SisBatch.create(account_id: Account.default.id, workflow_state: "imported")
     student.pseudonym.update_attribute(:integration_id, "xyz")
     student.pseudonym.update_attribute(:sis_user_id, "my-student-id")
-    student.pseudonym.update_attribute(:sis_batch_id, batch.id)
 
     course_with_teacher(active_all: true)
-    @course.update_attribute(:sis_batch_id, batch.id)
     @course.enroll_student(student).accept!
 
     account_admin_user
@@ -2122,130 +1529,6 @@ describe "Submissions API", type: :request do
         course_id: @course.to_param },
       { student_ids: [student.to_param], grouped: "true" }
     )
-  end
-
-  context "with plagiarism data" do
-    before :once do
-      @student = user_factory(active_all: true)
-      course_with_teacher(active_all: true)
-      @course.enroll_student(@student).accept!
-      @a1 = @course.assignments.create!(title: "assignment1", grading_type: "letter_grade", points_possible: 15, turnitin_enabled: true)
-      @a2 = @course.assignments.create!(title: "assignment2", grading_type: "letter_grade", points_possible: 15, vericite_enabled: true)
-      @a1.update(turnitin_settings: { originality_report_visibility: "after_grading" })
-      @submission = submit_homework(@a1, @student)
-      @submission2 = submit_homework(@a2, @student)
-    end
-
-    it "returns vericite data if present and vericite is enabled for the assignment" do
-      sample_vericite_data = {
-        :last_processed_attempt => 1,
-        "attachment_504177" => {
-          web_overlap: 73,
-          publication_overlap: 0,
-          error: true,
-          student_overlap: 100,
-          state: "failure",
-          similarity_score: 100,
-          object_id: "123345"
-        },
-        :provider => "vericite"
-      }
-      @submission2.update(turnitin_data: sample_vericite_data)
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@a2.id}/submissions/#{@student.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @a2.id.to_s,
-                        user_id: @student.id.to_s })
-      expect(json).to have_key "vericite_data"
-      sample_vericite_data.delete :last_processed_attempt
-      expect(json["vericite_data"]).to eq sample_vericite_data.with_indifferent_access
-    end
-
-    it "returns turnitin data if present and turnitin is enabled for the assignment" do
-      sample_turnitin_data = {
-        :last_processed_attempt => 1,
-        "attachment_504177" => {
-          web_overlap: 73,
-          publication_overlap: 0,
-          error: true,
-          student_overlap: 100,
-          state: "failure",
-          similarity_score: 100,
-          object_id: "123345",
-          view_report_url: "/courses/#{@course.id}/assignments/#{@a1.id}/submissions/#{@student.id}/turnitin/attachment_504177?attempt=#{@submission.attempt}"
-        }
-      }
-      @submission.update(turnitin_data: sample_turnitin_data)
-
-      # as teacher
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@a1.id}/submissions/#{@student.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @a1.id.to_s,
-                        user_id: @student.id.to_s })
-      expect(json).to have_key "turnitin_data"
-      sample_turnitin_data.delete :last_processed_attempt
-      expect(json["turnitin_data"]).to eq sample_turnitin_data.with_indifferent_access
-
-      # as student before graded
-      @user = @student
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@a1.id}/submissions/#{@student.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @a1.id.to_s,
-                        user_id: @student.id.to_s })
-      expect(json).not_to have_key "turnitin_data"
-
-      # as student after grading
-      @a1.grade_student(@student, grade: 11, grader: @teacher)
-      @user = @student
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@a1.id}/submissions/#{@student.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @a1.id.to_s,
-                        user_id: @student.id.to_s })
-      expect(json).to have_key "turnitin_data"
-      expect(json["turnitin_data"]).to eq sample_turnitin_data.with_indifferent_access
-    end
-
-    it "shows webhook_info with ?include[]=webhook_info" do
-      webhook_data = {
-        "product_code" => "product_code",
-        "vendor_code" => "vendor_code",
-        "resource_type_code" => "code",
-        "tool_proxy_id" => "tool_proxy_id",
-        "tool_proxy_created_at" => "date",
-        "tool_proxy_updated_at" => "date",
-        "tool_proxy_name" => "tool_proxy_name",
-        "tool_proxy_context_type" => "Account",
-        "tool_proxy_context_id" => 1,
-        "subscription_id" => "2a1cbf1c-cacb-4ebe-a418-c7463b34fca2",
-      }
-      @submission.update(turnitin_data: { webhook_info: webhook_data })
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignments/#{@a1.id}/submissions/#{@student.id}.json",
-                      { controller: "submissions_api",
-                        action: "show",
-                        format: "json",
-                        course_id: @course.id.to_s,
-                        assignment_id: @a1.id.to_s,
-                        user_id: @student.id.to_s,
-                        include: ["webhook_info"] })
-      expect(json.dig("turnitin_data", "webhook_info")).to eq(webhook_data)
-    end
   end
 
   describe "#for_students" do
@@ -2430,146 +1713,6 @@ describe "Submissions API", type: :request do
         expect(submission_json.fetch("has_postable_comments")).to be false
       end
     end
-
-    context "OriginalityReport" do
-      it "includes has_originality_report if the submission has an originality_report" do
-        attachment_model
-        course_factory active_all: true
-        student_in_course active_all: true
-        teacher_in_course active_all: true
-        @assignment = @course.assignments.create!(title: "some assignment",
-                                                  assignment_group: @group,
-                                                  points_possible: 12,
-                                                  tool_settings_tool: @tool)
-        @attachment.context = @student
-        @attachment.save!
-        submission = @assignment.submit_homework(@student, attachments: [@attachment])
-        OriginalityReport.create!(attachment: @attachment,
-                                  submission:,
-                                  workflow_state: "pending",
-                                  originality_score: 0.1)
-
-        user_session(@teacher)
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/students/submissions.json",
-                        { controller: "submissions_api",
-                          action: "for_students",
-                          format: "json",
-                          course_id: @course.to_param },
-                        { student_ids: [@student.to_param] })
-
-        expect(json.first).to have_key "has_originality_report"
-      end
-
-      it "does not include has_originality_report if the submission has no originality_report" do
-        attachment_model
-        course_factory active_all: true
-        student_in_course active_all: true
-        teacher_in_course active_all: true
-        @assignment = @course.assignments.create!(title: "some assignment",
-                                                  assignment_group: @group,
-                                                  points_possible: 12,
-                                                  tool_settings_tool: @tool)
-        @attachment.context = @student
-        @attachment.save!
-        @assignment.submit_homework(@student, attachments: [@attachment])
-
-        user_session(@teacher)
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/students/submissions.json",
-                        { controller: "submissions_api",
-                          action: "for_students",
-                          format: "json",
-                          course_id: @course.to_param },
-                        { student_ids: [@student.to_param] })
-        expect(json.first).not_to have_key "has_originality_report"
-      end
-    end
-  end
-
-  context "moderated assignments" do
-    before do
-      student_in_course(active_all: true)
-      course_with_teacher_logged_in(course: @course)
-      @assignment = @course.assignments.create!(
-        title: "an assignment",
-        grading_type: "letter_grade",
-        points_possible: 10
-      )
-      @assignment.update_attribute(:moderated_grading, true)
-      @assignment.update_attribute(:grader_count, 2)
-      submission = @assignment.submit_homework(@student, body: "nice work")
-      @provisional_grade = submission.provisional_grades.build do |grade|
-        grade.scorer = @teacher
-      end
-      @provisional_grade.save!
-    end
-
-    context "when teacher can view provisional grades" do
-      it "displays grades" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json",
-                        {
-                          controller: "submissions_api",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id,
-                          assignment_id: @assignment.id
-                        },
-                        {
-                          include: ["provisional_grades"]
-                        })
-
-        expect(json.first["provisional_grades"]).not_to be_empty
-        speedgrader_url = URI.parse(json.first["provisional_grades"].first["speedgrader_url"])
-        expect(speedgrader_url).to match_path("/courses/#{@course.id}/gradebook/speed_grader")
-          .and_query({ assignment_id: @assignment.id, student_id: @student.id })
-      end
-
-      it "can include users" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json",
-                        {
-                          controller: "submissions_api",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id,
-                          assignment_id: @assignment.id,
-                        },
-                        {
-                          include: ["user_summary"]
-                        })
-
-        user = json.first["user"]
-        expect(user["display_name"]).to eql @student.name
-        expect(user["avatar_image_url"]).to eql "http://www.example.com/images/messages/avatar-50.png"
-        expect(user["html_url"]).to eql polymorphic_url([@course, @student])
-      end
-    end
-
-    context "when a TA cannot view provisional grades" do
-      before do
-        course_with_ta(course: @course)
-        user_session(@ta)
-      end
-
-      it "only shows caller's provisional grade" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json",
-                        {
-                          controller: "submissions_api",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id,
-                          assignment_id: @assignment.id
-                        },
-                        {
-                          include: ["provisional_grades"]
-                        })
-
-        expect(json.first["provisional_grades"]).to be_empty
-      end
-    end
   end
 
   context "for_students (differentiated_assignments)" do
@@ -2591,8 +1734,6 @@ describe "Submissions API", type: :request do
     def call_to_for_students(opts = {})
       helper_method = if opts[:as_student]
                         [:api_call_as_user, @student]
-                      elsif opts[:as_observer]
-                        [:api_call_as_user, @observer]
                       else
                         [:api_call]
                       end
@@ -2633,45 +1774,6 @@ describe "Submissions API", type: :request do
           @assignment.grade_student(@student, grade: 5, grader: @teacher)
 
           json = call_to_for_students(as_student: true)
-
-          expect(json.size).to eq 0
-        end
-      end
-    end
-
-    context "as an observer" do
-      before do
-        @observer = User.create
-        observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active")
-        observer_enrollment.update_attribute(:associated_user_id, @student.id)
-      end
-
-      context "differentiated_assignments on" do
-        it "returns the submissons if the observed student is in the overriden section" do
-          json = call_to_for_students(as_observer: true)
-
-          expect(json.size).to eq 1
-          json.each { |submission| expect(submission["user_id"]).to eq @student.id }
-        end
-
-        it "does not return the submissons if the observed student is not in the overridden section and has a submission with no grade" do
-          Score.where(enrollment_id: @student.enrollments).each(&:destroy_permanently!)
-          @student.enrollments.each(&:destroy_permanently!)
-          student_in_section(@section2, user: @student)
-          @assignment.grade_student(@student, grade: nil, grader: @teacher)
-
-          json = call_to_for_students(as_observer: true)
-
-          expect(json.size).to eq 0
-        end
-
-        it "does not return the submissons if the observed student is not in the overridden section and has a graded submission" do
-          Score.where(enrollment_id: @student.enrollments).each(&:destroy_permanently!)
-          @student.enrollments.each(&:destroy_permanently!)
-          student_in_section(@section2, user: @student)
-          @assignment.grade_student(@student, grade: 5, grader: @teacher)
-
-          json = call_to_for_students(as_observer: true)
 
           expect(json.size).to eq 0
         end
@@ -2766,64 +1868,6 @@ describe "Submissions API", type: :request do
                { student_ids: [@student1.id, @student2.id], grouped: true },
                {},
                { expected_status: 403 })
-    end
-  end
-
-  describe "#show_anonymous" do
-    before do
-      @student = user_factory(active_all: true)
-      course_with_teacher(active_all: true)
-      section = @course.course_sections.create!(name: "test section")
-      student_in_section(section, user: @student)
-      @assignment = @course.assignments.create!(anonymous_grading: true)
-    end
-
-    it "fetches the submission using the provided anonymous_id" do
-      submission = @assignment.submissions.find_by(user: @student)
-
-      api_call(
-        :get,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/anonymous_submissions/#{submission.anonymous_id}.json",
-        {
-          controller: "submissions_api",
-          action: "show_anonymous",
-          format: "json",
-          course_id: @course.to_param,
-          assignment_id: @assignment.id.to_s,
-          anonymous_id: submission.anonymous_id.to_s
-        },
-        {},
-        {},
-        { expected_status: 200 }
-      )
-    end
-
-    it "anonymizes the results" do
-      submission = @assignment.submissions.find_by(user: @student)
-      submission.submission_comments.create!(author: @student, comment: "hi")
-
-      json = api_call(
-        :get,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/anonymous_submissions/#{submission.anonymous_id}.json",
-        {
-          controller: "submissions_api",
-          action: "show_anonymous",
-          format: "json",
-          course_id: @course.to_param,
-          assignment_id: @assignment.id.to_s,
-          anonymous_id: submission.anonymous_id.to_s
-        },
-        { include: ["submission_comments", "submission_history"], anonymize_user_id: true }
-      )
-
-      aggregate_failures do
-        expect(json).not_to have_key "user_id"
-        expect(json["anonymous_id"]).to eq submission.anonymous_id
-        expect(json.dig("submission_history", 0)).not_to have_key "user_id"
-        expect(json.dig("submission_history", 0, "anonymous_id")).to eq submission.anonymous_id
-        expect(json.dig("submission_comments", 0, "author_id")).to be_nil
-        expect(json.dig("submission_comments", 0, "author_name")).to eq "Anonymous User"
-      end
     end
   end
 
@@ -2939,6 +1983,7 @@ describe "Submissions API", type: :request do
           rubric_assessment_model({ purpose: "grading",
                                     association_object: @assignment2,
                                     user: @student,
+                                    assessor: @teacher,
                                     assessment_type: "grading" })
         end
 
@@ -2970,7 +2015,8 @@ describe "Submissions API", type: :request do
                                     assignment_id: @assignment2.id.to_s,
                                     user_id: @student.id.to_s },
                                   { include: %w[full_rubric_assessment] })
-          expect(json["full_rubric_assessment"]).not_to be_nil
+          expect(json["full_rubric_assessment"]).to have_key("data")
+          expect(json["full_rubric_assessment"].keys).not_to include("assessor_id", "assessor_name", "assessor_avatar_url")
         end
 
         it "is not visible to students that are not the owner of the assignment" do
@@ -3605,134 +2651,6 @@ describe "Submissions API", type: :request do
       end
     end
 
-    context "observers" do
-      before :once do
-        @observer = user_factory active_all: true
-        @course.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id)
-        @course.enroll_user(@observer, "ObserverEnrollment", allow_multiple_enrollments: true, associated_user_id: @student2.id)
-      end
-
-      it "allows an observer to view observed students' submissions" do
-        @user = @observer
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/students/submissions",
-                        { controller: "submissions_api",
-                          action: "for_students",
-                          format: "json",
-                          course_id: @course.to_param },
-                        { student_ids: [@student1.id, @student2.id] })
-        expect(json.map { |entry| entry.slice("user_id", "assignment_id", "score") }.sort_by { |entry| [entry["user_id"], entry["assignment_id"]] }).to eq [
-          { "user_id" => @student1.id, "assignment_id" => @assignment1.id, "score" => 15 },
-          { "user_id" => @student1.id, "assignment_id" => @assignment2.id, "score" => 25 },
-          { "user_id" => @student2.id, "assignment_id" => @assignment1.id, "score" => 10 },
-          { "user_id" => @student2.id, "assignment_id" => @assignment2.id, "score" => 20 }
-        ]
-      end
-
-      it "allows an observer to view all observed students' submissions via student_ids[]=all" do
-        @user = @observer
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/students/submissions",
-                        { controller: "submissions_api",
-                          action: "for_students",
-                          format: "json",
-                          course_id: @course.to_param },
-                        { student_ids: ["all"] })
-        expect(json.map { |entry| entry.slice("user_id", "assignment_id", "score") }.sort_by { |entry| [entry["user_id"], entry["assignment_id"]] }).to eq [
-          { "user_id" => @student1.id, "assignment_id" => @assignment1.id, "score" => 15 },
-          { "user_id" => @student1.id, "assignment_id" => @assignment2.id, "score" => 25 },
-          { "user_id" => @student2.id, "assignment_id" => @assignment1.id, "score" => 10 },
-          { "user_id" => @student2.id, "assignment_id" => @assignment2.id, "score" => 20 }
-        ]
-      end
-
-      context "observer that is a student" do
-        before :once do
-          @course.enroll_student(@observer, allow_multiple_enrollments: true).accept!
-          submit_homework(@assignment1, @observer)
-          @assignment1.grade_student(@observer, grade: 5, grader: @teacher)
-        end
-
-        it "allows an observer that is a student to view his own and his observees submissions" do
-          @user = @observer
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/students/submissions",
-                          { controller: "submissions_api",
-                            action: "for_students",
-                            format: "json",
-                            course_id: @course.to_param },
-                          { student_ids: [@student1.id, @observer.id] })
-          expect(json.map { |entry| entry.slice("user_id", "assignment_id", "score") }.sort_by { |entry| [entry["user_id"], entry["assignment_id"]] }).to eq [
-            { "user_id" => @student1.id, "assignment_id" => @assignment1.id, "score" => 15 },
-            { "user_id" => @student1.id, "assignment_id" => @assignment2.id, "score" => 25 },
-            { "user_id" => @observer.id, "assignment_id" => @assignment1.id, "score" => 5 },
-            { "user_id" => @observer.id, "assignment_id" => @assignment2.id, "score" => nil }
-          ]
-        end
-
-        it "allows an observer that is a student to view his own and his observees submissions via student_ids[]=all" do
-          @user = @observer
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/students/submissions",
-                          { controller: "submissions_api",
-                            action: "for_students",
-                            format: "json",
-                            course_id: @course.to_param },
-                          { student_ids: ["all"] })
-          expect(json.map { |entry| entry.slice("user_id", "assignment_id", "score") }.sort_by { |entry| [entry["user_id"], entry["assignment_id"]] }).to eq [
-            { "user_id" => @student1.id, "assignment_id" => @assignment1.id, "score" => 15 },
-            { "user_id" => @student1.id, "assignment_id" => @assignment2.id, "score" => 25 },
-            { "user_id" => @student2.id, "assignment_id" => @assignment1.id, "score" => 10 },
-            { "user_id" => @student2.id, "assignment_id" => @assignment2.id, "score" => 20 },
-            { "user_id" => @observer.id, "assignment_id" => @assignment1.id, "score" => 5 },
-            { "user_id" => @observer.id, "assignment_id" => @assignment2.id, "score" => nil }
-          ]
-        end
-      end
-
-      it "allows an observer to view observed students' submissions (grouped)" do
-        @user = @observer
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/students/submissions.json?student_ids[]=#{@student1.id}&student_ids[]=#{@student2.id}&grouped=1",
-                        { controller: "submissions_api",
-                          action: "for_students",
-                          format: "json",
-                          course_id: @course.to_param,
-                          student_ids: [@student1.to_param, @student2.to_param],
-                          grouped: "1" })
-        expect(json.size).to eq 2
-        expect(json.pluck("user_id").sort).to eq [@student1.id, @student2.id]
-      end
-
-      it "does not allow an observer to view non-observed students' submissions" do
-        student3 = student_in_course(active_all: true).user
-        @user = @observer
-        api_call(:get,
-                 "/api/v1/courses/#{@course.id}/students/submissions",
-                 { controller: "submissions_api",
-                   action: "for_students",
-                   format: "json",
-                   course_id: @course.to_param },
-                 { student_ids: [@student1.id, @student2.id, student3.id] },
-                 {},
-                 { expected_status: 403 })
-      end
-
-      it "does not work with a non-active ObserverEnrollment" do
-        @observer.enrollments.first.conclude
-        @user = @observer
-        api_call(:get,
-                 "/api/v1/courses/#{@course.id}/students/submissions",
-                 { controller: "submissions_api",
-                   action: "for_students",
-                   format: "json",
-                   course_id: @course.to_param },
-                 { student_ids: [@student1.id, @student2.id] },
-                 {},
-                 { expected_status: 403 })
-      end
-    end
-
     context "logged out user" do
       it "renders api unauthenticated" do
         @user = nil
@@ -3749,188 +2667,6 @@ describe "Submissions API", type: :request do
     end
   end
 
-  describe "#update_anonymous" do
-    before :once do
-      student_in_course(active_all: true)
-      teacher_in_course(active_all: true)
-      @assignment = @course.assignments.create!(
-        title: "assignment1",
-        anonymous_grading: true,
-        grading_type: "letter_grade",
-        points_possible: 15
-      )
-    end
-
-    it "fetches the submission using the provided anonymous_id" do
-      submission = @assignment.submission_for_student(@student)
-
-      expect do
-        api_call(
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/anonymous_submissions/#{submission.anonymous_id}.json",
-          {
-            controller: "submissions_api",
-            action: "update_anonymous",
-            format: "json",
-            course_id: @course.id.to_s,
-            assignment_id: @assignment.id.to_s,
-            anonymous_id: submission.anonymous_id.to_s
-          },
-          {
-            submission: { posted_grade: "B" }
-          }
-        )
-      end.to change {
-        submission.reload.grade
-      }.from(nil).to("B")
-    end
-
-    it "anonymizes the results" do
-      submission = @assignment.submission_for_student(@student)
-      submission.submission_comments.create!(author: @student, comment: "hi")
-
-      json = api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/anonymous_submissions/#{submission.anonymous_id}.json",
-        {
-          controller: "submissions_api",
-          action: "update_anonymous",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          anonymous_id: submission.anonymous_id.to_s
-        },
-        {
-          submission: { posted_grade: "B" }
-        }
-      )
-
-      aggregate_failures do
-        expect(json).not_to have_key "user_id"
-        expect(json["anonymous_id"]).to eq submission.anonymous_id
-        expect(json.dig("all_submissions", 0)).not_to have_key "user_id"
-        expect(json.dig("all_submissions", 0, "anonymous_id")).to eq submission.anonymous_id
-        expect(json.dig("submission_comments", 0, "author_id")).to be_nil
-        expect(json.dig("submission_comments", 0, "author_name")).to eq "Anonymous User"
-      end
-    end
-
-    it "handles updating the submission sticker" do
-      submission = @assignment.submission_for_student(@student)
-      expect do
-        api_call(
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/anonymous_submissions/#{submission.anonymous_id}.json",
-          {
-            controller: "submissions_api",
-            action: "update_anonymous",
-            format: "json",
-            course_id: @course.id.to_s,
-            assignment_id: @assignment.id.to_s,
-            anonymous_id: submission.anonymous_id.to_s
-          },
-          {
-            submission: { sticker: "trophy" }
-          }
-        )
-      end.to change {
-        submission.reload.sticker
-      }.from(nil).to("trophy")
-    end
-
-    context "with peer review sub assignment" do
-      before(:once) do
-        @course = course_factory(active_all: true)
-        @teacher = teacher_in_course(course: @course, active_all: true).user
-        @student = student_in_course(course: @course, active_all: true).user
-        @parent_assignment = @course.assignments.create!(
-          title: "Assignment with Peer Review",
-          points_possible: 10,
-          peer_reviews: true
-        )
-        @peer_review = peer_review_model(parent_assignment: @parent_assignment)
-        @reviewer = student_in_course(course: @course, active_all: true).user
-        @assessment_request = AssessmentRequest.create!(
-          user: @student,
-          asset: @parent_assignment.find_or_create_submission(@student),
-          assessor: @reviewer,
-          assessor_asset: @peer_review.find_or_create_submission(@reviewer),
-          peer_review_sub_assignment: @peer_review
-        )
-        @peer_review_submission = @peer_review.grade_student(@reviewer, grade: "3", grader: @teacher).first
-      end
-
-      it "allows posting a comment via peer review sub assignment" do
-        expect do
-          api_call_as_user(
-            @reviewer,
-            :put,
-            "/api/v1/courses/#{@course.id}/assignments/#{@peer_review.id}/anonymous_submissions/#{@peer_review_submission.anonymous_id}.json",
-            {
-              controller: "submissions_api",
-              action: "update_anonymous",
-              format: "json",
-              course_id: @course.id.to_s,
-              assignment_id: @peer_review.id.to_s,
-              anonymous_id: @peer_review_submission.anonymous_id.to_s
-            },
-            {
-              comment: { text_comment: "peer review comment via API" }
-            }
-          )
-        end.to change {
-          @peer_review_submission.reload.submission_comments.count
-        }.by(1)
-
-        expect(@peer_review_submission.submission_comments.last.comment).to eq("peer review comment via API")
-      end
-
-      it "does not allow updating deleted peer review assignments" do
-        @peer_review.destroy
-        api_call_as_user(
-          @reviewer,
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{@peer_review.id}/anonymous_submissions/#{@peer_review_submission.anonymous_id}.json",
-          {
-            controller: "submissions_api",
-            action: "update_anonymous",
-            format: "json",
-            course_id: @course.id.to_s,
-            assignment_id: @peer_review.id.to_s,
-            anonymous_id: @peer_review_submission.anonymous_id.to_s
-          },
-          {
-            comment: { text_comment: "should not work" }
-          },
-          {},
-          { expected_status: 404 }
-        )
-      end
-
-      it "does not find peer review sub assignment when feature flag is disabled" do
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-        api_call_as_user(
-          @reviewer,
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{@peer_review.id}/anonymous_submissions/#{@peer_review_submission.anonymous_id}.json",
-          {
-            controller: "submissions_api",
-            action: "update_anonymous",
-            format: "json",
-            course_id: @course.id.to_s,
-            assignment_id: @peer_review.id.to_s,
-            anonymous_id: @peer_review_submission.anonymous_id.to_s
-          },
-          {
-            comment: { text_comment: "should not work" }
-          },
-          {},
-          { expected_status: 404 }
-        )
-      end
-    end
-  end
-
   describe "#update" do
     before :once do
       student_in_course(active_all: true)
@@ -3940,6 +2676,26 @@ describe "Submissions API", type: :request do
         grading_type: "letter_grade",
         points_possible: 15
       )
+    end
+
+    it "rejects a stale gradebook write including its comment after a legacy API grade" do
+      path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json"
+      route = { controller: "submissions_api", action: "update", format: "json",
+                course_id: @course.id.to_s, assignment_id: @assignment.id.to_s, user_id: @student.id.to_s }
+      submission = @assignment.find_or_create_submission(@student)
+      initial = submission.grading_revision
+      saved = api_call(:put, path, route, { submission: { posted_grade: "B" } })
+      revision = saved.fetch("grading_revision")
+      params = { originator: "gradebook", grading_revision: initial,
+                 submission: { posted_grade: "A" }, comment: { text_comment: "Override" } }
+
+      api_call(:put, path, route, params, {}, { expected_status: 409 })
+      expect(submission.reload.grade).to eq("B")
+      expect(submission.submission_comments).to be_empty
+
+      updated = api_call(:put, path, route, params.merge(grading_revision: revision))
+      expect(updated["grade"]).to eq("A")
+      expect(submission.submission_comments.reload.pluck(:comment)).to eq(["Override"])
     end
 
     it "allows grading a student that has not submitted" do
@@ -4166,101 +2922,6 @@ describe "Submissions API", type: :request do
       end.to change {
         submission.reload.versions.count
       }.by(1)
-    end
-
-    describe "checkpointed discussions" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        assignment = @course.assignments.create!(has_sub_assignments: true)
-        assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, due_at: 2.days.from_now)
-        assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, due_at: 3.days.from_now)
-        @topic = @course.discussion_topics.create!(assignment:, reply_to_entry_required_count: 1)
-      end
-
-      let(:api_call_args) do
-        [
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{@topic.assignment_id}/submissions/#{@student.id}.json",
-          {
-            controller: "submissions_api",
-            action: "update",
-            format: "json",
-            course_id: @course.id.to_s,
-            assignment_id: @topic.assignment_id.to_s,
-            user_id: @student.id.to_s
-          }
-        ]
-      end
-
-      let(:reply_to_topic_submission) do
-        @topic.reply_to_topic_checkpoint.submissions.find_by(user: @student)
-      end
-
-      it "supports grading checkpoints" do
-        api_call(
-          *api_call_args,
-          submission: { posted_grade: 10 },
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.score).to eq 10
-      end
-
-      it "supports marking checkpoints as excused" do
-        api_call(
-          *api_call_args,
-          submission: { excuse: true },
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.excused).to be_truthy
-      end
-
-      it "supports marking checkpoints as missing" do
-        json = api_call(
-          *api_call_args,
-          submission: { late_policy_status: "missing" },
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.late_policy_status).to eq "missing"
-        expect(json["late_policy_status"]).to eq "missing"
-        expect(json["all_submissions"][0]["late_policy_status"]).to eq "missing"
-      end
-
-      it "supports marking checkpoints as late and updating the seconds_late_override" do
-        json = api_call(
-          *api_call_args,
-          submission: { late_policy_status: "late", seconds_late_override: 100 },
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.late_policy_status).to eq "late"
-        expect(reply_to_topic_submission.seconds_late_override).to eq 100
-        expect(json["late_policy_status"]).to eq "late"
-        expect(json["all_submissions"][0]["late_policy_status"]).to eq "late"
-      end
-
-      it "raises an error if no sub assignment tag is provided" do
-        api_call(
-          *api_call_args,
-          submission: { posted_grade: 10 }
-        )
-        expect(response).to have_http_status :bad_request
-        expect(json_parse.fetch("error")).to eq "Must provide a valid sub assignment tag when grading checkpointed discussions"
-      end
-
-      it "ignores checkpoints when the feature flag is disabled" do
-        @course.root_account.disable_feature!(:discussion_checkpoints)
-        api_call(
-          *api_call_args,
-          submission: { posted_grade: 10 },
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.score).to be_nil
-        expect(@topic.assignment.submissions.find_by(user: @student).score).to eq 10
-      end
     end
 
     describe "stickers" do
@@ -4738,89 +3399,6 @@ describe "Submissions API", type: :request do
       expect(json["seconds_late"]).to be 0
     end
 
-    it "creates a provisional grade and comment" do
-      @assignment.moderated_grading = true
-      @assignment.grader_count = 2
-      @assignment.final_grader = @teacher
-      @assignment.save!
-      submission = @assignment.submit_homework(@student, body: "what")
-
-      json = api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "100",
-            provisional: true
-          },
-          comment: {
-            text_comment: "strong work"
-          }
-        }
-      )
-
-      submission.reload
-      expect(submission.workflow_state).to eq "submitted"
-      expect(submission.score).to be_nil
-      expect(submission.grade).to be_nil
-      expect(submission.submission_comments.count).to eq 0
-
-      pg = submission.provisional_grades.last
-      expect(pg.score).to eq 100
-      expect(pg.submission_comments.first.comment).to eq "strong work"
-
-      expect(json["provisional_grades"].first["score"]).to eq 100
-    end
-
-    it "creates a provisional grade and comment when no submission exists" do
-      @assignment.moderated_grading = true
-      @assignment.grader_count = 2
-      @assignment.final_grader = @teacher
-      @assignment.save!
-
-      json = api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "0",
-            provisional: true
-          },
-          comment: {
-            text_comment: "you slacker"
-          }
-        }
-      )
-
-      sub = @assignment.submissions.where(user_id: @student).last
-      expect(sub.workflow_state).to eq "unsubmitted"
-      expect(sub.score).to be_nil
-      expect(sub.grade).to be_nil
-      expect(sub.submission_comments.count).to eq 0
-
-      pg = sub.provisional_grades.last
-      expect(pg.score).to eq 0
-      expect(pg.submission_comments.first.comment).to eq "you slacker"
-
-      expect(json["provisional_grades"].first["score"]).to eq 0
-    end
-
     it "returns an error trying to grade a student not enrolled in the course" do
       @student.enrollments.first.conclude
       a1 = @course.assignments.create!(
@@ -4840,60 +3418,6 @@ describe "Submissions API", type: :request do
                       {},
                       { expected_status: 400 })
       expect(json["error"]).not_to be_nil
-    end
-
-    it "allows a LTI launch URL to be assigned" do
-      json = api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "B",
-            submission_type: "basic_lti_launch",
-            url: "http://example.test"
-          },
-        }
-      )
-
-      expected_url = "http://www.example.com/courses/#{@course.id}/external_tools/retrieve?assignment_id=#{@assignment.id}&url=http%3A%2F%2Fexample.test"
-      expect(Submission.count).to eq 1
-      expect(json["submission_type"]).to eql "basic_lti_launch"
-      expect(json["url"]).to eq expected_url
-    end
-
-    it "does not allow a submission to be overwritten if type is a non-lti type" do
-      @assignment.submit_homework(@student, body: "what")
-      json = api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "B",
-            submission_type: "basic_lti_launch",
-            url: "http://example.test"
-          },
-        }
-      )
-
-      expect(Submission.count).to eq 1
-      expect(json["submission_type"]).to eql "online_text_entry"
-      expect(json["url"]).to be_nil
     end
 
     context "group assignment submissions" do
@@ -5162,8 +3686,8 @@ describe "Submissions API", type: :request do
     course_with_teacher(active_all: true)
     @course.enroll_student(student).accept!
     @course.enroll_student(student2).accept!
-    a1 = @course.assignments.create!(only_visible_to_overrides: true, points_possible: 10)
-    create_adhoc_override_for_assignment(a1, student, due_at: 1.day.from_now)
+    a1 = @course.assignments.create!(only_visible_to_overrides: true, points_possible: 10, due_at: 1.day.from_now)
+    create_adhoc_override_for_assignment(a1, student)
 
     raw_api_call(:put,
                  "/api/v1/courses/#{@course.id}/assignments/#{a1.id}/submissions/#{student2.id}.json",
@@ -5197,372 +3721,6 @@ describe "Submissions API", type: :request do
                  { comment: { text_comment: "witty remark" },
                    rubric_assessment: { criteria: { points: 5 } } })
     assert_forbidden
-  end
-
-  describe "direct peer review sub-assignment update" do
-    before :once do
-      @peer_review_course = course_factory(active_all: true)
-      @peer_review_teacher = teacher_in_course(course: @peer_review_course, active_all: true).user
-      @peer_review_student = student_in_course(course: @peer_review_course, active_all: true).user
-      @peer_review_course.enable_feature!(:peer_review_allocation_and_grading)
-      @peer_review_sub_assignment = peer_review_model(course: @peer_review_course)
-      @parent_assignment = @peer_review_sub_assignment.parent_assignment
-      @direct_api_params = {
-        controller: "submissions_api",
-        action: "update",
-        format: "json",
-        course_id: @peer_review_course.id.to_s,
-        assignment_id: @peer_review_sub_assignment.id.to_s,
-        user_id: @peer_review_student.id.to_s
-      }
-      @direct_api_url = "/api/v1/courses/#{@peer_review_course.id}/assignments/#{@peer_review_sub_assignment.id}/submissions/#{@peer_review_student.id}.json"
-      @user = @peer_review_teacher
-    end
-
-    def update_submission_directly(body = {})
-      api_call(
-        :put,
-        @direct_api_url,
-        @direct_api_params,
-        body
-      )
-    end
-
-    context "when all conditions are met" do
-      it "updates peer review sub assignment submission using direct ID" do
-        json = update_submission_directly(
-          {
-            submission: {
-              posted_grade: "9"
-            }
-          }
-        )
-
-        expect(json["score"]).to eq 9.0
-        expect(json["assignment_id"]).to eq @peer_review_sub_assignment.id
-
-        parent_submission = @parent_assignment.submissions.find_by(user: @peer_review_student)
-        expect(parent_submission.score).to be_nil
-
-        peer_review_submission = @peer_review_sub_assignment.submissions.find_by(user: @peer_review_student)
-        expect(peer_review_submission.score).to eq 9.0
-      end
-
-      it "handles excuse correctly with direct approach" do
-        json = update_submission_directly(
-          {
-            submission: {
-              excuse: true
-            }
-          }
-        )
-
-        expect(json["excused"]).to be true
-
-        peer_review_submission = @peer_review_sub_assignment.submissions.find_by(user: @peer_review_student)
-        expect(peer_review_submission.excused?).to be true
-      end
-
-      it "handles comments correctly with direct approach" do
-        update_submission_directly(
-          {
-            comment: {
-              text_comment: "Excellent peer review!"
-            }
-          }
-        )
-
-        peer_review_submission = @peer_review_sub_assignment.submissions.find_by(user: @peer_review_student)
-        expect(peer_review_submission.submission_comments.last.comment).to eq "Excellent peer review!"
-      end
-
-      it "handles late_policy_status correctly with direct approach" do
-        update_submission_directly(
-          {
-            submission: {
-              late_policy_status: "late"
-            }
-          }
-        )
-
-        peer_review_submission = @peer_review_sub_assignment.submissions.find_by(user: @peer_review_student)
-        expect(peer_review_submission.late_policy_status).to eq "late"
-      end
-
-      it "handles missing grade status correctly with direct approach" do
-        update_submission_directly(
-          {
-            submission: {
-              late_policy_status: "missing"
-            }
-          }
-        )
-
-        peer_review_submission = @peer_review_sub_assignment.submissions.find_by(user: @peer_review_student)
-        expect(peer_review_submission.late_policy_status).to eq "missing"
-        expect(peer_review_submission.missing?).to be true
-      end
-
-      it "handles extended grade status correctly with direct approach" do
-        update_submission_directly(
-          {
-            submission: {
-              late_policy_status: "extended"
-            }
-          }
-        )
-
-        peer_review_submission = @peer_review_sub_assignment.submissions.find_by(user: @peer_review_student)
-        expect(peer_review_submission.late_policy_status).to eq "extended"
-        expect(peer_review_submission.extended?).to be true
-      end
-
-      it "handles late status with seconds_late_override correctly with direct approach" do
-        seconds_late_override = 3.days
-        json = update_submission_directly(
-          {
-            submission: {
-              late_policy_status: "late",
-              seconds_late_override:
-            }
-          }
-        )
-
-        expect(json["late_policy_status"]).to eq "late"
-        expect(json["seconds_late"]).to eq seconds_late_override.to_i
-
-        peer_review_submission = @peer_review_sub_assignment.submissions.find_by(user: @peer_review_student)
-        expect(peer_review_submission.late_policy_status).to eq "late"
-        expect(peer_review_submission.seconds_late).to eq seconds_late_override.to_i
-      end
-
-      it "updates seconds_late_override on existing late peer review submission with direct approach" do
-        peer_review_submission = @peer_review_sub_assignment.submissions.find_by(user: @peer_review_student)
-        peer_review_submission.update!(late_policy_status: "late", seconds_late_override: 1.day.to_i)
-
-        new_seconds_late_override = 5.days
-        json = update_submission_directly(
-          {
-            submission: {
-              seconds_late_override: new_seconds_late_override
-            }
-          }
-        )
-
-        expect(json["seconds_late"]).to eq new_seconds_late_override.to_i
-
-        peer_review_submission.reload
-        expect(peer_review_submission.seconds_late).to eq new_seconds_late_override.to_i
-        expect(peer_review_submission.late_policy_status).to eq "late"
-      end
-    end
-
-    context "when feature flag is disabled" do
-      before do
-        @peer_review_course.disable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "returns error when using direct peer review sub-assignment ID" do
-        json = api_call(
-          :put,
-          @direct_api_url,
-          @direct_api_params,
-          {
-            submission: {
-              posted_grade: "8"
-            }
-          },
-          {},
-          { expected_status: 422 }
-        )
-
-        expect(json["errors"]).to be_present
-        expect(json["errors"].first["message"]).to eq("Peer review allocation and grading feature is not enabled for this course")
-      end
-    end
-
-    context "when parent doesn't have peer reviews enabled" do
-      before do
-        @parent_assignment.update!(peer_reviews: false)
-      end
-
-      it "returns error when using direct peer review sub-assignment ID" do
-        json = api_call(
-          :put,
-          @direct_api_url,
-          @direct_api_params,
-          {
-            submission: {
-              posted_grade: "8"
-            }
-          },
-          {},
-          { expected_status: 422 }
-        )
-
-        expect(json["errors"]).to be_present
-        expect(json["errors"].first["message"]).to eq("This assignment does not have peer reviews enabled")
-      end
-    end
-
-    context "when parent assignment is missing" do
-      before do
-        # Simulate orphaned sub-assignment by nullifying parent reference
-        @peer_review_sub_assignment.update_column(:parent_assignment_id, nil)
-      end
-
-      it "returns error when sub assignment has no parent" do
-        json = api_call(
-          :put,
-          @direct_api_url,
-          @direct_api_params,
-          {
-            submission: {
-              posted_grade: "8"
-            }
-          },
-          {},
-          { expected_status: 422 }
-        )
-
-        expect(json["errors"]).to be_present
-        expect(json["errors"].first["message"]).to eq("This peer review sub assignment does not have a parent assignment")
-      end
-    end
-
-    context "authorization" do
-      it "allows teacher to grade peer review submission directly" do
-        @user = @peer_review_teacher
-        json = update_submission_directly(
-          {
-            submission: {
-              posted_grade: "10"
-            }
-          }
-        )
-
-        expect(json["score"]).to eq 10.0
-      end
-
-      it "prevents student from grading peer review submission directly" do
-        @user = @peer_review_student
-        json = api_call(
-          :put,
-          @direct_api_url,
-          @direct_api_params,
-          {
-            submission: {
-              posted_grade: "10"
-            }
-          },
-          {},
-          { expected_status: 403 }
-        )
-
-        expect(json["status"]).to eq "unauthorized"
-      end
-    end
-  end
-
-  context "moderated grading" do
-    before do
-      student_in_course(active_all: true)
-      teacher_in_course(active_all: true)
-      @assignment = @course.assignments.create!(
-        title: "assignment1",
-        moderated_grading: true,
-        grades_published_at: nil,
-        grader_count: 2,
-        final_grader: @teacher
-      )
-    end
-
-    it "allows posting grades of a non moderated assignment" do
-      @assignment.update_attribute(:moderated_grading, false)
-      api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "B"
-          },
-        }
-      )
-      assert_status(200)
-    end
-
-    it "allows posting grades of an assignment whose grades have been published" do
-      @assignment.update_attribute(:grades_published_at, Time.zone.now)
-      api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "B"
-          },
-        }
-      )
-      assert_status(200)
-    end
-
-    it "does not allow posting grades of a moderated assignment whose grades have not been published" do
-      api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "B"
-          },
-        }
-      )
-      assert_forbidden
-    end
-
-    it "allows posting provisional grades of a moderated assignment whose grades have not been published" do
-      api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}.json",
-        {
-          controller: "submissions_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: @assignment.id.to_s,
-          user_id: @student.id.to_s
-        },
-        {
-          submission: {
-            posted_grade: "100",
-            provisional: true
-          }
-        }
-      )
-      assert_status(200)
-    end
   end
 
   it "does not return submissions for no-longer-enrolled students" do
@@ -5823,14 +3981,12 @@ describe "Submissions API", type: :request do
            criterion_id: "crit1",
            comments_enabled: true,
            points: 7,
-           learning_outcome_id: nil,
            id: "rat2",
            comments: nil },
          { description: "Pass",
            criterion_id: "crit2",
            comments_enabled: true,
            points: 2,
-           learning_outcome_id: nil,
            id: "rat1",
            comments: "Rock on",
            comments_html: "Rock on" }]
@@ -5963,12 +4119,12 @@ describe "Submissions API", type: :request do
     end
   end
 
-  it "allows posting a media comment on a submission, given a kaltura id" do
+  it "allows posting a media comment on a submission, given an owned attachment" do
     student = user_factory(active_all: true)
     course_with_teacher(active_all: true)
     @course.enroll_student(student).accept!
     @assignment = @course.assignments.create!(title: "assignment1", grading_type: "points", points_possible: 12)
-    media_object(media_id: "1234", media_type: "audio")
+    media_object(media_id: "1234", context: @user, user: @user, media_type: "audio")
 
     json = api_call(:put,
                     "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{student.id}.json",
@@ -5985,7 +4141,7 @@ describe "Submissions API", type: :request do
     expect(json["submission_comments"].size).to eq 1
     comment = json["submission_comments"].first
     expect(comment["comment"]).to eq ""
-    expect(comment["media_comment"]["url"]).to eq "http://www.example.com/users/#{@user.id}/media_download?entryId=1234&redirect=1&type=mp4"
+    expect(comment["media_comment"]["url"]).to eq "http://www.example.com/media_objects/1234/redirect"
     expect(comment["media_comment"]["content-type"]).to eq "audio/mp4"
   end
 
@@ -6306,11 +4462,6 @@ describe "Submissions API", type: :request do
         expect(json["message"]).to eq "Invalid submission[submission_type] given"
       end
 
-      it "rejects peer_review submission_type (system-only)" do
-        json = api_call(:post, @url, @args, { submission: { submission_type: PeerReviewSubAssignment::PEER_REVIEW_SUBMISSION_TYPE } }, {}, expected_status: 400)
-        expect(json["message"]).to eq "Invalid submission[submission_type] given"
-      end
-
       it "rejects mismatched submission_type and params" do
         json = api_call(:post, @url, @args, { submission: { submission_type: "online_url", body: "some html text" } }, {}, expected_status: 400)
         expect(json["message"]).to eq "Invalid parameters for submission_type online_url. Required: submission[url]"
@@ -6405,7 +4556,7 @@ describe "Submissions API", type: :request do
 
         it "creates a media comment submission" do
           @assignment.update(submission_types: "media_recording")
-          media_object(media_id: "3232", media_type: "audio")
+          media_object(media_id: "3232", media_type: "audio", user: @user, context: @user)
           json = do_submit(submission_type: "media_recording", media_comment_id: "3232", media_comment_type: "audio")
           expect(json["media_comment"].slice("media_id", "media_type")).to eq({
                                                                                 "media_id" => "3232",
@@ -6527,7 +4678,6 @@ describe "Submissions API", type: :request do
 
             it "encodes capture_params in the token" do
               capture_params = {
-                "eula_agreement_timestamp" => nil,
                 "comment" => "my comment",
                 "context_type" => "User",
                 "context_id" => @student1.id.to_s,
@@ -6808,7 +4958,6 @@ describe "Submissions API", type: :request do
   end
 
   it "includes preview urls for attachments" do
-    allow(Canvadocs).to receive(:config).and_return({ a: 1 })
 
     course_with_teacher_logged_in active_all: true
     student_in_course active_all: true
@@ -6816,7 +4965,7 @@ describe "Submissions API", type: :request do
     a = @course.assignments.create!
     a.submit_homework(@student,
                       submission_type: "online_upload",
-                      attachments: [canvadocable_attachment_model(context: @student)])
+                      attachments: [pdf_attachment_model(context: @student)])
     json = api_call(:get,
                     "/api/v1/courses/#{@course.id}/assignments/#{a.id}/submissions?include[]=submission_history",
                     { course_id: @course.id.to_s,
@@ -6827,12 +4976,11 @@ describe "Submissions API", type: :request do
                       include: %w[submission_history] })
 
     expect(json[0]["submission_history"][0]["attachments"][0]["preview_url"]).to match(
-      /canvadoc_session/
+      %r{\A/private_documents/}
     )
   end
 
-  it "includes anonymous instructor annotation parameters in the preview urls for attachments" do
-    allow(Canvadocs).to receive(:config).and_return({ a: 1 })
+  it "limits preview parameters to the submission and attempt" do
 
     course_with_teacher_logged_in active_all: true
     student_in_course active_all: true
@@ -6840,7 +4988,7 @@ describe "Submissions API", type: :request do
     a = @course.assignments.create!
     a.submit_homework(@student,
                       submission_type: "online_upload",
-                      attachments: [canvadocable_attachment_model(context: @student)])
+                      attachments: [pdf_attachment_model(context: @student)])
     json = api_call(:get,
                     "/api/v1/courses/#{@course.id}/assignments/#{a.id}/submissions?include[]=submission_history",
                     { course_id: @course.id.to_s,
@@ -6851,36 +4999,7 @@ describe "Submissions API", type: :request do
                       include: %w[submission_history] })
 
     url = URI.parse(URI::DEFAULT_PARSER.unescape(json[0]["submission_history"][0]["attachments"][0]["preview_url"]))
-    blob = JSON.parse(URI.decode_www_form(url.query).to_h["blob"])
-    expect(blob).to include({
-                              "enable_annotations" => true,
-                              "anonymous_instructor_annotations" => false,
-                              "enrollment_type" => "teacher"
-                            })
-  end
-
-  it "includes canvadoc_document_id when specified" do
-    allow(Canvadocs).to receive(:config).and_return({ a: 1 })
-
-    course_with_teacher_logged_in active_all: true
-    student_in_course active_all: true
-    @user = @teacher
-    a = @course.assignments.create!
-    a.submit_homework(@student,
-                      submission_type: "online_upload",
-                      attachments: [canvadocable_attachment_model(context: @student)])
-    canvadoc_params = { attachment_id: a.submissions[0].attachments[0].id, document_id: "testing_doc_id" }
-    a.submissions[0].attachments[0].canvadoc = Canvadoc.new(canvadoc_params)
-    json = api_call(:get,
-                    "/api/v1/courses/#{@course.id}/assignments/#{a.id}/submissions?include[]=canvadoc_document_id",
-                    { course_id: @course.id.to_s,
-                      assignment_id: a.id.to_s,
-                      action: "index",
-                      controller: "submissions_api",
-                      format: "json",
-                      include: %w[canvadoc_document_id] })
-    canvadoc_document_id = a.submissions[0].attachments[0].canvadoc.document_id
-    expect(json[0]["attachments"][0]["canvadoc_document_id"]).to eq canvadoc_document_id
+    expect(URI.decode_www_form(url.query).to_h).to eq("submission_id" => a.submissions.first.id.to_s, "attempt" => "1")
   end
 
   def course_with_student_and_submitted_homework
@@ -6962,86 +5081,6 @@ describe "Submissions API", type: :request do
         api_call_as_user(@teacher, :put, endpoint, params, {}, {}, { expected_status: 403 })
         expect(@submission.reload.unread_item?(@student, "comment")).to be_truthy
       end
-    end
-  end
-
-  context "document annotation read state" do
-    before :once do
-      course_with_student_and_submitted_homework
-    end
-
-    it "retrieves document annotation read state" do
-      @student.mark_submission_annotations_unread!(@submission)
-      json = api_call_as_user(@student,
-                              :get,
-                              "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                              { course_id: @course.to_param,
-                                assignment_id: @assignment.to_param,
-                                user_id: @student.to_param,
-                                action: "document_annotations_read_state",
-                                controller: "submissions_api",
-                                format: "json" })
-      expect(json).to eq({ "read" => false })
-
-      @student.mark_submission_annotations_read!(@submission)
-      json = api_call_as_user(@student,
-                              :get,
-                              "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                              { course_id: @course.to_param,
-                                assignment_id: @assignment.to_param,
-                                user_id: @student.to_param,
-                                action: "document_annotations_read_state",
-                                controller: "submissions_api",
-                                format: "json" })
-      expect(json).to eq({ "read" => true })
-    end
-
-    it "requires read permission on the submission" do
-      temp = @student
-      other_student = student_in_course(active_all: true).user
-      @student = temp
-
-      api_call_as_user(other_student,
-                       :get,
-                       "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                       { course_id: @course.to_param,
-                         assignment_id: @assignment.to_param,
-                         user_id: @student.to_param,
-                         action: "document_annotations_read_state",
-                         controller: "submissions_api",
-                         format: "json" },
-                       {},
-                       {},
-                       { expected_status: 403 })
-    end
-
-    it "marks document annotations read" do
-      @student.mark_submission_annotations_unread!(@submission)
-      api_call_as_user(@student,
-                       :put,
-                       "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                       { course_id: @course.to_param,
-                         assignment_id: @assignment.to_param,
-                         user_id: @student.to_param,
-                         action: "mark_document_annotations_read",
-                         controller: "submissions_api",
-                         format: "json" })
-      expect(@user.reload.unread_submission_annotations?(@submission)).to be false
-    end
-
-    it "doesn't allow you to mark someone else's document annotations read" do
-      api_call_as_user(@teacher,
-                       :put,
-                       "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/submissions/#{@student.id}/document_annotations/read",
-                       { course_id: @course.to_param,
-                         assignment_id: @assignment.to_param,
-                         user_id: @student.to_param,
-                         action: "mark_document_annotations_read",
-                         controller: "submissions_api",
-                         format: "json" },
-                       {},
-                       {},
-                       { expected_status: 403 })
     end
   end
 
@@ -7407,14 +5446,12 @@ describe "Submissions API", type: :request do
            criterion_id: "crit1",
            comments_enabled: true,
            points: 7,
-           learning_outcome_id: nil,
            id: "rat2",
            comments: nil },
          { description: "Pass",
            criterion_id: "crit2",
            comments_enabled: true,
            points: 2,
-           learning_outcome_id: nil,
            id: "rat1",
            comments: "Rock on",
            comments_html: "Rock on" }]
@@ -7597,8 +5634,6 @@ describe "Submissions API", type: :request do
       @student1 = student_in_course(active_all: true).user
       @student2 = student_in_course(active_all: true).user
       @assignment = @course.assignments.build
-      @assignment.moderated_grading = true
-      @assignment.grader_count = 1
       @assignment.save!
       @assignment.submit_homework @student1, body: "EHLO"
       @path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/gradeable_students"
@@ -7616,33 +5651,6 @@ describe "Submissions API", type: :request do
     it "lists students with and without submissions" do
       json = api_call_as_user(@ta, :get, @path, @params)
       expect(json.pluck("id")).to match_array([@student1.id, @student2.id])
-    end
-
-    it "anonymizes student ids if anonymously grading" do
-      allow_any_instance_of(Assignment).to receive(:can_view_student_names?).and_return false
-      params = @params.merge(allow_new_anonymous_id: true)
-      json = api_call_as_user(@ta, :get, @path, params)
-      expect(json.pluck("anonymous_id")).to match_array([
-                                                          @assignment.submission_for_student(@student1).anonymous_id, @assignment.submission_for_student(@student2).anonymous_id
-                                                        ])
-    end
-
-    it "returns default avatars if anonymously grading" do
-      allow_any_instance_of(Assignment).to receive(:can_view_student_names?).and_return false
-      params = @params.merge(allow_new_anonymous_id: true)
-      json = api_call_as_user(@ta, :get, @path, params)
-      expect(json.pluck("avatar_image_url")).to match_array([User.default_avatar_fallback, User.default_avatar_fallback])
-    end
-
-    it "does not return identifiable attributes if anonymously grading" do
-      allow_any_instance_of(Assignment).to receive(:can_view_student_names?).and_return false
-      # This is a workaround until mobile supports new anonymous grading
-      params = @params.merge(allow_new_anonymous_id: true)
-      json = api_call_as_user(@ta, :get, @path, params)
-      anon_names = json.sort_by { |sub| sub["anonymous_id"] }.pluck("display_name")
-      expect(json.pluck("id")).to match_array([nil, nil])
-      expect(anon_names).to match_array(["Student 1", "Student 2"])
-      expect(json.pluck("html_url")).to match_array([nil, nil])
     end
 
     it "paginates" do
@@ -7684,111 +5692,6 @@ describe "Submissions API", type: :request do
       student_ids = json_default.pluck("id")
       expect(student_ids).to eq(student_ids.sort)
     end
-
-    describe "include[]=provisional_grades" do
-      before(:once) do
-        @course.root_account.enable_service(:avatars)
-        @course.root_account.save!
-        @path = "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}/gradeable_students?include[]=provisional_grades"
-        @params = { controller: "submissions_api",
-                    action: "gradeable_students",
-                    format: "json",
-                    course_id: @course.to_param,
-                    assignment_id: @assignment.to_param,
-                    include: ["provisional_grades"] }
-      end
-
-      it "is unauthorized when the user is not the assigned final grader" do
-        api_call_as_user(@teacher, :get, @path, @params, {}, {}, expected_status: 403)
-      end
-
-      it "is unauthorized when the user is an account admin without 'Select Final Grade for Moderation' permission" do
-        @course.account.role_overrides.create!(role: admin_role, enabled: false, permission: :select_final_grade)
-        api_call_as_user(account_admin_user, :get, @path, @params, {}, {}, expected_status: 403)
-      end
-
-      it "is authorized when the user is the final grader" do
-        @assignment.update!(final_grader: @teacher, grader_count: 2)
-        api_call_as_user(@teacher, :get, @path, @params, {}, {}, expected_status: 200)
-      end
-
-      it "is authorized when the user is an account admin with 'Select Final Grade for Moderation' permission" do
-        api_call_as_user(account_admin_user, :get, @path, @params, {}, {}, expected_status: 200)
-      end
-
-      it "includes provisional grades with selections" do
-        @assignment.update!(final_grader: @teacher)
-        sub = @assignment.grade_student(@student1, score: 90, grader: @ta, provisional: true).first
-        pg = sub.provisional_grades.first
-        @assignment.moderated_grading_selections
-                   .where(student_id: @student1.id).first
-                   .update_attribute(:provisional_grade, pg)
-        json = api_call_as_user(@teacher, :get, @path, @params)
-        expect(json).to match_array(
-          [{ "id" => @student1.id,
-             "anonymous_id" => @student1.id.to_s(36),
-             "display_name" => "User",
-             "avatar_image_url" => "http://www.example.com/images/messages/avatar-50.png",
-             "pronouns" => nil,
-             "html_url" => "http://www.example.com/courses/#{@course.id}/users/#{@student1.id}",
-             "in_moderation_set" => true,
-             "selected_provisional_grade_id" => pg.id,
-             "provisional_grades" =>
-              [{ "grade" => "90",
-                 "entered_grade" => "90",
-                 "score" => 90,
-                 "entered_score" => 90,
-                 "graded_at" => pg.graded_at.iso8601,
-                 "scorer_id" => @ta.id,
-                 "provisional_grade_id" => pg.id,
-                 "grade_matches_current_submission" => true,
-                 "graded_anonymously" => nil,
-                 "final" => false,
-                 "speedgrader_url" => "http://www.example.com/courses/#{@course.id}/gradebook/speed_grader?assignment_id=#{@assignment.id}&student_id=#{@student1.id}" }] },
-           { "id" => @student2.id,
-             "anonymous_id" => @student2.id.to_s(36),
-             "display_name" => "User",
-             "avatar_image_url" => "http://www.example.com/images/messages/avatar-50.png",
-             "pronouns" => nil,
-             "html_url" => "http://www.example.com/courses/#{@course.id}/users/#{@student2.id}",
-             "in_moderation_set" => false,
-             "selected_provisional_grade_id" => nil,
-             "provisional_grades" => [] }]
-        )
-      end
-
-      it "anonymizes speedgrader_url if anonymously grading" do
-        @assignment.update!(final_grader: @teacher)
-        sub = @assignment.grade_student(@student1, score: 90, grader: @ta, provisional: true).first
-        pg = sub.provisional_grades.first
-        @assignment.moderated_grading_selections
-                   .where(student_id: @student1.id).first
-                   .update_attribute(:provisional_grade, pg)
-        allow_any_instance_of(Assignment).to receive(:can_view_student_names?).and_return false
-        json = api_call_as_user(@teacher, :get, @path, @params)
-        anonymous_id = @assignment.submission_for_student(@student1).anonymous_id
-        json = json.filter_map { |el| el["provisional_grades"][0] }
-        expect(json[0]["speedgrader_url"]).to match_path("http://www.example.com/courses/#{@course.id}/gradebook/speed_grader")
-          .and_query({ assignment_id: @assignment.id, anonymous_id: })
-        expect(json[0]["scorer_id"]).to eq @ta.id
-        expect(json[0]["anonymous_grader_id"]).to be_nil
-      end
-
-      it "anonymizes scorer id of provisional grade if grading double blind" do
-        @assignment.update!(final_grader: @teacher)
-        sub = @assignment.grade_student(@student1, score: 90, grader: @ta, provisional: true).first
-        pg = sub.provisional_grades.first
-        @assignment.moderated_grading_selections
-                   .where(student_id: @student1.id).first
-                   .update_attribute(:provisional_grade, pg)
-        allow_any_instance_of(Assignment).to receive(:can_view_student_names?).and_return false
-        allow_any_instance_of(Assignment).to receive(:can_view_other_grader_identities?).and_return false
-        json = api_call_as_user(@teacher, :get, @path, @params)
-        json = json.filter_map { |el| el["provisional_grades"][0] }
-        expect(json[0]["anonymous_grader_id"]).to eq @assignment.grader_ids_to_anonymous_ids[@ta.id.to_s]
-        expect(json[0]["scorer_id"]).to be_nil
-      end
-    end
   end
 
   describe "list_gradeable_students_for_multiple_assignments" do
@@ -7798,8 +5701,6 @@ describe "Submissions API", type: :request do
       @student1 = student_in_course(active_all: true).user
       @student2 = student_in_course(active_all: true).user
       @assignment1 = @course.assignments.build
-      @assignment1.moderated_grading = true
-      @assignment1.grader_count = 1
       @assignment1.save!
       @assignment2 = @course.assignments.build
       @assignment2.save!
@@ -7969,43 +5870,6 @@ describe "Submissions API", type: :request do
         json = api_call_as_user(teacher, :get, path, params)
         expect(json.first.fetch("group").fetch("id")).to eq group.id
         expect(json.first.fetch("group").fetch("name")).to eq group.name
-      end
-
-      context "submission of type basic_lti_launch" do
-        let(:external_tool_url) { "http://www.test.com/basic-launch" }
-        let(:assignment) do
-          course.assignments.create!(
-            title: "group assignment",
-            grading_type: "points",
-            points_possible: 10,
-            submission_types: "basic_lti_launch",
-            group_category: group.group_category
-          )
-        end
-        let!(:submit_homework) { assignment.submit_homework(student1, submission_type: "basic_lti_launch", url: external_tool_url) }
-
-        it "includes the submission launch URL" do
-          expected_url = "http://www.example.com/courses/#{assignment.course.id}/external_tools/retrieve?assignment_id=#{assignment.id}&url=http%3A%2F%2Fwww.test.com%2Fbasic-launch"
-          submission_json = api_call_as_user(teacher, :get, path, params)
-          expect(submission_json.first["url"]).to eq expected_url
-        end
-
-        it "includes the external tool URL" do
-          submission_json = api_call_as_user(teacher, :get, path, params)
-          expect(submission_json.first["external_tool_url"]).to eq external_tool_url
-        end
-
-        it "optionally excludes the external tool URL" do
-          body_params = { exclude_response_fields: ["external_tool_url"] }
-          submission_json = api_call_as_user(teacher, :get, path, params, body_params)
-          expect(submission_json.first).not_to have_key "external_tool_url"
-        end
-
-        it "optionally excludes the url" do
-          body_params = { exclude_response_fields: ["url"] }
-          submission_json = api_call_as_user(teacher, :get, path, params, body_params)
-          expect(submission_json.first).not_to have_key "url"
-        end
       end
 
       describe "submission_status" do

@@ -31,7 +31,6 @@ export const ZAccount = z
     parent_account_id: z.string().nullable(),
     root_account_id: z.string().nullable(),
     sis_account_id: z.string().nullish(),
-    sis_import_id: z.string().nullish(),
     uuid: z.string(),
     workflow_state: z.string(),
   })

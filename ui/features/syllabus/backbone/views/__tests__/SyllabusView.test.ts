@@ -23,11 +23,8 @@ import denver from 'timezone/America/Denver'
 // @ts-expect-error TS7016 (typescriptify) - timezone package does not ship per-zone declarations.
 import newYork from 'timezone/America/New_York'
 import SyllabusCollection from '../../collections/SyllabusCollection'
-import SyllabusCalendarEventsCollection from '../../collections/SyllabusCalendarEventsCollection'
-import SyllabusAppointmentGroupsCollection from '../../collections/SyllabusAppointmentGroupsCollection'
-import SyllabusPlannerCollection from '../../collections/SyllabusPlannerCollection'
+import SyllabusAssignmentsCollection from '../../collections/SyllabusAssignmentsCollection'
 import SyllabusView from '../SyllabusView'
-import type {SyllabusViewEvent, SyllabusViewJson} from '../SyllabusView'
 import SyllabusViewPrerendered from '@canvas/syllabus/SyllabusViewPrerendered'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import '@canvas/jquery/jquery.simulate'
@@ -47,16 +44,8 @@ const setupServerResponses = () => {
       let response
       const links = `<${url.href}>; rel="first"`
 
-      if (url.search.includes('type=assignment')) {
+      if (url.pathname === '/api/v1/courses/1/assignments') {
         response = SyllabusViewPrerendered.assignments
-      } else if (url.search.includes('type=sub_assignment')) {
-        response = SyllabusViewPrerendered.sub_assignments
-      } else if (url.search.includes('type=event')) {
-        response = SyllabusViewPrerendered.events
-      } else if (url.pathname.includes('/api/v1/appointment_groups')) {
-        response = SyllabusViewPrerendered.appointment_groups
-      } else if (url.pathname.includes('/api/v1/planner/items')) {
-        response = SyllabusViewPrerendered.planner_items
       }
 
       return HttpResponse.json(response, {
@@ -77,7 +66,6 @@ describe('SyllabusView', () => {
 
   let fixtures: HTMLDivElement
   let jumpToToday: JQuery<HTMLElement>
-  let miniMonth: JQuery<HTMLElement>
   let syllabusContainer: JQuery<HTMLElement>
 
   beforeEach(async () => {
@@ -101,20 +89,12 @@ describe('SyllabusView', () => {
     jumpToToday = $(SyllabusViewPrerendered.jumpToToday)
     jumpToToday.appendTo(fixtures)
 
-    miniMonth = $(SyllabusViewPrerendered.miniMonth())
-    miniMonth.appendTo(fixtures)
-
     syllabusContainer = $(SyllabusViewPrerendered.syllabusContainer)
     syllabusContainer.appendTo(fixtures)
 
     // Fill the collections
     const collections = [
-      new SyllabusCalendarEventsCollection([ENV.context_asset_string], 'event'),
-      new SyllabusCalendarEventsCollection([ENV.context_asset_string], 'assignment'),
-      new SyllabusCalendarEventsCollection([ENV.context_asset_string], 'sub_assignment'),
-      new SyllabusAppointmentGroupsCollection([ENV.context_asset_string], 'reservable'),
-      new SyllabusAppointmentGroupsCollection([ENV.context_asset_string], 'manageable'),
-      new SyllabusPlannerCollection([ENV.context_asset_string]),
+      new SyllabusAssignmentsCollection('1'),
     ]
 
     // @ts-expect-error TS2345 - collection types not assignable to SyllabusCollectionLike[] in tests
@@ -168,10 +148,7 @@ describe('SyllabusView', () => {
         expect((link as HTMLAnchorElement).href).toBeTruthy()
       })
 
-      // Check for specific event types
-      expect(view.$el.find('.syllabus_discussion_topic').length).toBeGreaterThan(0)
-      expect(view.$el.find('.syllabus_wiki_page').length).toBeGreaterThan(0)
-      expect(view.$el.find('.syllabus_event').length).toBeGreaterThan(0)
+      expect(view.$el.find('.syllabus_assignment')).toHaveLength(3)
     }, 30000) // Increase timeout to 30 seconds
 
     it('handles non-public course access correctly', () => {
@@ -187,106 +164,17 @@ describe('SyllabusView', () => {
     })
   })
 
-  describe('discussion checkpoints title rendering', () => {
-    beforeEach(() => {
-      view.can_read = true
-      view.is_valid_user = true
-      view.is_public_course = true
-      view.can_participate = true
-    })
-
-    const getCheckpointEvent = (subAssignmentTag: string): SyllabusViewEvent | undefined => {
-      const jsonData = view.toJSON() as SyllabusViewJson
-
-      return jsonData.dates
-        .flatMap(date => date.events)
-        .find(
-          event =>
-            event.type === 'sub_assignment' &&
-            event.json?.sub_assignment?.sub_assignment_tag === subAssignmentTag,
-        )
-    }
-
-    it('renders "Reply to Topic" checkpoint title correctly without duplication', () => {
-      const replyToTopicEvent = getCheckpointEvent('reply_to_topic')
-
-      expect(replyToTopicEvent).toBeDefined()
-      expect(replyToTopicEvent?.title).toBe('Graded Discussion with Checkpoints 1 Reply to Topic')
-
-      // "Reply to Topic" text should not be duplicated
-      expect(replyToTopicEvent?.title).toMatch(/Reply to Topic$/)
-      expect(replyToTopicEvent?.title).not.toMatch(/Reply to Topic.*Reply to Topic/)
-    })
-
-    it('renders "Reply to Entry" checkpoint title correctly without duplication', () => {
-      const replyToEntryEvent = getCheckpointEvent('reply_to_entry')
-
-      expect(replyToEntryEvent).toBeDefined()
-      expect(replyToEntryEvent?.title).toBe(
-        'Graded Discussion with Checkpoints 1 Required Replies (3)',
-      )
-
-      // "Required Replies (x)" text should not be duplicated
-      expect(replyToEntryEvent?.title).toMatch(/Required Replies.*\(\d+\)/)
-      expect(replyToEntryEvent?.title).not.toMatch(
-        /Required Replies.*\(\d+\).*Required Replies.*\(\d+\)/,
-      )
-    })
-  })
-
-  describe('mini calendar', () => {
-    beforeEach(() => {
-      view.can_read = true
-      view.is_valid_user = true
-      view.is_public_course = true
-      view.can_participate = true
-    })
-
-    it('highlights dates with events', () => {
-      view.render()
-      const dates = (view.toJSON() as SyllabusViewJson).dates
-      const datesWithEvents = dates.filter(date => date.events && date.events.length > 0)
-      expect(datesWithEvents.length).toBeGreaterThan(0)
-
-      const $dates = $('.mini_calendar_day', miniMonth)
-      const $hasEvents = $dates.filter(function () {
-        // Extract date from the cell ID which is in format: mini_day_YYYY_MM_DD
-        const id = $(this).attr('id')
-        if (!id) return false
-
-        const dateParts = id.split('_')
-        const year = dateParts[2]
-        const month = dateParts[3]
-        const day = dateParts[4]
-        if (!year || !month || !day) return false
-
-        return datesWithEvents.some(eventDate => {
-          if (!eventDate.date) return false
-          return (
-            eventDate.date.getDate() === parseInt(day, 10) &&
-            eventDate.date.getMonth() + 1 === parseInt(month, 10) && // Month is 0-based in JS
-            eventDate.date.getFullYear() === parseInt(year, 10)
-          )
-        })
-      })
-      expect($hasEvents.length).toBeGreaterThan(0)
-    })
-
-    // Skip in vitest due to jquery.simulate/jsdom incompatibility - works in vi
-    ;(typeof vi !== 'undefined' ? it.skip : it)('shows event details on hover', () => {
-      view.render()
-      const $date = $('.mini_calendar_day', miniMonth).eq(5) // Pick a day in the middle of the month
-      ;($date as unknown as {simulate: (name: string) => void}).simulate('mouseover')
-      vi.advanceTimersByTime(100)
-      expect($('[data-tooltip]').length).toBeGreaterThan(0)
-    })
-
-    // Skip in vitest due to jquery.simulate/jsdom incompatibility - works in vi
-    ;(typeof vi !== 'undefined' ? it.skip : it)('updates main view when clicking a date', () => {
-      view.render()
-      const $date = $('.mini_calendar_day', miniMonth).eq(5) // Pick a day in the middle of the month
-      ;($date as unknown as {simulate: (name: string) => void}).simulate('click')
-      expect(view.$el.find('.date').length).toBeGreaterThan(0)
-    })
+  it('displays each visible assignment deadline with the same assignment link', () => {
+    const entries = view.toJSON().dates.flatMap(date => date.events)
+      .filter(event => event.title === 'Contest submission')
+    expect(entries.map(event => event.json.start_at)).toEqual([
+      '2012-01-11T13:30:00-07:00',
+      '2012-01-23T13:30:00-07:00',
+    ])
+    expect(entries.map(event => event.override?.title)).toEqual(['Everyone Else', 'Section B'])
+    expect(entries.map(event => event.json.html_url)).toEqual([
+      '/courses/1/assignments/1',
+      '/courses/1/assignments/1',
+    ])
   })
 })

@@ -19,10 +19,10 @@
 #
 
 class GradebooksController < ApplicationController
+  include GradingRevisionGuard
   include ActionView::Helpers::NumberHelper
   include GradebooksHelper
   include SubmissionCommentsHelper
-  include KalturaHelper
   include Api::V1::AssignmentGroup
   include Api::V1::Group
   include Api::V1::GroupCategory
@@ -34,18 +34,12 @@ class GradebooksController < ApplicationController
 
   before_action :require_context
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:show, :grade_summary]
-
   include K5Mode
 
   batch_jobs_in_actions only: :update_submission, batch: { priority: Delayed::LOW_PRIORITY }
 
   add_crumb(proc { t "#crumbs.grades", "Grades" }) { |c| c.send :named_context_url, c.instance_variable_get(:@context), :context_grades_url }
   before_action { |c| c.active_tab = "grades" }
-
-  MAX_POST_GRADES_TOOLS = 10
 
   def grade_summary
     set_current_grading_period if grading_periods?
@@ -121,7 +115,6 @@ class GradebooksController < ApplicationController
     end
 
     ActiveRecord::Associations.preload(@presenter.submissions, :visible_submission_comments)
-    Submission.preload_auto_grade_result_present(@presenter.submissions)
     custom_gradebook_statuses_enabled = Account.site_admin.feature_enabled?(:custom_gradebook_statuses)
     submissions_json = @presenter.submissions.map do |submission|
       json = {
@@ -132,8 +125,7 @@ class GradebooksController < ApplicationController
                       excused: submission.excused?,
                       score: submission.score,
                       workflow_state: submission.workflow_state,
-                      submission_type: submission.submission_type,
-                      auto_grade_result_present: submission.auto_grade_result_present?
+                      submission_type: submission.submission_type
                     })
         json[:custom_grade_status_id] = submission.custom_grade_status_id if custom_gradebook_statuses_enabled
       end
@@ -157,7 +149,7 @@ class GradebooksController < ApplicationController
           comment: comment.comment,
           display_updated_at: datetime_string(comment.updated_at),
           # this is causing multiple N+1 query problems and should be fixed
-          is_read: comment.read?(@current_user) || (!@presenter.student_is_user? && !@presenter.user_an_observer_of_student?),
+          is_read: comment.read?(@current_user) || !@presenter.student_is_user?,
         }
         if comment.media_comment? && (media_object = SubmissionComment.serialize_media_comment(comment.media_comment_id))
           comment_map[:media_object] = media_object
@@ -180,7 +172,6 @@ class GradebooksController < ApplicationController
       assignment_sort_options: @presenter.sort_options,
       group_weighting_scheme: @context.group_weighting_scheme,
       show_total_grade_as_points: @context.show_total_grade_as_points?,
-      grade_calc_ignore_unposted_anonymous_enabled: root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous),
       current_grading_period_id: @current_grading_period_id,
       current_assignment_sort_order: @presenter.assignment_order,
       grading_period_set: grading_period_group_json,
@@ -194,12 +185,7 @@ class GradebooksController < ApplicationController
       rubric_assessments: rubric_assessments_json(@presenter.rubric_assessments, @current_user, session, style: "full"),
       rubrics: rubrics_json(@presenter.rubrics, @current_user, session, style: "full"),
       save_assignment_order_url: course_save_assignment_order_url(@context),
-      student_outcome_gradebook_enabled: @context.feature_enabled?(:student_outcome_gradebook),
-      default_student_grade_summary_tab:,
-      student_id: @presenter.student_id,
-      students: @presenter.students.as_json(include_root: false),
-      outcome_proficiency:,
-      outcome_service_results_to_canvas: outcome_service_results_to_canvas_enabled?
+      student_id: @presenter.student_id
     }
 
     course_active_grading_standard = if @context.grading_standard_id.nil?
@@ -363,29 +349,8 @@ class GradebooksController < ApplicationController
     if authorized_action(@context, @current_user, [:manage_grades, :view_all_grades])
       log_asset_access(["grades", @context], "grades")
 
-      # nomenclature of gradebook "versions":
-      #   "gradebook" (default grid view)
-      #     within the "gradebook" version there are two "views":
-      #       "default"
-      #       "learning_mastery"
-      #   "individual"
-
-      if requested_gradebook_view.present?
-        if requested_gradebook_view != preferred_gradebook_view
-          update_preferred_gradebook_view!(requested_gradebook_view)
-        end
-        if requested_gradebook_view == "learning_mastery" && outcome_gradebook_enabled?
-          show_learning_mastery
-          return
-        end
-        redirect_to polymorphic_url([@context, :gradebook])
-        return
-      end
-
       if %w[srgb individual individual_enhanced].include?(gradebook_version)
         show_enhanced_individual_gradebook
-      elsif preferred_gradebook_view == "learning_mastery" && outcome_gradebook_enabled?
-        show_learning_mastery
       else
         show_default_gradebook
       end
@@ -408,15 +373,6 @@ class GradebooksController < ApplicationController
   end
   private :show_default_gradebook
 
-  def show_individual_gradebook
-    set_current_grading_period if grading_periods?
-    set_tutorial_js_env
-
-    set_individual_gradebook_env
-    render "gradebooks/individual"
-  end
-  private :show_individual_gradebook
-
   def show_enhanced_individual_gradebook
     set_current_grading_period if grading_periods?
     set_enhanced_individual_gradebook_env
@@ -426,65 +382,6 @@ class GradebooksController < ApplicationController
     render html: "".html_safe, layout: true
   end
   private :show_enhanced_individual_gradebook
-
-  def show_learning_mastery
-    InstStatsd::Statsd.distributed_increment("outcomes_page_views", tags: { type: "teacher_lmgb" })
-    set_current_grading_period if grading_periods?
-    set_tutorial_js_env
-
-    set_learning_mastery_env
-    render "gradebooks/learning_mastery"
-  end
-  private :show_learning_mastery
-
-  def post_grades_ltis
-    @post_grades_ltis ||= external_tools.map { |tool| external_tool_detail(tool) }
-  end
-
-  def external_tool_detail(tool)
-    post_grades_placement = tool[:placements][:post_grades]
-    {
-      id: tool[:definition_id],
-      data_url: post_grades_placement[:canvas_launch_url],
-      name: tool[:name],
-      type: :lti,
-      data_width: post_grades_placement[:launch_width],
-      data_height: post_grades_placement[:launch_height]
-    }
-  end
-
-  def external_tools
-    bookmarked_collection = Lti::AppLaunchCollator.bookmarked_collection(@context, [:post_grades])
-    tools = bookmarked_collection.paginate(per_page: MAX_POST_GRADES_TOOLS + 1).to_a
-    launch_definitions = Lti::AppLaunchCollator.launch_definitions(tools, [:post_grades])
-    launch_definitions.each do |launch_definition|
-      case launch_definition[:definition_type]
-      when "ContextExternalTool"
-        url = external_tool_url_for_lti1(launch_definition)
-      when "Lti::MessageHandler"
-        url = external_tool_url_for_lti2(launch_definition)
-      end
-      launch_definition[:placements][:post_grades][:canvas_launch_url] = url
-    end
-    launch_definitions
-  end
-
-  def external_tool_url_for_lti1(launch_definition)
-    polymorphic_url(
-      [@context, :external_tool],
-      id: launch_definition[:definition_id],
-      display: "borderless",
-      launch_type: "post_grades"
-    )
-  end
-
-  def external_tool_url_for_lti2(launch_definition)
-    polymorphic_url(
-      [@context, :basic_lti_launch_request],
-      message_handler_id: launch_definition[:definition_id],
-      display: "borderless"
-    )
-  end
 
   def set_current_grading_period
     if params[:grading_period_id].present?
@@ -565,7 +462,6 @@ class GradebooksController < ApplicationController
       context_allows_gradebook_uploads: @context.allows_gradebook_uploads?,
       context_code: @context.asset_string,
       context_id: @context.id.to_s,
-      context_sis_id: @context.sis_source_id,
       context_url: named_context_url(@context, :context_url),
       course_is_concluded: @context.completed?,
       course_name: @context.name,
@@ -598,7 +494,6 @@ class GradebooksController < ApplicationController
       gradebook_score_to_ungraded_progress: last_score_to_ungraded,
       gradebook_import_url: course_gradebook_uploads_path(@context),
       gradebook_is_editable:,
-      grade_calc_ignore_unposted_anonymous_enabled: root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous),
       graded_late_submissions_exist:,
       grading_period_set: grading_period_group_json,
       grading_schemes: GradingStandard.for(@context, include_archived: true).as_json(include_root: false),
@@ -609,19 +504,10 @@ class GradebooksController < ApplicationController
       has_modules: @context.has_modules?,
       late_policy: @context.late_policy.as_json(include_root: false),
       login_handle_name: root_account.settings[:login_handle_name],
-      message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
       multiselect_gradebook_filters_enabled: multiselect_filters_enabled?,
-      outcome_gradebook_enabled: outcome_gradebook_enabled?,
       performance_controls: gradebook_performance_controls,
-      post_grades_feature: post_grades_feature?,
-      post_grades_enhanced_modal: post_grades_enhanced_modal?,
-      post_grades_ltis:,
       post_manually: @context.post_manually?,
       proxy_submissions_allowed: Account.site_admin.feature_enabled?(:proxy_file_uploads) && @context.grants_right?(@current_user, session, :proxy_assignment_submission),
-      publish_to_sis_enabled:
-        !!@context.sis_source_id && @context.allows_grade_publishing_by(@current_user) && gradebook_is_editable,
-
-      publish_to_sis_url: context_url(@context, :context_details_url, anchor: "tab-grade-publishing"),
       re_upload_submissions_url: named_context_url(@context, :submissions_upload_context_gradebook_url, "{{ assignment_id }}"),
       restrict_quantitative_data: @context.restrict_quantitative_data?(@current_user),
       reorder_custom_columns_url: api_v1_custom_gradebook_columns_reorder_url(@context),
@@ -630,12 +516,7 @@ class GradebooksController < ApplicationController
       setting_update_url: api_v1_course_settings_url(@context),
       settings: gradebook_settings(@context.global_id),
       settings_update_url: api_v1_course_gradebook_settings_update_url(@context),
-      show_message_students_with_observers_dialog: show_message_students_with_observers_dialog?,
-      show_similarity_score: root_account.feature_enabled?(:new_gradebook_plagiarism_indicator),
       show_total_grade_as_points: @context.show_total_grade_as_points?,
-      sis_app_token: Setting.get("sis_app_token", nil),
-      sis_app_url: Setting.get("sis_app_url", nil),
-      sis_name: root_account.settings[:sis_name],
       speed_grader_enabled: @context.allows_speed_grader?,
       student_groups: gradebook_group_categories_json,
       stickers_enabled: @context.feature_enabled?(:submission_stickers),
@@ -653,7 +534,6 @@ class GradebooksController < ApplicationController
              EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
              EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list],
              GRADEBOOK_OPTIONS: gradebook_options,
-             PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
            })
   end
 
@@ -668,7 +548,7 @@ class GradebooksController < ApplicationController
       active_grading_periods: active_grading_periods_json,
       assignment_enhancements_enabled: @context.feature_enabled?(:assignments_2_student),
       attachment_url: authenticated_download_url(last_exported_attachment),
-      change_grade_url: api_v1_course_assignment_submission_url(@context, ":assignment", ":submission", include: [:visibility, :sub_assignment_submissions]),
+      change_grade_url: api_v1_course_assignment_submission_url(@context, ":assignment", ":submission", include: [:visibility]),
       course_settings: {
         allow_final_grade_override: @context.allow_final_grade_override?,
         filter_speed_grader_by_student_group: @context.filter_speed_grader_by_student_group?
@@ -681,7 +561,6 @@ class GradebooksController < ApplicationController
       custom_columns_url: api_v1_course_custom_gradebook_columns_url(@context),
       export_gradebook_csv_url: course_gradebook_csv_url,
       final_grade_override_enabled: @context.feature_enabled?(:final_grades_override),
-      grade_calc_ignore_unposted_anonymous_enabled: @context.root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous),
       gradebook_csv_progress: last_exported_gradebook_csv.try(:progress),
       gradebook_is_editable:,
       grades_are_weighted: (grading_period_group_json && grading_period_group_json[:weighted]) || @context.group_weighting_scheme == "percent" || false,
@@ -691,12 +570,7 @@ class GradebooksController < ApplicationController
       grading_standard_points_based: active_grading_standard_points_based(grading_standard),
       grading_standard_scaling_factor: active_grading_standard_scaling_factor(grading_standard),
       group_weighting_scheme: @context.group_weighting_scheme,
-      outcome_gradebook_enabled: outcome_gradebook_enabled?,
-      outcome_rollups_url: api_v1_course_outcome_rollups_url(@context, per_page: 100),
       proxy_submissions_allowed: Account.site_admin.feature_enabled?(:proxy_file_uploads) && @context.grants_right?(@current_user, session, :proxy_assignment_submission),
-      publish_to_sis_enabled:
-        !!@context.sis_source_id && @context.allows_grade_publishing_by(@current_user) && gradebook_is_editable,
-      publish_to_sis_url: context_url(@context, :context_details_url, anchor: "tab-grade-publishing"),
       reorder_custom_columns_url: api_v1_custom_gradebook_columns_reorder_url(@context),
       save_view_ungraded_as_zero_to_server: allow_view_ungraded_as_zero?,
       setting_update_url: api_v1_course_settings_url(@context),
@@ -705,174 +579,11 @@ class GradebooksController < ApplicationController
       show_total_grade_as_points: @context.show_total_grade_as_points?,
       stickers_enabled: @context.feature_enabled?(:submission_stickers),
       teacher_notes: teacher_notes && custom_gradebook_column_json(teacher_notes, @current_user, session),
-      message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
       download_assignment_submissions_url: named_context_url(@context, :context_assignment_submissions_url, ":assignment", zip: 1),
     }
     js_env({
              GRADEBOOK_OPTIONS: gradebook_options,
            })
-  end
-
-  def set_individual_gradebook_env
-    set_student_context_cards_js_env
-
-    gradebook_is_editable = @context.grants_right?(@current_user, session, :manage_grades)
-    per_page = Api::MAX_PER_PAGE
-    teacher_notes = @context.custom_gradebook_columns.not_deleted.where(teacher_notes: true).first
-    ag_includes = %i[assignments assignment_visibility grades_published]
-
-    last_exported_gradebook_csv = GradebookCSV.last_successful_export(course: @context, user: @current_user)
-    last_exported_attachment = last_exported_gradebook_csv.try(:attachment)
-
-    grading_standard = @context.grading_standard_or_default
-    graded_late_submissions_exist = @context.submissions.graded.late.exists?
-    visible_sections = @context.sections_visible_to(@current_user)
-    root_account = @context.root_account
-
-    gradebook_options = {
-      active_grading_periods: active_grading_periods_json,
-      api_max_per_page: per_page,
-
-      assignment_groups_url: api_v1_course_assignment_groups_url(
-        @context,
-        include: ag_includes,
-        override_assignment_dates: "false",
-        exclude_assignment_submission_types: ["wiki_page"]
-      ),
-
-      attachment: last_exported_attachment,
-      attachment_url: authenticated_download_url(last_exported_attachment),
-      change_grade_url: api_v1_course_assignment_submission_url(@context, ":assignment", ":submission", include: [:visibility]),
-      change_gradebook_version_url: context_url(@context, :change_gradebook_version_context_gradebook_url, version: 2),
-      chunk_size: Setting.get("gradebook2.submissions_chunk_size", "10").to_i,
-      colors: gradebook_settings(:colors),
-      context_allows_gradebook_uploads: @context.allows_gradebook_uploads?,
-      context_code: @context.asset_string,
-      context_id: @context.id.to_s,
-      context_modules_url: api_v1_course_context_modules_url(@context),
-      context_sis_id: @context.sis_source_id,
-      context_url: named_context_url(@context, :context_url),
-      course_name: @context.name,
-
-      course_settings: {
-        allow_final_grade_override: @context.allow_final_grade_override?,
-        filter_speed_grader_by_student_group: @context.filter_speed_grader_by_student_group?
-      },
-
-      course_url: api_v1_course_url(@context),
-      current_grading_period_id: @current_grading_period_id,
-      custom_column_data_url: api_v1_course_custom_gradebook_column_data_url(@context, ":id", per_page:),
-      custom_column_datum_url: api_v1_course_custom_gradebook_column_datum_url(@context, ":id", ":user_id"),
-      custom_column_url: api_v1_course_custom_gradebook_column_url(@context, ":id"),
-      custom_columns_url: api_v1_course_custom_gradebook_columns_url(@context),
-      default_grading_standard: grading_standard.data,
-      download_assignment_submissions_url: named_context_url(@context, :context_assignment_submissions_url, "{{ assignment_id }}", zip: 1),
-      enrollments_url: custom_course_enrollments_api_url(per_page:),
-      enrollments_with_concluded_url: custom_course_enrollments_api_url(include_concluded: true, per_page:),
-      export_gradebook_csv_url: course_gradebook_csv_url,
-      final_grade_override_enabled: @context.feature_enabled?(:final_grades_override),
-      gradebook_column_order_settings: @current_user.get_preference(:gradebook_column_order, @context.global_id),
-      gradebook_column_order_settings_url: save_gradebook_column_order_course_gradebook_url,
-      gradebook_column_size_settings: gradebook_column_size_preferences,
-      gradebook_column_size_settings_url: change_gradebook_column_size_course_gradebook_url,
-      gradebook_csv_progress: last_exported_gradebook_csv.try(:progress),
-      gradebook_import_url: course_gradebook_uploads_path(@context),
-      gradebook_is_editable:,
-      grade_calc_ignore_unposted_anonymous_enabled: root_account.feature_enabled?(:grade_calc_ignore_unposted_anonymous),
-      graded_late_submissions_exist:,
-      grading_period_set: grading_period_group_json,
-      grading_schemes: GradingStandard.for(@context).as_json(include_root: false),
-      grading_standard: @context.grading_standard_enabled? && grading_standard.data,
-      grading_standard_points_based: active_grading_standard_points_based(grading_standard),
-      grading_standard_scaling_factor: active_grading_standard_scaling_factor(grading_standard),
-      group_weighting_scheme: @context.group_weighting_scheme,
-      hide_zero_point_quizzes: Account.site_admin.feature_enabled?(:hide_zero_point_quizzes_option),
-      late_policy: @context.late_policy.as_json(include_root: false),
-      login_handle_name: root_account.settings[:login_handle_name],
-      has_modules: @context.has_modules?,
-      message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
-      outcome_gradebook_enabled: outcome_gradebook_enabled?,
-      outcome_links_url: api_v1_course_outcome_group_links_url(@context, outcome_style: :full),
-      outcome_rollups_url: api_v1_course_outcome_rollups_url(@context, per_page: 100),
-      post_grades_feature: post_grades_feature?,
-      post_manually: @context.post_manually?,
-      proxy_submissions_allowed: Account.site_admin.feature_enabled?(:proxy_file_uploads) && @context.grants_right?(@current_user, session, :proxy_assignment_submission),
-      publish_to_sis_enabled:
-        !!@context.sis_source_id && @context.allows_grade_publishing_by(@current_user) && gradebook_is_editable,
-
-      publish_to_sis_url: context_url(@context, :context_details_url, anchor: "tab-grade-publishing"),
-      re_upload_submissions_url: named_context_url(@context, :submissions_upload_context_gradebook_url, "{{ assignment_id }}"),
-      reorder_custom_columns_url: api_v1_custom_gradebook_columns_reorder_url(@context),
-      save_view_ungraded_as_zero_to_server: allow_view_ungraded_as_zero?,
-      sections: sections_json(visible_sections, @current_user, session, [], allow_sis_ids: true),
-      sections_url: api_v1_course_sections_url(@context),
-      setting_update_url: api_v1_course_settings_url(@context),
-      settings: gradebook_settings(@context.global_id),
-      settings_update_url: api_v1_course_gradebook_settings_update_url(@context),
-      show_message_students_with_observers_dialog: show_message_students_with_observers_dialog?,
-      show_similarity_score: root_account.feature_enabled?(:new_gradebook_plagiarism_indicator),
-      show_total_grade_as_points: @context.show_total_grade_as_points?,
-      sis_app_token: Setting.get("sis_app_token", nil),
-      sis_app_url: Setting.get("sis_app_url", nil),
-      sis_name: root_account.settings[:sis_name],
-      speed_grader_enabled: @context.allows_speed_grader?,
-      student_groups: gradebook_group_categories_json,
-      submissions_url: api_v1_course_student_submissions_url(@context, grouped: "1"),
-      teacher_notes: teacher_notes && custom_gradebook_column_json(teacher_notes, @current_user, session),
-      user_asset_string: @current_user&.asset_string,
-      version: params.fetch(:version, nil)
-    }
-
-    js_env({
-             GRADEBOOK_OPTIONS: gradebook_options,
-             outcome_service_results_to_canvas: outcome_service_results_to_canvas_enabled?,
-           })
-  end
-
-  def set_learning_mastery_env
-    set_student_context_cards_js_env
-    root_account = @context.root_account
-    visible_sections = if root_account.feature_enabled?(:limit_section_visibility_in_lmgb)
-                         @context.sections_visible_to(@current_user)
-                       else
-                         @context.active_course_sections
-                       end
-
-    js_env({
-             GRADEBOOK_OPTIONS: {
-               context_id: @context.id.to_s,
-               context_url: named_context_url(@context, :context_url),
-               ACCOUNT_LEVEL_MASTERY_SCALES: root_account.feature_enabled?(:account_level_mastery_scales),
-               OUTCOMES_FRIENDLY_DESCRIPTION: Account.site_admin.feature_enabled?(:outcomes_friendly_description),
-               LMGB_STUDENT_REPORTING: @context.feature_enabled?(:lmgb_student_reporting),
-               outcome_proficiency:,
-               message_attachment_upload_folder_id: @current_user.conversation_attachments_folder.id.to_s,
-               permissions: {
-                 allow_assign_to_differentiation_tags: @context.account.allow_assign_to_differentiation_tags? && @context.grants_right?(@current_user, session, :manage_tags_add)
-               },
-               sections: sections_json(visible_sections, @current_user, session, [], allow_sis_ids: true),
-               settings: gradebook_settings(@context.global_id),
-               settings_update_url: api_v1_course_gradebook_settings_update_url(@context),
-               IMPROVED_LMGB: @context.feature_enabled?(:improved_lmgb),
-             },
-             OUTCOME_AVERAGE_CALCULATION: root_account.feature_enabled?(:outcome_average_calculation),
-             outcome_service_results_to_canvas: outcome_service_results_to_canvas_enabled?,
-             OUTCOMES_NEW_DECAYING_AVERAGE_CALCULATION: root_account.feature_enabled?(:outcomes_new_decaying_average_calculation)
-           })
-  end
-
-  def outcome_gradebook_enabled?
-    @context.feature_enabled?(:outcome_gradebook)
-  end
-
-  def post_grades_feature?
-    @context.feature_enabled?(:post_grades) &&
-      @context.allows_grade_publishing_by(@current_user) &&
-      can_do(@context, @current_user, :manage_grades)
-  end
-
-  def post_grades_enhanced_modal?
-    @context.feature_enabled?(:post_grades_enhanced_modal)
   end
 
   def history
@@ -886,7 +597,6 @@ class GradebooksController < ApplicationController
       js_env({
                COURSE_URL: named_context_url(@context, :context_url),
                COURSE_IS_CONCLUDED: @context.is_a?(Course) && @context.completed?,
-               OUTCOME_GRADEBOOK_ENABLED: outcome_gradebook_enabled?,
                OVERRIDE_GRADES_ENABLED: @context.try(:allow_final_grade_override?)
              })
 
@@ -902,12 +612,6 @@ class GradebooksController < ApplicationController
       end
 
       submissions = params[:submissions] ? params[:submissions].values : [params[:submission]]
-
-      # decorate submissions with user_ids if not present
-      submissions_without_user_ids = submissions.select { |s| s[:user_id].blank? }
-      if submissions_without_user_ids.present?
-        submissions = populate_user_ids(submissions_without_user_ids)
-      end
 
       valid_user_ids = Set.new(@context.students_visible_to(@current_user, include: :inactive).pluck(:id))
       submissions.select! { |submission| valid_user_ids.include? submission[:user_id].to_i }
@@ -925,17 +629,15 @@ class GradebooksController < ApplicationController
       error = nil
       @submissions = []
       submissions.each do |submission|
-        submission_record = submission_records.find { |sub| sub.user_id == submission[:user_id].to_i }
         @assignment = assignments[submission[:assignment_id].to_i]
         @user = users[submission[:user_id].to_i]
+        submission_record = submission_records.find { |sub| sub.user_id == @user.id && sub.assignment_id == @assignment.id }
 
         submission = submission.permit(:grade,
                                        :score,
                                        :excuse,
                                        :excused,
                                        :graded_anonymously,
-                                       :provisional,
-                                       :final,
                                        :set_by_default_grade,
                                        :comment,
                                        :media_comment_id,
@@ -945,21 +647,22 @@ class GradebooksController < ApplicationController
         is_default_grade_for_missing = value_to_boolean(submission.delete(:set_by_default_grade)) && submission_record && submission_record.missing? && submission_record.late_policy_status.nil?
 
         submission[:grader] = @current_user unless is_default_grade_for_missing
-        submission.delete(:provisional) unless @assignment.moderated_grading?
-        if params[:attachments]
-          submission[:comment_attachments] = params[:attachments].keys.map do |idx|
-            attachment_json = params[:attachments][idx].permit(Attachment.permitted_attributes)
-            attachment_json[:user] = @current_user
-            attachment = @assignment.attachments.new(attachment_json.except(:uploaded_data))
-            Attachments::Storage.store_for_attachment(attachment, attachment_json[:uploaded_data])
-            attachment.save!
-            attachment
+        grade_write = %i[grade score excuse excused].any? { |k| submission.key? k }
+        revision = expected_grading_revision if grade_write || params.key?(:grading_revision)
+        with_gradebook_revision(submission_record, revision) do
+          if params[:attachments]
+            submission[:comment_attachments] = params[:attachments].keys.map do |idx|
+              attachment_json = params[:attachments][idx].permit(Attachment.permitted_attributes)
+              attachment_json[:user] = @current_user
+              attachment = @assignment.attachments.new(attachment_json.except(:uploaded_data))
+              Attachments::Storage.store_for_attachment(attachment, attachment_json[:uploaded_data])
+              attachment.save!
+              attachment
+            end
           end
-        end
-        begin
           track_update_metrics(params, submission_record)
           dont_overwrite_grade = value_to_boolean(params[:dont_overwrite_grades])
-          if %i[grade score excuse excused].any? { |k| submission.key? k }
+          if grade_write
             # if it's a percentage graded assignment, we need to ensure there's a
             # percent sign on the end. eventually this will probably be done in
             # the javascript.
@@ -968,17 +671,12 @@ class GradebooksController < ApplicationController
             end
 
             submission[:dont_overwrite_grade] = dont_overwrite_grade
-            submission.delete(:final) if submission[:final] && !@assignment.permits_moderation?(@current_user)
-            if params.key?(:sub_assignment_tag) && @context.discussion_checkpoints_enabled?
-              submission[:sub_assignment_tag] = params[:sub_assignment_tag]
-            end
 
             opts = submission.merge(
               skip_grader_check: is_default_grade_for_missing,
-              async_grade_group: value_to_boolean(params.fetch(:async_grade_group, false))
+              async_grade_group: !revision && value_to_boolean(params.fetch(:async_grade_group, false))
             )
             subs = @assignment.grade_student(@user, opts)
-            apply_provisional_grade_filters!(submissions: subs, final: submission[:final]) if submission[:provisional]
             @submissions += subs
           end
           if %i[comment media_comment_id comment_attachments].any? { |k| submission.key? k }
@@ -986,7 +684,6 @@ class GradebooksController < ApplicationController
             submission[:hidden] = submission_record&.hide_grade_from_student?
 
             subs = @assignment.update_submission(@user, submission)
-            apply_provisional_grade_filters!(submissions: subs, final: submission[:final]) if submission[:provisional]
             @submissions += subs
           end
 
@@ -996,10 +693,10 @@ class GradebooksController < ApplicationController
               @submissions << submission_record
             end
           end
-        rescue Assignment::GradeError => e
-          logger.info "GRADES: grade_student failed because '#{e.message}'"
-          error = e
         end
+      rescue Assignment::GradeError => e
+        logger.info "GRADES: grade_student failed because '#{e.message}'"
+        error = e
       end
       @submissions = @submissions.reverse.uniq.reverse
       @submissions = nil if submissions.empty? # no valid submissions
@@ -1010,7 +707,7 @@ class GradebooksController < ApplicationController
           format.html { redirect_to course_gradebook_url(@assignment.context) }
           format.json do
             render(
-              json: submissions_json(submissions: @submissions, assignments:),
+              json: submissions_json(submissions: @submissions),
               status: :created,
               location: course_gradebook_url(@assignment.context)
             )
@@ -1034,44 +731,35 @@ class GradebooksController < ApplicationController
     end
   end
 
-  def submissions_json(submissions:, assignments:)
+  def with_gradebook_revision(record, revision)
+    return yield unless revision
+
+    record ||= @assignment.find_or_create_submission(@user)
+    record.with_grading_revision(revision) do
+      yield
+      response.set_header("X-Grading-Revision", record.reload.grading_revision)
+    end
+  end
+  private :with_gradebook_revision
+
+  def submissions_json(submissions:)
     submissions.map do |submission|
-      assignment = assignments[submission[:assignment_id].to_i]
-      anonymize = assignment.quiz_lti? ? assignment.anonymous_participants? : assignment.anonymize_students?
-      omitted_field = anonymize ? :user_id : :anonymous_id
       json_params = Submission.json_serialization_full_parameters(methods: %i[late missing grading_status]).merge(
-        include: { submission_history: { methods: %i[late missing word_count], except: omitted_field } },
-        except: [omitted_field, :submission_comments]
+        include: { submission_history: { methods: %i[late missing word_count], except: :anonymous_id } },
+        except: [:anonymous_id, :submission_comments]
       )
       json = submission.as_json(json_params)
 
       json[:submission].tap do |submission_json|
         submission_json[:assignment_visible] = submission.assignment_visible_to_user?(submission.user)
-        submission_json[:provisional_grade_id] = submission.provisional_grade_id if submission.provisional_grade_id
-        submission_json[:submission_comments] = anonymous_moderated_submission_comments_json(
+        submission_json[:grading_revision] = submission.grading_revision
+        submission_json[:submission_comments] = visible_submission_comments_json(
           assignment: submission.assignment,
           avatars: service_enabled?(:avatars),
-          submissions:,
           submission_comments: submission.visible_submission_comments_for(@current_user),
           current_user: @current_user,
           course: @context
         ).map { |c| { submission_comment: c } }
-
-        if assignment.context.discussion_checkpoints_enabled?
-          if assignment.has_sub_assignments
-            result = Checkpoints::SubAssignmentSubmissionSerializer.serialize(assignment:, user_id: submission.user_id)
-
-            sub_assignment_submissions = result[:submissions]&.filter_map do |sub_assignment_submission|
-              sub_assignment_submission_json(sub_assignment_submission, sub_assignment_submission.assignment, @current_user, @session, @context)
-            end
-
-            submission_json[:has_sub_assignment_submissions] = result[:has_active_submissions]
-            submission_json[:sub_assignment_submissions] = sub_assignment_submissions || []
-          else
-            submission_json[:has_sub_assignment_submissions] = false
-            submission_json[:sub_assignment_submissions] = []
-          end
-        end
       end
       json
     end
@@ -1111,7 +799,7 @@ class GradebooksController < ApplicationController
       return
     end
 
-    @presenter = Submission::UploadPresenter.for(@context, @assignment)
+    @presenter = Submission::UploadPresenter.new(@context, @assignment)
 
     css_bundle :show_submissions_upload
     render :show_submissions_upload
@@ -1138,14 +826,6 @@ class GradebooksController < ApplicationController
     track_speedgrader_metrics(platform_speedgrader_param_enabled, platform_speedgrader_feature_enabled)
     platform_service_speedgrader_enabled = platform_speedgrader_param_enabled && platform_speedgrader_feature_enabled
 
-    # peer review sub assignments are only supported in the platform service speedgrader
-    if @assignment.is_a?(PeerReviewSubAssignment) && !platform_service_speedgrader_enabled
-      raise ActiveRecord::RecordNotFound
-    end
-
-    if @assignment.moderated_grading? && !@assignment.user_is_moderation_grader?(@current_user)
-      @assignment.create_moderation_grader(@current_user, occupy_slot: false)
-    end
     if platform_service_speedgrader_enabled
       InstStatsd::Statsd.distributed_increment("speedgrader.platform_service.load")
       @page_title = t("SpeedGrader")
@@ -1153,10 +833,6 @@ class GradebooksController < ApplicationController
 
       remote_env(
         speedgrader: Services::PlatformServiceSpeedgrader.launch_url,
-        ams: {
-          launch_url: Services::Ams.launch_url,
-          api_url: Services::Ams.api_url
-        }
       )
 
       env = {
@@ -1181,15 +857,9 @@ class GradebooksController < ApplicationController
         course_id: @context.id,
         late_policy: @context.late_policy&.as_json(include_root: false),
         gradebook_group_filter_id: @current_user.get_latest_preference_setting_by_key(:gradebook_settings, @context.global_id, "filter_rows_by", "student_group_ids"),
-        can_view_audit_trail: @assignment.present? && @assignment.can_view_audit_trail?(@current_user),
-        PROJECT_LHOTSE_ENABLED: @context.feature_enabled?(:project_lhotse),
-        GRADING_ASSISTANCE_FILE_UPLOADS_ENABLED: Account.site_admin.feature_enabled?(:grading_assistance_file_uploads),
-        DISCUSSION_INSIGHTS_ENABLED: @context.feature_enabled?(:discussion_insights),
         MULTISELECT_FILTERS_ENABLED: multiselect_filters_enabled?,
         gradebook_section_filter_id: filtered_sections,
         COMMENT_BANK_PER_ASSIGNMENT_ENABLED: Account.site_admin.feature_enabled?(:comment_bank_per_assignment),
-        PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: @context.feature_enabled?(:peer_review_allocation_and_grading),
-        IS_PEER_REVIEW_SUB_ASSIGNMENT: @assignment.is_a?(PeerReviewSubAssignment),
         show_inactive_enrollments: gradebook_settings(@context.global_id)&.[]("show_inactive_enrollments") == "true",
         show_concluded_enrollments: @context.completed? || gradebook_settings(@context.global_id)&.[]("show_concluded_enrollments") == "true",
       }
@@ -1232,50 +902,29 @@ class GradebooksController < ApplicationController
 
     enhanced_rubrics_enabled = @context.feature_enabled?(:enhanced_rubrics)
 
-    remote_env(
-      ams: {
-        launch_url: Services::Ams.launch_url,
-        api_url: Services::Ams.api_url
-      }
-    )
-
     respond_to do |format|
       format.html do
-        grading_role_for_user = @assignment.grading_role(@current_user)
         rubric = @assignment&.rubric_association&.rubric
         @headers = false
         @outer_frame = true
         log_asset_access(["speed_grader", @context], "grades", "other")
         env = {
           PLATFORM_SERVICE_SPEEDGRADER_ENABLED: platform_service_speedgrader_enabled,
-          SINGLE_NQ_SESSION_ENABLED: Account.site_admin.feature_enabled?(:single_new_quiz_session_in_speedgrader),
-          NQ_GRADE_BY_QUESTION_ENABLED: Account.site_admin.feature_enabled?(:new_quizzes_grade_by_question_in_speedgrader),
           GRADE_BY_QUESTION: !!@current_user.preferences[:enable_speedgrader_grade_by_question],
           EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
           EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list],
           MANAGE_GRADES: @context.grants_right?(@current_user, session, :manage_grades),
           READ_AS_ADMIN: @context.grants_right?(@current_user, session, :read_as_admin),
           CONTEXT_ACTION_SOURCE: :speed_grader,
-          can_view_audit_trail: @assignment.can_view_audit_trail?(@current_user),
           context_url: named_context_url(@context, :context_grades_url),
           settings_url: speed_grader_settings_course_gradebook_path,
-          force_anonymous_grading: force_anonymous_grading?(@assignment),
-          anonymous_identities: @assignment.anonymous_grader_identities_by_anonymous_id,
-          instructor_selectable_states: @assignment.instructor_selectable_states_by_provisional_grade_id,
-          final_grader_id: @assignment.final_grader_id,
-          grading_role: grading_role_for_user,
           grading_type: @assignment.grading_type,
-          lti_retrieve_url: retrieve_course_external_tools_url(
-            @context.id, assignment_id: @assignment.id, display: "borderless", new_quizzes_native_experience_sessionless: false
-          ),
           course_id: @context.id,
           assignment_id: @assignment.id,
           custom_grade_statuses: Account.site_admin.feature_enabled?(:custom_gradebook_statuses) ? @context.custom_grade_statuses.as_json(include_root: false) : [],
           assignment_title: @assignment.title,
           rubric: rubric ? rubric_json(rubric, @current_user, session, style: "full") : nil,
           nonScoringRubrics: @domain_root_account.feature_enabled?(:non_scoring_rubrics),
-          outcome_extra_credit_enabled: @context.feature_enabled?(:outcome_extra_credit), # for outcome-based rubrics
-          outcome_proficiency:, # for outcome-based rubrics
           group_comments_per_attempt: @assignment.a2_enabled?,
           can_comment_on_submission: @can_comment_on_submission,
           show_help_menu_item: true,
@@ -1286,22 +935,10 @@ class GradebooksController < ApplicationController
           late_policy: @context.late_policy&.as_json(include_root: false),
           assignment_missing_shortcut: Account.site_admin.feature_enabled?(:assignment_missing_shortcut),
           enhanced_rubrics_enabled:,
-          rubric_outcome_data: enhanced_rubrics_enabled ? rubric&.outcome_data : [],
           multiselect_filters_enabled: multiselect_filters_enabled?,
         }
-        if grading_role_for_user == :moderator
-          env[:provisional_select_url] = api_v1_select_provisional_grade_path(@context.id, @assignment.id, "{{provisional_grade_id}}")
-        end
-
-        unless @assignment.grades_published? || @assignment.can_view_other_grader_identities?(@current_user)
-          env[:current_anonymous_id] = @assignment.moderation_graders.find_by!(user_id: @current_user.id).anonymous_id
-        end
-
         env[:selected_section_id] = gradebook_settings(@context.global_id)&.dig("filter_rows_by", "section_id")
         env[:selected_section_ids] = gradebook_settings(@context.global_id)&.dig("filter_rows_by", "section_ids")
-        if @context.root_account.feature_enabled?(:new_gradebook_plagiarism_indicator)
-          env[:new_gradebook_plagiarism_icons_enabled] = true
-        end
 
         if @assignment.quiz
           env[:quiz_history_url] = course_quiz_history_path @context.id,
@@ -1318,15 +955,9 @@ class GradebooksController < ApplicationController
         if @context.filter_speed_grader_by_student_group?
           env[:filter_speed_grader_by_student_group] = true
 
-          anonymize = @assignment.quiz_lti? ? @assignment.anonymous_participants? : @assignment.anonymize_students?
-          requested_student_id = if anonymize && params[:anonymous_id].present?
-                                   @assignment.submissions.find_by(anonymous_id: params[:anonymous_id])&.user_id
-                                 elsif !anonymize
-                                   params[:student_id]
-                                 end
 
           group_selection = SpeedGrader::StudentGroupSelection.new(current_user: @current_user, course: @context)
-          updated_group_info = group_selection.select_group(student_id: requested_student_id)
+          updated_group_info = group_selection.select_group(student_id: params[:student_id])
 
           if updated_group_info[:group] != group_selection.initial_group
             new_group_id = updated_group_info[:group].present? ? updated_group_info[:group].id.to_s : nil
@@ -1353,13 +984,10 @@ class GradebooksController < ApplicationController
           )
         end
 
-        append_sis_data(env)
         @entry_id = params[:entry_id]
 
         js_env(env)
-        render :speed_grader, locals: {
-          anonymize_students: @assignment.anonymize_students?
-        }
+        render :speed_grader
       end
 
       format.json do
@@ -1367,7 +995,6 @@ class GradebooksController < ApplicationController
           @assignment,
           @current_user,
           avatars: service_enabled?(:avatars),
-          grading_role: @assignment.grading_role(@current_user)
         ).json
       end
     end
@@ -1645,7 +1272,6 @@ class GradebooksController < ApplicationController
   end
 
   def change_gradebook_version
-    update_preferred_gradebook_view!("gradebook")
     @current_user.set_preference(:gradebook_version, params[:version])
     redirect_to polymorphic_url([@context, :gradebook])
   end
@@ -1715,16 +1341,6 @@ class GradebooksController < ApplicationController
     !!params[:submissions_zip] && !params[:submissions_zip].is_a?(String)
   end
 
-  def outcome_proficiency
-    if @context.root_account.feature_enabled?(:non_scoring_rubrics)
-      if @context.root_account.feature_enabled?(:account_level_mastery_scales)
-        @context.resolved_outcome_proficiency&.as_json
-      else
-        @context.account.resolved_outcome_proficiency&.as_json
-      end
-    end
-  end
-
   def gradebook_version
     # params[:version] is a development-only convenience for engineers.
     # This param should never be used outside of development.
@@ -1733,41 +1349,6 @@ class GradebooksController < ApplicationController
     else
       @current_user.preferred_gradebook_version
     end
-  end
-
-  def requested_gradebook_view
-    return nil if params[:view].blank?
-
-    (params[:view] == "learning_mastery") ? "learning_mastery" : "gradebook"
-  end
-
-  def preferred_gradebook_view
-    gradebook_settings(context.global_id)["gradebook_view"]
-  end
-
-  def course_default_student_gradebook_view
-    @context.settings[:default_student_gradebook_view]
-  end
-
-  def default_student_grade_summary_tab
-    course_default = course_default_student_gradebook_view
-    default_lmgb_enabled = @context.feature_enabled?(:default_to_learning_mastery_gradebook)
-    student_og_enabled = @context.feature_enabled?(:student_outcome_gradebook)
-
-    if default_lmgb_enabled && student_og_enabled && course_default
-      "outcomes"
-    else
-      nil # Let frontend decide
-    end
-  end
-
-  def update_preferred_gradebook_view!(gradebook_view)
-    if ["learning_mastery", "default"].include?(gradebook_view)
-      @current_user.set_preference(:gradebook_version, "gradebook")
-    end
-    context_settings = gradebook_settings(context.global_id)
-    context_settings.deep_merge!({ "gradebook_view" => gradebook_view })
-    @current_user.set_preference(:gradebook_settings, @context.global_id, context_settings)
   end
 
   def gradebook_performance_controls
@@ -1955,34 +1536,6 @@ class GradebooksController < ApplicationController
     end.as_json
   end
 
-  def populate_user_ids(submissions)
-    anonymous_ids = submissions.map { |submission| submission.fetch(:anonymous_id) }
-    submission_ids_map = Submission.select(:user_id, :anonymous_id)
-                                   .where(assignment: @context.assignments, anonymous_id: anonymous_ids)
-                                   .index_by(&:anonymous_id)
-
-    # merge back into submissions
-    submissions.map do |submission|
-      submission[:user_id] = submission_ids_map[submission.fetch(:anonymous_id)].user_id
-      submission
-    end
-  end
-
-  def apply_provisional_grade_filters!(submissions:, final:)
-    preloaded_grades = ModeratedGrading::ProvisionalGrade.where(submission: submissions)
-    grades_by_submission_id = preloaded_grades.group_by(&:submission_id)
-
-    submissions.each do |submission|
-      provisional_grade = submission.provisional_grade(
-        @current_user,
-        preloaded_grades: grades_by_submission_id,
-        final:,
-        default_to_null_grade: false
-      )
-      submission.apply_provisional_grade_filter!(provisional_grade) if provisional_grade
-    end
-  end
-
   def gradebook_column_size_preferences
     @current_user.save if @current_user.changed?
     shared_settings = @current_user.get_preference(:gradebook_column_size, "shared") || {}
@@ -1996,10 +1549,6 @@ class GradebooksController < ApplicationController
 
   def allow_apply_score_to_ungraded?
     @context.account.feature_enabled?(:apply_score_to_ungraded)
-  end
-
-  def outcome_service_results_to_canvas_enabled?
-    @context.feature_enabled?(:outcome_service_results_to_canvas)
   end
 
   def track_update_metrics(params, submission)

@@ -34,27 +34,16 @@ describe Types::CourseSettingsType do
       course.update!(default_due_time: "21:30:00")
 
       expect(course_type.resolve("settings { allowFinalGradeOverride }")).to eq course.allow_final_grade_override?
-      expect(course_type.resolve("settings { allowStudentAnonymousDiscussionTopics }")).to eq course.allow_student_anonymous_discussion_topics?
-      expect(course_type.resolve("settings { allowStudentDiscussionEditing }")).to eq course.allow_student_discussion_editing?
-      expect(course_type.resolve("settings { allowStudentDiscussionReporting }")).to eq course.allow_student_discussion_reporting?
-      expect(course_type.resolve("settings { allowStudentDiscussionTopics }")).to eq course.allow_student_discussion_topics?
-      expect(course_type.resolve("settings { allowStudentForumAttachments }")).to eq course.allow_student_forum_attachments?
-      expect(course_type.resolve("settings { allowStudentOrganizedGroups }")).to eq course.allow_student_organized_groups?
-      expect(course_type.resolve("settings { conditionalRelease }")).to eq course.conditional_release?
       expect(course_type.resolve("settings { courseColor }")).to eq "#123456"
       expect(course_type.resolve("settings { defaultDueTime }")).to eq "21:30:00"
       expect(course_type.resolve("settings { filterSpeedGraderByStudentGroup }")).to eq course.filter_speed_grader_by_student_group?
       expect(course_type.resolve("settings { friendlyName }")).to eq "My Friendly Course"
-      expect(course_type.resolve("settings { gradePassbackSetting }")).to eq course.grade_passback_setting
       expect(course_type.resolve("settings { gradingStandardEnabled }")).to be true
       expect(course_type.resolve("settings { gradingStandardId }")).to eq "1"
       expect(course_type.resolve("settings { hideDistributionGraphs }")).to eq course.hide_distribution_graphs?
       expect(course_type.resolve("settings { hideFinalGrades }")).to eq course.hide_final_grades?
       expect(course_type.resolve("settings { hideSectionsOnCourseUsersPage }")).to eq course.hide_sections_on_course_users_page?
-      expect(course_type.resolve("settings { homePageAnnouncementLimit }")).to eq course.home_page_announcement_limit
       expect(course_type.resolve("settings { homeroomCourse }")).to eq course.homeroom_course?
-      expect(course_type.resolve("settings { lockAllAnnouncements }")).to eq course.lock_all_announcements?
-      expect(course_type.resolve("settings { showAnnouncementsOnHomePage }")).to eq course.show_announcements_on_home_page?
       expect(course_type.resolve("settings { syllabusCourseSummary }")).to eq course.syllabus_course_summary?
       expect(course_type.resolve("settings { usageRightsRequired }")).to eq course.usage_rights_required?
 

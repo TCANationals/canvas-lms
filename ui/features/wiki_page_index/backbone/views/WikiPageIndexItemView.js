@@ -21,7 +21,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import WikiPageDeleteDialog from '@canvas/wiki/backbone/views/WikiPageDeleteDialog'
 import renderWikiPageIndexEditModal from '../../react/WikiPageIndexEditModal'
 import PublishIconView from '@canvas/publish-icon-view'
-import LockIconView from '@canvas/lock-icon'
 import template from '../../jst/WikiPageIndexItem.handlebars'
 import '../../jquery/redirectClickTo'
 import {renderFrontPagePill} from '@canvas/wiki/react/renderFrontPagePill'
@@ -37,7 +36,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
     this.prototype.els = {
       '.wiki-page-link': '$wikiPageLink',
       '.publish-cell': '$publishCell',
-      '.master-content-lock-cell': '$lockCell',
       'a.al-trigger': '$settingsMenu',
     }
     this.prototype.events = {
@@ -47,7 +45,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
       'click .use-as-front-page-menu-item': 'useAsFrontPage',
       'click .unset-as-front-page-menu-item': 'unsetAsFrontPage',
       'click .duplicate-wiki-page': 'duplicateWikiPage',
-      'click .send-wiki-page-to': 'sendWikiPageTo',
       'click .copy-wiki-page-to': 'copyWikiPageTo',
       'click .assign-wiki-page-to': 'assignWikiPageTo',
       'change .select-page-checkbox': 'changeSelectPageCheckbox',
@@ -58,7 +55,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
     this.optionProperty('WIKI_RIGHTS')
     this.optionProperty('contextName')
     this.optionProperty('selectedPages')
-    this.optionProperty('collectionHasTodoDate')
     this.optionProperty('editModalRoot')
   }
 
@@ -88,18 +84,8 @@ export default class WikiPageIndexItemView extends Backbone.View {
     // NOTE: if permissions need to change for OPEN_MANAGE_OPTIONS, please update WikiPageIndexView.js to match
     json.CAN.OPEN_MANAGE_OPTIONS = json.CAN.MANAGE || json.DIRECT_SHARE_ENABLED
 
-    if (json.is_master_course_child_content && json.restricted_by_master_course) {
-      json.cannot_delete_by_master_course = true
-      json.cannot_edit_by_master_course = json.master_course_restrictions.content
-    }
-
     json.show_assign_to = this.contextName === 'courses'
-    json.wiki_page_menu_tools = ENV.wiki_page_menu_tools || []
-    json.wiki_page_menu_tools.forEach(tool => {
-      return (tool.url = tool.base_url + `&pages[]=${this.model.get('page_id')}`)
-    })
     json.isChecked = this.selectedPages.hasOwnProperty(this.model.get('page_id'))
-    json.collectionHasTodoDate = this.collectionHasTodoDate()
     json.frontPageText = ENV.K5_SUBJECT_COURSE ? I18n.t('Subject Home') : I18n.t('Front Page')
     json.block_editor =
       ENV.EDITOR_FEATURE === 'block_editor' || ENV.EDITOR_FEATURE === 'block_content_editor'
@@ -108,7 +94,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
       this.model.get('editor') === 'block_editor' ||
       this.model.get('editor') === 'block_content_editor'
     json.page_type_label = json.page_is_block ? I18n.t('block page') : I18n.t('classic page')
-    json.is_horizon_course = ENV?.horizon_course
     return json
   }
 
@@ -116,9 +101,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
     // detach the icons to preserve data/events
     if (this.publishIconView != null) {
       this.publishIconView.$el.detach()
-    }
-    if (this.lockIconView != null) {
-      this.lockIconView.$el.detach()
     }
 
     super.render(...arguments)
@@ -135,28 +117,7 @@ export default class WikiPageIndexItemView extends Backbone.View {
     }
     this.publishIconView.$el.appendTo(this.$publishCell)
     this.publishIconView.render()
-
-    if (ENV.horizon_course) {
-      this.publishIconView.$el.addClass('disabled')
-    }
-
-    if (!this.lockIconView) {
-      this.lockIconView = new LockIconView({
-        model: this.model,
-        unlockedText: I18n.t('%{name} is unlocked. Click to lock.', {
-          name: this.model.get('title'),
-        }),
-        lockedText: I18n.t('%{name} is locked. Click to unlock.', {name: this.model.get('title')}),
-        course_id: ENV.COURSE_ID,
-        content_id: this.model.get('page_id'),
-        content_type: 'wiki_page',
-      })
-      this.model.view = this
-    }
-    this.lockIconView.$el.appendTo(this.$lockCell)
-    return this.lockIconView.render()
   }
-
   afterRender() {
     return this.$el.find("td:not('.not_clickable'):first").redirectClickTo(this.$wikiPageLink)
   }
@@ -280,11 +241,6 @@ export default class WikiPageIndexItemView extends Backbone.View {
       delete this.selectedPages[this.model.id]
       this.changeSelectPageCheckbox()
     })
-  }
-
-  sendWikiPageTo(ev) {
-    ev.preventDefault()
-    this.indexView.setSendToItem(this.model, this.$settingsMenu)
   }
 
   copyWikiPageTo(ev) {

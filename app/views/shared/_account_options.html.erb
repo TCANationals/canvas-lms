@@ -18,7 +18,6 @@
 
 <%
   preloaded_accounts = {}
-  all_accounts_by_id = {}
 
   GuardRail.activate(:secondary) do
     sub_account_ids = Account.sub_account_ids_recursive(account.id)
@@ -28,18 +27,15 @@
           .find_in_batches(batch_size: 1000) do |accounts|
       accounts.each do |acct|
         (preloaded_accounts[acct.parent_account_id] ||= []) << acct
-        all_accounts_by_id[acct.id] = acct
       end
     end
   end
 %>
 
 <% account.sub_accounts_as_options(0, preloaded_accounts).each do |name, id| %>
-  <% sub_account = all_accounts_by_id[id] %>
   <option
     value="<%= id %>"
-    <%= "selected" if @context && @context.account_id == id %>
-    data-is-horizon="<%= sub_account&.horizon_account? || false %>">
+    <%= "selected" if @context && @context.account_id == id %>>
     <%= name %>
   </option>
 <% end %>

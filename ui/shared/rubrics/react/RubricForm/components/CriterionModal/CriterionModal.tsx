@@ -67,6 +67,7 @@ export const CriterionModal = ({
   const [criterionDescription, setCriterionDescription] = useState('')
   const [criterionLongDescription, setCriterionLongDescription] = useState('')
   const [criterionUseRange, setCriterionUseRange] = useState(false)
+  const [ignoreForScoring, setIgnoreForScoring] = useState(false)
   const [savingCriterion, setSavingCriterion] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [checkValidation, setCheckValidation] = useState(false)
@@ -117,6 +118,7 @@ export const CriterionModal = ({
     longDescription: existingLongDescription,
     ratings: existingRatings,
     criterionUseRange: existingCriterionUseRange,
+    ignoreForScoring: existingIgnoreForScoring,
   } = criterion ?? {}
 
   const modalTitle = existingDescription ? I18n.t('Edit Criterion') : I18n.t('Create New Criterion')
@@ -126,6 +128,7 @@ export const CriterionModal = ({
       setCriterionDescription(existingDescription ?? '')
       setCriterionLongDescription(existingLongDescription ?? '')
       setCriterionUseRange(existingCriterionUseRange ?? false)
+      setIgnoreForScoring(existingIgnoreForScoring ?? false)
       const defaultRatings = JSON.parse(JSON.stringify(DEFAULT_RUBRIC_RATINGS))
       setRatings(existingRatings ?? defaultRatings)
       setSavingCriterion(false)
@@ -133,6 +136,7 @@ export const CriterionModal = ({
     }
   }, [
     existingCriterionUseRange,
+    existingIgnoreForScoring,
     existingDescription,
     existingLongDescription,
     existingRatings,
@@ -178,7 +182,8 @@ export const CriterionModal = ({
       hasRatingsChanged ||
       hasDescriptionChanged ||
       hasLongDescriptionChanged ||
-      hasCriterionUseRangeChanged
+      hasCriterionUseRangeChanged ||
+      (existingIgnoreForScoring ?? false) !== ignoreForScoring
 
     if (hasDataChanged) {
       setShowWarningModal(true)
@@ -230,9 +235,7 @@ export const CriterionModal = ({
       ratings,
       points: Math.max(...ratings.map(r => r.points), 0),
       criterionUseRange: criterionUseRange ?? false,
-      ignoreForScoring: criterion?.ignoreForScoring ?? false,
-      masteryPoints: criterion?.masteryPoints ?? 0,
-      learningOutcomeId: criterion?.learningOutcomeId ?? undefined,
+      ignoreForScoring,
     }
 
     onSave(newCriterion)
@@ -297,6 +300,13 @@ export const CriterionModal = ({
 
           <View as="div" margin="medium 0 0 0" themeOverride={{marginMedium: '1.25rem'}}>
             <Flex wrap="wrap" gap="small">
+              <Flex.Item>
+                <Checkbox
+                  label={I18n.t('Reference only')}
+                  checked={ignoreForScoring}
+                  onChange={e => setIgnoreForScoring(e.target.checked)}
+                />
+              </Flex.Item>
               <Flex.Item shouldGrow>
                 {criterionUseRangeEnabled && !hidePoints && !freeFormCriterionComments && (
                   <Checkbox

@@ -23,12 +23,6 @@ describe "Api::V1::Rubric" do
   let(:course) { course_model }
   let(:teacher) { user_factory(active_all: true) }
   let(:session) { {} }
-  let(:outcome_group) { course.root_outcome_group }
-
-  # Stub routing helpers needed by outcome_group_json
-  def polymorphic_path(*_args)
-    "/test"
-  end
 
   before do
     course.enroll_teacher(teacher).accept
@@ -95,9 +89,6 @@ describe "Api::V1::Rubric" do
 
     before do
       allow(Rubric).to receive(:enhanced_rubrics_assignments_enabled?).with(course).and_return(true)
-      allow(course.root_account).to receive(:feature_enabled?).and_call_original
-      allow(course.root_account).to receive(:feature_enabled?).with(:account_level_mastery_scales).and_return(false)
-      allow(Rubric).to receive(:ai_rubrics_enabled?).with(course).and_return(false)
       allow(Rubric).to receive(:rubric_self_assessment_enabled?).with(course).and_return(true)
     end
 
@@ -131,16 +122,6 @@ describe "Api::V1::Rubric" do
                                                       ))
         end
 
-        it "sets to false for quiz_lti assignments even when feature flag is enabled" do
-          allow(assignment).to receive(:quiz_lti?).and_return(true)
-
-          enhanced_rubrics_context_js_env(assignment)
-
-          expect(self).to have_received(:js_env).with(hash_including(
-                                                        rubric_self_assessment_ff_enabled: false
-                                                      ))
-        end
-
         it "sets to false for quiz assignments even when feature flag is enabled" do
           allow(assignment).to receive(:quiz?).and_return(true)
 
@@ -151,18 +132,8 @@ describe "Api::V1::Rubric" do
                                                       ))
         end
 
-        it "sets to false for discussion topic assignments even when feature flag is enabled" do
-          allow(assignment).to receive(:discussion_topic?).and_return(true)
-
-          enhanced_rubrics_context_js_env(assignment)
-
-          expect(self).to have_received(:js_env).with(hash_including(
-                                                        rubric_self_assessment_ff_enabled: false
-                                                      ))
-        end
-
-        it "sets to true for non-quiz, non-discussion assignments when feature flag is enabled" do
-          allow(assignment).to receive_messages(quiz_lti?: false, quiz?: false, discussion_topic?: false)
+        it "sets to true for ordinary assignments when feature flag is enabled" do
+          allow(assignment).to receive_messages(quiz?: false)
 
           enhanced_rubrics_context_js_env(assignment)
 
@@ -176,11 +147,8 @@ describe "Api::V1::Rubric" do
         enhanced_rubrics_context_js_env(assignment)
 
         expect(self).to have_received(:js_env).with(hash_including(
-                                                      ACCOUNT_LEVEL_MASTERY_SCALES: anything,
                                                       COURSE_ID: anything,
-                                                      ai_rubrics_enabled: anything,
-                                                      rubric_self_assessment_ff_enabled: anything,
-                                                      ROOT_OUTCOME_GROUP: anything
+                                                      rubric_self_assessment_ff_enabled: anything
                                                     ))
       end
     end

@@ -126,6 +126,14 @@ describe CommunicationChannelsController do
     context "add CC to existing user" do
       before(:once) { user_with_pseudonym(active_user: 1) }
 
+      it "does not accept a recovery nonce as a registration code" do
+        user_session(@user, @pseudonym)
+        @cc.forgot_password!
+        get :confirm, params: { nonce: @cc.confirmation_code }
+        expect(response).to be_bad_request
+        expect(@cc.reload).not_to be_active
+      end
+
       it "confirms an unconfirmed CC" do
         user_session(@user, @pseudonym)
         get "confirm", params: { nonce: @cc.confirmation_code }
@@ -574,34 +582,6 @@ describe CommunicationChannelsController do
         expect(@logged_user.communication_channels.all?(&:active?)).to be_truthy
       end
 
-      it "does not allow merging with someone that's observed through a UserObserver relationship" do
-        user_with_pseudonym(username: "jt@instructure.com", active_all: 1)
-        @not_logged_user = @user
-        user_with_pseudonym(username: "jt+1@instructure.com", active_all: 1)
-        @logged_user = @user
-
-        add_linked_observer(@not_logged_user, @logged_user)
-
-        user_session(@logged_user, @pseudonym)
-
-        get "confirm", params: { nonce: @not_logged_user.email_channel.confirmation_code, confirm: 1 }
-        expect(response).to render_template("confirm_failed")
-      end
-
-      it "does not allow merging with someone that's observing through a UserObserver relationship" do
-        user_with_pseudonym(username: "jt@instructure.com", active_all: 1)
-        @not_logged_user = @user
-        user_with_pseudonym(username: "jt+1@instructure.com", active_all: 1)
-        @logged_user = @user
-
-        add_linked_observer(@logged_user, @not_logged_user)
-
-        user_session(@logged_user, @pseudonym)
-
-        get "confirm", params: { nonce: @not_logged_user.email_channel.confirmation_code, confirm: 1 }
-        expect(response).to render_template("confirm_failed")
-      end
-
       it "does not allow merging with someone that's not a merge opportunity" do
         user_with_pseudonym(username: "jt@instructure.com", active_all: 1)
         @not_logged_user = @user
@@ -637,7 +617,7 @@ describe CommunicationChannelsController do
 
       it "does not show users that can't have a pseudonym created for the correct account" do
         @account1.authentication_providers.scope.delete_all
-        @account1.authentication_providers.create!(auth_type: "cas")
+        @account1.authentication_providers.create!(auth_type: "saml")
         user_with_pseudonym(active_all: 1, account: @account1, username: "jt@instructure.com")
 
         course_factory(active_all: true, account: @account2)
@@ -886,7 +866,7 @@ describe CommunicationChannelsController do
           cc.user.name,
           cc.id.try(:to_s),
           cc.path_type,
-          cc.path_description,
+          cc.path,
           cc.last_bounce_at&.iso8601,
           cc.last_bounce_summary.try(:to_s)
         ]
@@ -1412,175 +1392,5 @@ describe CommunicationChannelsController do
     delete "destroy", params: { id: @pseudonym.communication_channel.id }
 
     expect(response).to have_http_status :unauthorized
-  end
-
-  it "does not delete a required institutional channel" do
-    user_session(@user, @pseudonym)
-    Account.default.settings[:edit_institution_email] = false
-    Account.default.save!
-    @pseudonym.update_attribute(:sis_communication_channel_id, @pseudonym.communication_channel.id)
-
-    delete "destroy", params: { id: @pseudonym.communication_channel.id }
-
-    expect(response).to have_http_status :unauthorized
-  end
-
-  context "push token deletion" do
-    let(:sns_create_response) { instance_double(Aws::SNS::Types::CreateEndpointResponse, :[] => { endpoint_arn: "endpointarn" }, :endpoint_arn => "endpointarn") }
-    let(:sns_get_attrs_response) { instance_double(Aws::SNS::Types::GetEndpointAttributesResponse, attributes: { "Enabled" => "true" }) }
-    let(:sns_client) { instance_double(Aws::SNS::Client, create_platform_endpoint: sns_create_response, get_endpoint_attributes: sns_get_attrs_response) }
-    let(:sns_developer_key_sns_field) { sns_client }
-
-    let(:sns_developer_key) do
-      allow(DeveloperKey).to receive(:sns).and_return(sns_developer_key_sns_field)
-      DeveloperKey.default
-    end
-
-    let(:sns_access_token) { @user.access_tokens.create!(purpose: "Test Access Token", developer_key: sns_developer_key) }
-    let(:sns_channel) { @user.communication_channels.create(path_type: CommunicationChannel::TYPE_PUSH, path: "push") }
-
-    it "404s if there is no communication channel", type: :request do
-      status = raw_api_call(:delete,
-                            "/api/v1/users/self/communication_channels/push",
-                            { controller: "communication_channels",
-                              action: "delete_push_token",
-                              format: "json",
-                              push_token: "notatoken" },
-                            { push_token: "notatoken" })
-      expect(status).to eq(404)
-    end
-
-    it "deletes a push_token", type: :request do
-      fake_token = "insttothemoon"
-      sns_access_token.notification_endpoints.create!(token: fake_token)
-      sns_channel
-
-      json = api_call(:delete,
-                      "/api/v1/users/self/communication_channels/push",
-                      { controller: "communication_channels",
-                        action: "delete_push_token",
-                        format: "json",
-                        push_token: fake_token },
-                      { push_token: fake_token })
-      expect(json["success"]).to be true
-      endpoints = @user.notification_endpoints.where("lower(token) = ?", fake_token)
-      expect(endpoints.length).to eq 0
-    end
-
-    context "has a push communication channel" do
-      let(:second_sns_developer_key) do
-        allow(DeveloperKey).to receive(:sns).and_return(sns_developer_key_sns_field)
-        DeveloperKey.default
-      end
-
-      let(:second_sns_access_token) { @user.access_tokens.create!(purpose: "Test Access Token", developer_key: second_sns_developer_key) }
-      let(:sns_channel) { @user.communication_channels.create(path_type: CommunicationChannel::TYPE_PUSH, path: "push") }
-
-      before { sns_channel }
-
-      it "shouldnt error if an endpoint does not exist for the push_token", type: :request do
-        json = api_call(:delete,
-                        "/api/v1/users/self/communication_channels/push",
-                        { controller: "communication_channels",
-                          action: "delete_push_token",
-                          format: "json",
-                          push_token: "notatoken" },
-                        { push_token: "notatoken" })
-        expect(json["success"]).to be true
-      end
-
-      context "has a notification endpoint" do
-        let(:fake_token) { "insttothemoon" }
-
-        before { sns_access_token.notification_endpoints.create!(token: fake_token) }
-
-        context "cross-shard user" do
-          specs_require_sharding
-
-          it "deletes endpoints from all_shards", type: :request do
-            @shard1.activate { @new_user = User.create!(name: "shard one") }
-            UserMerge.from(@user).into(@new_user)
-            @user = @new_user
-            json = api_call(:delete,
-                            "/api/v1/users/self/communication_channels/push",
-                            { controller: "communication_channels",
-                              action: "delete_push_token",
-                              format: "json",
-                              push_token: fake_token },
-                            { push_token: fake_token })
-            expect(json["success"]).to be true
-            endpoints = @user.notification_endpoints.shard(@user).where("lower(token) = ?", fake_token)
-            expect(endpoints.length).to eq 0
-          end
-        end
-
-        it "creates push even if cannot manage comm channels" do
-          user_with_pseudonym(active_user: true)
-          user_session(@user, @pseudonym)
-          controller.instance_variable_set(:@access_token, second_sns_access_token)
-          @user.account.settings[:users_can_edit_comm_channels] = false
-          @user.account.save!
-
-          post "create", params: {
-            user_id: @user.id,
-            communication_channel: {
-              token: "asdasd123123", type: "push"
-            }
-          }
-          expect(response).to be_successful
-        end
-
-        it "deletes a push_token", type: :request do
-          json = api_call(:delete,
-                          "/api/v1/users/self/communication_channels/push",
-                          { controller: "communication_channels",
-                            action: "delete_push_token",
-                            format: "json",
-                            push_token: fake_token },
-                          { push_token: fake_token })
-          expect(json["success"]).to be true
-          endpoints = @user.notification_endpoints.where("lower(token) = ?", fake_token)
-          expect(endpoints.length).to eq 0
-        end
-
-        it "only deletes specified endpoint", type: :request do
-          another_token = "another"
-          another_endpoint = second_sns_access_token.notification_endpoints.create!(token: another_token)
-
-          api_call(:delete,
-                   "/api/v1/users/self/communication_channels/push",
-                   { controller: "communication_channels",
-                     action: "delete_push_token",
-                     format: "json",
-                     push_token: fake_token },
-                   { push_token: fake_token })
-          expect(NotificationEndpoint.find(another_endpoint.id).workflow_state).to eq("active")
-          expect(NotificationEndpoint.find_by(token: fake_token).workflow_state).to eq("deleted")
-        end
-
-        it "does not delete the communication channel", type: :request do
-          api_call(:delete,
-                   "/api/v1/users/self/communication_channels/push",
-                   { controller: "communication_channels",
-                     action: "delete_push_token",
-                     format: "json",
-                     push_token: fake_token },
-                   { push_token: fake_token })
-          expect(CommunicationChannel.find_by(path: "push")).to be_truthy
-        end
-
-        it "deletes all endpoints for the given token", type: :request do
-          second_sns_access_token.notification_endpoints.create!(token: fake_token)
-          api_call(:delete,
-                   "/api/v1/users/self/communication_channels/push",
-                   { controller: "communication_channels",
-                     action: "delete_push_token",
-                     format: "json",
-                     push_token: fake_token },
-                   { push_token: fake_token })
-          expect(NotificationEndpoint.where(token: fake_token, workflow_state: "deleted").length).to eq(2)
-        end
-      end
-    end
   end
 end

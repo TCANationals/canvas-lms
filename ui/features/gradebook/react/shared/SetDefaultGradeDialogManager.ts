@@ -25,7 +25,7 @@ import type {Assignment, StudentMap} from '../../../../api.d'
 const I18n = createI18nScope('gradebooksharedSetDefaultGradeDialogManager')
 
 class SetDefaultGradeDialogManager {
-  assignment: Pick<Assignment, 'id' | 'grades_published' | 'inClosedGradingPeriod'>
+  assignment: Pick<Assignment, 'id' | 'inClosedGradingPeriod'>
 
   isAdmin: boolean
 
@@ -40,7 +40,7 @@ class SetDefaultGradeDialogManager {
   getStudents: (assignmentId: string) => StudentMap
 
   constructor(
-    assignment: Pick<Assignment, 'id' | 'grades_published' | 'inClosedGradingPeriod'>,
+    assignment: Pick<Assignment, 'id' | 'inClosedGradingPeriod'>,
     getStudents: (assignmentId: string) => StudentMap,
     contextId: string,
     missingShortcutEnabled: boolean,
@@ -90,7 +90,7 @@ class SetDefaultGradeDialogManager {
   }
 
   isDialogEnabled() {
-    return this.submissionsLoaded && this.assignment.grades_published
+    return this.submissionsLoaded
   }
 }
 

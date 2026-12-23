@@ -24,12 +24,12 @@ import {TruncateText} from '@instructure/ui-truncate-text'
 import {Heading} from '@instructure/ui-heading'
 import {Tray} from '@instructure/ui-tray'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 
 import Layout from './Layout'
 import {setAssignmentPostPolicy} from './Api'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import type {CamelizedAssignment} from '@canvas/grading/grading.d'
 import type {ScheduledRelease} from './ScheduledReleasePolicy/types'
 
@@ -149,12 +149,6 @@ export default class AssignmentPostingPolicyTray extends PureComponent<Props, St
 
     const {assignment, onExited, requestInProgress, selectedPostManually} = this.state
 
-    // Anonymous assignments must always be manually posted, as must moderated
-    // assignments whose grades are not published yet
-    const allowAutomaticPosting = !(
-      assignment.anonymousGrading ||
-      (assignment.moderatedGrading && !assignment.gradesPublished)
-    )
     const allowSaving = assignment.postManually !== selectedPostManually && !requestInProgress
 
     return (
@@ -188,7 +182,6 @@ export default class AssignmentPostingPolicyTray extends PureComponent<Props, St
 
         <QueryClientProvider client={queryClient}>
           <Layout
-            allowAutomaticPosting={allowAutomaticPosting}
             allowCanceling={!requestInProgress}
             allowSaving={allowSaving}
             assignmentId={assignment.id}

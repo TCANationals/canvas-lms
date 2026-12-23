@@ -82,11 +82,6 @@
 #           "example": "123xyz",
 #           "type": "string"
 #         },
-#         "sis_import_id": {
-#           "description": "The id of the SIS import if created through SIS. Only included if the user has permission to manage SIS information.",
-#           "example": "12",
-#           "type": "integer"
-#         },
 #         "course_count": {
 #           "description": "The number of courses directly under the account (available via include)",
 #           "example": "10",
@@ -96,11 +91,6 @@
 #           "description": "The number of sub-accounts directly under the account (available via include)",
 #           "example": "10",
 #           "type": "integer"
-#         },
-#         "lti_guid": {
-#           "description": "The account's identifier that is sent as context_id in LTI launches.",
-#           "example": "123xyz",
-#           "type": "string"
 #         },
 #         "workflow_state": {
 #           "description": "The state of the account. Can be 'active' or 'deleted'.",
@@ -149,7 +139,7 @@
 #         },
 #         "self_registration_type": {
 #           "description": "The type of self registration allowed",
-#           "example": ["none", "observer", "all"],
+#           "example": ["none", "all"],
 #           "type": "string"
 #         }
 #       }
@@ -163,22 +153,22 @@
 #       {
 #         "id": {
 #           "description": "The ID of the help link",
-#           "example": "instructor_question",
+#           "example": "report_a_problem",
 #           "type": "string"
 #         },
 #         "text": {
 #           "description": "The name of the help link",
-#           "example": "Ask Your Instructor a Question",
+#           "example": "Report a Problem",
 #           "type": "string"
 #         },
 #         "subtext": {
 #           "description": "The description of the help link",
-#           "example": "Questions are submitted to your instructor",
+#           "example": "If Canvas misbehaves, tell us about it.",
 #           "type": "string"
 #         },
 #         "url": {
 #           "description": "The URL of the help link",
-#           "example": "#teacher_feedback",
+#           "example": "#create_ticket",
 #           "type": "string"
 #         },
 #         "type": {
@@ -193,7 +183,7 @@
 #         },
 #         "available_to": {
 #           "description": "The roles that have access to this help link",
-#           "example": ["user", "student", "teacher", "admin", "observer", "unenrolled"],
+#           "example": ["user", "student", "teacher", "admin", "unenrolled"],
 #           "type": "array",
 #           "items": { "type": "string" }
 #         }
@@ -232,7 +222,6 @@
 #                 "student",
 #                 "teacher",
 #                 "admin",
-#                 "observer",
 #                 "unenrolled"
 #               ],
 #               "is_featured": true,
@@ -250,11 +239,11 @@
 #               "available_to": [
 #                 "student"
 #               ],
-#               "text": "Ask Your Instructor a Question",
-#               "subtext": "Questions are submitted to your instructor",
-#               "url": "#teacher_feedback",
+#               "text": "Report a Problem",
+#               "subtext": "If Canvas misbehaves, tell us about it.",
+#               "url": "#create_ticket",
 #               "type": "default",
-#               "id": "instructor_question",
+#               "id": "report_a_problem",
 #               "is_featured": false,
 #               "is_new": true,
 #               "feature_headline": ""
@@ -265,7 +254,6 @@
 #                 "student",
 #                 "teacher",
 #                 "admin",
-#                 "observer",
 #                 "unenrolled"
 #               ],
 #               "text": "Search the Canvas Guides",
@@ -283,7 +271,6 @@
 #                 "student",
 #                 "teacher",
 #                 "admin",
-#                 "observer",
 #                 "unenrolled"
 #               ],
 #               "text": "Report a Problem",
@@ -305,38 +292,26 @@ class AccountsController < ApplicationController
                                              course_accounts
                                              course_creation_accounts
                                              courses_redirect
-                                             horizon_accounts
                                              manageable_accounts
                                              terms_of_service]
   before_action :reject_student_view_student
   before_action :get_context
   before_action :rce_js_env, only: [:settings]
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: %i[show users sis_import admin_tools settings]
-  around_action :add_career_params, only: [:update]
-
   include Api::V1::Account
-  include CustomSidebarLinksHelper
   include DefaultDueTimeHelper
   include Api::V1::QuizIpFilter
-  include Api::V1::Progress
 
   INTEGER_REGEX = /\A[+-]?\d+\z/
-  SIS_ASSINGMENT_NAME_LENGTH_DEFAULT = 255
-  EPORTFOLIO_MODERATION_PER_PAGE = 100
-  HORIZON_MAX_ACCOUNTS = 100
 
   # @API List accounts
   # A paginated list of accounts that the current user can view or manage.
   # Typically, students and even teachers will get an empty list in response,
   # only account admins can view the accounts that they are in.
   #
-  # @argument include[] [String, "lti_guid"|"registration_settings"|"services"|"course_count"|"sub_account_count"]
+  # @argument include[] [String, "registration_settings"|"services"|"course_count"|"sub_account_count"]
   #   Array of additional information to include.
   #
-  #   "lti_guid":: the 'tool_consumer_instance_guid' that will be sent for this account on LTI launches
   #   "registration_settings":: returns info about the privacy policy and terms of use
   #   "services":: returns services and whether they are enabled (requires account management permissions)
   #   "course_count":: returns the number of courses directly under each account
@@ -361,38 +336,6 @@ class AccountsController < ApplicationController
         render json: @accounts.map { |a| account_json(a, @current_user, session, includes || []) }
       end
     end
-  end
-
-  # @API List horizon accounts
-  # A paginated list of horizon accounts that the current user can view or manage.
-  # Returns all accounts with the horizon_account setting enabled. If there are any
-  # horizon accounts and the user has access to Site Admin, Site Admin will also be
-  # included in the results.
-  #
-  # Typically, students and even teachers will get an empty list in response,
-  # only account admins can view the accounts that they are in.
-  #
-  # @argument include[] [String, "lti_guid"|"registration_settings"|"services"|"course_count"|"sub_account_count"|"site_admin"]
-  #   Array of additional information to include.
-  #
-  #   "lti_guid":: the 'tool_consumer_instance_guid' that will be sent for this account on LTI launches
-  #   "registration_settings":: returns info about the privacy policy and terms of use
-  #   "services":: returns services and whether they are enabled (requires account management permissions)
-  #   "course_count":: returns the number of courses directly under each account
-  #   "sub_account_count":: returns the number of sub-accounts directly under each account
-  #   "site_admin":: returns true if the account is the Site Admin account (only included if true)
-  #
-  # @returns [Account]
-  def horizon_accounts
-    @accounts = if @current_user
-                  Api.paginate(@current_user.all_paginatable_horizon_accounts, self, api_v1_horizon_accounts_url)
-                else
-                  []
-                end
-    ActiveRecord::Associations.preload(@accounts, :root_account)
-
-    includes = params[:include] || params[:includes]
-    render json: @accounts.map { |a| account_json(a, @current_user, session, includes || []) }
   end
 
   # @API Get accounts that admins can manage
@@ -527,19 +470,13 @@ class AccountsController < ApplicationController
   #       -H 'Authorization: Bearer <token>'
   #
   # @example_response
-  #   {"microsoft_sync_enabled": true, "microsoft_sync_login_attribute_suffix": false}
+  #   {}
   def show_settings
     return unless authorized_action(@account, @current_user, :manage_account_settings)
 
-    public_attrs = %i[microsoft_sync_enabled
-                      microsoft_sync_tenant
-                      microsoft_sync_login_attribute
-                      microsoft_sync_login_attribute_suffix
-                      microsoft_sync_remote_attribute
-                      enable_as_k5_account
+    public_attrs = %i[enable_as_k5_account
                       use_classic_font_in_k5
-                      allow_assign_to_differentiation_tags
-                      horizon_account]
+                      allow_assign_to_differentiation_tags]
     settings_hash = public_attrs.index_with { |key| @account.settings[key] }.compact
 
     if @account.password_complexity_enabled? && !@account.site_admin?
@@ -561,7 +498,7 @@ class AccountsController < ApplicationController
   #
   # @example_response
   #
-  #   { "calendar_contexts_limit": 10, "open_registration": false, ...}
+  #   { "open_registration": false, ...}
   #
   def environment
     render json: cached_js_env_root_account_settings
@@ -646,7 +583,7 @@ class AccountsController < ApplicationController
 
     ActiveRecord::Associations.preload(@accounts, [:root_account, :parent_account])
 
-    supported_includes = %w[course_count sub_account_count horizon_account]
+    supported_includes = %w[course_count sub_account_count]
     includes = Array(params[:include])
     includes &= supported_includes
 
@@ -679,7 +616,6 @@ class AccountsController < ApplicationController
       tos = @account.root_account.terms_of_service
       res = tos.attributes.slice(*keys)
       res["content"] = tos.terms_of_service_content&.content
-      res["self_registration_type"] = @account.self_registration_type
       render json: res
     end
   end
@@ -720,7 +656,7 @@ class AccountsController < ApplicationController
   #   include only courses with no enrollments.  If not present, do not filter
   #   on course enrollment status.
   #
-  # @argument enrollment_type[] [String, "teacher"|"student"|"ta"|"observer"|"designer"]
+  # @argument enrollment_type[] [String, "teacher"|"student"|"ta"|"designer"]
   #   If set, only return courses that have at least one user enrolled in
   #   in the course with one of the specified enrollment types.
   #
@@ -736,14 +672,6 @@ class AccountsController < ApplicationController
   #   If true, include only completed courses (these may be in state
   #   'completed', or their enrollment term may have ended).  If false, exclude
   #   completed courses.  If not present, do not filter on completed status.
-  #
-  # @argument blueprint [Boolean]
-  #   If true, include only blueprint courses. If false, exclude them.
-  #   If not present, do not filter on this basis.
-  #
-  # @argument blueprint_associated [Boolean]
-  #   If true, include only courses that inherit content from a blueprint course.
-  #   If false, exclude them. If not present, do not filter on this basis.
   #
   # @argument public [Boolean]
   #   If true, include only public courses. If false, exclude them.
@@ -925,18 +853,6 @@ class AccountsController < ApplicationController
       @courses = @courses.not_completed
     end
 
-    if value_to_boolean(params[:blueprint])
-      @courses = @courses.master_courses
-    elsif !params[:blueprint].nil?
-      @courses = @courses.not_master_courses
-    end
-
-    if value_to_boolean(params[:blueprint_associated])
-      @courses = @courses.associated_courses
-    elsif !params[:blueprint_associated].nil?
-      @courses = @courses.not_associated_courses
-    end
-
     if value_to_boolean(params[:public])
       @courses = @courses.public_courses
     elsif !params[:public].nil?
@@ -945,14 +861,6 @@ class AccountsController < ApplicationController
 
     if value_to_boolean(params[:homeroom])
       @courses = @courses.homeroom
-    end
-
-    if @account.root_account.feature_enabled?(:horizon_learning_library_ms2) && params.key?(:career_learning_library_only)
-      @courses = if value_to_boolean(params[:career_learning_library_only])
-                   @courses.career_learning_library
-                 else
-                   @courses.not_career_learning_library
-                 end
     end
 
     if starts_before || ends_after
@@ -1021,10 +929,6 @@ class AccountsController < ApplicationController
 
         @courses = @courses.merge(or_clause)
       end
-    end
-
-    if params[:copied_asset] && @account.horizon_account?
-      @courses = @courses.copied_asset(params[:copied_asset])
     end
 
     includes = Set.new(Array(params[:include]))
@@ -1161,9 +1065,6 @@ class AccountsController < ApplicationController
 
       # Set default Dashboard View
       set_default_dashboard_view(params.dig(:account, :settings)&.delete(:default_dashboard_view))
-      # Extract suppress_notifications from raw params before strong params coercion,
-      # since it accepts both boolean and array values
-      suppress_notifications_param = params.dig(:account, :settings)&.delete(:suppress_notifications)
       unauthorized = true if set_course_template == :unauthorized
 
       # account settings (:manage_account_settings)
@@ -1186,40 +1087,8 @@ class AccountsController < ApplicationController
             use_classic_font = params.dig(:account, :settings, :use_classic_font_in_k5, :value) || @account.use_classic_font_in_k5?
             K5::EnablementService.new(@account).set_k5_settings(value_to_boolean(enable_k5), value_to_boolean(use_classic_font))
 
-            enable_horizon = params.dig(:account, :settings, :horizon_account, :value)
-            unless enable_horizon.nil?
-              horizon_enabled = value_to_boolean(enable_horizon)
-              existing_account_ids = @account.root_account.settings[:horizon_account_ids] || []
-
-              if horizon_enabled && existing_account_ids.length + 1 > HORIZON_MAX_ACCOUNTS
-                @account.errors.add(:horizon_account, t("You cannot enable horizon_account on more than %{max_accounts} accounts", max_accounts: HORIZON_MAX_ACCOUNTS))
-              else
-                @account.horizon_account = horizon_enabled
-
-                if horizon_enabled && existing_account_ids.empty?
-                  @account.delay(singleton: "provision_horizon_tenants:#{@domain_root_account.uuid}").provision_horizon_tenants(@domain_root_account, @current_user)
-                elsif !horizon_enabled && existing_account_ids.length == 1
-                  @account.delay(singleton: "delete_horizon_tenants:#{@domain_root_account.uuid}").delete_horizon_tenants(@domain_root_account, @current_user)
-                end
-              end
-            end
-
             account_settings[:settings].slice!(*permitted_api_account_settings)
             account_settings[:settings][:password_policy] = policy_settings if policy_settings
-
-            # suppress_notifications accepts true/false (all/none) or an array of category slugs
-            account_settings[:settings].delete(:suppress_notifications)
-            unless suppress_notifications_param.nil?
-              validated = if suppress_notifications_param.is_a?(Array)
-                            valid_slugs = Notification.all_cached.map(&:category_slug).uniq
-                            suppress_notifications_param.map(&:to_s) & valid_slugs
-                          else
-                            value_to_boolean(suppress_notifications_param)
-                          end
-              @account.settings[:suppress_notifications] = validated.presence || false
-            end
-
-            ensure_sis_max_name_length_value!(account_settings)
           end
           @account.errors.add(:name, t(:account_name_required, "The account name cannot be blank")) if account_params.key?(:name) && account_params[:name].blank?
           @account.errors.add(:default_time_zone, t(:unrecognized_time_zone, "'%{timezone}' is not a recognized time zone", timezone: account_params[:default_time_zone])) if account_params.key?(:default_time_zone) && ActiveSupport::TimeZone.new(account_params[:default_time_zone]).nil?
@@ -1228,10 +1097,6 @@ class AccountsController < ApplicationController
           unauthorized = true
         end
       end
-
-      param_settings = params.dig(:account, :settings)
-      microsoft_sync_settings = param_settings&.permit(*MicrosoftSync::SettingsValidator::SYNC_SETTINGS)
-      MicrosoftSync::SettingsValidator.new(microsoft_sync_settings, @account).validate_and_save
 
       # quotas (:manage_account_quotas)
       quota_settings = account_params.slice(:default_storage_quota_mb,
@@ -1314,38 +1179,7 @@ class AccountsController < ApplicationController
   # @argument account[settings][restrict_student_future_view][value] [Boolean]
   #   Restrict students from viewing courses before start date
   #
-  # @argument account[settings][microsoft_sync_enabled] [Boolean]
-  #   Determines whether this account has Microsoft Teams Sync enabled or not.
-  #
-  #   Note that if you are altering Microsoft Teams sync settings you must enable
-  #   the Microsoft Group enrollment syncing feature flag. In addition, if you are enabling
-  #   Microsoft Teams sync, you must also specify a tenant, login attribute, and a remote attribute.
-  #   Specifying a suffix to use is optional.
-  #
-  # @argument account[settings][microsoft_sync_tenant]
-  #   The tenant this account should use when using Microsoft Teams Sync.
-  #   This should be an Azure Active Directory domain name.
-  #
-  # @argument account[settings][microsoft_sync_login_attribute]
-  #   The attribute this account should use to lookup users when using Microsoft Teams Sync.
-  #   Must be one of "sub", "email", "oid", "preferred_username", or "integration_id".
-  #
-  # @argument account[settings][microsoft_sync_login_attribute_suffix]
-  #   A suffix that will be appended to the result of the login attribute when associating
-  #   Canvas users with Microsoft users. Must be under 255 characters and contain no whitespace.
-  #   This field is optional.
-  #
-  # @argument account[settings][microsoft_sync_remote_attribute]
-  #   The Active Directory attribute to use when associating Canvas users with Microsoft users.
-  #   Must be one of "mail", "mailNickname", or "userPrincipalName".
-  #
   # @argument account[settings][restrict_student_future_view][locked] [Boolean]
-  #   Lock this setting for sub-accounts and courses
-  #
-  # @argument account[settings][lock_all_announcements][value] [Boolean]
-  #   Disable comments on announcements
-  #
-  # @argument account[settings][lock_all_announcements][locked] [Boolean]
   #   Lock this setting for sub-accounts and courses
   #
   # @argument account[settings][usage_rights_required][value] [Boolean]
@@ -1359,25 +1193,6 @@ class AccountsController < ApplicationController
   #
   # @argument account[settings][restrict_student_future_listing][locked] [Boolean]
   #   Lock this setting for sub-accounts and courses
-  #
-  # @argument account[settings][conditional_release][value] [Boolean]
-  #   Enable or disable individual learning paths for students based on assessment
-  #
-  # @argument account[settings][conditional_release][locked] [Boolean]
-  #   Lock this setting for sub-accounts and courses
-  #
-  # @argument account[settings][enable_course_paces][value] [Boolean]
-  #   Enable or disable course pacing
-  #
-  # @argument account[settings][enable_course_paces][locked] [Boolean]
-  #   Lock this setting for sub-accounts and courses
-  #
-  # @argument account[settings][suppress_notifications] [Boolean|Array]
-  #   Suppress notification messages from being created and sent. When set to
-  #   +true+, all notifications are suppressed. When set to an array of
-  #   notification category slugs (e.g. +["grading", "announcement"]+), only
-  #   notifications in those categories are suppressed. Set to +false+ to
-  #   allow all notifications. Root account setting only.
   #
   # @argument account[settings][password_policy] [Hash]
   #   Hash of optional password policy configuration parameters for a root account
@@ -1401,24 +1216,8 @@ class AccountsController < ApplicationController
   # @argument account[settings][use_classic_font_in_k5][value] [Boolean]
   #   Whether or not the classic font is used on the dashboard. Only applies if enable_as_k5_account is true.
   #
-  # @argument account[settings][horizon_account][value] [Boolean]
-  #   Enable or disable Canvas Career for this account
-  #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
-  #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
-  #
-  # @argument account[settings][lock_outcome_proficiency][value] [Boolean]
-  #   [DEPRECATED] Restrict instructors from changing mastery scale
-  #
-  # @argument account[lock_outcome_proficiency][locked] [Boolean]
-  #   [DEPRECATED] Lock this setting for sub-accounts and courses
-  #
-  # @argument account[settings][lock_proficiency_calculation][value] [Boolean]
-  #   [DEPRECATED] Restrict instructors from changing proficiency calculation method
-  #
-  # @argument account[lock_proficiency_calculation][locked] [Boolean]
-  #   [DEPRECATED] Lock this setting for sub-accounts and courses
   #
   # @argument account[services] [Hash]
   #   Give this a set of keys and boolean values to enable or disable services matching the keys
@@ -1468,8 +1267,6 @@ class AccountsController < ApplicationController
           @account.settings[:new_custom_help_links] = true
         end
 
-        params[:account][:turnitin_host] = validated_turnitin_host(params[:account][:turnitin_host])
-        allow_sis_import = params[:account].delete :allow_sis_import
         params[:account].delete :default_user_storage_quota_mb unless @account.root_account? && !@account.site_admin?
         unless @account.grants_right? @current_user, :manage_storage_quotas
           %i[storage_quota
@@ -1487,13 +1284,6 @@ class AccountsController < ApplicationController
           params[:account].delete :services
         end
 
-        # If the setting is present (update is called from 2 different settings forms, one for notifications)
-        if params[:account][:settings] && params[:account][:settings][:outgoing_email_default_name_option].present? &&
-           params[:account][:settings][:outgoing_email_default_name_option] == "default"
-          # If set to default, remove the custom name so it doesn't get saved
-          params[:account][:settings][:outgoing_email_default_name] = ""
-        end
-
         emoji_deny_list = params[:account][:settings].try(:delete, :emoji_deny_list)
         if @account.feature_allowed?(:submission_comment_emojis) &&
            @account.primary_settings_root_account? &&
@@ -1501,34 +1291,18 @@ class AccountsController < ApplicationController
           @account.settings[:emoji_deny_list] = emoji_deny_list
         end
 
-        set_app_center_access_token
-
         if @account.grants_right?(@current_user, :manage_site_settings)
-          google_docs_domain = params[:account][:settings].try(:delete, :google_docs_domain)
-          if @account.feature_enabled?(:google_docs_domain_restriction) &&
-             @account.root_account? &&
-             !@account.site_admin?
-            @account.settings[:google_docs_domain] = google_docs_domain.presence
-          end
-
-          @account.allow_sis_import = allow_sis_import if allow_sis_import && @account.root_account?
           if @account.site_admin? && params[:account][:settings]
             # these shouldn't get set for the site admin account
-            params[:account][:settings].delete(:enable_alerts)
-            params[:account][:settings].delete(:enable_eportfolios)
             params[:account][:settings].delete(:include_integration_ids_in_gradebook_exports)
           end
         else
           # must have :manage_site_settings to update these
           %i[admins_can_change_passwords
              admins_can_view_notifications
-             enable_alerts
-             enable_eportfolios
              enable_profiles
-             enable_turnitin
              suppress_assignments
              include_integration_ids_in_gradebook_exports
-             show_scheduler
              global_includes
              gmail_domain
              limit_parent_app_web_access].each do |key|
@@ -1552,7 +1326,6 @@ class AccountsController < ApplicationController
           # locking rules apply, so don't remove it from the update params here
           next if K5::EnablementService::K5_SETTINGS.include? setting
           # also has special locking rules
-          next if setting == :horizon_account
           next unless params.dig(:account, :settings)
           next if !Account.account_settings_options[setting].key?(:boolean) && params.dig(:account, :settings, setting) != @account.parent_account&.send(setting)
           next if value_to_boolean(params.dig(:account, :settings, setting, :locked))
@@ -1572,31 +1345,10 @@ class AccountsController < ApplicationController
         help_link_name = params.dig(:account, :settings, :help_link_name)
         params[:account][:settings][:help_link_name] = nil if help_link_name == default_help_link_name
 
-        ensure_sis_max_name_length_value!(params[:account]) if params[:account][:settings]
-
-        # Handle suppress_notifications: accepts "1"/"0" (boolean) or an array of category slugs
-        if params[:account][:settings]&.key?(:suppress_notifications)
-          suppress_val = params[:account][:settings].delete(:suppress_notifications)
-          if suppress_val.is_a?(Array)
-            valid_slugs = Notification.all_cached.map(&:category_slug).uniq
-            validated = suppress_val.map(&:to_s) & valid_slugs
-            @account.settings[:suppress_notifications] = validated.presence || false
-          else
-            @account.settings[:suppress_notifications] = value_to_boolean(suppress_val)
-          end
-        end
-
         if (sis_id = params[:account].delete(:sis_source_id)) &&
            !@account.root_account? && sis_id != @account.sis_source_id &&
            @account.root_account.grants_right?(@current_user, session, :manage_sis)
           @account.sis_source_id = sis_id.presence
-        end
-
-        @account.process_external_integration_keys(params[:account][:external_integration_keys], @current_user)
-
-        can_edit_email = params[:account][:settings].try(:delete, :edit_institution_email)
-        if @account.root_account? && !can_edit_email.nil?
-          @account[:settings][:edit_institution_email] = value_to_boolean(can_edit_email)
         end
 
         remove_ip_filters = params[:account].delete(:remove_ip_filters)
@@ -1631,31 +1383,6 @@ class AccountsController < ApplicationController
           format.json { render json: @account.errors, status: :bad_request }
         end
       end
-    end
-  end
-
-  def reports_tab
-    if authorized_action(@account, @current_user, :read_reports)
-      @available_reports = AccountReport.available_reports
-      @root_account = @account.root_account
-      @last_complete_reports = AccountReport.last_complete_reports(account: @account)
-      @last_reports = AccountReport.last_reports(account: @account)
-      render layout: false
-    end
-  end
-
-  def reports
-    raise ActiveRecord::RecordNotFound unless @account.root_account.feature_enabled?(:new_account_reports_ui)
-
-    if authorized_action(@account, @current_user, :read_reports)
-      add_crumb t("Reports")
-      @page_title = join_title(t("Reports"), @account.name)
-      set_active_tab "account_reports"
-      @current_user.add_to_visited_tabs("account_reports")
-      css_bundle :reports
-      page_has_instui_topnav
-
-      render html: '<div id="reports_mount_point"></div>'.html_safe, layout: true
     end
   end
 
@@ -1699,13 +1426,6 @@ class AccountsController < ApplicationController
         order_hash[role.id] = idx
       end
       @account_users = @account_users.select(&:user).sort_by { |au| [order_hash[au.role_id] || CanvasSort::Last, Canvas::ICU.collation_key(au.user.sortable_name)] }
-      @alerts = @account.alerts
-
-      @account_roles = @account.available_account_roles.sort_by(&:display_sort_index).map { |role| { id: role.id, label: role.label } }
-      @course_roles = @account.available_course_roles.sort_by(&:display_sort_index).map { |role| { id: role.id, label: role.label } }
-
-      @announcements = @account.announcements.order(created_at: "desc").paginate(page: params[:page], per_page: 10)
-      @external_integration_keys = ExternalIntegrationKey.indexed_keys_for(@account)
 
       course_creation_settings = {}
       if @account.root_account? && !@account.site_admin?
@@ -1720,39 +1440,19 @@ class AccountsController < ApplicationController
 
       js_permissions = {
         manage_feature_flags: @account.grants_right?(@current_user, session, :manage_feature_flags),
-        add_tool_manually: @account.grants_right?(@current_user, session, :manage_lti_add),
-        edit_tool_manually: @account.grants_right?(@current_user, session, :manage_lti_edit),
-        delete_tool_manually: @account.grants_right?(@current_user, session, :manage_lti_delete),
         manage_nav_menu_links: @account.grants_right?(@current_user, session, :manage_nav_menu_links)
       }
 
-      can_set_token = %i[add_tool_manually edit_tool_manually delete_tool_manually].any? { |perm| js_permissions[perm] }
-
       js_env({
-               APP_CENTER: { enabled: Canvas::Plugin.find(:app_center).enabled?, can_set_token: },
-               LTI_LAUNCH_URL: account_tool_proxy_registration_path(@account),
-               EXTERNAL_TOOLS_CREATE_URL: url_for(controller: :external_tools, action: :create, account_id: @context.id),
-               TOOL_CONFIGURATION_SHOW_URL: account_show_tool_configuration_url(account_id: @context.id, developer_key_id: ":developer_key_id"),
-               MEMBERSHIP_SERVICE_FEATURE_FLAG_ENABLED: @account.root_account.feature_enabled?(:membership_service_for_lti_tools),
                CONTEXT_BASE_URL: "/accounts/#{@context.id}",
-               MASKED_APP_CENTER_ACCESS_TOKEN: @account.settings[:app_center_access_token].try(:[], 0...5),
                PERMISSIONS: js_permissions,
                CSP: {
                  enabled: @account.csp_enabled?,
                  inherited: @account.csp_inherited?,
                  settings_locked: @account.csp_locked?,
                },
-               MICROSOFT_SYNC: {
-                 CLIENT_ID: MicrosoftSync::LoginService.client_id,
-                 REDIRECT_URI: MicrosoftSync::LoginService::REDIRECT_URI,
-                 BASE_URL: MicrosoftSync::LoginService::BASE_URL
-               },
                COURSE_CREATION_SETTINGS: course_creation_settings,
                EMOJI_DENY_LIST: @account.root_account.settings[:emoji_deny_list],
-               ALERTS: {
-                 data: @alerts,
-                 account_roles: @account_roles,
-               }
              })
 
       if @account.root_account.feature_enabled?(:nav_menu_links)
@@ -1863,79 +1563,6 @@ class AccountsController < ApplicationController
     end
   end
 
-  # @API Delete multiple users from the root account
-  #
-  # Delete multiple users from a Canvas root account. If a user is associated
-  # with multiple root accounts (in a multi-tenant instance of Canvas), this
-  # action will NOT remove them from the other accounts.
-  #
-  # WARNING: This API will allow a user to remove themselves from the account.
-  # If they do this, they won't be able to make API calls or log into Canvas at
-  # that account.
-  #
-  # @example_request
-  #     curl https://<canvas>/api/v1/accounts/3/users \
-  #       -H 'Authorization: Bearer <ACCESS_TOKEN>' \
-  #       -X DELETE
-  #       -d 'user_ids[]=1' \
-  #       -d 'user_ids[]=2'
-  #
-  # @returns Progress
-  def remove_users
-    return render_unauthorized_action unless @account.grants_right?(@current_user, :manage_users_in_bulk)
-
-    user_ids = params[:user_ids]
-    if !user_ids.empty? && user_ids.size > 100
-      return render json: { errors: "Too many users to update at once." }, status: :bad_request
-    end
-
-    progress = Progress.create!(context: @context, user: @current_user, tag: :remove_users_from_account)
-    process_params = {
-      user_ids:
-    }
-
-    progress.process_job(Account::BulkUpdate.new(@account, @current_user), :remove_users, { run_at: Time.zone.now, priority: Delayed::NORMAL_PRIORITY }, **process_params)
-
-    render json: progress_json(progress, @current_user, session)
-  end
-
-  # @API Update multiple users
-  # Updates multiple users in bulk.
-  #
-  # @argument user_ids [Array<Integer>]
-  #   The IDs of the users to update.
-  # @argument user [Hash]
-  #   The attributes to update for each user.
-  #
-  # @example_request
-  #   curl https://<canvas>/api/v1/accounts/3/users/bulk_update \
-  #     -X PUT \
-  #     -H 'Authorization: Bearer <token>' \
-  #     -d 'user_ids[]=1' \
-  #     -d 'user_ids[]=2' \
-  #     -d 'user[event]=suspend'
-  #
-  # @returns Progress
-  def update_users
-    return render_unauthorized_action unless @account.grants_right?(@current_user, :manage_users_in_bulk)
-
-    allowed_attributes = [:event] # currently only used for suspend/unsuspend
-    user_ids = params[:user_ids]
-
-    if !user_ids.empty? && user_ids.size > 100
-      return render json: { errors: "Too many users to update at once." }, status: :bad_request
-    end
-
-    user_params = (params[:user] || {}).permit(*allowed_attributes).to_h
-    progress = Progress.create!(context: @context, user: @current_user, tag: :update_multiple_users)
-    process_params = {
-      user_ids:,
-      user_params:,
-    }
-    progress.process_job(Account::BulkUpdate.new(@account, @current_user), :update_users, { run_at: Time.zone.now, priority: Delayed::NORMAL_PRIORITY }, **process_params)
-    render json: progress_json(progress, @current_user, session)
-  end
-
   # @API Restore a deleted user from a root account
   #
   # Restore a user record along with the most recently deleted pseudonym
@@ -1975,82 +1602,6 @@ class AccountsController < ApplicationController
     render json: user_json(user, @current_user, session, [], @account)
   end
 
-  def eportfolio_moderation
-    if authorized_action(@account, @current_user, :moderate_user_content)
-
-      @page_title = t("Eportfolio Moderation")
-      add_crumb @page_title
-      page_has_instui_topnav
-
-      spam_status_order = "CASE spam_status WHEN 'flagged_as_possible_spam' THEN 0 WHEN 'marked_as_spam' THEN 1 WHEN 'marked_as_safe' THEN 2 ELSE 3 END"
-      @eportfolios = Eportfolio.active.preload(:user)
-                               .joins(:user)
-                               .joins("JOIN #{UserAccountAssociation.quoted_table_name} ON eportfolios.user_id = user_account_associations.user_id AND user_account_associations.account_id = #{@account.id}")
-                               .where(spam_status: %w[flagged_as_possible_spam marked_as_spam marked_as_safe])
-                               .where(Eportfolio.where("user_id = users.id").where(spam_status: ["flagged_as_possible_spam", "marked_as_spam"]).arel.exists)
-                               .merge(User.active)
-                               .order(Arel.sql(spam_status_order), Arel.sql("eportfolios.public DESC NULLS LAST"), updated_at: :desc)
-                               .paginate(per_page: EPORTFOLIO_MODERATION_PER_PAGE, page: params[:page])
-    end
-  end
-
-  def turnitin_confirmation
-    if authorized_action(@account, @current_user, :manage_account_settings)
-      host = validated_turnitin_host(params[:turnitin_host])
-      begin
-        turnitin = Turnitin::Client.new(
-          params[:turnitin_account_id],
-          params[:turnitin_shared_secret],
-          host
-        )
-        render json: { success: turnitin.testSettings }
-      rescue
-        render json: { success: false }
-      end
-    end
-  end
-
-  def statistics
-    if authorized_action(@account, @current_user, :view_statistics)
-      add_crumb(t(:crumb_statistics, "Statistics"))
-      page_has_instui_topnav
-      if @account.grants_right?(@current_user, :read_course_list)
-        @recently_started_courses = @account.associated_courses.active.recently_started
-        @recently_ended_courses = @account.associated_courses.active.recently_ended
-        @recently_created_courses = @account.associated_courses.active.recently_created
-      end
-      if @account.grants_right?(@current_user, :read_roster)
-        @recently_logged_users = @account.all_users.recently_logged_in
-      end
-      @counts_report = @account.report_snapshots.detailed.order(:created_at).last.try(:data)
-    end
-  end
-
-  def statistics_graph
-    if authorized_action(@account, @current_user, :view_statistics)
-      @items = @account.report_snapshots.progressive.last.try(:report_value_over_time, params[:attribute])
-      respond_to do |format|
-        format.json { render json: @items }
-        format.csv do
-          res = CSV.generate do |csv|
-            csv << ["Timestamp", "Value"]
-            @items.each do |item|
-              csv << [item[0] / 1000, item[1]]
-            end
-          end
-          cancel_cache_buster
-          # TODO: i18n
-          send_data(
-            res,
-            type: "text/csv",
-            filename: "#{params[:attribute].titleize} Report for #{@account.name}.csv",
-            disposition: "attachment"
-          )
-        end
-      end
-    end
-  end
-
   def avatars
     if authorized_action(@account, @current_user, :allow_course_admin_actions)
       @users = @account.all_users
@@ -2071,26 +1622,6 @@ class AccountsController < ApplicationController
         @avatar_state = "reported"
       end
       @users = Api.paginate(@users, self, account_avatars_url)
-    end
-  end
-
-  def sis_import
-    if authorized_action(@account, @current_user, [:import_sis, :manage_sis])
-      return redirect_to account_settings_url(@account) if !@account.allow_sis_import || !@account.root_account?
-
-      is_site_admin = Account.site_admin.grants_right?(@current_user, :read) &&
-                      !@account.account_users.active.where(user_id: @current_user).exists?
-      js_env({
-               SHOW_SITE_ADMIN_CONFIRMATION: is_site_admin,
-               INSTITUTIONAL_TAGS_ENABLED: @account.root_account.feature_enabled?(:institutional_tags)
-             })
-
-      @current_batch = @account.current_sis_batch
-      @last_batch = @account.sis_batches.order(created_at: :desc).first
-      respond_to do |format|
-        format.html
-        format.json { render json: @current_batch }
-      end
     end
   end
 
@@ -2133,7 +1664,6 @@ class AccountsController < ApplicationController
       can_create_users: @account.root_account.grants_right?(@current_user, session, :manage_user_logins),
       can_read_sis: @account.grants_right?(@current_user, session, :read_sis),
       can_masquerade: @account.grants_right?(@current_user, session, :become_user),
-      can_message_users: @account.grants_right?(@current_user, session, :send_messages),
       can_edit_users: @account.grants_any_right?(@current_user, session, :manage_user_logins),
       can_manage_groups: # access to view account-level user groups, People --> hamburger menu
         @account.grants_any_right?(
@@ -2146,29 +1676,8 @@ class AccountsController < ApplicationController
       can_add_ta: @account.grants_right?(@current_user, session, :add_ta_to_course),
       can_add_student: @account.grants_right?(@current_user, session, :add_student_to_course),
       can_add_teacher: @account.grants_right?(@current_user, session, :add_teacher_to_course),
-      can_add_designer: @account.grants_right?(@current_user, session, :add_designer_to_course),
-      can_add_observer: @account.grants_right?(@current_user, session, :add_observer_to_course)
+      can_add_designer: @account.grants_right?(@current_user, session, :add_designer_to_course)
     }
-
-    if @account.root_account.feature_enabled?(:institutional_tags)
-      js_permissions[:can_view_institutional_tags] =
-        @account.root_account.grants_right?(@current_user, session, :manage_institutional_tags_view)
-      js_permissions[:can_create_institutional_tags] =
-        @account.root_account.grants_right?(@current_user, session, :manage_institutional_tags_create)
-      js_permissions[:can_edit_institutional_tags] =
-        @account.root_account.grants_right?(@current_user, session, :manage_institutional_tags_edit)
-    end
-
-    if @account.root_account.feature_enabled?(:temporary_enrollments)
-      js_permissions[:can_add_temporary_enrollments] =
-        @account.grants_right?(@current_user, session, :temporary_enrollments_add)
-      js_permissions[:can_edit_temporary_enrollments] =
-        @account.grants_right?(@current_user, session, :temporary_enrollments_edit)
-      js_permissions[:can_delete_temporary_enrollments] =
-        @account.grants_right?(@current_user, session, :temporary_enrollments_delete)
-      js_permissions[:can_view_temporary_enrollments] =
-        @account.grants_any_right?(@current_user, session, *RoleOverride::MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS)
-    end
 
     js_env({
              ROOT_ACCOUNT_NAME: @account.root_account.name, # used in AddPeopleApp modal
@@ -2203,22 +1712,13 @@ class AccountsController < ApplicationController
   end
 
   def build_course_stats
-    courses_to_fetch_users_for = @courses
-
-    templates = MasterCourses::MasterTemplate.active.for_full_course.where(course_id: @courses).to_a
-    if templates.any?
-      MasterCourses::MasterTemplate.preload_index_data(templates)
-      @master_template_index = templates.index_by(&:course_id)
-      courses_to_fetch_users_for = courses_to_fetch_users_for.reject { |c| @master_template_index[c.id] } # don't fetch the counts for the master/blueprint courses
-    end
-
-    teachers = TeacherEnrollment.for_courses_with_user_name(courses_to_fetch_users_for).where.not(enrollments: { workflow_state: %w[rejected deleted] })
-    course_to_student_counts = StudentEnrollment.student_in_claimed_or_available.where(course_id: courses_to_fetch_users_for).group(:course_id).distinct.count(:user_id)
+    teachers = TeacherEnrollment.for_courses_with_user_name(@courses).where.not(enrollments: { workflow_state: %w[rejected deleted] })
+    course_to_student_counts = StudentEnrollment.student_in_claimed_or_available.where(course_id: @courses).group(:course_id).distinct.count(:user_id)
     courses_to_teachers = teachers.each_with_object({}) do |teacher, result|
       result[teacher.course_id] ||= []
       result[teacher.course_id] << teacher
     end
-    courses_to_fetch_users_for.each do |course|
+    @courses.each do |course|
       course.student_count = course_to_student_counts[course.id] || 0
       course_teachers = courses_to_teachers[course.id] || []
       course.teacher_names = course_teachers.uniq(&:user_id).map(&:user_name)
@@ -2286,31 +1786,11 @@ class AccountsController < ApplicationController
     end
   end
 
-  def validated_turnitin_host(input_host)
-    if input_host.present?
-      _, turnitin_uri = CanvasHttp.validate_url(input_host)
-      turnitin_uri.host
-    else
-      nil
-    end
-  end
-
   def set_default_dashboard_view(new_view)
     if new_view != @account.default_dashboard_view && authorized_action(@account, @current_user, :manage_account_settings)
       # NOTE: Only _sets_ the property. It's up to the caller to `save` it
       @account.default_dashboard_view = new_view
     end
-  end
-
-  def set_app_center_access_token
-    # not touching params will allow it to be set as usual
-    token = params.dig(:account, :settings)&.delete(:app_center_access_token)
-    return if token.nil?
-
-    return :unauthorized unless @account.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_LTI_PERMISSIONS)
-
-    @account.settings[:app_center_access_token] = token
-    :ok
   end
 
   def set_course_template
@@ -2346,21 +1826,6 @@ class AccountsController < ApplicationController
     @account.update_user_dashboards
   end
 
-  def account_calendar_settings
-    return unless authorized_action(@account, @current_user, :manage_account_calendar_visibility)
-
-    title = t("Account Calendars")
-    @page_title = title
-    add_crumb(title)
-    set_active_tab "account_calendars"
-    @current_user.add_to_visited_tabs("account_calendars")
-    js_env
-    css_bundle :account_calendar_settings
-    js_bundle :account_calendar_settings
-    InstStatsd::Statsd.distributed_increment("account_calendars.settings.visit")
-    render html: '<div id="account-calendar-settings-container"></div>'.html_safe, layout: true
-  end
-
   def accessibility
     return render_unauthorized_action unless @account.can_see_accessibility_tab?(@current_user)
 
@@ -2381,27 +1846,12 @@ class AccountsController < ApplicationController
 
   private
 
-  def ensure_sis_max_name_length_value!(account_settings)
-    sis_name_length_setting = account_settings[:settings][:sis_assignment_name_length_input]
-    return if sis_name_length_setting.nil?
-
-    value = sis_name_length_setting[:value]
-    sis_name_length_setting[:value] = if value.to_i.to_s == value.to_s && value.to_i <= SIS_ASSINGMENT_NAME_LENGTH_DEFAULT && value.to_i >= 0
-                                        value
-                                      else
-                                        SIS_ASSINGMENT_NAME_LENGTH_DEFAULT
-                                      end
-  end
-
   PERMITTED_SETTINGS_FOR_UPDATE = [:admins_can_change_passwords,
                                    :admins_can_view_notifications,
                                    :allow_name_pronunciation_edit_for_admins,
                                    :allow_additional_email_at_registration,
                                    { allow_assign_to_differentiation_tags: [:value, :locked] }.freeze,
                                    :allow_invitation_previews,
-                                   :allow_sending_scores_in_emails,
-                                   :author_email_in_notifications,
-                                   :canvadocs_prefer_office_online,
                                    :can_add_pronouns,
                                    :can_change_pronouns,
                                    :consortium_parent_account,
@@ -2416,43 +1866,24 @@ class AccountsController < ApplicationController
                                    :default_user_storage_quota,
                                    :default_user_storage_quota_mb,
                                    :default_time_zone,
-                                   :disable_post_to_sis_when_grading_period_closed,
-                                   :edit_institution_email,
-                                   :enable_alerts,
-                                   :enable_eportfolios,
-                                   :enable_course_catalog,
                                    :limit_parent_app_web_access,
                                    :limit_personal_access_tokens,
                                    :restrict_personal_access_tokens_from_students,
                                    { allow_gradebook_show_first_last_names: [:value] }.freeze,
-                                   { enable_offline_web_export: [:value] }.freeze,
                                    { disable_rce_media_uploads: [:value] }.freeze,
                                    :enable_profiles,
                                    :enable_gravatar,
-                                   :enable_turnitin,
-                                   :external_notification_warning,
                                    :global_includes,
-                                   :google_docs_domain,
-                                   :has_underage_users,
                                    :help_link_icon,
                                    :help_link_name,
                                    :include_integration_ids_in_gradebook_exports,
                                    :include_students_in_global_survey,
                                    :kill_joy,
                                    :license_type,
-                                   :suppress_notifications,
-                                   { lock_all_announcements: [:value, :locked] }.freeze,
                                    :login_handle_name,
                                    :mfa_settings,
                                    :no_enrollments_can_create_courses,
-                                   :mobile_qr_login_is_enabled,
-                                   :microsoft_sync_enabled,
-                                   :microsoft_sync_tenant,
-                                   :microsoft_sync_login_attribute,
-                                   :microsoft_sync_login_attribute_suffix,
-                                   :microsoft_sync_remote_attribute,
                                    :open_registration,
-                                   :outgoing_email_default_name,
                                    { password_policy: %i[allow_login_suspension
                                                          minimum_character_length
                                                          maximum_login_attempts
@@ -2467,16 +1898,6 @@ class AccountsController < ApplicationController
                                    { restrict_student_future_listing: [:value, :locked] }.freeze,
                                    { restrict_student_future_view: [:value, :locked] }.freeze,
                                    { restrict_student_past_view: [:value, :locked] }.freeze,
-                                   :self_enrollment,
-                                   :show_scheduler,
-                                   :sis_app_token,
-                                   :sis_app_url,
-                                   { sis_assignment_name_length: [:value] }.freeze,
-                                   { sis_assignment_name_length_input: [:value] }.freeze,
-                                   { sis_default_grade_export: [:value, :locked] }.freeze,
-                                   :sis_name,
-                                   { sis_require_assignment_due_date: [:value] }.freeze,
-                                   { sis_syncing: [:value, :locked] }.freeze,
                                    :strict_sis_check,
                                    :storage_quota,
                                    :students_can_create_courses,
@@ -2486,50 +1907,27 @@ class AccountsController < ApplicationController
                                    :teachers_can_create_courses,
                                    :allow_name_pronunciation_edit_for_teachers,
                                    :trusted_referers,
-                                   :turnitin_host,
-                                   :turnitin_account_id,
                                    :users_can_edit_name,
                                    :users_can_edit_profile,
                                    :users_can_edit_bio,
                                    :users_can_edit_title,
-                                   :users_can_edit_profile_links,
                                    :users_can_edit_comm_channels,
                                    { usage_rights_required: [:value, :locked] }.freeze,
                                    { restrict_quantitative_data: [:value, :locked] }.freeze,
-                                   :app_center_access_token,
                                    :default_dashboard_view,
                                    :force_default_dashboard_view,
-                                   :smart_alerts_threshold,
-                                   :enable_push_notifications,
                                    :teachers_can_create_courses_anywhere,
                                    :students_can_create_courses_anywhere,
                                    { default_due_time: [:value] }.freeze,
-                                   { conditional_release: [:value, :locked] }.freeze,
-                                   { enable_course_paces: [:value, :locked] }.freeze,
-                                   { allow_observers_in_appointment_groups: [:value] }.freeze,
-                                   { default_allow_observer_signup: [:value] }.freeze,
-                                   :enable_inbox_signature_block,
-                                   :disable_inbox_signature_block_for_students,
-                                   :enable_inbox_auto_response,
-                                   :disable_inbox_auto_response_for_students,
                                    :enable_name_pronunciation,
                                    :enable_limited_access_for_students,
                                    :enable_as_k5_account,
                                    :use_classic_font_in_k5,
-                                   :show_sections_in_course_tray,
-                                   { decimal_separator: [:value] }.freeze,
-                                   { thousand_separator: [:value] }.freeze].freeze
+                                   :show_sections_in_course_tray].freeze
   private_constant :PERMITTED_SETTINGS_FOR_UPDATE
-
   def permitted_account_attributes
     [:name,
-     :turnitin_account_id,
-     :turnitin_shared_secret,
      :include_crosslisted_courses,
-     :turnitin_host,
-     :turnitin_comments,
-     :turnitin_pledge,
-     :turnitin_originality,
      :default_time_zone,
      :parent_account,
      :default_storage_quota,
@@ -2547,12 +1945,7 @@ class AccountsController < ApplicationController
     %i[restrict_student_past_view
        restrict_student_future_view
        restrict_student_future_listing
-       restrict_quantitative_data
-       lock_all_announcements
-       sis_assignment_name_length_input
-       suppress_notifications
-       conditional_release
-       enable_course_paces]
+       restrict_quantitative_data]
   end
 
   def permitted_password_policy_settings

@@ -17,13 +17,13 @@
  */
 
 import * as apiClient from './apiClient'
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import React, {useState} from 'react'
 import ReactDOM from 'react-dom'
 import SVGWrapper from '@canvas/svg-wrapper'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 import {Billboard} from '@instructure/ui-billboard'
 import {FileDrop} from '@instructure/ui-file-drop'
@@ -124,11 +124,6 @@ export default function ImportGroupsModal(props: Props): JSX.Element {
         <Text>
           {I18n.t('To assign students to a group, enter group names in the "group_name" column.')}
         </Text>
-      </View>
-      <View as="div" margin="large auto" textAlign="center">
-        <Link href="/doc/api/file.group_category_csv.html" target="_blank">
-          {I18n.t('Group Import API Documentation')}
-        </Link>
       </View>
     </CanvasModal>
   )

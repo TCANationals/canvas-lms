@@ -426,7 +426,7 @@ describe('mapToCheckboxTreeNodes', () => {
 describe('generateSelectiveDataResponse', () => {
   const treeNodesWithRootAndNonRoot: Record<string, CheckboxTreeNode> = {
     '1': {
-      id: 'copy[all_discussions]',
+      id: 'copy[all_pages]',
       label: 'Item 1',
       type: 'groups',
       checkboxState: 'checked',
@@ -448,7 +448,7 @@ describe('generateSelectiveDataResponse', () => {
     user_id: 'user_1',
     workflow_state: 'waiting_for_select',
     copy: {
-      all_discussions: '1',
+      all_pages: '1',
       groups: {
         '2_id': '1',
       },
@@ -477,8 +477,8 @@ describe('generateSelectiveDataResponse', () => {
 
   describe('root elements', () => {
     const treeNodes: Record<string, CheckboxTreeNode> = {
-      'copy[all_discussions]': {
-        id: 'copy[all_discussions]',
+      'copy[all_pages]': {
+        id: 'copy[all_pages]',
         label: 'Item 1',
         type: 'groups',
         checkboxState: 'checked',
@@ -491,7 +491,7 @@ describe('generateSelectiveDataResponse', () => {
       user_id: 'user_1',
       workflow_state: 'waiting_for_select',
       copy: {
-        all_discussions: '1',
+        all_pages: '1',
       },
     }
 
@@ -504,9 +504,9 @@ describe('generateSelectiveDataResponse', () => {
     it('generates a selective data request on multiple [] containing id', () => {
       const modifiedTreeNodes: Record<string, CheckboxTreeNode> = {
         ...treeNodes,
-        'copy[all_discussions]': {
-          ...treeNodes['copy[all_discussions]'],
-          id: 'copy[all_discussions][no_matter]',
+        'copy[all_pages]': {
+          ...treeNodes['copy[all_pages]'],
+          id: 'copy[all_pages][no_matter]',
         },
       }
       expect(
@@ -517,8 +517,8 @@ describe('generateSelectiveDataResponse', () => {
     it('not generates a selective data request on 0 [] containing id', () => {
       const modifiedTreeNodes: Record<string, CheckboxTreeNode> = {
         ...treeNodes,
-        'copy[all_discussions]': {
-          ...treeNodes['copy[all_discussions]'],
+        'copy[all_pages]': {
+          ...treeNodes['copy[all_pages]'],
           id: 'copy',
         },
       }
@@ -533,8 +533,8 @@ describe('generateSelectiveDataResponse', () => {
     it('not generates a selective data request on unchecked state', () => {
       const modifiedTreeNodes: Record<string, CheckboxTreeNode> = {
         ...treeNodes,
-        'copy[all_discussions]': {
-          ...treeNodes['copy[all_discussions]'],
+        'copy[all_pages]': {
+          ...treeNodes['copy[all_pages]'],
           checkboxState: 'unchecked',
         },
       }
@@ -549,8 +549,8 @@ describe('generateSelectiveDataResponse', () => {
     it('not generates a selective data request on indeterminate state', () => {
       const modifiedTreeNodes: Record<string, CheckboxTreeNode> = {
         ...treeNodes,
-        'copy[all_discussions]': {
-          ...treeNodes['copy[all_discussions]'],
+        'copy[all_pages]': {
+          ...treeNodes['copy[all_pages]'],
           checkboxState: 'indeterminate',
         },
       }
@@ -565,14 +565,14 @@ describe('generateSelectiveDataResponse', () => {
     it('not generates a selective data request existing migration_id', () => {
       const modifiedTreeNodes: Record<string, CheckboxTreeNode> = {
         ...treeNodes,
-        'copy[all_discussions]': {
-          ...treeNodes['copy[all_discussions]'],
+        'copy[all_pages]': {
+          ...treeNodes['copy[all_pages]'],
           migrationId: 'migrationId',
         },
       }
       expect(
         generateSelectiveDataResponse('migration_1', 'user_1', modifiedTreeNodes).copy
-          .all_discussions,
+          .all_pages,
       ).toBeUndefined()
     })
   })

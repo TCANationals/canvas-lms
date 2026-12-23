@@ -18,7 +18,6 @@
 
 @use "sass:math";
 
-@import 'pages/turnitin.scss';
 @import 'base/environment';
 
 // DO NOT ADD ANYTHING TO THIS FILE
@@ -350,22 +349,6 @@
   }
   .events_list {
     margin-bottom: $ic-sp * 1.5;
-    .event-list-view-calendar {
-      float: direction(right);
-      @include fontSize(12px);
-      font-weight: normal;
-      &[class*='icon-']:before,
-      &[class^='icon-']:before {
-        @include fontSize(16px);
-        vertical-align: middle;
-      }
-      margin: 4px;
-      &:focus {
-        @include ic-focus-variant-inst;
-        padding: 2px;
-        margin: 4px;
-      }
-    }
   }
   * + .events_list {
     margin-top: $ic-sp * 1.5;
@@ -507,20 +490,6 @@ span.hint {
 
 .nobr {
   white-space: nowrap;
-}
-
-.mini_discussion {
-  font-size: 0.8em;
-  .name {
-    font-weight: bold;
-    margin-#{direction(left)}: 10px;
-  }
-  .date {
-    margin-#{direction(left)}: 5px;
-  }
-  .message {
-    font-size: 1.5em;
-  }
 }
 
 .loading_image {
@@ -1105,9 +1074,6 @@ $wizard-bg-color: $ic-color-dark;
       .header_icon {
         float: direction(left);
         padding-top: 5px;
-        &.announcement_header_icon {
-          display: none;
-        }
       }
       .title {
         margin-#{direction(left)}: 10px;
@@ -1330,40 +1296,6 @@ $wizard-bg-color: $ic-color-dark;
   }
 }
 
-.communication_message.announcement {
-  div.header {
-    .header_icon.announcement_header_icon {
-      display: inline;
-    }
-    .header_icon.discussion_topic_header_icon {
-      display: none;
-    }
-  }
-}
-
-.communication_message.conversation {
-  .submission {
-    ul {
-      margin: direction-sides(0 10px 10px 0);
-      padding: 0;
-    }
-    li {
-      padding: 2px 5px;
-      margin: 0 0 2px;
-      list-style: none;
-      background: #e8e8e8;
-    }
-    .user_name {
-      font-size: 0.8em;
-      padding: 0;
-    }
-    .score {
-      float: direction(right);
-      padding-#{direction(right)}: 10px;
-    }
-  }
-}
-
 .communication_sub_message {
   margin: direction-sides(0 2.5em 2px 0em);
   padding: 0;
@@ -1503,17 +1435,11 @@ html > body .communication_message:hover div.header .under_links {
     background-image: url(/images/other_icon.png);
     background-repeat: no-repeat;
     background-position: left center;
-    &.announcement {
-      background-image: url(/images/announcement_icon.png);
-    }
     &.course_content {
       background-image: url(/images/course_content_icon.png);
     }
     &.due_date {
       background-image: url(/images/due_date_icon.png);
-    }
-    &.discussion {
-      background-image: url(/images/discussion_icon.png);
     }
     &.grading {
       background-image: url(/images/grading_icon.png);
@@ -1745,12 +1671,6 @@ form.user_content_post_form {
   display: none;
 }
 
-#change_calendar_version_link_holder {
-  float: direction(right) !important;
-  background: none !important;
-}
-
-#change_calendar_version_link_holder a,
 .dashboard-toggle a {
   margin-#{direction(right)}: 10px;
   padding: 1px 10px;

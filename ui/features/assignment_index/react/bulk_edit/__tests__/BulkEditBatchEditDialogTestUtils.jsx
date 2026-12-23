@@ -45,14 +45,6 @@ export function standardAssignmentResponse() {
           lock_at: '2020-04-11T00:00:00Z',
           can_edit: true,
         },
-        {
-          id: 'override_1',
-          title: '2 students',
-          unlock_at: '2020-03-29T00:00:00Z',
-          due_at: '2020-03-30T00:00:00Z',
-          lock_at: '2020-04-21T00:00:00Z',
-          can_edit: true,
-        },
       ],
     },
     {

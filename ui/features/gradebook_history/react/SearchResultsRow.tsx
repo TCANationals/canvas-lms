@@ -31,10 +31,7 @@ import {Text} from '@instructure/ui-text'
 const I18n = createI18nScope('gradebook_history')
 
 interface Assignment {
-  anonymousGrading: boolean
-  muted: boolean
   name: string
-  subAssignmentTag?: string
 }
 
 interface SearchResultsRowItem {
@@ -87,11 +84,7 @@ function displayGrade(grade: string, possible: string, displayAsPoints: boolean)
   return GradeFormatHelper.formatGrade(grade, {defaultValue: '–'})
 }
 
-function displayStudentName(studentName: string, assignment?: Assignment) {
-  if (assignment != null && assignment.anonymousGrading && assignment.muted) {
-    return I18n.t('Not available; assignment is anonymous')
-  }
-
+function displayStudentName(studentName: string) {
   if (!studentName) {
     return I18n.t('Not available')
   }
@@ -99,20 +92,12 @@ function displayStudentName(studentName: string, assignment?: Assignment) {
   return studentName
 }
 
-function getCheckpointedName(name: string, subAssignmentTag: string) {
-  return subAssignmentTag === 'reply_to_topic'
-    ? I18n.t(`%{name} (Reply to Topic)`, {name})
-    : I18n.t(`%{name} (Required Replies)`, {name})
-}
-
 function displayAssignmentName(assignment?: Assignment, courseOverrideGrade?: boolean) {
   if (courseOverrideGrade) {
     return <Text fontStyle="italic">{I18n.t('Final Grade Override')}</Text>
   }
 
-  const nameToDisplay = assignment?.subAssignmentTag
-    ? getCheckpointedName(assignment.name, assignment.subAssignmentTag)
-    : assignment?.name
+  const nameToDisplay = assignment?.name
 
   return <Text>{assignment?.name ? nameToDisplay : I18n.t('Not available')}</Text>
 }
@@ -140,7 +125,7 @@ const SearchResultsRow: React.FC<SearchResultsRowProps> = props => {
         {datetimeString(new Date(date), {format: 'medium', timezone: environment.timezone()})}
       </Table.Cell>
       <Table.Cell>{anonymouslyGraded(gradedAnonymously)}</Table.Cell>
-      <Table.Cell>{displayStudentName(student, assignment)}</Table.Cell>
+      <Table.Cell>{displayStudentName(student)}</Table.Cell>
       <Table.Cell>{grader || I18n.t('Not available')}</Table.Cell>
       <Table.Cell>{displayAssignmentName(assignment, courseOverrideGrade)}</Table.Cell>
       <Table.Cell>{displayGrade(gradeBefore, pointsPossibleBefore, displayAsPoints)}</Table.Cell>

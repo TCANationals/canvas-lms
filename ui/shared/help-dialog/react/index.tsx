@@ -18,8 +18,6 @@
 
 import React, {useState} from 'react'
 import CreateTicketForm from './CreateTicketForm'
-import TeacherFeedbackForm from './TeacherFeedbackForm'
-import AdaChatbot from './AdaChatbot'
 import HelpLinks from './HelpLinks'
 
 type Props = {
@@ -40,10 +38,6 @@ function HelpDialog({onFormSubmit}: Props) {
   switch (view) {
     case '#create_ticket':
       return <CreateTicketForm onCancel={handleCancelClick} onSubmit={onFormSubmit} />
-    case '#teacher_feedback':
-      return <TeacherFeedbackForm onCancel={handleCancelClick} onSubmit={onFormSubmit} />
-    case '#ada_chatbot':
-      return <AdaChatbot onDialogClose={onFormSubmit} />
     default:
       return <HelpLinks onClick={handleLinkClick} />
   }

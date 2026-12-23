@@ -154,8 +154,6 @@ describe AssignmentGroupsController, type: :request do
 
     @a3.create_rubric_association(rubric: @rubric, purpose: "grading", use_for_grading: true)
 
-    @a4.submission_types = "discussion_topic"
-    @a4.save!
     [@a1, @a2, @a3, @a4].each(&:reload)
 
     @course.update_attribute(:group_weighting_scheme, "percent")
@@ -180,7 +178,7 @@ describe AssignmentGroupsController, type: :request do
         "sis_source_id" => nil,
         "assignments" => [
           controller.assignment_json(@a3, @user, session).as_json,
-          controller.assignment_json(@a4, @user, session, include_discussion_topic: false).as_json
+          controller.assignment_json(@a4, @user, session).as_json
         ]
       },
       {
@@ -204,76 +202,6 @@ describe AssignmentGroupsController, type: :request do
     end
 
     expect(json).to eq expected
-  end
-
-  it "includes submissions for observed users when requested with all assignments" do
-    course_with_observer(active_all: true)
-    @observed_student = create_users(1, return_type: :record).first
-    @course.enroll_student(@observed_student, enrollment_state: "active")
-    @course.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @observed_student.id, enrollment_state: "active")
-
-    assignment = @course.assignments.create!(title: "title", submission_types: "online_url")
-    assignment.grade_student(@observed_student, grade: 10, grader: @teacher)
-
-    json = api_call_as_user(@observer,
-                            :get,
-                            "/api/v1/courses/#{@course.id}/assignment_groups?include[]=assignments&include[]=observed_users&include[]=submission",
-                            { controller: "assignment_groups",
-                              action: "index",
-                              format: "json",
-                              course_id: @course.id,
-                              include: %w[assignments observed_users submission] })
-
-    expect(json.first["assignments"].first["submission"].pluck("user_id")).to eql [@observed_student.id]
-  end
-
-  it "checks to see if submissions are found when a user is both a teacher and an observer" do
-    course_with_observer(active_all: true)
-    @observed_student = create_users(1, return_type: :record).first
-    @course.enroll_student(@observed_student, enrollment_state: "active")
-    @course.enroll_user(@teacher, "ObserverEnrollment", associated_user_id: @observed_student.id, enrollment_state: "active")
-
-    assignment = @course.assignments.create!(title: "title", submission_types: "online_url")
-    assignment.grade_student(@observed_student, grade: 10, grader: @teacher)
-
-    expect(@teacher.enrollments.count).to be 2
-
-    json = api_call_as_user(@teacher,
-                            :get,
-                            "/api/v1/courses/#{@course.id}/assignment_groups?include[]=assignments&include[]=observed_users&include[]=submission",
-                            { controller: "assignment_groups",
-                              action: "index",
-                              format: "json",
-                              course_id: @course.id,
-                              include: %w[assignments observed_users submission] })
-
-    expect(json.first["assignments"].first["submission"].length).to be 1
-  end
-
-  it "optionally includes 'grades_published' for moderated assignments" do
-    group = @course.assignment_groups.create!(name: "Homework")
-    group.update_attribute(:position, 10)
-
-    @course.assignments.create!({
-                                  assignment_group: group,
-                                  description: "First Math Assignment",
-                                  points_possible: 10,
-                                  title: "Math 1.1"
-                                })
-
-    json = api_call(
-      :get,
-      "/api/v1/courses/#{@course.id}/assignment_groups.json",
-      {
-        action: "index",
-        controller: "assignment_groups",
-        course_id: @course.id.to_s,
-        format: "json",
-        include: ["assignments", "grades_published"]
-      }
-    )
-
-    expect(json.first["assignments"].first["grades_published"]).to be(true)
   end
 
   context "exclude response fields" do
@@ -378,194 +306,6 @@ describe AssignmentGroupsController, type: :request do
                       include: ["assignments", "assignment_visibility"])
       json.each do |ag|
         expect(ag["assignments"]).to all(have_key("assignment_visibility"))
-      end
-    end
-  end
-
-  describe "checkpoints in-place" do
-    before do
-      @course.account.enable_feature!(:discussion_checkpoints)
-
-      setup_groups
-
-      assignment = @course.assignments.create!(title: "Assignment 1", assignment_group: @group1, has_sub_assignments: true)
-      @c1 = assignment.sub_assignments.create!(context: assignment.context, assignment_group: @group1, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-      @c2 = assignment.sub_assignments.create!(context: assignment.context, assignment_group: @group1, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-    end
-
-    it "includes checkpoints data on the assignments" do
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/assignment_groups.json",
-                      {
-                        controller: "assignment_groups",
-                        action: "index",
-                        format: "json",
-                        course_id: @course.id.to_s
-                      },
-                      include: %w[assignments checkpoints])
-
-      # @group1 position is 10, @group2 position is 7
-      # So, @group1 should be second in the list
-      assignment_group = json[1]
-      assignment = assignment_group["assignments"].first
-
-      expect(assignment["has_sub_assignments"]).to be_truthy
-      expect(assignment["checkpoints"]).to be_present
-
-      checkpoints = assignment["checkpoints"]
-
-      expect(checkpoints.length).to eq 2
-      expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-      expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-      expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-      expect(checkpoints.pluck("due_at")).to match_array [@c1.due_at.iso8601, @c2.due_at.iso8601]
-      expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-    end
-  end
-
-  describe "peer review sub assignments" do
-    before :once do
-      setup_groups
-    end
-
-    context "with feature flag enabled" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "includes peer review sub assignment data when peer_review is included" do
-        parent_assignment = @course.assignments.create!(
-          title: "Assignment with Peer Review",
-          assignment_group: @group1,
-          points_possible: 20,
-          peer_reviews: true,
-          submission_types: "online_text_entry"
-        )
-        peer_review_model(parent_assignment:)
-
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignment_groups.json",
-                        {
-                          controller: "assignment_groups",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id.to_s
-                        },
-                        include: %w[assignments peer_review])
-
-        # @group1 position is 10, @group2 position is 7
-        # So, @group1 should be second in the list
-        assignment_group = json[1]
-        assignment = assignment_group["assignments"].first
-
-        expect(assignment["id"]).to eq parent_assignment.id
-        expect(assignment["peer_review_sub_assignment"]).to be_present
-      end
-
-      it "does not include peer review sub assignment data when peer_review is not included" do
-        parent_assignment = @course.assignments.create!(
-          title: "Assignment with Peer Review",
-          assignment_group: @group1,
-          points_possible: 20,
-          peer_reviews: true,
-          submission_types: "online_text_entry"
-        )
-        peer_review_model(parent_assignment:)
-
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignment_groups.json",
-                        {
-                          controller: "assignment_groups",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id.to_s
-                        },
-                        include: %w[assignments])
-
-        assignment_group = json[1]
-        assignment = assignment_group["assignments"].first
-
-        expect(assignment["id"]).to eq parent_assignment.id
-        expect(assignment).not_to have_key("peer_review_sub_assignment")
-      end
-
-      it "includes peer review sub assignment as nil when assignment has no peer review" do
-        assignment_without_peer_review = @course.assignments.create!(
-          title: "Assignment without Peer Review",
-          assignment_group: @group1,
-          points_possible: 20,
-          submission_types: "online_text_entry"
-        )
-
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignment_groups.json",
-                        {
-                          controller: "assignment_groups",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id.to_s
-                        },
-                        include: %w[assignments peer_review])
-
-        assignment_group = json[1]
-        assignment = assignment_group["assignments"].first
-
-        expect(assignment["id"]).to eq assignment_without_peer_review.id
-        expect(assignment["peer_review_sub_assignment"]).to be_nil
-      end
-
-      it "includes peer_review_sub_assignment as nil when peer_reviews is false" do
-        assignment = @course.assignments.create!(
-          title: "Assignment without Peer Review",
-          assignment_group: @group1,
-          points_possible: 20,
-          peer_reviews: false,
-          submission_types: "online_text_entry"
-        )
-
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignment_groups.json",
-                        {
-                          controller: "assignment_groups",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id.to_s
-                        },
-                        include: %w[assignments peer_review])
-
-        assignment_group = json[1]
-        assignment_json = assignment_group["assignments"].first
-
-        expect(assignment_json["id"]).to eq assignment.id
-        expect(assignment_json["peer_review_sub_assignment"]).to be_nil
-      end
-    end
-
-    context "with feature flag disabled" do
-      it "omits peer_review_sub_assignment field" do
-        assignment = @course.assignments.create!(
-          title: "Assignment with Peer Review",
-          assignment_group: @group1,
-          points_possible: 20,
-          peer_reviews: true,
-          submission_types: "online_text_entry"
-        )
-
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignment_groups.json",
-                        {
-                          controller: "assignment_groups",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id.to_s
-                        },
-                        include: %w[assignments peer_review])
-
-        assignment_group = json[1]
-        assignment_json = assignment_group["assignments"].first
-
-        expect(assignment_json["id"]).to eq assignment.id
-        expect(assignment_json).not_to have_key("peer_review_sub_assignment")
       end
     end
   end
@@ -919,6 +659,7 @@ describe AssignmentGroupsApiController, type: :request do
 
         expect(json["assignments"][0]["submission"]).to be_present
         expect(json["assignments"][0]["submission"]["id"]).to eq @submission.id
+        expect(json["assignments"][0]["submission"]).not_to have_key("grader_id")
       end
     end
 

@@ -23,7 +23,6 @@ import GradebookApi from '../apis/GradebookApi'
 import ReactDOM from 'react-dom'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
-import {calculateCheckpointStates} from '../components/SubmissionTray.tsx'
 
 // Mock global $ for flashError usage
 global.$ = $
@@ -98,7 +97,6 @@ describe('Gradebook#renderSubmissionTray', () => {
         omit_from_final_grade: false,
         published: true,
         submission_types: ['online_text_entry'],
-        anonymize_students: false,
         post_manually: false,
       },
     })
@@ -414,7 +412,7 @@ describe('Gradebook#renderSubmissionTray', () => {
       submissionStateMapStub.mockReturnValue({locked: false})
       gradebook.setSubmissionTrayState(true, '1101', '2301')
       const props = gradebook.getSubmissionTrayProps(gradebook.student('1101'))
-      expect(props.student.gradesUrl).toBe('http://gradesUrl/#tab-assignments')
+      expect(props.student.gradesUrl).toBe('http://gradesUrl/')
     })
 
     it('student has html decoded name', () => {
@@ -822,7 +820,6 @@ describe('Gradebook#renderSubmissionTray', () => {
           omit_from_final_grade: false,
           published: true,
           submission_types: ['online_text_entry'],
-          anonymize_students: false,
           post_manually: false,
         },
       })
@@ -981,7 +978,6 @@ describe('Gradebook#renderSubmissionTray', () => {
           omit_from_final_grade: false,
           published: true,
           submission_types: ['online_text_entry'],
-          anonymize_students: false,
           post_manually: false,
         },
       })
@@ -1325,26 +1321,6 @@ describe('Gradebook#loadTrayAssignment', () => {
     delete global.ENV
   })
 
-  it('uses peer review sub-assignment ID directly for peer review sub-assignments', () => {
-    gradebook.setAssignments({
-      2302: {
-        id: '2302',
-        parent_assignment_id: '2300',
-        name: 'Peer Review Sub-assignment',
-      },
-      2300: {
-        id: '2300',
-        name: 'Parent Assignment',
-      },
-    })
-
-    vi.spyOn(gradebook, 'setSubmissionTrayState')
-
-    gradebook.loadTrayAssignment('next')
-
-    expect(gradebook.setSubmissionTrayState).toHaveBeenCalledWith(true, '1101', '2302')
-  })
-
   it('sets only assignment ID for regular assignments', () => {
     gradebook.setAssignments({
       2302: {
@@ -1360,59 +1336,4 @@ describe('Gradebook#loadTrayAssignment', () => {
     expect(gradebook.setSubmissionTrayState).toHaveBeenCalledWith(true, '1101', '2302')
   })
 
-  it('handles assignments without parent_assignment_id', () => {
-    gradebook.setAssignments({
-      2302: {
-        id: '2302',
-        parent_assignment_id: null,
-        name: 'Assignment without parent',
-      },
-    })
-
-    vi.spyOn(gradebook, 'setSubmissionTrayState')
-
-    gradebook.loadTrayAssignment('next')
-
-    expect(gradebook.setSubmissionTrayState).toHaveBeenCalledWith(true, '1101', '2302')
-  })
-})
-
-describe('calculateCheckpointStates', () => {
-  it('rounds up late hours', () => {
-    const SECONDS_IN_HOUR = 3600
-    const result = calculateCheckpointStates(
-      {
-        subAssignmentSubmissions: [
-          {
-            seconds_late: SECONDS_IN_HOUR * 5 + 1,
-            late: true,
-          },
-        ],
-      },
-      {
-        lateSubmissionInterval: 'hour',
-      },
-    )
-
-    expect(result[0].timeLate).toEqual('6')
-  })
-
-  it('rounds up late days', () => {
-    const SECONDS_IN_DAY = 24 * 3600
-    const result = calculateCheckpointStates(
-      {
-        subAssignmentSubmissions: [
-          {
-            seconds_late: SECONDS_IN_DAY * 5 + 1,
-            late: true,
-          },
-        ],
-      },
-      {
-        lateSubmissionInterval: 'day',
-      },
-    )
-
-    expect(result[0].timeLate).toEqual('6')
-  })
 })

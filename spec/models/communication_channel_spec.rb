@@ -86,32 +86,6 @@ describe CommunicationChannel do
     end
   end
 
-  describe "imported?" do
-    it "defaults to false" do
-      expect(CommunicationChannel.new).not_to be_imported
-    end
-
-    it "is false if the channel has no pseudonym" do
-      communication_channel_model
-      expect(@communication_channel).not_to be_imported
-    end
-
-    it "is false if the channel is associated with a pseudonym" do
-      user_with_pseudonym(active_all: true)
-      channel = @pseudonym.communication_channel
-
-      expect(channel).not_to be_imported
-    end
-
-    it "is true if the channel is the sis_communication_channel of a pseudonym" do
-      user_with_pseudonym(active_all: true)
-      channel = @pseudonym.communication_channel
-      @pseudonym.update_attribute(:sis_communication_channel_id, channel.id)
-
-      expect(channel).to be_imported
-    end
-  end
-
   it "has a decent state machine" do
     communication_channel_model
     expect(@cc.state).to be(:unconfirmed)
@@ -128,16 +102,6 @@ describe CommunicationChannel do
     expect(@cc.state).to be(:retired)
     @cc.re_activate
     expect(@cc.state).to be(:active)
-  end
-
-  it "creates notification policies when confirmed if there are Notifications" do
-    Notification.create!(name: "Confirm Email Communication Channel", category: "Registration")
-    communication_channel_model
-    expect(@cc.state).to be(:unconfirmed)
-    expect(@cc.notification_policies).to be_empty
-
-    @cc.confirm
-    expect(@cc.notification_policies).not_to be_empty
   end
 
   it "resets the bounce count when being reactivated" do
@@ -366,15 +330,6 @@ describe CommunicationChannel do
     communication_channel(@user, { username: "user1@example.com", path_type: "sms" })
   end
 
-  context "destroy_permanently!" do
-    it "does not violate foreign key constraints" do
-      communication_channel_model
-      notification_policy_model(frequency: "daily", communication_channel: @communication_channel)
-      delayed_message_model(notification_policy_id: @notification_policy.id)
-      @communication_channel.destroy_permanently!
-    end
-  end
-
   context "notifications" do
     it "forwards the root account to the message" do
       notification = Notification.create!(name: "Confirm Email Communication Channel", category: "Registration")
@@ -492,17 +447,6 @@ describe CommunicationChannel do
 
       expect(cc2).not_to receive(:dispatch_notifications)
       cc2.send_merge_notification!
-    end
-
-    it "does not return users for push channels" do
-      user2 = User.create!
-      communication_channel(user2, { username: "push", path_type: CommunicationChannel::TYPE_PUSH, active_cc: true })
-      Account.default.pseudonyms.create!(user: user2, unique_id: "user2")
-      user3 = User.create!
-      communication_channel(user3, { username: "push", path_type: CommunicationChannel::TYPE_PUSH, active_cc: true })
-      Account.default.pseudonyms.create!(user: user3, unique_id: "user3")
-
-      expect(cc1.has_merge_candidates?).to be_falsey
     end
 
     describe ".bounce_for_path" do
@@ -651,8 +595,6 @@ describe CommunicationChannel do
           consider_building_pseudonym
           set_confirmation_code
           set_root_account_ids
-          after_save_flag_old_microsoft_sync_user_mappings
-          consider_building_notification_policies
           initialize_synced_with_identity
         ]
         expect(CommunicationChannel._save_callbacks.collect(&:filter).grep(Symbol) - accounted_for_callbacks).to eq []
@@ -795,73 +737,27 @@ describe CommunicationChannel do
     end
   end
 
-  describe "flagging old microsoft sync user mappings" do
-    context "when there is a root account with microsoft sync enabled" do
-      let(:enrollment) { student_in_course(active_all: true) }
-      let(:account) do
-        ra = enrollment.root_account
-        ra.settings[:microsoft_sync_enabled] = true
-        ra.settings[:microsoft_sync_login_attribute] = "email"
-        ra.save
-        ra
-      end
-      let(:user) { enrollment.user }
-      let(:cc) { communication_channel_model(user:) }
-      let(:mapping) do
-        MicrosoftSync::UserMapping.create!(root_account: account, user:, aad_id: "abc123")
-      end
+  describe "#e164_path" do
+    let(:sms_user) { user_model }
 
-      describe "destroying the communication channel" do
-        it "flags the user's mapping" do
-          expect { cc.destroy_permanently! }.to change { mapping.reload.needs_updating }
-            .from(false).to(true)
-        end
-      end
-
-      describe "updating the communication channel" do
-        it "flags the user's mapping" do
-          expect do
-            cc.update(workflow_state: :retired)
-          end.to change { mapping.reload.needs_updating }.from(false).to(true)
-        end
-      end
+    it "returns the number in E.164 format if already formatted" do
+      cc = communication_channel(sms_user, username: "+18015555555", path_type: CommunicationChannel::TYPE_SMS)
+      expect(cc.e164_path).to eq "+18015555555"
     end
 
-    context "when destroying a communication channel" do
-      it "flags old mappings when destroying a communication channel" do
-        cc = communication_channel_model
-        expect(MicrosoftSync::UserMapping).to receive(:flag_as_needs_updating_if_using_email)
-          .with(cc.user)
-        cc.destroy_permanently!
-      end
+    it "formats a US number with a domain to E.164" do
+      cc = communication_channel(sms_user, username: "8015555555@txt.att.net", path_type: CommunicationChannel::TYPE_SMS)
+      expect(cc.e164_path).to eq "+18015555555"
     end
 
-    describe "#after_save_flag_old_microsoft_sync_user_mappings" do
-      let!(:cc) { communication_channel_model(path_type: described_class::TYPE_EMAIL) }
+    it "prepends the default US country code to a plain number" do
+      cc = communication_channel(sms_user, username: "8015555555", path_type: CommunicationChannel::TYPE_SMS)
+      expect(cc.e164_path).to eq "+18015555555"
+    end
 
-      it "flags old mappings if path/path_type/position/workflow_state is changed" do
-        expect(MicrosoftSync::UserMapping).to receive(:flag_as_needs_updating_if_using_email)
-          .with(cc.user)
-          .exactly(5).times
-        cc.update!(path: "foo" + cc.path)
-        cc.update!(position: cc.position + 1)
-        expect(cc.workflow_state).not_to eq("active")
-        cc.update!(workflow_state: "active")
-        cc.update!(path_type: described_class::TYPE_PUSH)
-        cc.update!(path_type: described_class::TYPE_EMAIL)
-      end
-
-      it "doesn't flag old mappings if path type is not email" do
-        cc.update!(path_type: described_class::TYPE_SMS, path: "8005551212")
-        expect(MicrosoftSync::UserMapping).not_to receive(:flag_as_needs_updating_if_using_email)
-        cc.update!(path_type: described_class::TYPE_PUSH)
-        cc.update!(path: "instructure")
-      end
-
-      it "doesn't flag old mappings if nothing relevant has changed" do
-        expect(MicrosoftSync::UserMapping).not_to receive(:flag_as_needs_updating_if_using_email)
-        cc.update!(updated_at: cc.updated_at + 1, last_bounce_at: Time.zone.now)
-      end
+    it "returns nil for malformed numbers" do
+      cc = communication_channel(sms_user, username: "8015555abc", path_type: CommunicationChannel::TYPE_SMS)
+      expect(cc.e164_path).to be_nil
     end
   end
 
@@ -888,30 +784,6 @@ describe CommunicationChannel do
     end
   end
 
-  describe "#e164_path" do
-    let(:sms_user) { user_model }
-
-    it "returns the number in E.164 format if already formatted" do
-      cc = communication_channel(sms_user, username: "+18015555555", path_type: CommunicationChannel::TYPE_SMS)
-      expect(cc.e164_path).to eq "+18015555555"
-    end
-
-    it "formats a US number with a domain to E.164" do
-      cc = communication_channel(sms_user, username: "8015555555@txt.att.net", path_type: CommunicationChannel::TYPE_SMS)
-      expect(cc.e164_path).to eq "+18015555555"
-    end
-
-    it "prepends the default US country code to a plain number" do
-      cc = communication_channel(sms_user, username: "8015555555", path_type: CommunicationChannel::TYPE_SMS)
-      expect(cc.e164_path).to eq "+18015555555"
-    end
-
-    it "returns nil for malformed numbers" do
-      cc = communication_channel(sms_user, username: "8015555abc", path_type: CommunicationChannel::TYPE_SMS)
-      expect(cc.e164_path).to be_nil
-    end
-  end
-
   describe "#send_otp!" do
     let(:user) do
       user_model
@@ -920,39 +792,7 @@ describe CommunicationChannel do
       communication_channel(user, { username: "8015555555@txt.att.net", path_type: CommunicationChannel::TYPE_SMS })
     end
 
-    it "sends directly via SMS if configured" do
-      expect(cc.e164_path).to eq "+18015555555"
-      allow(InstStatsd::Statsd).to receive(:increment)
-      account = double
-      allow(account).to receive_messages(feature_enabled?: true, global_id: "totes_an_ID", shard: Shard.current)
-      expect(Services::NotificationService).to receive(:process).with(
-        "otp:#{cc.global_id}",
-        anything,
-        "sms",
-        cc.e164_path,
-        priority: true
-      )
-      expect(cc).not_to receive(:send_otp_via_sms_gateway!)
-      cc.send_otp!("123456", account)
-      expect(InstStatsd::Statsd).to have_received(:increment).with(
-        "message.deliver.sms.one_time_password",
-        {
-          short_stat: "message.deliver",
-          tags: { path_type: "sms", notification_name: "one_time_password" }
-        }
-      )
-
-      expect(InstStatsd::Statsd).to have_received(:increment).with(
-        "message.deliver.sms.totes_an_ID",
-        {
-          short_stat: "message.deliver_per_account",
-          tags: { path_type: "sms", cluster: "test" }
-        }
-      )
-    end
-
-    it "sends via email if not configured" do
-      expect(Services::NotificationService).not_to receive(:process)
+    it "delivers verification codes through the mail gateway" do
       expect(cc).to receive(:send_otp_via_sms_gateway!).once
       cc.send_otp!("123456")
     end
@@ -963,9 +803,10 @@ describe CommunicationChannel do
       end
 
       it "sends actual email if using email channel" do
-        expect(cc).not_to receive(:send_otp_via_sms_gateway!)
-        expect(Mailer).to receive(:deliver).once
-        cc.send_otp!("123456")
+        expect { cc.send_otp!("123456") }.to change { ActionMailer::Base.deliveries.size }.by(1)
+        mail = ActionMailer::Base.deliveries.last
+        expect(mail.to).to eq [cc.path]
+        expect(mail.text_part.body.decoded).to include("123456")
       end
     end
   end

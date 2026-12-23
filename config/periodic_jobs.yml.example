@@ -8,7 +8,7 @@
 
 development:
   # the key is the name of the job, the value is the new cron line
-  # Reporting::CountsReport.process: "0 6 * * *"
+  # Account.update_all_update_account_associations: "0 6 * * *"
 
 test:
 

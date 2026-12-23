@@ -19,12 +19,10 @@
 #
 
 require_relative "../api_spec_helper"
-require_relative "../../lti2_spec_helper"
 
 require "nokogiri"
 
 describe ContentExportsApiController, type: :request do
-  include_context "lti2_spec_helper"
 
   let_once(:t_teacher) do
     user_factory(active_all: true)
@@ -162,92 +160,6 @@ describe ContentExportsApiController, type: :request do
     end
   end
 
-  describe "update" do
-    let(:user) { site_admin_user }
-
-    it "does not find exports other than common cartridges" do
-      @cc = course_copy_export
-      api_call_as_user(user,
-                       :put,
-                       "/api/v1/courses/#{t_course.id}/content_exports/#{@cc.id}",
-                       { controller: "content_exports_api", action: "update", format: "json", course_id: t_course.to_param, id: @cc.to_param },
-                       {},
-                       {},
-                       { expected_status: 404 })
-    end
-
-    it "requires an content_export parameter" do
-      @past = past_export
-      api_call_as_user(user,
-                       :put,
-                       "/api/v1/courses/#{t_course.id}/content_exports/#{@past.id}",
-                       { controller: "content_exports_api", action: "update", format: "json", course_id: t_course.to_param, id: @past.to_param },
-                       { new_quizzes_export_url: "https://some.url", new_quizzes_export_state: "completed" },
-                       {},
-                       { expected_status: 400 })
-    end
-
-    it "returns the correct data" do
-      @past = past_export
-      json = api_call_as_user(user,
-                              :put,
-                              "/api/v1/courses/#{t_course.id}/content_exports/#{@past.id}",
-                              { controller: "content_exports_api", action: "update", format: "json", course_id: t_course.to_param, id: @past.to_param },
-                              { content_export: { new_quizzes_export_url: "https://some.url", new_quizzes_export_state: "completed" } })
-
-      expect(json["id"]).to eql @past.id
-      expect(json["export_type"]).to eql "common_cartridge"
-      expect(json["course_id"]).to eql t_course.id
-      expect(json["new_quizzes_export_url"]).to eql "https://some.url"
-      expect(json["new_quizzes_export_state"]).to eql "completed"
-    end
-
-    it "returns status 403 if the request is not from a site admin user" do
-      @past = past_export
-      api_call_as_user(t_teacher,
-                       :put,
-                       "/api/v1/courses/#{t_course.id}/content_exports/#{@past.id}",
-                       { controller: "content_exports_api", action: "update", format: "json", course_id: t_course.to_param, id: @past.to_param },
-                       { new_quizzes_export_url: "https://some.url", new_quizzes_export_state: "completed" },
-                       {},
-                       { expected_status: 403 })
-    end
-
-    context "when the new_quizzes_export_state param is set to 'failed'" do
-      it "fails the export" do
-        @past = past_export
-        json = api_call_as_user(user,
-                                :put,
-                                "/api/v1/courses/#{t_course.id}/content_exports/#{@past.id}",
-                                { controller: "content_exports_api", action: "update", format: "json", course_id: t_course.to_param, id: @past.to_param },
-                                { content_export: { new_quizzes_export_url: "", new_quizzes_export_state: "failed" } })
-        expect(json["id"]).to eql @past.id
-        expect(json["export_type"]).to eql "common_cartridge"
-        expect(json["course_id"]).to eql t_course.id
-        expect(json["new_quizzes_export_state"]).to eql "failed"
-        expect(json["workflow_state"]).to eql "failed"
-        expect(json["new_quizzes_export_url"]).to eql ""
-      end
-    end
-
-    context "when the new_quizzes_export succeeds" do
-      it "exports the export" do
-        @past = past_export
-        json = api_call_as_user(user,
-                                :put,
-                                "/api/v1/courses/#{t_course.id}/content_exports/#{@past.id}",
-                                { controller: "content_exports_api", action: "update", format: "json", course_id: t_course.to_param, id: @past.to_param },
-                                { content_export: { new_quizzes_export_url: "https://some.url", new_quizzes_export_state: "completed" } })
-        expect(json["id"]).to eql @past.id
-        expect(json["export_type"]).to eql "common_cartridge"
-        expect(json["course_id"]).to eql t_course.id
-        expect(json["new_quizzes_export_state"]).to eql "completed"
-        expect(json["workflow_state"]).to eql "exported"
-        expect(json["new_quizzes_export_url"]).to eql "https://some.url"
-      end
-    end
-  end
-
   describe "show" do
     it "checks permissions" do
       @past = past_export
@@ -373,179 +285,6 @@ describe ContentExportsApiController, type: :request do
       expect(export.attachment).not_to be_nil
     end
 
-    context "when the feature flag new_quizzes_common_cartridge is turned on" do
-      before do
-        Account.site_admin.enable_feature!(:new_quizzes_common_cartridge)
-      end
-
-      context "and the course contains new quizzes" do
-        before do
-          allow(t_course).to receive(:feature_enabled?).and_call_original
-
-          assignment_model(submission_types: "external_tool", course: @course)
-          tool = @c.context_external_tools.create!(
-            name: "Quizzes.Next",
-            consumer_key: "test_key",
-            shared_secret: "test_secret",
-            tool_id: "Quizzes 2",
-            url: "http://example.com/launch"
-          )
-          @a.external_tool_tag_attributes = { content: tool }
-          @a.save!
-        end
-
-        it "creates a common cartridge export with new quizzes" do
-          json = ""
-
-          track_jobs do
-            json = api_call_as_user(t_teacher,
-                                    :post,
-                                    "/api/v1/courses/#{t_course.id}/content_exports?export_type=common_cartridge",
-                                    { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "common_cartridge" })
-          end
-
-          export = t_course.content_exports.where(id: json["id"]).first
-
-          expect(export.workflow_state).to eql "waiting_for_external_tool"
-          expect(export.export_type).to eql "common_cartridge"
-          expect(export.settings["selected_content"]["everything"]).to be_truthy
-          expect(export.settings["contains_new_quizzes"]).to be true
-
-          expect(created_jobs.find { |job| job.name == "ContentExport#export" }).to be_nil
-        end
-
-        context "but the export settings have 'selected content'" do
-          it "contains new quizzes ids creates a common cartridge export with new quizzes" do
-            json = ""
-            track_jobs do
-              json = api_call_as_user(t_teacher,
-                                      :post,
-                                      "/api/v1/courses/#{t_course.id}/content_exports?export_type=common_cartridge",
-                                      { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "common_cartridge" },
-                                      { select: { assignments: [t_course.assignments.first.id] } })
-            end
-
-            export = t_course.content_exports.where(id: json["id"]).first
-
-            expect(export.workflow_state).to eql "waiting_for_external_tool"
-            expect(export.export_type).to eql "common_cartridge"
-            expect(export.settings["selected_content"]["everything"]).to be_nil
-            expect(export.settings["selected_new_quizzes"])
-              .to match_array [t_course.assignments.first.id]
-            expect(export.settings["contains_new_quizzes"]).to be true
-            expect(export.job_progress).to be_queued
-
-            expect(created_jobs.find { |job| job.name == "ContentExport#export" }).to be_nil
-          end
-
-          it "contains new quizzes ids which is not in this course creates a common cartridge export without new quizzes" do
-            json = api_call_as_user(t_teacher,
-                                    :post,
-                                    "/api/v1/courses/#{t_course.id}/content_exports?export_type=common_cartridge",
-                                    { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "common_cartridge" },
-                                    { select: { assignments: [88_888] } })
-            export = t_course.content_exports.where(id: json["id"]).first
-
-            expect(export.workflow_state).to eql "created"
-            expect(export.export_type).to eql "common_cartridge"
-            expect(export.settings["selected_content"]["everything"]).to be_nil
-            expect(export.settings["selected_new_quizzes"]).to be_nil
-            expect(export.settings["contains_new_quizzes"]).to be_falsey
-            expect(export.job_progress).to be_queued
-          end
-        end
-
-        context "but the export settings have an empty selected content" do
-          it "creates a common cartridge export without new quizzes" do
-            json = api_call_as_user(t_teacher,
-                                    :post,
-                                    "/api/v1/courses/#{t_course.id}/content_exports?export_type=common_cartridge",
-                                    { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "common_cartridge" },
-                                    { select: { assignments: [] } })
-            export = t_course.content_exports.where(id: json["id"]).first
-
-            expect(export.workflow_state).to eql "created"
-            expect(export.export_type).to eql "common_cartridge"
-            expect(export.settings["selected_content"]["everything"]).to be_nil
-            expect(export.settings["selected_new_quizzes"])
-              .to be_nil
-            expect(export.settings["contains_new_quizzes"]).to be false
-            expect(export.job_progress).to be_queued
-
-            run_jobs
-
-            export.reload
-            expect(export.workflow_state).to eql "exported"
-            expect(export.job_progress).to be_completed
-            expect(export.attachment).not_to be_nil
-          end
-        end
-      end
-
-      context "and the course does not contain new quizzes" do
-        it "creates a common cartridge export without new quizzes" do
-          json = api_call_as_user(t_teacher,
-                                  :post,
-                                  "/api/v1/courses/#{t_course.id}/content_exports?export_type=common_cartridge",
-                                  { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "common_cartridge" })
-          export = t_course.content_exports.where(id: json["id"]).first
-
-          expect(export.workflow_state).to eql "created"
-          expect(export.export_type).to eql "common_cartridge"
-          expect(export.settings["selected_content"]["everything"]).to be_truthy
-          expect(export.settings["contains_new_quizzes"]).to be_falsey
-          expect(export.settings["selected_new_quizzes"]).to be_nil
-          expect(export.job_progress).to be_queued
-
-          run_jobs
-
-          export.reload
-          expect(export.workflow_state).to eql "exported"
-          expect(export.job_progress).to be_completed
-          expect(export.attachment).not_to be_nil
-        end
-      end
-    end
-
-    context "when the feature flag new_quizzes_common_cartridge is turned off" do
-      context "even when the course contains new quizzes" do
-        before do
-          allow(t_course).to receive(:feature_enabled?).and_call_original
-
-          assignment_model(submission_types: "external_tool", course: @course)
-          tool = @c.context_external_tools.create!(
-            name: "Quizzes.Next",
-            consumer_key: "test_key",
-            shared_secret: "test_secret",
-            tool_id: "Quizzes 2",
-            url: "http://example.com/launch"
-          )
-          @a.external_tool_tag_attributes = { content: tool }
-          @a.save!
-        end
-
-        it "creates a common cartridge export without new quizzes in XML format" do
-          json = api_call_as_user(t_teacher,
-                                  :post,
-                                  "/api/v1/courses/#{t_course.id}/content_exports?export_type=common_cartridge",
-                                  { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "common_cartridge" })
-          export = t_course.content_exports.where(id: json["id"]).first
-
-          expect(export.workflow_state).to eql "created"
-          expect(export.export_type).to eql "common_cartridge"
-          expect(export.settings["selected_content"]["everything"]).to be_truthy
-          expect(export.settings["contains_new_quizzes"]).to be false
-
-          run_jobs
-
-          export.reload
-          expect(export.workflow_state).to eql "exported"
-          expect(export.job_progress).to be_completed
-          expect(export.attachment).not_to be_nil
-        end
-      end
-    end
-
     it "creates a 1.3 common cartridge if specified" do
       t_course.assignments.create! name: "teh assignment", description: "<b>what</b>", points_possible: 11, submission_types: "online_text_entry"
       json = api_call_as_user(t_teacher,
@@ -621,8 +360,8 @@ describe ContentExportsApiController, type: :request do
         expect(export.job_progress).to be_completed
         expect(export.attachment).not_to be_nil
 
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -663,8 +402,8 @@ describe ContentExportsApiController, type: :request do
         expect(export.job_progress).to be_completed
         expect(export.attachment).not_to be_nil
 
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -708,8 +447,8 @@ describe ContentExportsApiController, type: :request do
           expect(export.job_progress).to be_completed
           expect(export.attachment).not_to be_nil
 
-          course_factory
-          cm = @course.content_migrations.new
+          course_with_teacher(active_all: true)
+          cm = @course.content_migrations.new(user: @teacher)
           cm.attachment = export.attachment
           cm.migration_type = "canvas_cartridge_importer"
           cm.migration_settings[:import_immediately] = true
@@ -750,8 +489,8 @@ describe ContentExportsApiController, type: :request do
           expect(export.job_progress).to be_completed
           expect(export.attachment).not_to be_nil
 
-          course_factory
-          cm = @course.content_migrations.new
+          course_with_teacher(active_all: true)
+          cm = @course.content_migrations.new(user: @teacher)
           cm.attachment = export.attachment
           cm.migration_type = "canvas_cartridge_importer"
           cm.migration_settings[:import_immediately] = true
@@ -808,8 +547,8 @@ describe ContentExportsApiController, type: :request do
         run_jobs
 
         export.reload
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -879,8 +618,8 @@ describe ContentExportsApiController, type: :request do
         run_jobs
 
         export.reload
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -896,7 +635,7 @@ describe ContentExportsApiController, type: :request do
 
       it "exports rubrics attached to discussions" do
         @course = t_course
-        outcome_with_rubric
+        mixed_rubric_model
         assignment_model(course: @course, submission_types: "discussion_topic", title: "graded discussion")
         @rubric.associate_with(@assignment, @course, purpose: "grading")
 
@@ -911,8 +650,8 @@ describe ContentExportsApiController, type: :request do
         run_jobs
 
         export.reload
-        course_factory
-        cm = @course.content_migrations.new
+        course_with_teacher(active_all: true)
+        cm = @course.content_migrations.new(user: @teacher)
         cm.attachment = export.attachment
         cm.migration_type = "canvas_cartridge_importer"
         cm.migration_settings[:import_immediately] = true
@@ -922,66 +661,14 @@ describe ContentExportsApiController, type: :request do
         run_jobs
 
         to_assign = @course.assignments.first
-        to_outcomes = to_assign.rubric.learning_outcome_alignments.map { |a| a.learning_outcome.migration_id }
-        expect(to_outcomes).to eql [export.create_key(@outcome)]
+        expect(to_assign.rubric.data).to match([
+          hash_including(description: "Checklist", ignore_for_scoring: true),
+          hash_including(description: "Accuracy", points: 5)
+        ])
+        expect(to_assign.rubric.points_possible).to eq 5
       end
     end
 
-    context "when :newquizzes_on_quiz_page FF is enabled" do
-      let(:course) { t_course }
-      let(:quiz) do
-        Quizzes::Quiz.create(
-          title: "test quiz",
-          description: "default quiz description",
-          context: course
-        )
-      end
-
-      before do
-        course.root_account.settings[:provision] = { "lti" => "lti url" }
-        course.root_account.save!
-        course.enable_feature!(:quizzes_next)
-        course.root_account.enable_feature!(:newquizzes_on_quiz_page)
-      end
-
-      it "output migrated quiz in json" do
-        json = api_call_as_user(
-          t_teacher,
-          :post,
-          "/api/v1/courses/#{t_course.id}/content_exports?export_type=quizzes2&include[]=migrated_quiz",
-          {
-            controller: "content_exports_api",
-            action: "create",
-            format: "json",
-            course_id: t_course.to_param,
-            export_type: "quizzes2",
-            include: ["migrated_quiz"],
-            quiz_id: quiz.id
-          }
-        )
-        expect(json["migrated_quiz"].count).to be 1
-        expect(json["migrated_quiz"][0]["quiz_type"]).to eq "quizzes.next"
-      end
-
-      it "output migrated assignment in json" do
-        json = api_call_as_user(
-          t_teacher,
-          :post,
-          "/api/v1/courses/#{t_course.id}/content_exports?export_type=quizzes2&include[]=migrated_assignment",
-          {
-            controller: "content_exports_api",
-            action: "create",
-            format: "json",
-            course_id: t_course.to_param,
-            export_type: "quizzes2",
-            include: ["migrated_assignment"],
-            quiz_id: quiz.id
-          }
-        )
-        expect(json["migrated_assignment"].count).to be 1
-        expect(json["migrated_assignment"][0]["new_positions"]).not_to be_nil
-      end
-    end
   end
 
   describe "#content_list" do
@@ -990,7 +677,6 @@ describe ContentExportsApiController, type: :request do
       @cm = @course.context_modules.create!(name: "some module")
       @att = Attachment.create!(filename: "first.txt", uploaded_data: StringIO.new("ohai"), folder: Folder.unfiled_folder(@course), context: @course)
       @wiki = @course.wiki_pages.create!(title: "wiki", body: "ohai")
-      @course.course_paces.create!
 
       @quiz = @course.quizzes.create!(title: "quizz")
       @quiz.did_edit
@@ -1004,7 +690,6 @@ describe ContentExportsApiController, type: :request do
         { "type" => "assignments", "property" => "select[all_assignments]", "title" => "Assignments", "count" => 1, "sub_items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/content_list?type=assignments" },
         { "type" => "attachments", "property" => "select[all_attachments]", "title" => "Files", "count" => 1, "sub_items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/content_list?type=attachments" },
         { "type" => "context_modules", "property" => "select[all_context_modules]", "title" => "Modules", "count" => 1, "sub_items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/content_list?type=context_modules" },
-        { "type" => "course_paces", "property" => "select[all_course_paces]", "title" => "Course Pace" },
         { "type" => "course_settings", "property" => "select[all_course_settings]", "title" => "Course Settings" },
         { "type" => "discussion_topics", "property" => "select[all_discussion_topics]", "title" => "Discussion Topics", "count" => 1, "sub_items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/content_list?type=discussion_topics" },
         { "type" => "quizzes", "property" => "select[all_quizzes]", "title" => "Quizzes", "count" => 1, "sub_items_url" => "http://www.example.com/api/v1/courses/#{@course.id}/content_list?type=quizzes" },
@@ -1023,87 +708,6 @@ describe ContentExportsApiController, type: :request do
       expect(json.first["title"]).to eq @quiz.title
       expect(json.first["id"]).to eq @quiz.asset_string
       expect(json.first["linked_resource"]["id"]).to eq @quiz.assignment.asset_string
-    end
-  end
-
-  describe "quizzes2 exports" do
-    before do
-      t_course.enable_feature!(:quizzes_next)
-    end
-
-    context "quiz_id param" do
-      it "requires a quiz_id param" do
-        json = api_call_as_user(t_teacher,
-                                :post,
-                                "/api/v1/courses/#{t_course.id}/content_exports?export_type=quizzes2",
-                                {
-                                  controller: "content_exports_api",
-                                  action: "create",
-                                  format: "json",
-                                  course_id: t_course.to_param,
-                                  export_type: "quizzes2"
-                                })
-        expect(json["message"]).to eq "quiz_id required and must be a valid ID"
-        expect(response).to have_http_status :bad_request
-      end
-
-      it "verifies quiz_id param is a number" do
-        ce_url = "/api/v1/courses/#{t_course.id}/content_exports"
-        params = {
-          controller: "content_exports_api",
-          format: "json",
-          action: "create",
-          course_id: t_course.to_param,
-          export_type: "quizzes2",
-          quiz_id: "lulz"
-        }
-        json = api_call_as_user(t_teacher, :post, ce_url, params)
-        expect(json["message"]).to eq "quiz_id required and must be a valid ID"
-        expect(response).to have_http_status :bad_request
-      end
-    end
-
-    context "with invalid quiz" do
-      it "verifies quiz exists in course" do
-        ce_url = "/api/v1/courses/#{t_course.id}/content_exports"
-        params = {
-          controller: "content_exports_api",
-          format: "json",
-          action: "create",
-          course_id: t_course.to_param,
-          export_type: "quizzes2",
-          quiz_id: "123"
-        }
-        json = api_call_as_user(t_teacher, :post, ce_url, params)
-        expect(json["message"]).to eq "Quiz could not be found"
-        expect(response).to have_http_status :bad_request
-      end
-    end
-
-    context "with valid quiz" do
-      before do
-        @quiz = t_course.quizzes.create!(title: "valid_quiz")
-      end
-
-      it "creates a quizzes2 export" do
-        ce_url = "/api/v1/courses/#{t_course.id}/content_exports"
-        params = {
-          controller: "content_exports_api",
-          format: "json",
-          action: "create",
-          course_id: t_course.to_param,
-          export_type: "quizzes2",
-          quiz_id: @quiz.id
-        }
-        json = api_call_as_user(t_teacher, :post, ce_url, params)
-        export = t_course.content_exports.where(id: json["id"]).first
-        expect(export).not_to be_nil
-        expect(export.workflow_state).to eql "created"
-        expect(export.export_type).to eql "quizzes2"
-        expect(export.user_id).to eql t_teacher.id
-        expect(export.settings["selected_content"]).to eql @quiz.id.to_s
-        expect(export.job_progress).to be_queued
-      end
     end
   end
 
@@ -1422,29 +1026,28 @@ describe ContentExportsApiController, type: :request do
       @user = nil
     end
 
-    it "allows listing content exports" do
+    it "denies listing content exports" do
       raw_api_call(:get,
                    "/api/v1/courses/#{t_course.id}/content_exports",
                    { controller: "content_exports_api", action: "index", format: "json", course_id: t_course.to_param })
-      assert_status(200)
+      assert_status(401)
     end
 
-    it "allows creating a zip export" do
-      raw_api_call(:post,
-                   "/api/v1/courses/#{t_course.id}/content_exports?export_type=zip",
-                   { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "zip" })
-      assert_status(200)
+    it "denies creating a zip export" do
+      expect do
+        raw_api_call(:post,
+                     "/api/v1/courses/#{t_course.id}/content_exports?export_type=zip",
+                     { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "zip" })
+      end.not_to change { t_course.content_exports.count }
+      assert_status(401)
     end
 
-    it "allows showing an export created by an anonymous user" do
-      raw_api_call(:post,
-                   "/api/v1/courses/#{t_course.id}/content_exports?export_type=zip",
-                   { controller: "content_exports_api", action: "create", format: "json", course_id: t_course.to_param, export_type: "zip" })
-      export_id = response.parsed_body["id"]
+    it "denies showing an export" do
+      export_id = past_export.id
       raw_api_call(:get,
                    "/api/v1/courses/#{t_course.id}/content_exports/#{export_id}",
                    { controller: "content_exports_api", action: "show", format: "json", course_id: t_course.to_param, id: export_id.to_s })
-      assert_status(200)
+      assert_status(401)
     end
   end
 end

@@ -40,12 +40,6 @@ class Quizzes::QuizGroup < ApplicationRecord
 
   resolves_root_account through: :quiz
 
-  include MasterCourses::CollectionRestrictor
-
-  self.collection_owner_association = :quiz
-  restrict_columns :points, [:pick_count, :question_points]
-  restrict_columns :content, [:name, :pick_count]
-
   def actual_pick_count
     count = if assessment_question_bank
               # don't do a valid question check because we don't want to instantiate all the bank's questions

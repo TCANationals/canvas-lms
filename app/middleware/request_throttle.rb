@@ -138,7 +138,6 @@ class RequestThrottle
           if @access_token
             RequestContext::Generator.add_meta_header("at", @access_token.global_id)
             RequestContext::Generator.add_meta_header("dk", @access_token.global_developer_key_id)
-            RequestContext::Generator.add_meta_header("utid", @access_token.developer_key.unified_tool_id) if @access_token.developer_key&.unified_tool_id
           end
 
           return false
@@ -185,9 +184,6 @@ class RequestThrottle
     return default_identifiers unless @access_token
 
     [
-      # product: a globally unique product id, used to link multiple client_ids for a third-party integration
-      tag_identifier("product", @access_token.developer_key.unified_tool_id),
-      # client_id: the OAuth client_id of a DeveloperKey
       tag_identifier("client_id", @access_token.global_developer_key_id),
       *default_identifiers
     ].compact
@@ -207,43 +203,13 @@ class RequestThrottle
     token_string = AuthenticationMethods.access_token(request, :GET)
 
     request.env["canvas.request_throttle.user_id"] = [
-      tag_identifier("lti_advantage", lti_advantage_client_id_and_cluster(request)),
       tag_identifier("service_user_key", site_admin_service_user_key(request)),
       tag_identifier("service_user_key", inst_access_token_authentication&.tag_identifier),
       tag_identifier("token", token_string.presence && AccessToken.hashed_token(token_string)),
       tag_identifier("user", AuthenticationMethods.user_id(request).presence),
       tag_identifier("session", session_id(request).presence),
-      tag_identifier("tool", tool_id(request)),
       tag_identifier("ip", request.ip),
     ].compact
-  end
-
-  # Bucket based on LTI Advantage client_id. Routes are identified by a combination of path
-  # and whether the controller uses the LtiServices concern -- see lti_advantage_route? method.
-  def lti_advantage_client_id_and_cluster(request)
-    return unless Lti::IMS::AdvantageAccessTokenRequestHelper.lti_advantage_route?(request)
-
-    client_id = Lti::IMS::AdvantageAccessTokenRequestHelper.token(request)&.client_id
-    return unless client_id
-
-    cluster_id = request.env["canvas.domain_root_account"]&.shard&.database_server_id
-    "#{client_id}-#{cluster_id}"
-  rescue Lti::IMS::AdvantageErrors::AdvantageClientError
-    nil
-  end
-
-  def tool_id(request)
-    return unless request.request_method_symbol == :post && request.fullpath =~ %r{/api/lti/v1/tools/([^/]+)/(?:ext_)?grade_passback}
-
-    tool_id = $1
-    return unless Api::ID_REGEX.match?(tool_id)
-
-    # yes, a db lookup, but we're only loading it for these two actions,
-    # and only if another identifier couldn't be found
-    tool = ContextExternalTool.find_by(id: tool_id)
-    return unless tool
-
-    tool.domain
   end
 
   def session_id(request)

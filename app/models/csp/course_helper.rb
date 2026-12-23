@@ -51,26 +51,7 @@ module Csp::CourseHelper
     save!
   end
 
-  def csp_whitelisted_domains(request = nil, include_files:, include_tools:)
-    domains = account.csp_whitelisted_domains(request, include_files:, include_tools:)
-    domains += cached_tool_domains if include_tools
-    domains.uniq.sort
-  end
-
-  def tool_domain_cache_key
-    ["course_tool_domains", global_id].cache_key
-  end
-
-  def cached_tool_domains
-    # invalidate when the course is touched
-    Rails.cache.fetch(tool_domain_cache_key) do
-      Lti::ContextToolFinder.only_for(self).active.map do |tool|
-        Csp::Domain.domains_for_tool(tool)
-      end.flatten.compact.uniq
-    end
-  end
-
-  def clear_tool_domain_cache
-    Rails.cache.delete(tool_domain_cache_key)
+  def csp_whitelisted_domains(request = nil, include_files:)
+    account.csp_whitelisted_domains(request, include_files:)
   end
 end

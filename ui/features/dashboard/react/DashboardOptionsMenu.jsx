@@ -31,17 +31,13 @@ const I18n = createI18nScope('dashboard')
 export default class DashboardOptionsMenu extends React.Component {
   static propTypes = {
     view: PropTypes.string,
-    planner_enabled: PropTypes.bool,
     onDashboardChange: PropTypes.func.isRequired,
-    menuButtonRef: PropTypes.func,
     canEnableElementaryDashboard: PropTypes.bool,
     responsiveSize: PropTypes.string,
   }
 
   static defaultProps = {
-    planner_enabled: false,
     view: 'cards',
-    menuButtonRef: () => {},
     canEnableElementaryDashboard: false,
   }
 
@@ -88,7 +84,6 @@ export default class DashboardOptionsMenu extends React.Component {
         trigger={
           this.props.responsiveSize == 'small' ? (
             <Button
-              elementRef={this.props.menuButtonRef}
               screenReaderLabel={I18n.t('Dashboard Options')}
               display="block"
               data-testid="dashboard-options-button"
@@ -100,7 +95,6 @@ export default class DashboardOptionsMenu extends React.Component {
               renderIcon={IconMoreLine}
               withBackground={ENV.FEATURES?.instui_header}
               withBorder={ENV.FEATURES?.instui_header}
-              elementRef={this.props.menuButtonRef}
               screenReaderLabel={I18n.t('Dashboard Options')}
               data-testid="dashboard-options-button"
             />
@@ -117,11 +111,6 @@ export default class DashboardOptionsMenu extends React.Component {
           <Menu.Item value="cards" data-testid="card-view-menu-item">
             {I18n.t('Card View')}
           </Menu.Item>
-          {this.props.planner_enabled && (
-            <Menu.Item value="planner" data-testid="list-view-menu-item">
-              {I18n.t('List View')}
-            </Menu.Item>
-          )}
           <Menu.Item value="activity" data-testid="recent-activity-menu-item">
             {I18n.t('Recent Activity')}
           </Menu.Item>

@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {trackPendoEvent} from '@instructure/canvas-media'
 import tinymce, {Editor} from 'tinymce'
 import bridge from '../../../bridge'
 import {showFlashAlert} from '../../../common/FlashAlert'
@@ -24,7 +23,6 @@ import formatMessage from '../../../format-message'
 import {get as getSession} from '../../../sidebar/actions/session'
 import {uploadToMediaFolder} from '../../../sidebar/actions/upload'
 import configureStore from '../../../sidebar/store/configureStore'
-import RCEGlobals from '../../RCEGlobals'
 import RCEWrapper from '../../RCEWrapper'
 import {
   isMicrosoftWordContentInEvent,
@@ -180,19 +178,6 @@ tinymce.PluginManager.add(
           continue
         }
 
-        if (
-          isAudioOrVideo(file.type) &&
-          RCEGlobals.getFeatures()?.rce_asr_captioning_improvements
-        ) {
-          const trayProps = bridge.trayProps.get(editor)
-          trackPendoEvent('canvas_native_media_embedded', {
-            insertion_method: isPaste ? 'paste_file' : 'drag_drop',
-            media_kind: file.type.startsWith('audio/') ? 'audio' : 'video',
-            resourceType: trayProps?.contextType,
-            resourceId: trayProps?.contextId,
-          })
-        }
-
         // This will finish once the dialog is closed, if one was created, putting this in a loop allows us
         // to show a dialog for each file without them conflicting.
 
@@ -200,7 +185,8 @@ tinymce.PluginManager.add(
       }
     }
 
-    editor.on('paste', handlePasteOrDrop)
-    editor.on('drop', handlePasteOrDrop)
+    // Handle Canvas files before TinyMCE's built-in clipboard and drop handlers.
+    editor.on('paste', handlePasteOrDrop, true)
+    editor.on('drop', handlePasteOrDrop, true)
   },
 )

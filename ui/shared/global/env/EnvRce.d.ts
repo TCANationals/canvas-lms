@@ -49,11 +49,4 @@ export interface EnvRce {
    * From Services::RichContent.service_settings
    */
   RICH_CONTENT_APP_HOST?: string
-
-  /**
-   * Maximum number of most recently used LTI tools display in the menu.
-   *
-   * Appears to be no longer set by the server, but is still referenced in the client code.
-   */
-  MAX_MRU_LTI_TOOLS?: number
 }

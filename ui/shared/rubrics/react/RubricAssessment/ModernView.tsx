@@ -37,10 +37,7 @@ import {Checkbox} from '@instructure/ui-checkbox'
 import {CommentLibrary} from './CommentLibrary'
 import {CriteriaReadonlyComment} from './CriteriaReadonlyComment'
 import {findCriterionMatchingRatingId, htmlEscapeCriteriaLongDescription} from './utils/rubricUtils'
-import {possibleString} from '../Points'
-import {OutcomeTag} from './OutcomeTag'
 import {SelfAssessmentComment} from './SelfAssessmentComment'
-import {useGetRubricOutcome} from './queries/useGetRubricOutcome'
 
 const I18n = createI18nScope('rubrics-assessment-tray')
 
@@ -51,7 +48,6 @@ type ModernViewProps = {
   criteria: RubricCriterion[]
   hidePoints: boolean
   isPreviewMode: boolean
-  isPeerReview: boolean
   isSelfAssessment: boolean
   isFreeFormCriterionComments: boolean
   ratingOrder: string
@@ -68,7 +64,6 @@ export const ModernView = ({
   criteria,
   hidePoints,
   isPreviewMode,
-  isPeerReview,
   isSelfAssessment,
   isFreeFormCriterionComments,
   ratingOrder,
@@ -80,8 +75,6 @@ export const ModernView = ({
   onUpdateAssessmentData,
   validationErrors,
 }: ModernViewProps) => {
-  const [selectedLearningOutcomeId, setSelectedLearningOutcomeId] = useState<string>()
-
   return (
     <View as="div" margin="0" overflowX="hidden">
       {criteria.map((criterion, index) => {
@@ -101,7 +94,6 @@ export const ModernView = ({
             hidePoints={hidePoints}
             isPreviewMode={isPreviewMode}
             isSelfAssessment={isSelfAssessment}
-            isPeerReview={isPeerReview}
             ratingOrder={ratingOrder}
             criterionUseRange={criterion.criterionUseRange}
             criterionAssessment={criterionAssessment}
@@ -110,8 +102,6 @@ export const ModernView = ({
             rubricSavedComments={rubricSavedComments?.[criterion.id] ?? []}
             onUpdateAssessmentData={onUpdateAssessmentData}
             isFreeFormCriterionComments={isFreeFormCriterionComments}
-            selectedLearningOutcomeId={selectedLearningOutcomeId}
-            selectLearningOutcome={setSelectedLearningOutcomeId}
             validationErrors={validationErrors}
             submissionUser={submissionUser}
           />
@@ -127,7 +117,6 @@ type CriterionRowProps = {
   displayHr: boolean
   hidePoints: boolean
   isPreviewMode: boolean
-  isPeerReview: boolean
   isSelfAssessment: boolean
   isFreeFormCriterionComments: boolean
   ratingOrder: string
@@ -136,8 +125,6 @@ type CriterionRowProps = {
   criterionSelfAssessment?: RubricAssessmentData
   selectedViewMode: ModernViewModes
   rubricSavedComments: string[]
-  selectedLearningOutcomeId?: string
-  selectLearningOutcome: (id: string | undefined) => void
   submissionUser?: RubricSubmissionUser
   onUpdateAssessmentData: (params: UpdateAssessmentData) => void
   validationErrors?: string[]
@@ -148,7 +135,6 @@ export const CriterionRow = ({
   displayHr,
   hidePoints,
   isPreviewMode,
-  isPeerReview,
   isSelfAssessment,
   isFreeFormCriterionComments,
   ratingOrder,
@@ -157,8 +143,6 @@ export const CriterionRow = ({
   criterionSelfAssessment,
   selectedViewMode,
   rubricSavedComments,
-  selectedLearningOutcomeId,
-  selectLearningOutcome,
   submissionUser,
   onUpdateAssessmentData,
   validationErrors,
@@ -200,8 +184,6 @@ export const CriterionRow = ({
       inputRef.current.focus()
     }
   }, [criterion.id, hasRatingValidationError, hasScoreValidationError, validationErrors])
-
-  const {data: outcome} = useGetRubricOutcome(selectedLearningOutcomeId)
 
   const updateAssessmentData = (params: Partial<UpdateAssessmentData>) => {
     const updatedCriterionAssessment: UpdateAssessmentData = {
@@ -312,23 +294,14 @@ export const CriterionRow = ({
         borderRadius="medium"
       >
         {!hidePoints && (
-          <Flex data-testid="modern-view-out-of-points">
-            <Flex.Item shouldGrow={true}>
-              {criterion.learningOutcomeId && (
-                <OutcomeTag
-                  displayName={criterion.description}
-                  outcome={outcome}
-                  onClick={() => selectLearningOutcome(criterion.learningOutcomeId)}
-                />
-              )}
-            </Flex.Item>
+          <Flex data-testid="modern-view-out-of-points" justifyItems="end">
             <Flex.Item margin={isPreviewMode ? '0 0 0 x-small' : '0'}>
-              {isPreviewMode ? (
+              {criterion.ignoreForScoring ? (
+                <Text size="small">{I18n.t('Reference only')}</Text>
+              ) : isPreviewMode ? (
                 <Text size="small" weight="bold" aria-label={pointsLabelText}>
                   {pointsInputValue}
                 </Text>
-              ) : criterion.ignoreForScoring ? (
-                <Text>--</Text>
               ) : (
                 <TextInput
                   autoComplete="off"
@@ -347,16 +320,18 @@ export const CriterionRow = ({
                 />
               )}
             </Flex.Item>
-            <Flex.Item margin={isPreviewMode ? '0' : '0 0 x-small x-small'} align="end">
-              <Text size="small" weight="bold" aria-hidden={true}>
-                /{criterion.points}
-              </Text>
-            </Flex.Item>
+            {!criterion.ignoreForScoring && (
+              <Flex.Item margin={isPreviewMode ? '0' : '0 0 x-small x-small'} align="end">
+                <Text size="small" weight="bold" aria-hidden={true}>
+                  /{criterion.points}
+                </Text>
+              </Flex.Item>
+            )}
           </Flex>
         )}
         <View as="div">
           <Text size="medium" weight="bold">
-            {criterion.outcome?.displayName || criterion.description}
+            {criterion.description}
           </Text>
         </View>
         <View as="div" margin="xx-small 0 0 0" themeOverride={{marginXxSmall: '.25rem'}}>
@@ -367,15 +342,6 @@ export const CriterionRow = ({
             dangerouslySetInnerHTML={htmlEscapeCriteriaLongDescription(criterion)}
           />
         </View>
-        {criterion.learningOutcomeId && (
-          <View as="div" margin="xx-small 0 0 0">
-            <Text>
-              {I18n.t('Threshold: %{threshold}', {
-                threshold: possibleString(criterion.masteryPoints),
-              })}
-            </Text>
-          </View>
-        )}
         <View
           as="div"
           margin="small 0 0 0"
@@ -400,7 +366,7 @@ export const CriterionRow = ({
       <View as="div" margin="small 0 0 0" overflowX="hidden" overflowY="hidden">
         {isFreeFormCriterionComments ? (
           <Flex direction="column">
-            {!isPreviewMode && !isPeerReview && rubricSavedComments.length > 0 && (
+            {!isPreviewMode && rubricSavedComments.length > 0 && (
               <>
                 <Flex.Item>
                   <Text weight="bold">{I18n.t('Comment Library')}</Text>
@@ -456,7 +422,7 @@ export const CriterionRow = ({
                 />
               )}
             </Flex.Item>
-            {!isPeerReview && !isPreviewMode && (
+            {!isPreviewMode && (
               <Flex.Item margin="medium 0 x-small 0" shouldGrow={true}>
                 <Checkbox
                   checked={isSaveCommentChecked}

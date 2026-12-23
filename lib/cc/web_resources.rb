@@ -188,11 +188,10 @@ module CC
 
     def process_media_tracks
       attachments = attachments_for_export(Folder.root_folders(@course).first)
-      attachments += Attachment.where(context: @course, media_entry_id: @html_exporter.used_media_objects.map(&:media_id))
-      attachments += Attachment.where(context: @course, id: @html_exporter.referenced_files.keys).where.not(media_entry_id: nil)
+      attachments += Attachment.not_deleted.where(context: @course, id: @html_exporter.referenced_files.keys).where.not(media_entry_id: nil)
 
       att_map = attachments.index_by(&:id)
-      Attachment.media_tracks_include_originals(attachments).each_with_object({}) do |mt, tracks|
+      Attachment.media_tracks_include_originals(att_map.keys).each_with_object({}) do |mt, tracks|
         file = att_map[mt.for_att_id]
         migration_id = create_key(file)
         tracks[migration_id] ||= []
@@ -202,7 +201,6 @@ module CC
           identifierref: create_key(mt.content),
           content: mt.content
         }
-        add_exported_asset(mt)
       end
     end
 
@@ -234,7 +232,7 @@ module CC
     end
 
     def export_media_objects?
-      CanvasKaltura::ClientV3.config && !for_course_copy
+      !for_course_copy
     end
   end
 end

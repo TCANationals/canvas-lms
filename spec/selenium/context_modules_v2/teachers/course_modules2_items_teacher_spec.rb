@@ -66,12 +66,11 @@ describe "context module items", :ignore_js_errors do
 
     it "shows requirements type for assignment module items" do
       due_at = 3.days.from_now
-      @disc_assignment = @course.assignments.create!(name: "disc assignment", due_at:)
-      @graded_discussion = @course.discussion_topics.create!(title: "Graded Discussion", assignment: @disc_assignment)
-      graded_discussion_module_item = @module1.add_item(type: "discussion_topic", id: @graded_discussion.id)
+      @view_assignment = @course.assignments.create!(name: "view assignment", due_at:)
+      view_item = @module1.add_item(type: "assignment", id: @view_assignment.id)
       @module1.completion_requirements = {
         @module_item1.id => { type: "must_submit" },
-        graded_discussion_module_item.id => { type: "must_view" }
+        view_item.id => { type: "must_view" }
       }
       @module1.save!
       go_to_modules
@@ -80,7 +79,7 @@ describe "context module items", :ignore_js_errors do
       module_header_expand_toggles.first.click
 
       expect(manage_module_item_container(@module_item1.id).text).to include("To do: Submit assignment")
-      expect(manage_module_item_container(graded_discussion_module_item.id).text).to include("To do: View discussion")
+      expect(manage_module_item_container(view_item.id).text).to include("To do: View assignment")
     end
 
     it "unpublishes and republishes a module item" do
@@ -168,16 +167,6 @@ describe "context module items", :ignore_js_errors do
       module_header_expand_toggles.last.click
       page_icon = module_item_page_icon(module_item.id)
       expect(page_icon).to be_displayed
-    end
-
-    it "displays the correct icon for discussion" do
-      discussion = @course.discussion_topics.create!(title: "Week3 Discussion", message: "hi")
-      module_item = @module.add_item(type: "discussion_topic", id: discussion.id)
-      go_to_modules
-      wait_for_ajaximations
-      module_header_expand_toggles.last.click
-      discussion_icon = module_item_discussion_icon(module_item.id)
-      expect(discussion_icon).to be_displayed
     end
 
     it "displays the correct icon for text header" do
@@ -429,59 +418,6 @@ describe "context module items", :ignore_js_errors do
       end
     end
 
-    context "send to kebab form" do
-      before do
-        student_in_course
-        @first_user = @course.students.first
-        # First item of the module item list is the one used for testing
-        @item = @module1.content_tags[0]
-      end
-
-      it "send item form is shown" do
-        go_to_modules
-        module_header_expand_toggles.first.click
-        wait_for_ajaximations
-        manage_module_item_button(@item.id).click
-        module_item_action_menu_link("Send To...").click
-
-        expect(send_to_modal).to be_displayed
-      end
-
-      it "send item form is shown for file items" do
-        @file = @course.attachments.create!(display_name: "some file", uploaded_data: default_uploaded_data)
-        file_item = @module1.add_item(type: "file", id: @file.id)
-        go_to_modules
-        module_header_expand_toggles.first.click
-        wait_for_ajaximations
-        manage_module_item_button(file_item.id).click
-        module_item_action_menu_link("Send To...").click
-
-        expect(send_to_modal).to be_displayed
-      end
-
-      it "module item is correctly sent" do
-        go_to_modules
-        module_header_expand_toggles.first.click
-        wait_for_ajaximations
-        manage_module_item_button(@item.id).click
-        module_item_action_menu_link("Send To...").click
-
-        set_value(send_to_modal_input, "User")
-        option_list_id = send_to_modal_input.attribute("aria-controls")
-
-        expect(ff("##{option_list_id} [role='option']").count).to eq 1
-        fj("##{option_list_id} [role='option']:contains(#{@first_user.first_name})").click
-        selected_element = send_to_form_selected_elements.first
-
-        expect(selected_element.text).to eq("User")
-
-        fj("button:contains('Send')").click
-
-        wait_for_ajaximations
-        expect(f("body")).not_to contain_css(send_to_modal_modal_selector)
-      end
-    end
-
     context "copy to kebab form" do
       before do
         course = @course
@@ -490,8 +426,7 @@ describe "context module items", :ignore_js_errors do
         @course = course
         @quiz_item = @module3.content_tags[0]
         @assignment_item = @module3.content_tags[1]
-        @discussion_item = @module3.content_tags[2]
-        @page_item = @module3.content_tags[3]
+        @page_item = @module3.content_tags[2]
         @file = @course.attachments.create!(display_name: "some file", uploaded_data: default_uploaded_data)
         @file_item = @module3.add_item(type: "file", id: @file.id)
       end
@@ -521,7 +456,6 @@ describe "context module items", :ignore_js_errors do
         wait_for_ajaximations
 
         copy_and_expect(@assignment_item, "assignments")
-        copy_and_expect(@discussion_item, "discussion_topics")
         copy_and_expect(@page_item, "wiki_pages")
       end
 

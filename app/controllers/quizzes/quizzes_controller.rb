@@ -20,9 +20,7 @@
 
 class Quizzes::QuizzesController < ApplicationController
   include Api::V1::Quiz
-  include Api::V1::QuizzesNext::Quiz
   include Api::V1::AssignmentOverride
-  include KalturaHelper
   include ::Filters::Quizzes
   include SubmittablesGradingPeriodProtection
   include QuizMathDataFixup
@@ -34,10 +32,6 @@ class Quizzes::QuizzesController < ApplicationController
   attr_reader :lock_results_if_needed
 
   before_action :require_context
-
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index, :show]
 
   before_action :rce_js_env, only: %i[index show new edit]
 
@@ -58,8 +52,7 @@ class Quizzes::QuizzesController < ApplicationController
                   managed_quiz_data
                   submission_versions
                   submission_html
-                ],
-                unless: :ams_integration_enabled?
+                ]
   before_action :set_download_submission_dialog_title, only: [:show, :statistics]
   skip_before_action :require_user, only: %i[index show]
   after_action :lock_results, only: [:show, :submission_html]
@@ -73,11 +66,6 @@ class Quizzes::QuizzesController < ApplicationController
   QUIZ_TYPE_SURVEYS = ["survey", "graded_survey"].freeze
 
   def index
-    if ams_integration_enabled?
-      render_ams_service
-      return
-    end
-
     GuardRail.activate(:secondary) do
       return unless authorized_action(@context, @current_user, :read)
       return unless tab_enabled?(@context.class::TAB_QUIZZES)
@@ -85,7 +73,6 @@ class Quizzes::QuizzesController < ApplicationController
       can_manage = @context.grants_right?(@current_user, session, :manage_assignments_edit)
 
       quiz_index = scoped_quizzes_index
-      quiz_index += scoped_new_quizzes_index if quiz_lti_enabled?
 
       quiz_options = Rails.cache.fetch(
         [
@@ -97,7 +84,7 @@ class Quizzes::QuizzesController < ApplicationController
         ].cache_key
       ) do
         if can_manage
-          Quizzes::Quiz.preload_can_unpublish(scoped_quizzes_index)
+          Quizzes::Quiz.preload_can_unpublish(quiz_index)
         end
         quiz_index.to_h do |quiz|
           [quiz.id,
@@ -108,48 +95,31 @@ class Quizzes::QuizzesController < ApplicationController
         end
       end
 
-      practice_quizzes   = scoped_quizzes_index.select { |q| q.quiz_type == QUIZ_TYPE_PRACTICE }
-      surveys            = scoped_quizzes_index.select { |q| QUIZ_TYPE_SURVEYS.include?(q.quiz_type) }
-      if @context.root_account.feature_enabled?(:newquizzes_on_quiz_page)
-        surveys += scoped_new_quizzes_index.select do |q|
-          Assignment::QUIZZES_NEXT_SURVEY_TYPES.include?(q.settings&.dig("new_quizzes", "type"))
-        end
-      end
-      if scoped_new_quizzes_index.any? && @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
-        mc_status = setup_master_course_restrictions(scoped_new_quizzes_index, @context)
-      end
+      practice_quizzes   = quiz_index.select { |q| q.quiz_type == QUIZ_TYPE_PRACTICE }
+      surveys            = quiz_index.select { |q| QUIZ_TYPE_SURVEYS.include?(q.quiz_type) }
       serializer_options = [@context,
                             @current_user,
                             session,
                             {
                               permissions: quiz_options,
-                              master_course_status: mc_status,
                               skip_date_overrides: true,
                               skip_lock_tests: true,
                               skip_description: true,
                               skip_permissions: @context.user_is_student?(@current_user)
                             }]
-      max_name_length = AssignmentUtil.assignment_max_name_length(@context)
-      sis_name = AssignmentUtil.post_to_sis_friendly_name(@context)
-      due_date_required_for_account = AssignmentUtil.due_date_required_for_account?(@context)
-      max_name_length_required_for_account = AssignmentUtil.name_length_required_for_account?(@context)
-      sis_integration_settings_enabled = AssignmentUtil.sis_integration_settings_enabled?(@context)
       assign_to_tags = @context.account.allow_assign_to_differentiation_tags?
 
       hash = {
         QUIZZES: {
-          assignment: assignment_quizzes_json(serializer_options),
+          assignment: quizzes_json(quiz_index.select { |q| q.quiz_type == QUIZ_TYPE_ASSIGNMENT }, *serializer_options),
           open: quizzes_json(practice_quizzes, *serializer_options),
-          surveys: quizzes_next_json(sort_quizzes(surveys), *serializer_options),
+          surveys: quizzes_json(surveys, *serializer_options),
           options: quiz_options
         },
         URLS: {
-          new_assignment_url: new_polymorphic_url([@context, :assignment]),
           new_quiz_url: context_url(@context, :context_quizzes_new_url, fresh: 1),
-          new_quizzes_selection: api_v1_course_new_quizzes_selection_update_url(@context),
           question_banks_url: context_url(@context, :context_question_banks_url),
           assignment_overrides: api_v1_course_quiz_assignment_overrides_url(@context),
-          new_quizzes_assignment_overrides: api_v1_course_new_quizzes_assignment_overrides_url(@context)
         },
         PERMISSIONS: {
           create: can_do(@context.quizzes.temp_record, @current_user, :create),
@@ -159,25 +129,14 @@ class Quizzes::QuizzesController < ApplicationController
         },
         FLAGS: {
           question_banks: feature_enabled?(:question_banks),
-          post_to_sis_enabled: Assignment.sis_grade_export_enabled?(@context),
-          quiz_lti_enabled: quiz_lti_on_quizzes_page?,
-          migrate_quiz_enabled: quiz_lti_enabled?,
           show_additional_speed_grader_link: Account.site_admin.feature_enabled?(:additional_speedgrader_links),
           # TODO: remove this since it's set in application controller
           # Will need to update consumers of this in the UI to bring down
           # this permissions check as well
           DIRECT_SHARE_ENABLED: @context.grants_right?(@current_user, session, :direct_share),
         },
-        quiz_menu_tools: external_tools_display_hashes(:quiz_menu),
-        quiz_index_menu_tools: external_tools_display_hashes(:quiz_index_menu),
         ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
         CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
-        SIS_NAME: sis_name,
-        MAX_NAME_LENGTH: max_name_length,
-        DUE_DATE_REQUIRED_FOR_ACCOUNT: due_date_required_for_account,
-        MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT: max_name_length_required_for_account,
-        SIS_INTEGRATION_SETTINGS_ENABLED: sis_integration_settings_enabled,
-        NEW_QUIZZES_SELECTED: quiz_engine_selection,
         SHOW_SPEED_GRADER_LINK: @current_user.present? && context.allows_speed_grader? && context.grants_any_right?(@current_user, :manage_grades, :view_all_grades),
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         HAS_GRADING_PERIODS: @context.grading_periods?,
@@ -190,7 +149,7 @@ class Quizzes::QuizzesController < ApplicationController
 
       set_tutorial_js_env
 
-      conditional_release_js_env(includes: :active_rules)
+
     end
 
     if @current_user.present?
@@ -202,11 +161,6 @@ class Quizzes::QuizzesController < ApplicationController
   end
 
   def show
-    if ams_integration_enabled?
-      render_ams_service
-      return
-    end
-
     if @quiz.deleted?
       flash[:error] = t("errors.quiz_deleted", "That quiz has been deleted")
       redirect_to named_context_url(@context, :context_quizzes_url)
@@ -234,21 +188,11 @@ class Quizzes::QuizzesController < ApplicationController
 
       setup_headless
 
-      return if (@quiz.require_lockdown_browser? &
-                @quiz.require_lockdown_browser_for_results?) &&
-                params[:viewing] &&
-                !check_lockdown_browser(:medium, named_context_url(@context, "context_quiz_url", @quiz.to_param, viewing: "1"))
-
-      if @quiz.require_lockdown_browser? && value_to_boolean(params.delete(:refresh_ldb))
-        return render(action: "refresh_quiz_after_popup")
-      end
-
       @question_count = @quiz.question_count
       if session[:quiz_id] == @quiz.id && !request.xhr?
         session.delete(:quiz_id)
       end
-      is_observer = @context_enrollment&.observer?
-      @locked_reason = @quiz.locked_for?(@current_user, check_policies: true, deep_check_if_needed: true, is_observer:)
+      @locked_reason = @quiz.locked_for?(@current_user, check_policies: true, deep_check_if_needed: true)
       @locked = @locked_reason && !can_preview?
 
       @context_module_tag = ContextModuleItem.find_tag_with_preferred([@quiz, @quiz.assignment], params[:module_item_id])
@@ -292,33 +236,24 @@ class Quizzes::QuizzesController < ApplicationController
         ATTACHMENTS: @attachments.to_h { |_, a| [a.id, attachment_hash(a)] },
         CONTEXT_ACTION_SOURCE: :quizzes,
         COURSE_ID: @context.id,
-        LOCKDOWN_BROWSER: @quiz.require_lockdown_browser?,
         ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
         CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
         QUIZ: quiz_json(@quiz, @context, @current_user, session),
         QUIZ_DETAILS_URL: course_quiz_managed_quiz_data_url(@context.id, @quiz.id),
         QUIZZES_URL: course_quizzes_url(@context),
-        MAX_GROUP_CONVERSATION_SIZE: Conversation.max_group_conversation_size,
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         HAS_GRADING_PERIODS: @context.grading_periods?,
-        DUE_DATE_REQUIRED_FOR_ACCOUNT: AssignmentUtil.due_date_required_for_account?(@context),
         PERMISSIONS: { manage_rubrics: @quiz.assignment&.can_manage_rubrics?(@current_user, session) || false },
       }
       set_section_list_js_env
-      append_sis_data(hash)
       js_env(hash)
-      conditional_release_js_env(@quiz.assignment, includes: [:rule])
+
       enhanced_rubrics_assignments_js_env(@assignment) if Rubric.enhanced_rubrics_assignments_enabled?(@context)
 
-      set_master_course_js_env_data(@quiz, @context)
-      @quiz_menu_tools = external_tools_display_hashes(:quiz_menu)
       @can_take = can_take_quiz?
       GuardRail.activate(:primary) do
         if params[:take] && @can_take
-          return false if @quiz.require_lockdown_browser? && !check_lockdown_browser(:highest, named_context_url(@context, "context_quiz_take_url", @quiz.id))
-
-          # allow starting the quiz via a GET request, but only when using a lockdown browser
-          if request.post? || (@quiz.require_lockdown_browser? && !quiz_submission_active?)
+          if request.post?
             start_quiz!
           else
             take_quiz
@@ -328,7 +263,7 @@ class Quizzes::QuizzesController < ApplicationController
 
           log_asset_access(@quiz, "quizzes", "quizzes")
           js_bundle :quiz_show
-          css_bundle :quizzes, :learning_outcomes
+          css_bundle :quizzes
           if params[:take] && @quiz_eligibility && @quiz_eligibility.declined_reason_renders
             return render @quiz_eligibility.declined_reason_renders
           end
@@ -380,9 +315,6 @@ class Quizzes::QuizzesController < ApplicationController
         [qqr.quiz_question_id, qqr.regrade_option]
       end
 
-      max_name_length_required_for_account = AssignmentUtil.name_length_required_for_account?(@context)
-      max_name_length = AssignmentUtil.assignment_max_name_length(@context)
-
       assign_to_tags = @context.account.allow_assign_to_differentiation_tags?
 
       hash = {
@@ -393,7 +325,6 @@ class Quizzes::QuizzesController < ApplicationController
                                                         include_names: true),
         ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
         CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
-        DUE_DATE_REQUIRED_FOR_ACCOUNT: AssignmentUtil.due_date_required_for_account?(@context),
         QUIZ: quiz_json(@quiz, @context, @current_user, session),
         QUIZZES_URL: course_quizzes_url(@context),
         QUIZ_IP_FILTERS_URL: api_v1_course_quiz_ip_filters_url(@context, @quiz),
@@ -403,9 +334,6 @@ class Quizzes::QuizzesController < ApplicationController
         SHOW_QUIZ_ALT_TEXT_WARNING: true,
         VALID_DATE_RANGE: CourseDateRange.new(@context),
         HAS_GRADING_PERIODS: @context.grading_periods?,
-        MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT: max_name_length_required_for_account,
-        MAX_NAME_LENGTH: max_name_length,
-        IS_MODULE_ITEM: @quiz.is_module_item?,
         context_rubric_associations_url: context_url(@context, :context_rubric_associations_url)
       }
 
@@ -419,15 +347,13 @@ class Quizzes::QuizzesController < ApplicationController
         hash[:COURSE_ID] = @context.id.to_s
       end
 
-      append_sis_data(hash)
       append_default_due_time_js_env(@context, hash)
       js_env(hash)
 
-      conditional_release_js_env(@quiz.assignment)
-      set_master_course_js_env_data(@quiz, @context)
+
 
       js_bundle :quizzes
-      css_bundle :quizzes, :tinymce, :conditional_release_editor
+      css_bundle :quizzes, :tinymce
       render :new, stream: can_stream_template?
     end
   end
@@ -449,33 +375,29 @@ class Quizzes::QuizzesController < ApplicationController
       quiz_params.delete(:points_possible) unless quiz_params[:quiz_type] == "graded_survey"
       quiz_params[:disable_timer_autosubmission] = false if quiz_params[:time_limit].blank?
       quiz_params[:access_code] = nil if quiz_params[:access_code] == ""
-      if quiz_params[:quiz_type] == "assignment" || quiz_params[:quiz_type] == "graded_survey"
-        quiz_params[:assignment_group_id] ||= @context.assignment_groups.first.id
-        if (assignment_group_id = quiz_params.delete(:assignment_group_id)) && assignment_group_id.present?
-          @assignment_group = @context.assignment_groups.active.where(id: assignment_group_id).first
-        end
-        if @assignment_group
-          @assignment = @context.assignments.build(title: quiz_params[:title], due_at: quiz_params[:lock_at], submission_types: "online_quiz")
-          @assignment.assignment_group = @assignment_group
-          @assignment.saved_by = :quiz
-          @assignment.workflow_state = "unpublished"
-          @assignment.saving_user = @current_user
-          @assignment.save
-          quiz_params[:assignment_id] = @assignment.id
-        end
-        quiz_params[:assignment_id] = nil unless @assignment
-        quiz_params[:title] = @assignment.title if @assignment
-      end
-      @quiz.content_being_saved_by(@current_user)
-      @quiz.infer_times
-      @quiz.saving_user = @current_user
       @quiz.transaction do
+        if quiz_params[:quiz_type] == "assignment" || quiz_params[:quiz_type] == "graded_survey"
+          quiz_params[:assignment_group_id] ||= @context.assignment_groups.first.id
+          if (assignment_group_id = quiz_params.delete(:assignment_group_id)) && assignment_group_id.present?
+            @assignment_group = @context.assignment_groups.active.where(id: assignment_group_id).first
+          end
+          if @assignment_group
+            @assignment = @context.assignments.build(title: quiz_params[:title], due_at: quiz_params[:lock_at], submission_types: "online_quiz")
+            @assignment.assignment_group = @assignment_group
+            @assignment.saved_by = :quiz
+            @assignment.workflow_state = "unpublished"
+            @assignment.saving_user = @current_user
+            @assignment.save
+            quiz_params[:assignment_id] = @assignment.id
+          end
+          quiz_params[:assignment_id] = nil unless @assignment
+          quiz_params[:title] = @assignment.title if @assignment
+        end
+        @quiz.content_being_saved_by(@current_user)
+        @quiz.infer_times
+        @quiz.saving_user = @current_user
         @quiz.update!(quiz_params)
         batch_update_assignment_overrides(@quiz, overrides, @current_user) unless overrides.nil?
-      end
-
-      if params[:post_to_sis]
-        @quiz.assignment.post_to_sis = params[:post_to_sis] == "1"
       end
 
       if params.include?(:important_dates)
@@ -555,9 +477,7 @@ class Quizzes::QuizzesController < ApplicationController
               old_assignment.instance_variable_set(:@new_record, false)
               old_assignment.id = @quiz.assignment.id
 
-              @quiz.assignment.post_to_sis = params[:post_to_sis] == "1"
               @quiz.assignment.suppress_assignment = params[:suppress_assignment] == "1" if @context.root_account.suppress_assignments?
-              @quiz.assignment.validate_overrides_for_sis(prepared_batch) if overrides
 
               @quiz.assignment.important_dates = value_to_boolean(params[:important_dates])
             end
@@ -625,7 +545,6 @@ class Quizzes::QuizzesController < ApplicationController
 
   def destroy
     if authorized_action(@quiz, @current_user, :delete)
-      return render_unauthorized_action if editing_restricted?(@quiz)
 
       respond_to do |format|
         if @quiz.destroy
@@ -733,14 +652,6 @@ class Quizzes::QuizzesController < ApplicationController
     end
   end
 
-  def lockdown_browser_required
-    plugin = Canvas::LockdownBrowser.plugin
-    if plugin
-      @lockdown_browser_download_url = plugin.settings[:download_url]
-    end
-    render
-  end
-
   def history
     if authorized_action(@context, @current_user, :read)
       add_crumb(@quiz.title, named_context_url(@context, :context_quiz_url, @quiz))
@@ -812,11 +723,6 @@ class Quizzes::QuizzesController < ApplicationController
         end
 
         log_asset_access(@quiz, "quizzes", "quizzes")
-
-        return if @quiz.require_lockdown_browser? &&
-                  @quiz.require_lockdown_browser_for_results? &&
-                  params[:viewing] &&
-                  !check_lockdown_browser(:medium, named_context_url(@context, "context_quiz_history_url", @quiz.to_param, viewing: "1", version: params[:version]))
 
         js_bundle :quiz_history
         render stream: can_stream_template?
@@ -957,41 +863,6 @@ class Quizzes::QuizzesController < ApplicationController
     @headers = !params[:headless] && !session[:headless_quiz]
   end
 
-  # if this returns false, it's rendering or redirecting, so return from the
-  # action that called it
-  def check_lockdown_browser(security_level, redirect_return_url)
-    return true if @quiz.grants_right?(@current_user, session, :grade)
-
-    plugin = Canvas::LockdownBrowser.plugin.base
-    if plugin.require_authorization_redirect?(self)
-      redirect_to(plugin.redirect_url(self, redirect_return_url))
-      return false
-    elsif !plugin.authorized?(self)
-      redirect_to(action: "lockdown_browser_required", quiz_id: @quiz.id)
-      return false
-    elsif !session["lockdown_browser_popup"] && (@query_params = plugin.popup_window(self, security_level))
-      @security_level = security_level
-      session["lockdown_browser_popup"] = true
-      render(action: "take_quiz_in_popup")
-      return false
-    end
-    @lockdown_browser_authorized_to_view = true
-    @headers = false
-    @show_left_side = false
-    @padless = true
-    true
-  end
-
-  # use this for all redirects while taking a quiz -- it'll add params to tell
-  # the lockdown browser that it's ok to follow the redirect
-  def quiz_redirect_params(opts = {})
-    return opts if !@quiz.require_lockdown_browser? || @quiz.grants_right?(@current_user, session, :grade)
-
-    plugin = Canvas::LockdownBrowser.plugin.base
-    plugin.redirect_params(opts)
-  end
-  helper_method :quiz_redirect_params
-
   def start_quiz!
     can_retry = @submission && (@quiz.unlimited_attempts? || @submission.attempts_left > 0 || can_preview?)
     preview = params[:preview] && can_preview?
@@ -1003,23 +874,16 @@ class Quizzes::QuizzesController < ApplicationController
       log_asset_access(@quiz, "quizzes", "quizzes", "participate")
     end
     if quiz_submission_active?
-      if request.get?
-        # currently, the only way to start_quiz! with a get request is to use the LDB
-        take_quiz
-      else
-        # redirect to avoid refresh issues
-        redirect_to course_quiz_take_url(@context, @quiz, quiz_redirect_params(preview: params[:preview]))
-      end
+      redirect_to course_quiz_take_url(@context, @quiz, preview: params[:preview])
     else
       flash[:error] = t("errors.no_more_attempts", "You have no quiz attempts left") unless @just_graded
-      redirect_to named_context_url(@context, :context_quiz_url, @quiz, quiz_redirect_params)
+      redirect_to named_context_url(@context, :context_quiz_url, @quiz)
     end
   end
 
   def take_quiz
     return unless quiz_submission_active?
 
-    @show_embedded_chat = false
     flash.now[:notice] = t("notices.less_than_allotted_time", "You started this quiz near when it was due, so you won't have the full amount of time to take the quiz.") if @submission.less_than_allotted_time?
     if params[:question_id] && !valid_question?(@submission, params[:question_id])
       redirect_to course_quiz_url(@context, @quiz) and return
@@ -1120,68 +984,13 @@ class Quizzes::QuizzesController < ApplicationController
     end
   end
 
-  def quiz_lti_on_quizzes_page?
-    @context.root_account.feature_enabled?(:newquizzes_on_quiz_page) &&
-      quiz_lti_enabled? &&
-      @context.quiz_lti_tool.url != "http://void.url.inseng.net"
-  end
-
-  def quiz_lti_enabled?
-    @context.feature_enabled?(:quizzes_next) &&
-      @context.quiz_lti_tool.present?
-  end
-
-  def assignment_quizzes_json(serializer_options)
-    old_quizzes = scoped_quizzes_index.select { |q| q.quiz_type == QUIZ_TYPE_ASSIGNMENT }
-    unless @context.root_account.feature_enabled?(:newquizzes_on_quiz_page)
-      return quizzes_json(old_quizzes, *serializer_options)
-    end
-
-    new_quizzes = scoped_new_quizzes_index.reject { |q| Assignment::QUIZZES_NEXT_SURVEY_TYPES.include?(q.settings&.dig("new_quizzes", "type")) }
-
-    quizzes_next_json(
-      sort_quizzes(old_quizzes + new_quizzes),
-      *serializer_options
-    )
-  end
-
   def sort_quizzes(quizzes)
     quizzes.sort_by do |quiz|
       [
-        quiz_due_date(quiz) || CanvasSort::Last,
+        (quiz.assignment ? quiz.assignment.due_at : quiz.lock_at) || CanvasSort::Last,
         Canvas::ICU.collation_key(quiz.title || CanvasSort::First)
       ]
     end
-  end
-
-  # get the due_date for either a Classic Quiz or a quiz_lti quiz (Assignment)
-  def quiz_due_date(quiz)
-    return quiz.assignment ? quiz.assignment.due_at : quiz.lock_at if quiz.is_a?(Quizzes::Quiz)
-
-    quiz.due_at || quiz.lock_at
-  end
-
-  def render_ams_service
-    js_env({
-             context_url: named_context_url(@context, :context_quizzes_url),
-             PERMISSIONS: { manage_rubrics: @context.grants_right?(@current_user, session, :manage_assignments_edit) }
-           })
-    enhanced_rubrics_context_js_env
-    remote_env(ams:
-      {
-        launch_url: Services::Ams.launch_url,
-        api_url: Services::Ams.api_url
-      })
-
-    css_bundle :enhanced_rubrics
-    @body_classes << "full-width padless-content"
-    render html: '<div id="ams_container"></div>'.html_safe, layout: true
-  end
-
-  def ams_integration_enabled?
-    @context.root_account.feature_enabled?(:ams_root_account_integration) &&
-      @context.is_a?(Course) &&
-      @context.feature_enabled?(:ams_course_integration)
   end
 
   protected
@@ -1217,12 +1026,6 @@ class Quizzes::QuizzesController < ApplicationController
     @_quizzes_index = sort_quizzes(scope)
   end
 
-  def scoped_new_quizzes_index
-    return @_new_quizzes_index if @_new_quizzes_index
-
-    @_new_quizzes_index = Assignments::ScopedToUser.new(@context, @current_user).scope.preload(:duplicate_of).type_quiz_lti
-  end
-
   def scoped_quizzes
     return @_quizzes if @_quizzes
 
@@ -1236,21 +1039,6 @@ class Quizzes::QuizzesController < ApplicationController
 
     @_quizzes = sort_quizzes(scope)
   end
-
-  def quiz_engine_selection
-    return "true" if new_quizzes_by_default?
-
-    selection = nil
-    if @context.is_a?(Course) && @context.settings.dig(:engine_selected, :user_id)
-      selection_obj = @context.settings.dig(:engine_selected, :user_id)
-      if selection_obj[:expiration] > Time.zone.today
-        selection = selection_obj[:newquizzes_engine_selected]
-      end
-      selection
-    end
-    selection
-  end
-
   def set_section_list_js_env
     js_env({
              SECTION_LIST: @context.course_sections.active.map do |section|

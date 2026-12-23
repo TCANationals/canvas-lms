@@ -152,7 +152,6 @@ describe('GradeSummary', () => {
     $fixtures.id = 'fixtures'
     document.body.appendChild($fixtures)
     fakeENV.setup({
-      grade_calc_ignore_unposted_anonymous_enabled: true,
       context_asset_string: 'course_1',
     })
     setPageHtmlFixture()

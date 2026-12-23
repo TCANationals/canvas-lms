@@ -33,17 +33,17 @@ describe('AssignmentGroupGradeCalculator.calculate with "drop_lowest" and "drop_
       {assignment_id: 205, score: null},
     ]
     assignments = [
-      {id: 201, points_possible: 100, omit_from_final_grade: false, anonymize_students: false},
-      {id: 202, points_possible: 91, omit_from_final_grade: false, anonymize_students: false},
-      {id: 203, points_possible: 55, omit_from_final_grade: false, anonymize_students: false},
-      {id: 204, points_possible: 38, omit_from_final_grade: false, anonymize_students: false},
-      {id: 205, points_possible: 1000, omit_from_final_grade: false, anonymize_students: false},
+      {id: 201, points_possible: 100, omit_from_final_grade: false},
+      {id: 202, points_possible: 91, omit_from_final_grade: false},
+      {id: 203, points_possible: 55, omit_from_final_grade: false},
+      {id: 204, points_possible: 38, omit_from_final_grade: false},
+      {id: 205, points_possible: 1000, omit_from_final_grade: false},
     ]
     assignmentGroup = {id: 301, rules: {drop_lowest: 1, drop_highest: 1}, assignments}
   })
 
   test('drops the most and least favorable scores', () => {
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(56)
     expect(grades.current.possible).toBe(146)
     expect(grades.current.submissions[0].drop).toBeTruthy()
@@ -56,7 +56,7 @@ describe('AssignmentGroupGradeCalculator.calculate with "drop_lowest" and "drop_
 
   test('does not drop higher scores when combined drop rules match the number of submissions', () => {
     assignmentGroup.rules = {drop_lowest: 2, drop_highest: 2}
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(103)
     expect(grades.current.possible).toBe(138)
     expect(grades.current.submissions[1].drop).toBeTruthy()
@@ -75,7 +75,7 @@ describe('AssignmentGroupGradeCalculator.calculate with "drop_lowest" and "drop_
 
   test('does not drop higher scores when combined drop rules exceed the number of submissions', () => {
     assignmentGroup.rules = {drop_lowest: 2, drop_highest: 3}
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(103)
     expect(grades.current.possible).toBe(138)
     expect(grades.current.submissions[1].drop).toBeTruthy()
@@ -103,17 +103,17 @@ describe('AssignmentGroupGradeCalculator.calculate "drop_highest" rule (2)', () 
       {assignment_id: 205, score: null},
     ]
     assignments = [
-      {id: 201, points_possible: 100, omit_from_final_grade: false, anonymize_students: false},
-      {id: 202, points_possible: 91, omit_from_final_grade: false, anonymize_students: false},
-      {id: 203, points_possible: 55, omit_from_final_grade: false, anonymize_students: false},
-      {id: 204, points_possible: 38, omit_from_final_grade: false, anonymize_students: false},
-      {id: 205, points_possible: 1000, omit_from_final_grade: false, anonymize_students: false},
+      {id: 201, points_possible: 100, omit_from_final_grade: false},
+      {id: 202, points_possible: 91, omit_from_final_grade: false},
+      {id: 203, points_possible: 55, omit_from_final_grade: false},
+      {id: 204, points_possible: 38, omit_from_final_grade: false},
+      {id: 205, points_possible: 1000, omit_from_final_grade: false},
     ]
     assignmentGroup = {id: 301, rules: {drop_highest: 2}, assignments}
   })
 
   test('drops multiple submissions to minimize overall percentage grade', () => {
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(56)
     expect(grades.current.possible).toBe(146)
     expect(grades.current.submissions[0].drop).toBeTruthy()
@@ -126,7 +126,7 @@ describe('AssignmentGroupGradeCalculator.calculate "drop_highest" rule (2)', () 
 
   test('does not drop any scores when drop_highest is equal to the number of droppable submissions', () => {
     assignmentGroup.rules = {drop_highest: 4}
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(186)
     expect(grades.current.possible).toBe(284)
     expect(grades.current.submissions.every(sub => !sub.drop)).toBe(true)
@@ -141,7 +141,7 @@ describe('AssignmentGroupGradeCalculator.calculate "drop_highest" rule (2)', () 
 
   test('does not drop any scores when drop_highest is greater than the number of submissions', () => {
     assignmentGroup.rules = {drop_highest: 5}
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(186)
     expect(grades.current.possible).toBe(284)
     expect(grades.current.submissions.every(sub => !sub.drop)).toBe(true)
@@ -160,30 +160,30 @@ describe('AssignmentGroupGradeCalculator.calculate with equivalent submissions a
       {assignment_id: 204, score: 9},
     ]
     assignments = [
-      {id: 201, points_possible: 10, omit_from_final_grade: false, anonymize_students: false},
-      {id: 202, points_possible: 10, omit_from_final_grade: false, anonymize_students: false},
-      {id: 203, points_possible: 10, omit_from_final_grade: false, anonymize_students: false},
-      {id: 204, points_possible: 10, omit_from_final_grade: false, anonymize_students: false},
+      {id: 201, points_possible: 10, omit_from_final_grade: false},
+      {id: 202, points_possible: 10, omit_from_final_grade: false},
+      {id: 203, points_possible: 10, omit_from_final_grade: false},
+      {id: 204, points_possible: 10, omit_from_final_grade: false},
     ]
     assignmentGroup = {id: 301, rules: {}, assignments}
   })
 
   test('drops the same low-score submission regardless of submission order', () => {
     assignmentGroup.rules = {drop_lowest: 1}
-    let grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    let grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     const droppedSubmission1 = find(grades.current.submissions, 'drop')
     submissions.reverse()
-    grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     const droppedSubmission2 = find(grades.current.submissions, 'drop')
     expect(droppedSubmission1.assignment_id).toBe(droppedSubmission2.assignment_id)
   })
 
   test('drops the same high-score submission regardless of submission order', () => {
     assignmentGroup.rules = {drop_highest: 1}
-    let grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    let grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     const droppedSubmission1 = find(grades.current.submissions, 'drop')
     submissions.reverse()
-    grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     const droppedSubmission2 = find(grades.current.submissions, 'drop')
     expect(droppedSubmission1.assignment_id).toBe(droppedSubmission2.assignment_id)
   })
@@ -193,10 +193,10 @@ describe('AssignmentGroupGradeCalculator.calculate with equivalent submissions a
     assignmentGroup.assignments.forEach(assignment => {
       assignment.points_possible = 0
     })
-    let grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    let grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     const droppedSubmission1 = find(grades.current.submissions, 'drop')
     submissions.reverse()
-    grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     const droppedSubmission2 = find(grades.current.submissions, 'drop')
     expect(droppedSubmission1.assignment_id).toBe(droppedSubmission2.assignment_id)
   })
@@ -206,10 +206,10 @@ describe('AssignmentGroupGradeCalculator.calculate with equivalent submissions a
     assignmentGroup.assignments.forEach(assignment => {
       assignment.points_possible = 0
     })
-    let grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    let grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     const droppedSubmission1 = find(grades.current.submissions, 'drop')
     submissions.reverse()
-    grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     const droppedSubmission2 = find(grades.current.submissions, 'drop')
     expect(droppedSubmission1.assignment_id).toBe(droppedSubmission2.assignment_id)
   })
@@ -224,31 +224,31 @@ describe('AssignmentGroupGradeCalculator.calculate with only unpointed assignmen
       {assignment_id: 204, score: 0},
     ]
     assignments = [
-      {id: 201, points_possible: 0, omit_from_final_grade: false, anonymize_students: false},
-      {id: 202, points_possible: 0, omit_from_final_grade: false, anonymize_students: false},
-      {id: 203, points_possible: 0, omit_from_final_grade: false, anonymize_students: false},
-      {id: 204, points_possible: 0, omit_from_final_grade: false, anonymize_students: false},
+      {id: 201, points_possible: 0, omit_from_final_grade: false},
+      {id: 202, points_possible: 0, omit_from_final_grade: false},
+      {id: 203, points_possible: 0, omit_from_final_grade: false},
+      {id: 204, points_possible: 0, omit_from_final_grade: false},
     ]
     assignmentGroup = {id: 301, rules: {}, assignments}
   })
 
   test('drops the submission with the lowest score when drop_lowest is 1', () => {
     assignmentGroup.rules = {drop_lowest: 1}
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(35)
     expect(grades.current.submissions[3].drop).toBeTruthy()
   })
 
   test('drops the submission with the highest score when drop_highest is 1', () => {
     assignmentGroup.rules = {drop_highest: 1}
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(15)
     expect(grades.current.submissions[2].drop).toBeTruthy()
   })
 
   test('drops submissions that match the given rules', () => {
     assignmentGroup.rules = {drop_highest: 1, drop_lowest: 2}
-    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup, true)
+    const grades = AssignmentGroupGradeCalculator.calculate(submissions, assignmentGroup)
     expect(grades.current.score).toBe(10)
     expect(grades.current.submissions[1].drop).toBeTruthy()
     expect(grades.current.submissions[2].drop).toBeTruthy()

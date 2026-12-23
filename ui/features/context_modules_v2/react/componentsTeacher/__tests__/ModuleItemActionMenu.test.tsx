@@ -44,16 +44,8 @@ const setUp = (
         handleMoveTo={() => {}}
         handleDecreaseIndent={() => {}}
         handleIncreaseIndent={() => {}}
-        handleSendTo={() => {}}
         handleCopyTo={() => {}}
         handleRemove={() => {}}
-        masteryPathsData={{
-          isCyoeAble: false,
-          isTrigger: false,
-          isReleased: false,
-          releasedLabel: null,
-        }}
-        handleMasteryPaths={() => {}}
       />
     </ContextModuleProvider>,
   )
@@ -107,7 +99,6 @@ describe('ModuleItemActionMenu', () => {
         'Move to...',
         'Decrease indent',
         'Increase indent',
-        'Send To...',
         'Copy To...',
         'Remove',
       ],
@@ -129,77 +120,30 @@ describe('ModuleItemActionMenu', () => {
         'Move to...',
         'Decrease indent',
         'Increase indent',
-        'Send To...',
         'Copy To...',
         'Remove',
       ],
       hiddenItems: ['SpeedGrader'],
-    })
-  })
-
-  it('does not show speedgrader for ungraded discussions', () => {
-    assertMenuItems({
-      itemType: 'Discussion',
-      content: {
-        canManageAssignTo: true,
-      },
-      visibleItems: [
-        'Edit',
-        'Assign To...',
-        'Duplicate',
-        'Move to...',
-        'Decrease indent',
-        'Increase indent',
-        'Send To...',
-        'Copy To...',
-        'Remove',
-      ],
-      hiddenItems: ['SpeedGrader'],
-    })
-  })
-
-  it('shows SpeedGrader for graded discussions', () => {
-    assertMenuItems({
-      itemType: 'Discussion',
-      content: {
-        canManageAssignTo: true,
-        assignment: {
-          _id: '123',
-        },
-      },
-      visibleItems: [
-        'Edit',
-        'Assign To...',
-        'Duplicate',
-        'Move to...',
-        'Decrease indent',
-        'Increase indent',
-        'Send To...',
-        'Copy To...',
-        'Remove',
-        'SpeedGrader',
-      ],
-      hiddenItems: [],
     })
   })
 
   it('does not show Assign to if canManageAssignTo is false', () => {
     assertMenuItems({
-      itemType: 'Discussion',
+      itemType: 'Assignment',
       content: {
         canManageAssignTo: false,
       },
       visibleItems: [
+        'SpeedGrader',
         'Edit',
         'Duplicate',
         'Move to...',
         'Decrease indent',
         'Increase indent',
-        'Send To...',
         'Copy To...',
         'Remove',
       ],
-      hiddenItems: ['Assign To...', 'SpeedGrader'],
+      hiddenItems: ['Assign To...'],
       published: true,
     })
   })
@@ -213,27 +157,7 @@ describe('ModuleItemActionMenu', () => {
         'SpeedGrader',
         'Assign To...',
         'Duplicate',
-        'Send To...',
         'Copy To...',
-        'Add Mastery Paths',
-        'Edit Mastery Paths',
-      ],
-    })
-  })
-
-  it('hides specific menu items for ExternalTool itemType', () => {
-    assertMenuItems({
-      itemType: 'ExternalTool',
-      content: {},
-      visibleItems: ['Edit', 'Move to...', 'Decrease indent', 'Increase indent', 'Remove'],
-      hiddenItems: [
-        'SpeedGrader',
-        'Assign To...',
-        'Duplicate',
-        'Send To...',
-        'Copy To...',
-        'Add Mastery Paths',
-        'Edit Mastery Paths',
       ],
     })
   })
@@ -248,15 +172,12 @@ describe('ModuleItemActionMenu', () => {
         'Decrease indent',
         'Increase indent',
         'Remove',
-        'Send To...',
         'Copy To...',
       ],
       hiddenItems: [
         'SpeedGrader',
         'Assign To...',
         'Duplicate',
-        'Add Mastery Paths',
-        'Edit Mastery Paths',
       ],
     })
   })

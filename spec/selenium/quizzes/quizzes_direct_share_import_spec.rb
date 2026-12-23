@@ -33,10 +33,10 @@ describe "quizzes" do
     visit_quizzes_index_page(@course.id)
   end
 
-  it "shows direct share options" do
+  it "allows copying quizzes without sending them to users" do
     manage_quiz_menu(@quiz1.id).click
 
-    expect(quiz_settings_menu(@quiz1.id).text).to include("Send to...")
+    expect(quiz_settings_menu(@quiz1.id).text).not_to include("Send to...")
     expect(quiz_settings_menu(@quiz1.id).text).to include("Copy to...")
   end
 end

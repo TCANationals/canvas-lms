@@ -70,7 +70,6 @@ module Types
       value "StudentEnrollment"
       value "TeacherEnrollment"
       value "TaEnrollment"
-      value "ObserverEnrollment"
       value "DesignerEnrollment"
       value "StudentViewEnrollment"
     end
@@ -146,16 +145,7 @@ module Types
 
     global_id_field :id
 
-    field :career_learning_library_only, Boolean, null: true
-
-    def career_learning_library_only
-      return nil unless object.root_account.feature_enabled?(:horizon_learning_library_ms2)
-
-      object.career_learning_library_only
-    end
-
     field :course_code, String, "course short name", null: true
-    field :horizon_course, Boolean, null: true
 
     field :name, String, null: false
     field :state, CourseWorkflowState, method: :workflow_state, null: false
@@ -205,42 +195,9 @@ module Types
       super(filter:, course:)
     end
 
-    implements Interfaces::DiscussionsConnectionInterface
-    def discussions_connection(filter: {})
-      super(filter:, course:)
-    end
-
     field :account, AccountType, null: true
     def account
       load_association(:account)
-    end
-
-    field :outcome_proficiency, OutcomeProficiencyType, null: true
-    def outcome_proficiency
-      # This does a recursive lookup of parent accounts, not sure how we could
-      # batch load it in a reasonable way.
-      course.resolved_outcome_proficiency
-    end
-
-    # field :proficiency_ratings_connection, ProficiencyRatingType.connection_type, null: true
-    # def proficiency_ratings_connection
-    #   # This does a recursive lookup of parent accounts, not sure how we could
-    #   # batch load it in a reasonable way.
-    #   outcome_proficiency&.outcome_proficiency_ratings
-    # end
-
-    field :outcome_calculation_method, OutcomeCalculationMethodType, null: true
-    def outcome_calculation_method
-      # This does a recursive lookup of parent accounts, not sure how we could
-      # batch load it in a reasonable way.
-      course.resolved_outcome_calculation_method
-    end
-
-    field :outcome_alignment_stats, CourseOutcomeAlignmentStatsType, null: true
-    def outcome_alignment_stats
-      preload_course_permissions.then do
-        Loaders::CourseOutcomeAlignmentStatsLoader.load(course) if course&.grants_right?(current_user, session, :manage_outcomes)
-      end
     end
 
     field :sections_connection, SectionType.connection_type, null: false do
@@ -251,7 +208,7 @@ module Types
       scope = course.active_course_sections
 
       if filter[:assignment_id]
-        assignment = AbstractAssignment.assignment_scope_for_context(course).active.find(filter[:assignment_id])
+        assignment = course.assignments.active.find(filter[:assignment_id])
         scope = scope.where(id: assignment.sections_for_assigned_students) if assignment.only_visible_to_overrides?
       end
 
@@ -398,7 +355,6 @@ module Types
 
         scope = course.apply_enrollment_visibility(course.all_enrollments, current_user)
         scope = filter[:states].present? ? scope.where(workflow_state: filter[:states]) : scope.active
-        scope = scope.where(associated_user_id: filter[:associated_user_ids]) if filter[:associated_user_ids].present?
         scope = scope.where(user_id: filter[:user_ids]) if filter[:user_ids].present?
         scope = scope.where(type: filter[:types]) if filter[:types].present?
         scope
@@ -447,11 +403,7 @@ module Types
 
         filter ||= {}
 
-        all_assignment_ids = if filter[:include_peer_review_submissions] && course.feature_enabled?(:peer_review_allocation_and_grading)
-                               AbstractAssignment.assignment_or_peer_review.published.where(context: course).pluck(:id)
-                             else
-                               course.assignments.published.reorder(nil).pluck(:id)
-                             end
+        all_assignment_ids = course.assignments.published.reorder(nil).select(:id)
 
         submissions = Submission.active.joins(:assignment).where(
           user_id: allowed_user_ids,
@@ -553,11 +505,6 @@ module Types
       end
     end
 
-    implements Interfaces::ExternalToolsConnectionInterface
-    def external_tools_connection(filter: {})
-      super(filter:, course:)
-    end
-
     field :term, TermType, null: true
     def term
       load_association(:enrollment_term)
@@ -625,29 +572,13 @@ module Types
       end
     end
 
-    field :submission_statistics, SubmissionStatisticsType, "Returns submission-related statistics for the current user", null: true do
-      argument :observed_user_id, ID, "Optional observed user ID for observer statistics", required: false
-    end
-    def submission_statistics(observed_user_id: nil)
+    field :submission_statistics, SubmissionStatisticsType, "Returns submission-related statistics for the current user", null: true
+    def submission_statistics
       preload_course_permissions.then do
         next nil unless course.grants_right?(current_user, :read)
 
-        Loaders::ObservedStudentsLoader.for(current_user:, include_restricted_access: false).load(course).then do |observed_students_hash|
-          observed_students = observed_students_hash.keys
-
-          if observed_user_id.present?
-            observed_students.select! { |student| student.id.to_s == observed_user_id.to_s }
-          end
-
-          is_observer = !observed_students.empty?
-
-          loader_promise = if is_observer
-                             Loaders::ObserverCourseSubmissionDataLoader.for(current_user:, request: context[:request], observed_user_id:).load(course)
-                           elsif observed_user_id.nil?
-                             Loaders::CourseSubmissionDataLoader.for(current_user:).load(course)
-                           end
-
-          loader_promise&.then { |submissions| { course:, submissions: } }
+        Loaders::CourseSubmissionDataLoader.for(current_user:).load(course).then do |submissions|
+          { course:, submissions: }
         end
       end
     end
@@ -667,8 +598,6 @@ module Types
       course.allow_final_grade_override?
     end
 
-    field :root_outcome_group, LearningOutcomeGroupType, null: false
-
     field :grade_statuses, [CourseGradeStatus], null: false
 
     field :dashboard_card, CourseDashboardCardType, "returns dashboard card information for this course", null: true
@@ -680,24 +609,6 @@ module Types
     def activity_stream
       context.scoped_set!(:context_type, "Course")
       object
-    end
-
-    field :available_moderators, UserType.connection_type, null: true
-    def available_moderators
-      preload_course_permissions.then do
-        next unless course.grants_any_right?(current_user, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
-
-        course.moderators
-      end
-    end
-
-    field :available_moderators_count, Integer, null: true
-    def available_moderators_count
-      preload_course_permissions.then do
-        next unless course.grants_any_right?(current_user, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
-
-        course.moderators.size
-      end
     end
 
     field :settings, CourseSettingsType, "Settings for the course", null: true
@@ -758,11 +669,7 @@ module Types
       return true if user.id == current_user.id
 
       # Check if current user has permission to view other users' progress
-      can_view_grades = course.grants_any_right?(current_user, :manage_grades, :view_all_grades)
-      is_observer_of_user = course.observer_enrollments.active.where(user: current_user).exists? &&
-                            current_user.as_observer_observation_links.active.where(user_id: user.id, root_account: course.root_account).exists?
-
-      can_view_grades || is_observer_of_user
+      course.grants_any_right?(current_user, :manage_grades, :view_all_grades)
     end
   end
 end

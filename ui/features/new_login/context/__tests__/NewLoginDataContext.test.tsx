@@ -34,17 +34,12 @@ const TestComponent = () => {
   return (
     <div>
       <span data-testid="isDataLoading">{context.isDataLoading.toString()}</span>
-      <span data-testid="enableCourseCatalog">{context.enableCourseCatalog?.toString()}</span>
-      <span data-testid="authProviders">
-        {context.authProviders?.map(provider => provider.auth_type).join(', ') || ''}
-      </span>
       <span data-testid="loginHandleName">{context.loginHandleName || ''}</span>
       <span data-testid="loginLogoUrl">{context.loginLogoUrl || ''}</span>
       <span data-testid="loginLogoText">{context.loginLogoText || ''}</span>
       <span data-testid="bodyBgColor">{context.bodyBgColor || ''}</span>
       <span data-testid="bodyBgImage">{context.bodyBgImage || ''}</span>
       <span data-testid="isPreviewMode">{context.isPreviewMode?.toString()}</span>
-      <span data-testid="selfRegistrationType">{context.selfRegistrationType || ''}</span>
       <span data-testid="recaptchaKey">{context.recaptchaKey || ''}</span>
       <span data-testid="termsRequired">{context.termsRequired?.toString()}</span>
       <span data-testid="termsOfUseUrl">{context.termsOfUseUrl || ''}</span>
@@ -57,10 +52,6 @@ const TestComponent = () => {
       <span data-testid="requireAup">{context.requireAup || ''}</span>
       <span data-testid="discoveryEnabled">{context.discoveryEnabled?.toString()}</span>
       <span data-testid="customMessageLogin">{context.customMessageLogin || ''}</span>
-      <span data-testid="customMessageRegistration">{context.customMessageRegistration || ''}</span>
-      <span data-testid="customMessageRegistrationParent">
-        {context.customMessageRegistrationParent || ''}
-      </span>
     </div>
   )
 }
@@ -80,15 +71,12 @@ describe('NewLoginDataContext', () => {
   it('ensures NewLoginDataContext stays in sync with useFetchNewLoginData', () => {
     const expectedKeys = [
       'isDataLoading',
-      'enableCourseCatalog',
-      'authProviders',
       'loginHandleName',
       'loginLogoUrl',
       'loginLogoText',
       'bodyBgColor',
       'bodyBgImage',
       'isPreviewMode',
-      'selfRegistrationType',
       'recaptchaKey',
       'termsRequired',
       'termsOfUseUrl',
@@ -101,9 +89,6 @@ describe('NewLoginDataContext', () => {
       'requireAup',
       'discoveryEnabled',
       'customMessageLogin',
-      'customMessageRegistration',
-      'customMessageRegistrationParent',
-      'freeForTeacherRegistrationUrl',
     ]
     mockUseFetchNewLoginData.mockReturnValue({
       isDataLoading: false,
@@ -126,26 +111,18 @@ describe('NewLoginDataContext', () => {
       </NewLoginDataProvider>,
     )
     expect(screen.getByTestId('isDataLoading')).toHaveTextContent('true')
-    expect(screen.getByTestId('enableCourseCatalog')).toBeEmptyDOMElement()
-    expect(screen.getByTestId('authProviders')).toBeEmptyDOMElement()
   })
 
   it('provides data from useFetchNewLoginData hook correctly', () => {
     mockUseFetchNewLoginData.mockReturnValue({
       isDataLoading: false,
       data: {
-        enableCourseCatalog: true,
-        authProviders: [
-          {id: 1, auth_type: 'Google'},
-          {id: 2, auth_type: 'Microsoft'},
-        ],
         loginHandleName: 'exampleLoginHandle',
         loginLogoUrl: 'https://example.com/logo.svg',
         loginLogoText: 'Welcome to Canvas',
         bodyBgColor: '#ffffff',
         bodyBgImage: 'https://example.com/bg.jpg',
         isPreviewMode: true,
-        selfRegistrationType: 'Open',
         recaptchaKey: '12345',
         termsRequired: true,
         termsOfUseUrl: 'https://example.com/terms',
@@ -158,8 +135,6 @@ describe('NewLoginDataContext', () => {
         requireAup: 'true',
         discoveryEnabled: true,
         customMessageLogin: 'Custom login message',
-        customMessageRegistration: 'Custom registration message',
-        customMessageRegistrationParent: 'Custom registration parent message',
       },
     })
     render(
@@ -168,15 +143,12 @@ describe('NewLoginDataContext', () => {
       </NewLoginDataProvider>,
     )
     expect(screen.getByTestId('isDataLoading')).toHaveTextContent('false')
-    expect(screen.getByTestId('enableCourseCatalog')).toHaveTextContent('true')
-    expect(screen.getByTestId('authProviders')).toHaveTextContent('Google, Microsoft')
     expect(screen.getByTestId('loginHandleName')).toHaveTextContent('exampleLoginHandle')
     expect(screen.getByTestId('loginLogoUrl')).toHaveTextContent('https://example.com/logo.svg')
     expect(screen.getByTestId('loginLogoText')).toHaveTextContent('Welcome to Canvas')
     expect(screen.getByTestId('bodyBgColor')).toHaveTextContent('#ffffff')
     expect(screen.getByTestId('bodyBgImage')).toHaveTextContent('https://example.com/bg.jpg')
     expect(screen.getByTestId('isPreviewMode')).toHaveTextContent('true')
-    expect(screen.getByTestId('selfRegistrationType')).toHaveTextContent('Open')
     expect(screen.getByTestId('recaptchaKey')).toHaveTextContent('12345')
     expect(screen.getByTestId('termsRequired')).toHaveTextContent('true')
     expect(screen.getByTestId('termsOfUseUrl')).toHaveTextContent('https://example.com/terms')
@@ -195,12 +167,6 @@ describe('NewLoginDataContext', () => {
     expect(screen.getByTestId('requireAup')).toHaveTextContent('true')
     expect(screen.getByTestId('discoveryEnabled')).toHaveTextContent('true')
     expect(screen.getByTestId('customMessageLogin')).toHaveTextContent('Custom login message')
-    expect(screen.getByTestId('customMessageRegistration')).toHaveTextContent(
-      'Custom registration message',
-    )
-    expect(screen.getByTestId('customMessageRegistrationParent')).toHaveTextContent(
-      'Custom registration parent message',
-    )
   })
 
   it('handles undefined optional values gracefully', () => {
@@ -213,15 +179,12 @@ describe('NewLoginDataContext', () => {
         <TestComponent />
       </NewLoginDataProvider>,
     )
-    expect(screen.getByTestId('enableCourseCatalog')).toBeEmptyDOMElement()
-    expect(screen.getByTestId('authProviders')).toBeEmptyDOMElement()
     expect(screen.getByTestId('loginHandleName')).toBeEmptyDOMElement()
     expect(screen.getByTestId('loginLogoUrl')).toBeEmptyDOMElement()
     expect(screen.getByTestId('loginLogoText')).toBeEmptyDOMElement()
     expect(screen.getByTestId('bodyBgColor')).toBeEmptyDOMElement()
     expect(screen.getByTestId('bodyBgImage')).toBeEmptyDOMElement()
     expect(screen.getByTestId('isPreviewMode')).toBeEmptyDOMElement()
-    expect(screen.getByTestId('selfRegistrationType')).toBeEmptyDOMElement()
     expect(screen.getByTestId('recaptchaKey')).toBeEmptyDOMElement()
     expect(screen.getByTestId('termsRequired')).toBeEmptyDOMElement()
     expect(screen.getByTestId('termsOfUseUrl')).toBeEmptyDOMElement()
@@ -234,8 +197,6 @@ describe('NewLoginDataContext', () => {
     expect(screen.getByTestId('requireAup')).toBeEmptyDOMElement()
     expect(screen.getByTestId('discoveryEnabled')).toBeEmptyDOMElement()
     expect(screen.getByTestId('customMessageLogin')).toBeEmptyDOMElement()
-    expect(screen.getByTestId('customMessageRegistration')).toBeEmptyDOMElement()
-    expect(screen.getByTestId('customMessageRegistrationParent')).toBeEmptyDOMElement()
   })
 
   it('throws an error if useNewLoginData is used outside NewLoginDataProvider', () => {

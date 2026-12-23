@@ -22,9 +22,7 @@ require_relative "../pages/k5_dashboard_page"
 require_relative "../pages/k5_dashboard_common_page"
 require_relative "../pages/k5_grades_tab_page"
 require_relative "../pages/k5_resource_tab_page"
-require_relative "../pages/k5_schedule_tab_page"
 require_relative "../../../helpers/k5_common"
-require_relative "../shared_examples/k5_announcements_shared_examples"
 
 describe "teacher k5 dashboard" do
   include_context "in-process server selenium tests"
@@ -32,7 +30,6 @@ describe "teacher k5 dashboard" do
   include K5DashboardCommonPageObject
   include K5GradesTabPageObject
   include K5ResourceTabPageObject
-  include K5ScheduleTabPageObject
   include K5Common
 
   before :once do
@@ -55,7 +52,6 @@ describe "teacher k5 dashboard" do
 
       expect(welcome_title).to be_present
       expect(homeroom_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(grades_tab).to be_displayed
       expect(resources_tab).to be_displayed
     end
@@ -63,11 +59,11 @@ describe "teacher k5 dashboard" do
     it "saves tab information for refresh" do
       get "/"
 
-      select_schedule_tab
+      grades_tab.click
       refresh_page
       wait_for_ajaximations
 
-      expect(driver.current_url).to match(/#schedule/)
+      expect(driver.current_url).to match(/#grades/)
     end
 
     it "navigates to homeroom course when homeroom when homeroom title clicked" do
@@ -93,73 +89,7 @@ describe "teacher k5 dashboard" do
     end
   end
 
-  context "homeroom announcements" do
-    it "navigates to homeroom course announcement edit when announcement button is clicked" do
-      get "/"
-
-      expect(announcement_button).to be_displayed
-      click_announcement_button
-      wait_for_ajaximations
-
-      expect(driver.current_url).to include(
-        "/courses/#{@homeroom_course.id}/discussion_topics/new?is_announcement=true"
-      )
-    end
-
-    it "goes to the homeroom announcement for edit when clicked" do
-      announcement_title = "K5 Let's do this"
-      announcement =
-        new_announcement(@homeroom_course, announcement_title, "So happy to see all of you.")
-
-      get "/"
-
-      click_announcement_edit_pencil
-      wait_for_ajaximations
-
-      expect(driver.current_url).to include(
-        "/courses/#{@homeroom_course.id}/discussion_topics/#{announcement.id}/edit"
-      )
-    end
-
-    it "provides the +Announcement button along with no recent announcements" do
-      announcement_heading1 = "K5 Do this"
-      announcement_content1 = "So happy to see all of you."
-      announcement1 =
-        new_announcement(@homeroom_course, announcement_heading1, announcement_content1)
-      announcement1.update!(posted_at: 15.days.ago)
-
-      get "/"
-
-      expect(no_recent_announcements).to be_displayed
-      expect(announcement_button).to be_displayed
-    end
-
-    it "opens up the announcement when announcement title is clicked" do
-      announcement = new_announcement(@homeroom_course, "Cool title", "Content...")
-      get "/"
-
-      click_announcement_title("Cool title")
-      wait_for_ajaximations
-
-      expect(driver.current_url).to include(
-        "/courses/#{@homeroom_course.id}/discussion_topics/#{announcement.id}"
-      )
-    end
-
-    it_behaves_like "k5 homeroom announcements"
-
-    it_behaves_like "k5 homeroom announcements with multiple homerooms", :teacher
-  end
-
   context "course cards" do
-    it "shows latest announcement on subject course card" do
-      new_announcement(@subject_course, "K5 Let's do this", "So happy to see all of you.")
-      announcement2 = new_announcement(@subject_course, "K5 Latest", "Let's get to work!")
-
-      get "/"
-
-      expect(course_card_announcement(announcement2.title)).to be_displayed
-    end
 
     it "shows course color selection on dashboard card" do
       new_color = "#07AB99"
@@ -259,58 +189,6 @@ describe "teacher k5 dashboard" do
 
       click_important_info_edit_pencil
       expect(driver.current_url).to include("/courses/#{@homeroom_course.id}/assignments/syllabus")
-    end
-  end
-
-  context "homeroom dashboard resource panel LTI resources" do
-    let(:lti_resource_name) { "Commons" }
-
-    before :once do
-      create_lti_resource(lti_resource_name)
-    end
-
-    it "shows the LTI resources for account and course on resources page" do
-      get "/#resources"
-
-      expect(k5_app_buttons[0].text).to eq lti_resource_name
-    end
-
-    it "shows course modal to choose which LTI resource context when button clicked", :ignore_js_errors do
-      second_course_title = "Second Course"
-      course_with_teacher(
-        active_course: 1,
-        active_enrollment: 1,
-        course_name: second_course_title,
-        user: @homeroom_teacher
-      )
-      get "/#resources"
-
-      click_k5_button(0)
-
-      expect(course_selection_modal).to be_displayed
-      expect(course_list.count).to eq(2)
-    end
-
-    it "shows the LTI resource scoped to the course", :ignore_js_errors do
-      create_lti_resource("New Commons")
-
-      get "/#resources"
-
-      expect(k5_resource_button_names_list).to include "New Commons"
-    end
-  end
-
-  context "teacher schedule" do
-    it "shows a sample preview for teacher view of the schedule tab" do
-      get "/#schedule"
-
-      expect(teacher_preview).to be_displayed
-    end
-
-    it "shows a sample preview for teacher view of the course schedule tab" do
-      get "/courses/#{@subject_course.id}#schedule"
-
-      expect(teacher_preview).to be_displayed
     end
   end
 

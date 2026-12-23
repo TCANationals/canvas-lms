@@ -33,16 +33,8 @@ function typeCollection(contextId, contextType) {
             title: formatMessage('Home'),
           },
           {
-            href: `/courses/${contextId}/announcements`,
-            title: formatMessage('Announcements'),
-          },
-          {
             href: `/courses/${contextId}/assignments`,
             title: formatMessage('Assignments'),
-          },
-          {
-            href: `/courses/${contextId}/discussion_topics`,
-            title: formatMessage('Discussions'),
           },
           {
             href: `/courses/${contextId}/grades`,
@@ -73,11 +65,6 @@ function typeCollection(contextId, contextType) {
             href: `/courses/${contextId}/modules`,
             title: formatMessage('Modules'),
           },
-          // conferences
-          {
-            href: `/courses/${contextId}/collaborations`,
-            title: formatMessage('Collaborations'),
-          },
           // settings
         ],
       }
@@ -89,20 +76,8 @@ function typeCollection(contextId, contextType) {
             title: formatMessage('Wiki Home'),
           },
           {
-            href: `/groups/${contextId}/discussion_topics`,
-            title: formatMessage('Discussions Index'),
-          },
-          {
-            href: `/groups/${contextId}/announcements`,
-            title: formatMessage('Announcement List'),
-          },
-          {
             href: `/groups/${contextId}/files`,
             title: formatMessage('Files Index'),
-          },
-          {
-            href: `/groups/${contextId}/collaborations`,
-            title: formatMessage('Collaborations'),
           },
           {
             href: `/groups/${contextId}/users`,

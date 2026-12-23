@@ -29,10 +29,9 @@ describe AssignmentPresenter do
       @ta = User.create!
       @course.enroll_student(@student, enrollment_state: "active")
       @course.enroll_ta(@ta, enrollment_state: "active")
-      @assignment = @course.assignments.create!(moderated_grading: false)
+      @assignment = @course.assignments.create!
       @assignment_presenter = AssignmentPresenter.new(@assignment)
     end
-
     it "returns true if user can manage or view all grades" do
       allow(@course).to receive(:grants_any_right?).with(@student, :manage_grades, :view_all_grades).and_return true
       expect(@assignment_presenter.can_view_speed_grader_link?(@student)).to be true

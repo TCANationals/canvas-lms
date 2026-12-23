@@ -198,27 +198,6 @@ describe "selective_release module item assign to tray", :ignore_js_errors do
       expect(element_exists?(context_module_item_selector(module_item.id))).to be true
     end
 
-    it "adds a discussion topic to the module" do
-      @discussion_topic = @course.discussion_topics.create!(title: "Discussion Topic 1", message: "This is a discussion topic.")
-
-      go_to_modules
-
-      add_item_button(@module.id).click
-
-      click_INSTUI_Select_option(new_item_type_select_selector, "Discussion")
-      wait_for_ajaximations
-
-      search_and_select_existing_item("Discussion Topic 1")
-      add_item_modal_add_item_button.click
-      wait_for_ajaximations
-
-      module_item = ContentTag.find_by(context_id: @course.id, context_module_id: @module.id, content_type: "DiscussionTopic", content_id: @discussion_topic.id)
-
-      module_header_expand_toggles.first.click
-
-      expect(element_exists?(context_module_item_selector(module_item.id))).to be true
-    end
-
     it "adds a text header to the module" do
       go_to_modules
 
@@ -465,23 +444,7 @@ describe "selective_release module item assign to tray", :ignore_js_errors do
       expect(module_item_title_by_id(module_item.id).text).to eq(new_item_name)
     end
 
-    it "creates and adds a discussion topic to the module" do
-      go_to_modules
-      add_item_button(@module.id).click
-      click_INSTUI_Select_option(new_item_type_select_selector, "Discussion")
-      click_add_item_create_new_item_tab
-
-      replace_content(create_learning_object_name_input, new_item_name)
-      add_item_modal_add_item_button.click
-      wait_for_ajaximations
-
-      module_item = ContentTag.find_by(context_id: @course.id, context_module_id: @module.id, content_type: "DiscussionTopic", title: new_item_name)
-      module_header_expand_toggles.first.click
-      expect(element_exists?(module_item_title_by_id_selector(module_item.id))).to be true
-      expect(module_item_title_by_id(module_item.id).text).to eq(new_item_name)
-    end
   end
-
   context "when new quizzes enabled", :ignore_js_errors do
     let(:new_item_name) { "New quiz 1" }
 

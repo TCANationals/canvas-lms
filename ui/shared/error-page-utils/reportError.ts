@@ -18,8 +18,7 @@
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 import doFetchApi from '@canvas/do-fetch-api-effect'
-import type {ErrorReport} from '@instructure/platform-generic-error-page'
-import type {TranslationBridge} from '@instructure/platform-provider'
+import type {ErrorReport} from '@canvas/generic-error-page'
 
 const I18n = createI18nScope('generic_error_page')
 const I18nNotFound = createI18nScope('not_found_index')
@@ -35,7 +34,7 @@ export const canvasErrorPageTranslations = {
   yourEmailAddress: () => I18n.t('Your Email Address'),
   emailPlaceholder: () => I18n.t('email@example.com'),
   submit: () => I18n.t('Submit'),
-} satisfies TranslationBridge
+}
 
 export const canvasNotFoundTranslations = {
   title: () => I18nNotFound.t('Whoops... Looks like nothing is here!'),

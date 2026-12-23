@@ -147,48 +147,6 @@ describe SplitUsers do
         SplitUsers.split_db_users(source_user)
       end
 
-      it "moves lti_id to the new user" do
-        course1.enroll_user(source_user)
-        course2.enroll_user(restored_user)
-        UserMerge.from(restored_user).into(source_user)
-        UserMerge.from(source_user).into(user3)
-        SplitUsers.split_db_users(user3)
-        expect(user3.reload.past_lti_ids.count).to eq 0
-        expect(source_user.reload.past_lti_ids.count).to eq 1
-      end
-
-      it "restores lti_id and uuid when these were overwritten by move_lti_ids" do
-        restored_orig_lti_id = restored_user.lti_id
-        restored_orig_uuid = restored_user.uuid
-        restored_lti_context_id = Lti::V1p1::Asset.opaque_identifier_for(restored_user)
-        source_orig_lti_id = source_user.lti_id
-        source_orig_uuid = source_user.uuid
-        # (source_lti_context_id must be nil for this move to actually happen)
-        UserMerge.from(restored_user).into(source_user)
-        expect(source_user.reload.lti_id).to eq restored_orig_lti_id
-        expect(source_user.uuid).to eq restored_orig_uuid
-        expect(source_user.lti_context_id).to eq restored_lti_context_id
-        SplitUsers.split_db_users(source_user)
-        expect(source_user.reload.lti_id).to eq source_orig_lti_id
-        expect(source_user.uuid).to eq source_orig_uuid
-        expect(source_user.lti_context_id).to be_nil
-        expect(restored_user.reload.lti_id).to eq restored_orig_lti_id
-        expect(restored_user.uuid).to eq restored_orig_uuid
-        expect(restored_user.lti_context_id).to eq restored_lti_context_id
-      end
-
-      it "doesn't raise if restored user uuid matches source user receiving merge data item uuid" do
-        UserMerge.from(restored_user).into(source_user)
-        merge_data = UserMergeData.active.splitable.find_by(user: source_user, from_user: restored_user)
-        old_uuid = merge_data.items.where(item_type: "uuid").pick(:item)
-        source_user.update!(uuid: old_uuid)
-        allow(InstStatsd::Statsd).to receive(:distributed_increment)
-        expect { SplitUsers.split_db_users(source_user, merge_data) }.not_to raise_error
-        expect(InstStatsd::Statsd).to have_received(:distributed_increment).once.with("split_users.undo_move_lti_ids.unique_constraint_failure")
-        expect(restored_user.reload).not_to be_deleted
-        expect(source_user).not_to be_deleted
-      end
-
       it "splits multiple users if no merge_data is specified" do
         enrollment1 = course1.enroll_student(restored_user, enrollment_state: "active")
         enrollment2 = course1.enroll_student(source_user, enrollment_state: "active")
@@ -227,33 +185,12 @@ describe SplitUsers do
         expect(enrollment2.reload.user).to eq restored_user
       end
 
-      it "handles user_observers" do
-        observer1 = user_model
-        observer2 = user_model
-        add_linked_observer(restored_user, observer1)
-        add_linked_observer(source_user, observer2)
-        UserMerge.from(restored_user).into(source_user)
-
-        SplitUsers.split_db_users(source_user)
-
-        expect(restored_user.linked_observers).to eq [observer1]
-        expect(source_user.linked_observers).to eq [observer2]
-      end
-
       it "handles access tokens" do
         at = AccessToken.create!(user: restored_user, developer_key: DeveloperKey.default, purpose: "test")
         UserMerge.from(restored_user).into(source_user)
         expect(at.reload.user_id).to eq source_user.id
         SplitUsers.split_db_users(source_user)
         expect(at.reload.user_id).to eq restored_user.id
-      end
-
-      it "handles polls" do
-        poll = Polling::Poll.create!(user: restored_user, question: "A Test Poll", description: "A test description.")
-        UserMerge.from(restored_user).into(source_user)
-        expect(poll.reload.user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(poll.reload.user_id).to eq restored_user.id
       end
 
       it "handles favorites" do
@@ -263,26 +200,6 @@ describe SplitUsers do
         expect(source_user.favorites.take.context_id).to eq course1.id
         SplitUsers.split_db_users(source_user)
         expect(fav.reload.user_id).to eq restored_user.id
-      end
-
-      it "handles ignores" do
-        course1.enroll_user(restored_user)
-        assignment2 = assignment_model(course: course1)
-        ignore = Ignore.create!(asset: assignment2, user: restored_user, purpose: "submitting")
-        UserMerge.from(restored_user).into(source_user)
-        expect(ignore.reload.user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(ignore.reload.user_id).to eq restored_user.id
-      end
-
-      it "handles conversations" do
-        sender = restored_user
-        recipient = user3
-        convo = sender.initiate_conversation([recipient])
-        UserMerge.from(restored_user).into(source_user)
-        expect(convo.reload.user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(convo.reload.user_id).to eq restored_user.id
       end
 
       it "handles attachments" do
@@ -304,77 +221,6 @@ describe SplitUsers do
         SplitUsers.split_db_users(source_user)
         expect(restored_user.reload.attachments).to eq [attachment1]
         expect(source_user.reload.attachments).to eq [attachment2]
-      end
-
-      it "handles when observing merged user" do
-        link = add_linked_observer(source_user, restored_user)
-        UserMerge.from(restored_user).into(source_user)
-
-        SplitUsers.split_db_users(source_user)
-
-        expect(restored_user.reload.as_observer_observation_links.to_a).to eq [link]
-        expect(source_user.reload.as_student_observation_links.to_a).to eq [link]
-      end
-
-      it "handles as_observer_observation_links" do
-        observee1 = user_model
-        observee2 = user_model
-        add_linked_observer(observee1, restored_user)
-        add_linked_observer(observee2, source_user)
-        UserMerge.from(restored_user).into(source_user)
-
-        SplitUsers.split_db_users(source_user)
-
-        expect(restored_user.as_observer_observation_links).to eq observee1.as_student_observation_links
-        expect(source_user.as_observer_observation_links).to eq observee2.as_student_observation_links
-      end
-
-      it "handles duplicate user_observers" do
-        observer1 = user_model
-        observee1 = user_model
-        add_linked_observer(observee1, restored_user)
-        add_linked_observer(observee1, source_user)
-        add_linked_observer(restored_user, observer1)
-        add_linked_observer(source_user, observer1)
-        UserMerge.from(restored_user).into(source_user)
-        SplitUsers.split_db_users(source_user)
-
-        expect(restored_user.as_observer_observation_links.count).to eq 1
-        expect(source_user.as_observer_observation_links.count).to eq 1
-        expect(restored_user.linked_observers).to eq [observer1]
-        expect(source_user.linked_observers).to eq [observer1]
-
-        expect(restored_user.as_observer_observation_links.first.workflow_state).to eq "active"
-        expect(source_user.as_observer_observation_links.first.workflow_state).to eq "active"
-        expect(restored_user.as_student_observation_links.first.workflow_state).to eq "active"
-        expect(source_user.as_student_observation_links.first.workflow_state).to eq "active"
-      end
-
-      it "updates existing enrollments' associated_user_id" do
-        observer = user_with_pseudonym(active_all: true, username: "observer@example.com")
-        add_linked_observer(restored_user, observer)
-        course1.enroll_student(restored_user, enrollment_state: "active")
-        observer_enrollment = course1.enrollments.find_by(user_id: observer, associated_user_id: restored_user)
-        expect(observer_enrollment).to be_present
-        UserMerge.from(restored_user).into(source_user)
-        expect(observer_enrollment.reload.associated_user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(observer_enrollment.reload.associated_user_id).to eq restored_user.id
-      end
-
-      it "deals with conflicts while updating existing enrollments' associated_user_id" do
-        observer = user_with_pseudonym(active_all: true, username: "observer@example.com")
-        add_linked_observer(restored_user, observer)
-        course1.enroll_student(restored_user, enrollment_state: "active")
-        observer_enrollment = course1.enrollments.find_by(user_id: observer, associated_user_id: restored_user)
-        expect(observer_enrollment).to be_present
-        UserMerge.from(restored_user).into(source_user)
-        expect(observer_enrollment.reload.associated_user_id).to eq source_user.id
-        conflicting_enrollment = course1.observer_enrollments.create!(user_id: observer, associated_user_id: restored_user, course_section_id: observer_enrollment.course_section_id)
-        SplitUsers.split_db_users(source_user)
-        # no exception was raised, and the associated_user_ids were left alone
-        expect(observer_enrollment.reload.associated_user_id).to eq source_user.id
-        expect(conflicting_enrollment.reload.associated_user_id).to eq restored_user.id
       end
 
       it "only splits users from merge_data when specified" do
@@ -402,20 +248,15 @@ describe SplitUsers do
       end
 
       it "moves ccs to the new user (but only if they don't already exist)" do
-        Notification.where(name: "Report Generated").first_or_create
         # unconfirmed: active conflict
         communication_channel(restored_user, { username: "a@instructure.com" })
         communication_channel(source_user, { username: "A@instructure.com", active_cc: true })
         # active: unconfirmed conflict
         communication_channel(restored_user, { username: "b@instructure.com", active_cc: true })
         cc1 = communication_channel(source_user, { username: "B@instructure.com" })
-        # active: active conflict + notification policy copy
-        np_cc = communication_channel(restored_user, { username: "c@instructure.com", active_cc: true })
-        np_cc.notification_policies.first.update!(frequency: "weekly")
-
-        # Since active communication_channels have their policies, we need to delete it to have a CC that doens't have a policy
-        needs_np = communication_channel(source_user, { username: "C@instructure.com", active_cc: true })
-        needs_np.notification_policies.first.destroy!
+        # active: active conflict
+        communication_channel(restored_user, { username: "c@instructure.com", active_cc: true })
+        communication_channel(source_user, { username: "C@instructure.com", active_cc: true })
         # unconfirmed: unconfirmed conflict
         communication_channel(restored_user, { username: "d@instructure.com" })
         communication_channel(source_user, { username: "D@instructure.com" })
@@ -454,7 +295,6 @@ describe SplitUsers do
                                      .map { |cc| [cc.path, cc.workflow_state] }.sort
 
         UserMerge.from(restored_user).into(source_user)
-        expect(needs_np.notification_policies.take.frequency).to eq "weekly"
         SplitUsers.split_db_users(source_user)
         restored_user.reload
         source_user.reload
@@ -466,7 +306,6 @@ describe SplitUsers do
       end
 
       it "deconflicts duplicated paths where it can" do
-        Notification.where(name: "Report Generated").first_or_create
         communication_channel(restored_user, { username: "test@instructure.com" })
         restored_user_ccs = restored_user.communication_channels.where.not(workflow_state: "retired")
                                          .map { |cc| [cc.path, cc.workflow_state] }.sort
@@ -637,73 +476,6 @@ describe SplitUsers do
       expect(target_admin.user).to eq source_user
     end
 
-    context "with institutional tag associations" do
-      let(:tag) { institutional_tag_model(account: account1) }
-      let(:tag2) { institutional_tag_model(account: account1, name: "Other Tag", description: "Another tag") }
-
-      it "restores moved tag associations to the original user" do
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        UserMerge.from(restored_user).into(source_user)
-        expect(assoc.reload.user_id).to eq source_user.id
-        SplitUsers.split_db_users(source_user)
-        expect(assoc.reload.user_id).to eq restored_user.id
-        expect(assoc.reload.workflow_state).to eq "active"
-      end
-
-      it "reactivates soft-deleted conflict associations on the original user" do
-        InstitutionalTagAssociation.create!(institutional_tag: tag, context: source_user)
-        from_assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        UserMerge.from(restored_user).into(source_user)
-        expect(from_assoc.reload.workflow_state).to eq "deleted"
-        SplitUsers.split_db_users(source_user)
-        expect(from_assoc.reload.workflow_state).to eq "active"
-        expect(from_assoc.reload.user_id).to eq restored_user.id
-      end
-
-      it "leaves post-merge tags on the source user untouched" do
-        UserMerge.from(restored_user).into(source_user)
-        post_merge_assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: source_user)
-        SplitUsers.split_db_users(source_user)
-        expect(post_merge_assoc.reload.user_id).to eq source_user.id
-        expect(post_merge_assoc.reload.workflow_state).to eq "active"
-      end
-
-      it "skips restoring a moved association when restored_user already has that tag active" do
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        UserMerge.from(restored_user).into(source_user)
-        # Simulate restored_user independently gaining the same tag (e.g. SIS import)
-        duplicate = InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        SplitUsers.split_db_users(source_user)
-        # The moved assoc should stay on source_user since restored_user already has it
-        expect(assoc.reload.user_id).to eq source_user.id
-        expect(duplicate.reload.user_id).to eq restored_user.id
-        expect(duplicate.reload.workflow_state).to eq "active"
-      end
-
-      it "does not change the tag category's account during split" do
-        InstitutionalTagAssociation.create!(institutional_tag: tag, context: restored_user)
-        original_account_id = tag.category.account_id
-        original_category_id = tag.category_id
-        UserMerge.from(restored_user).into(source_user)
-        SplitUsers.split_db_users(source_user)
-        expect(tag.category.reload.account_id).to eq original_account_id
-        expect(tag.reload.category_id).to eq original_category_id
-      end
-
-      it "does not modify root_account_id on the association during split" do
-        root_acct = Account.create!
-        sub_acct = root_acct.sub_accounts.create!
-        sub_tag = institutional_tag_model(account: sub_acct)
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: sub_tag, context: restored_user)
-        expect(assoc.root_account_id).to eq root_acct.id
-        UserMerge.from(restored_user).into(source_user)
-        SplitUsers.split_db_users(source_user)
-        # root_account_id is still derived through tag -> category -> account, unchanged
-        expect(assoc.reload.root_account_id).to eq root_acct.id
-        expect(assoc.reload.root_account_id).to eq sub_tag.reload.root_account_id
-      end
-    end
-
     context "sharding" do
       specs_require_sharding
       let!(:shard1_source_user) { @shard1.activate { user_model } }
@@ -735,44 +507,6 @@ describe SplitUsers do
         submission.update!(valid_attributes)
         SplitUsers.split_db_users(shard1_source_user)
         expect(submission.reload.user).to eq restored_user
-      end
-
-      it "handles user_observers cross shard" do
-        observer1 = user_model
-        observer2 = user_model
-        add_linked_observer(restored_user, observer1)
-        add_linked_observer(shard1_source_user, observer2)
-        UserMerge.from(restored_user).into(shard1_source_user)
-        expect(restored_user.linked_observers).to eq []
-        expect(shard1_source_user.linked_observers.pluck(:id).sort).to eq [observer1.id, observer2.id].sort
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(restored_user.reload.linked_observers).to eq [observer1]
-        expect(shard1_source_user.reload.linked_observers).to eq [observer2]
-      end
-
-      it "handles user_observees cross shard" do
-        observee1 = user_model
-        observee2 = user_model
-        add_linked_observer(observee1, restored_user)
-        add_linked_observer(observee2, shard1_source_user)
-        UserMerge.from(restored_user).into(shard1_source_user)
-        expect(restored_user.linked_observers).to eq []
-        expect(shard1_source_user.as_observer_observation_links.shard(shard1_source_user).map(&:user_id).uniq.sort).to eq [observee1.id, observee2.id].uniq.sort
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(restored_user.reload.as_observer_observation_links.shard(restored_user).map(&:user)).to eq [observee1]
-        expect(shard1_source_user.reload.as_observer_observation_links.map(&:user)).to eq [observee2]
-      end
-
-      it "handles user_observers cross shard from target shard" do
-        observer1 = user_model
-        add_linked_observer(restored_user, observer1)
-        @shard1.activate do
-          UserMerge.from(restored_user).into(shard1_source_user)
-        end
-        expect(restored_user.linked_observers).to eq []
-        expect(shard1_source_user.linked_observers.pluck(:id).sort).to eq [observer1.id].sort
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(restored_user.reload.linked_observers).to eq [observer1]
       end
 
       it "handles conflicting submissions for cross shard users" do
@@ -873,9 +607,6 @@ describe SplitUsers do
 
         @shard1.activate do
           UserMerge.from(restored_user).into(shard1_source_user)
-          cc = shard1_source_user.reload.communication_channels.find_by(path: "a@example.com")
-          n = Notification.create!(name: "Assignment Createds", subject: "Tests", category: "TestNevers")
-          NotificationPolicyOverride.create(notification: n, communication_channel: cc, frequency: "immediately", context: shard1_course)
           SplitUsers.split_db_users(shard1_source_user)
         end
 
@@ -905,35 +636,6 @@ describe SplitUsers do
         UserMerge.from(restored_user).into(source_user)
         SplitUsers.split_db_users(source_user)
         expect(submission.reload.user).to eq restored_user
-      end
-
-      it "copies notification policies" do
-        communication_channel(restored_user, { username: "a@example.com", active_cc: true })
-
-        Notification.create!(name: "Assignment", subject: "Tests", category: "TestNevers")
-
-        @shard1.activate do
-          UserMerge.from(restored_user).into(shard1_source_user)
-          cc = shard1_source_user.communication_channels.where(path: "a@example.com").take!
-          expect(cc.notification_policies.count).to eq 1
-        end
-
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(shard1_source_user.communication_channels.count).to eq 0
-      end
-
-      it "copies notification policies on conflict" do
-        communication_channel(restored_user, { username: "a@example.com", active_cc: true })
-
-        Notification.create!(name: "Assignment", subject: "Tests", category: "TestNevers")
-        # conflict_cc
-        cc = communication_channel(shard1_source_user, { username: "a@example.com", active_cc: true })
-
-        UserMerge.from(restored_user).into(shard1_source_user)
-        expect(cc.notification_policies.count).to eq 1
-
-        SplitUsers.split_db_users(shard1_source_user)
-        expect(shard1_source_user.communication_channels.count).to eq 1
       end
 
       it "completes split when cross-shard attachment content is missing" do

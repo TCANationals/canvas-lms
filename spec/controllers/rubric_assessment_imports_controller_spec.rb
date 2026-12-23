@@ -28,6 +28,12 @@ describe RubricAssessmentImportsController do
       )
     end
 
+    it "does not expose an import under another assignment" do
+      other = @course.assignments.create!(title: "Other")
+      get :show, params: { course_id: @course.id, assignment_id: other.id, id: @rubric_import.id }
+      expect(response).to be_not_found
+    end
+
     it "returns the rubric assessment import with the correct assignment_id" do
       get :show, params: { course_id: @course.id, assignment_id: @assignment.id, id: @rubric_import.id }
 
@@ -51,32 +57,20 @@ describe RubricAssessmentImportsController do
       @attachment = fixture_file_upload("rubric/assessments.csv", "text/csv")
     end
 
-    context "anonymous grading" do
-      it "return error if anonymous grading" do
-        @assignment.update!(anonymous_grading: true, moderated_grading: true, grader_count: 1)
-        post :create, params: { course_id: @course.id, assignment_id: @assignment.id, attachment: @attachment }
-        expect(response).to be_bad_request
-        expect(response.body).to match(/Rubric import is not supported for assignments with anonymous grading/)
-      end
-
-      it "create import if de-anonymized students" do
-        @assignment.update!(
-          anonymous_grading: true, moderated_grading: true, grader_count: 1, grades_published_at: 1.hour.ago
-        )
-        post :create, params: { course_id: @course.id, assignment_id: @assignment.id, attachment: @attachment }
-        expect(response).to be_successful
-        response_body = json_parse(response.body)
-        expect(response_body["assignment_id"]).to eq(@assignment.id)
-        expect(response_body["workflow_state"]).to eq("created")
-      end
-    end
-
     it "returns bad request if file attachment not passed in" do
       post :create, params: { course_id: @course.id, assignment_id: @assignment.id }
       expect(response).to be_bad_request
     end
 
-    it "returns bad request if assignment does not exist" do
+    it "does not let a student import grades" do
+      user_session(@course.students.first)
+      expect do
+        post :create, params: { course_id: @course.id, assignment_id: @assignment.id, attachment: @attachment }
+      end.not_to change(RubricAssessmentImport, :count)
+      expect(response).to be_unauthorized
+    end
+
+    it "returns not found if assignment does not exist" do
       post :create, params: { course_id: @course.id, assignment_id: "some-bad-id", attachment: @attachment }
       expect(response).to be_not_found
     end

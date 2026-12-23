@@ -26,10 +26,10 @@ describe "Student Gradebook - Arrange By" do
   include GradebookCommon
   include GradebookSetup
 
-  let(:due_date_order) { [@assignment0.title, @quiz.title, @discussion.title, @assignment1.title] }
-  let(:title_order) { [@quiz.title, @assignment1.title, @assignment0.title, @discussion.title] }
-  let(:module_order) { [@quiz.title, @assignment0.title, @assignment1.title, @discussion.title] }
-  let(:assign_group_order) { [@assignment0.title, @discussion.title, @quiz.title, @assignment1.title] }
+  let(:due_date_order) { [@assignment0.title, @quiz.title, @assignment2.title, @assignment1.title] }
+  let(:title_order) { [@quiz.title, @assignment1.title, @assignment0.title, @assignment2.title] }
+  let(:module_order) { [@quiz.title, @assignment0.title, @assignment1.title, @assignment2.title] }
+  let(:assign_group_order) { [@assignment0.title, @assignment2.title, @quiz.title, @assignment1.title] }
 
   describe "Arrange By dropdown" do
     before :once do
@@ -52,14 +52,10 @@ describe "Student Gradebook - Arrange By" do
       )
       @quiz.publish!
 
-      @discussion_assignment = @course.assignments.create!(
+      @assignment2 = @course.assignments.create!(
+        name: "Physics Beta Assign",
         due_at: Time.now.utc + 5.days + 1.hour,
         assignment_group: group0
-      )
-
-      @discussion = @course.discussion_topics.create!(
-        assignment: @discussion_assignment,
-        title: "Physics Beta Discussion"
       )
 
       @assignment1 = @course.assignments.create!(
@@ -74,9 +70,8 @@ describe "Student Gradebook - Arrange By" do
       module0.content_tags.create!(context: @course, content: @quiz.assignment, tag_type: "context_module")
       module0.content_tags.create!(context: @course, content: @assignment0, tag_type: "context_module")
       module1.content_tags.create!(context: @course, content: @assignment1, tag_type: "context_module")
-      module1.content_tags.create!(context: @course, content: @discussion_assignment, tag_type: "context_module")
+      module1.content_tags.create!(context: @course, content: @assignment2, tag_type: "context_module")
     end
-
     context "when restrict_quantitative_data is OFF" do
       it "sorts properly" do
         user_session(@student)

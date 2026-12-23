@@ -27,15 +27,15 @@ import {Editor} from 'tinymce'
 import {
   AUDIO_PLAYER_SIZE,
   videoDefaultSize,
-} from '../../rce/plugins/instructure_record/VideoOptionsTray/TrayController'
+} from '../../rce/plugins/instructure_record/MediaOptionsTray/TrayController'
 import {jsdomInnerText} from './jsdomInnerText'
 
 // =====================================================================================================================
 // placeholderInfoFor
 
-jest.mock('../../rce/plugins/instructure_record/VideoOptionsTray/TrayController', () => {
+jest.mock('../../rce/plugins/instructure_record/MediaOptionsTray/TrayController', () => {
   const originalModule = jest.requireActual(
-    '../../rce/plugins/instructure_record/VideoOptionsTray/TrayController'
+    '../../rce/plugins/instructure_record/MediaOptionsTray/TrayController'
   )
   return {
     ...originalModule,

@@ -16,29 +16,11 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {extractSimilarityInfo} from '@canvas/grading/SubmissionHelper'
 import type Gradebook from '../../../Gradebook'
-import type {Submission} from '../../../../../../../api.d'
 
 function isTrayOpen(gradebook: Gradebook, student: {id: string}, assignment: {id: string}) {
   const {open, studentId, assignmentId} = gradebook.getSubmissionTrayState()
   return open && studentId === student.id && assignmentId === assignment.id
-}
-
-function similarityInfoToShow(submission: Submission | undefined) {
-  if (!submission) return null
-  const allSimilarityInfo = extractSimilarityInfo(submission)
-
-  if (allSimilarityInfo && allSimilarityInfo.entries?.length > 0) {
-    const {similarity_score, status} = allSimilarityInfo.entries[0].data
-
-    return {
-      similarityScore: similarity_score,
-      status,
-    }
-  }
-
-  return null
 }
 
 export default class AssignmentRowCellPropFactory {
@@ -53,17 +35,10 @@ export default class AssignmentRowCellPropFactory {
     const assignment = this.gradebook.getAssignment(editorOptions.column.assignmentId)
     const submission = this.gradebook.getSubmission(student.id, assignment.id)
 
-    let similarityInfo: {
-      similarityScore: number
-      status: string
-    } | null = null
-    if (this.gradebook.showSimilarityScore()) {
-      similarityInfo = similarityInfoToShow(submission)
-    }
-
     const cleanSubmission = {
       assignmentId: assignment.id,
       enteredGrade: submission?.entered_grade,
+      gradingRevision: submission?.grading_revision,
       enteredScore: submission?.entered_score,
       excused: Boolean(submission?.excused),
       late_policy_status: submission?.late_policy_status,
@@ -71,13 +46,11 @@ export default class AssignmentRowCellPropFactory {
       id: submission?.id,
       rawGrade: submission?.rawGrade,
       score: submission?.score,
-      similarityInfo,
       userId: student.id,
     }
 
     const pendingGradeInfo = this.gradebook.getPendingGradeInfo(cleanSubmission)
     const gradingScheme = this.gradebook.getAssignmentGradingScheme(assignment.id)
-    const isPeerReviewAssignment = Boolean(assignment.parent_assignment_id)
 
     return {
       assignment: {
@@ -92,14 +65,12 @@ export default class AssignmentRowCellPropFactory {
       pointsBasedGradingScheme: gradingScheme?.pointsBased,
       scalingFactor: gradingScheme?.scalingFactor,
       isSubmissionTrayOpen: isTrayOpen(this.gradebook, student, assignment),
-      isPeerReviewAssignment,
 
       onToggleSubmissionTrayOpen: () => {
         this.gradebook.toggleSubmissionTrayOpen(student.id, assignment.id)
       },
 
       onGradeSubmission: this.gradebook.gradeSubmission,
-      peerReviewAssignment: isPeerReviewAssignment ? assignment : null,
       pendingGradeInfo,
       student,
       submission: cleanSubmission,

@@ -71,8 +71,6 @@ export default class GroupUsersView extends PaginatedCollectionView {
     // @ts-expect-error - Backbone View property
     this.model.on('change:members_count', this.render, this)
     // @ts-expect-error - Backbone View property
-    this.model.on('change:leader', this.render, this)
-    // @ts-expect-error - Backbone View property
     return this.collection.on('moved', this.highlightUser, this)
   }
 

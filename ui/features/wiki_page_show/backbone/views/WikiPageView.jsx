@@ -34,12 +34,9 @@ import htmlEscape from '@instructure/html-escape'
 import {publish} from 'jquery-tinypubsub'
 import '@canvas/modules/jquery/prerequisites_lookup'
 import lockExplanation from '@canvas/content-locks/jquery/lock_reason'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import {renderFrontPagePill} from '@canvas/wiki/react/renderFrontPagePill'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
-import FriendlyDatetime from '@canvas/datetime/react/components/FriendlyDatetime'
-
 const I18n = createI18nScope('pages')
 
 export default class WikiPageView extends Backbone.View {
@@ -61,7 +58,6 @@ export default class WikiPageView extends Backbone.View {
       'keyclick .edit-wiki': 'openChooseEditorModalMaybe',
       'click .use-as-front-page-menu-item': 'useAsFrontPage',
       'click .unset-as-front-page-menu-item': 'unsetAsFrontPage',
-      'click .direct-share-send-to-menu-item': 'openSendTo',
       'click .direct-share-copy-to-menu-item': 'openCopyTo',
       'click .assign-to-button': 'onAssign',
     }
@@ -118,53 +114,10 @@ export default class WikiPageView extends Backbone.View {
     this.publishButtonView.$el.appendTo(this.$publishButton)
     this.publishButtonView.render()
 
-    if (ENV.horizon_course) {
-      this.publishButtonView.$el.addClass('disabled')
-    }
-
-    // Attach the immersive reader button if enabled
-    const immersive_reader_mount_point = document.getElementById('immersive_reader_mount_point')
-    const immersive_reader_mobile_mount_point = document.getElementById(
-      'immersive_reader_mobile_mount_point',
-    )
-    if (immersive_reader_mount_point || immersive_reader_mobile_mount_point) {
-      import(
-        /* webpackChunkName: "[request]" */
-        '@canvas/immersive-reader/ImmersiveReader'
-      )
-        .then(({initializeReaderButton}) => {
-          const content = () => document.querySelector('.show-content').innerHTML
-          const title = document.querySelector('.page-title').textContent
-
-          if (immersive_reader_mount_point) {
-            initializeReaderButton(immersive_reader_mount_point, {content, title})
-          }
-
-          if (immersive_reader_mobile_mount_point) {
-            initializeReaderButton(immersive_reader_mobile_mount_point, {
-              content,
-              title,
-            })
-          }
-        })
-        .catch(e => {
-          console.log('Error loading immersive readers.', e)
-        })
-    }
-
     // Fixes issue when using anchors IDs scroll. Sometimes the browsers can't find the element
     // due it is not loaded yet.
     if (window.location?.hash !== '') {
       window.location.href = window.location.hash
-    }
-
-    // Adds class if a LTI iframe is embed in content
-    const ltisEmbedded = $('.show-content iframe.lti-embed')
-    if (ltisEmbedded.length > 0) {
-      $('.show-content').addClass('lti-content')
-      ltisEmbedded.each(function () {
-        $(this).closest('p').addClass('lti-embed-container')
-      })
     }
 
     // attach/re-attach the sequence footer (if this is a course, but not the home page)
@@ -184,7 +137,6 @@ export default class WikiPageView extends Backbone.View {
     }
     if (this.$sequenceFooter) this.$sequenceFooter.appendTo($('#module_navigation_target'))
 
-    this.renderToDoDate()
     this.maybeRenderBlockEditorContent()
   }
 
@@ -303,23 +255,6 @@ export default class WikiPageView extends Backbone.View {
     )
   }
 
-  openSendTo(ev, open = true) {
-    if (ev) ev.preventDefault()
-
-    legacyRender(
-      <DirectShareUserModal
-        open={open}
-        sourceCourseId={this.course_id}
-        contentShare={{content_type: 'page', content_id: this.model.id}}
-        onDismiss={() => {
-          this.openSendTo(null, false)
-          this.$gearMenu.focus()
-        }}
-      />,
-      document.getElementById('direct-share-mount-point'),
-    )
-  }
-
   openCopyTo(ev, open = true) {
     if (ev) ev.preventDefault()
 
@@ -374,30 +309,10 @@ export default class WikiPageView extends Backbone.View {
     )
   }
 
-  renderToDoDate() {
-    const todo_date = this.model.get('todo_date')
-    if (todo_date) {
-      const mountPoint = document.getElementById('todo-date-mount-point')
-      render(
-        <b>
-          <FriendlyDatetime
-            data-testid="wiki-page-todo-date"
-            prefix={I18n.t('To-Do Date:')}
-            format={I18n.t('#date.formats.date_at_time')}
-            dateTime={todo_date}
-          />
-        </b>,
-        mountPoint,
-      )
-    }
-  }
-
   toJSON() {
     const json = super.toJSON(...arguments)
     json.page_id = this.model.get('page_id')
-    json.is_block_editor = ['block_editor', 'block_content_editor'].includes(
-      this.model.get('editor'),
-    )
+    json.is_block_editor = ['block_editor', 'block_content_editor'].includes(this.model.get('editor'))
     json.modules_path = this.modules_path
     json.wiki_pages_path = this.wiki_pages_path
     json.wiki_page_edit_path = this.wiki_page_edit_path
@@ -436,18 +351,12 @@ export default class WikiPageView extends Backbone.View {
           : datetimeString(json.lock_info.unlock_at)
     }
 
-    if (json.is_master_course_child_content && json.restricted_by_master_course) {
-      json.cannot_delete_by_master_course = true
-      json.cannot_edit_by_master_course = json.master_course_restrictions.content
-    }
-
     json.wiki_page_menu_tools = ENV.wiki_page_menu_tools
     each(json.wiki_page_menu_tools, tool => {
       tool.url = `${tool.base_url}&pages[]=${this.model.get('page_id')}`
     })
     json.frontPageText = ENV.K5_SUBJECT_COURSE ? I18n.t('Subject Home') : I18n.t('Front Page')
     json.IS = {
-      HORIZON_COURSE: ENV?.horizon_course,
     }
     return json
   }

@@ -69,7 +69,6 @@ describe('GroupCategoryView', () => {
     model = new Model({
       name: 'Test Group Category',
       role: 'student',
-      allows_multiple_memberships: false,
     })
     model.resourceName = 'group_categories'
     model.constructor.prototype.resourceName = 'group_categories'
@@ -86,7 +85,6 @@ describe('GroupCategoryView', () => {
     })
     model.groupsCount = () => groups.length
     model.unassignedUsersCount = () => unassignedUsers.length
-    model.canMessageUnassignedMembers = () => true
     model.canAssignUnassignedMembers = () => true
     model.isLocked = () => false
     model.downloadGroupCategoryRosterCSVPath = () => '/api/v1/group_categories/123/export'

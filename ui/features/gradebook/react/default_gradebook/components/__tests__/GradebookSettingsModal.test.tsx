@@ -24,7 +24,7 @@ import {render} from '@testing-library/react'
 import userEvent, {type UserEvent} from '@testing-library/user-event'
 import {statusColors} from '../../constants/colors'
 import type {GradebookViewOptions} from '../../gradebook.d'
-import {destroyContainer} from '@instructure/platform-alerts'
+import {destroyContainer} from '@canvas/alerts'
 
 const server = setupServer()
 
@@ -52,7 +52,6 @@ describe('GradebookSettingsModal', () => {
     })
 
     props = {
-      anonymousAssignmentsPresent: false,
       courseFeatures: {finalGradeOverrideEnabled: false},
       courseId: '1',
       courseSettings: {allowFinalGradeOverride: false},
@@ -180,26 +179,17 @@ describe('GradebookSettingsModal', () => {
     it('updates the final grade override setting when "Apply Settings" is clicked and then closes the modal', async () => {
       const settingsResponse = {
         allow_final_grade_override: true,
-        allow_student_discussion_topics: true,
         allow_student_forum_attachments: true,
-        allow_student_discussion_editing: true,
-        allow_student_discussion_reporting: true,
-        allow_student_anonymous_discussion_topics: false,
         filter_speed_grader_by_student_group: false,
         grading_standard_enabled: true,
         grading_standard_id: '17',
-        grade_passback_setting: null,
-        allow_student_organized_groups: true,
         hide_final_grades: true,
         hide_distribution_graphs: false,
         hide_sections_on_course_users_page: false,
-        lock_all_announcements: false,
         usage_rights_required: false,
         restrict_student_past_view: false,
         restrict_student_future_view: true,
         restrict_quantitative_data: false,
-        show_announcements_on_home_page: false,
-        home_page_announcement_limit: 3,
         syllabus_course_summary: true,
         homeroom_course: false,
         image_url: null,
@@ -211,7 +201,6 @@ describe('GradebookSettingsModal', () => {
         course_color: null,
         friendly_name: null,
         default_due_time: '23:59:59',
-        conditional_release: false,
       }
 
       let capturedSettings: any

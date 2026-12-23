@@ -20,26 +20,6 @@
 
 require_relative "../../api_spec_helper"
 
-shared_examples_for "Quiz Submissions API Restricted Endpoints" do
-  it "requires the LDB" do
-    @quiz.require_lockdown_browser = true
-    @quiz.save
-
-    allow(Quizzes::Quiz).to receive(:lockdown_browser_plugin_enabled?).and_return true
-
-    fake_plugin = Object.new
-    allow(fake_plugin).to receive_messages(authorized?: false, base: fake_plugin)
-
-    allow(subject).to receive(:ldb_plugin).and_return fake_plugin
-    allow(Canvas::LockdownBrowser).to receive(:plugin).and_return fake_plugin
-
-    @request_proxy.call({ attempt: 1 }, raw: true)
-
-    assert_forbidden
-    expect(response.body).to match(/requires the lockdown browser/i)
-  end
-end
-
 describe Quizzes::QuizSubmissionsApiController, type: :request do
   def enroll_student
     last_user = @teacher = @user
@@ -506,7 +486,6 @@ describe Quizzes::QuizSubmissionsApiController, type: :request do
       end
 
       context "access validations" do
-        it_behaves_like "Quiz Submissions API Restricted Endpoints"
 
         before do
           @request_proxy = method(:qs_api_create)
@@ -621,7 +600,6 @@ describe Quizzes::QuizSubmissionsApiController, type: :request do
     end
 
     context "access validations" do
-      it_behaves_like "Quiz Submissions API Restricted Endpoints"
 
       before do
         @request_proxy = method(:qs_api_complete)

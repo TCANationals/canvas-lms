@@ -32,21 +32,16 @@ type RatingScaleAccordionProps = {
   hidePoints: boolean
   ratings: RubricRating[]
   criterionUseRange: boolean
-  isGenerated?: boolean
-  addExtraBottomSpacing?: boolean
 }
 export const RatingScaleAccordion = ({
   hidePoints,
   ratings,
   criterionUseRange,
-  isGenerated = false,
-  addExtraBottomSpacing = false,
 }: RatingScaleAccordionProps) => {
   return (
-    <View as="div" margin={`small 0 ${addExtraBottomSpacing ? 'small' : '0'} 0`}>
+    <View as="div" margin="small 0 0 0">
       <ToggleDetails
         data-testid="criterion-row-rating-accordion"
-        defaultExpanded={isGenerated}
         summary={`${I18n.t('Rating Scale: %{ratingsLength}', {ratingsLength: ratings.length})}`}
       >
         <table className="rating-scale-table" width="100%">

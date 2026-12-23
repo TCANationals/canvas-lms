@@ -33,14 +33,6 @@ module RCSSidebarPage
     fj('button:contains("Quizzes")')
   end
 
-  def announcements_accordion_button
-    fj('button:contains("Announcements")')
-  end
-
-  def discussions_accordion_button
-    fj('button:contains("Discussions")')
-  end
-
   def modules_accordion_button
     fj('button:contains("Modules")')
   end
@@ -125,14 +117,6 @@ module RCSSidebarPage
 
   def click_quizzes_accordion
     quizzes_accordion_button.click
-  end
-
-  def click_announcements_accordion
-    announcements_accordion_button.click
-  end
-
-  def click_discussions_accordion
-    discussions_accordion_button.click
   end
 
   def click_modules_accordion

@@ -18,23 +18,17 @@
 
 import React, {useEffect, useState} from 'react'
 
-import DashboardHeader, {observerMode} from './DashboardHeader'
+import DashboardHeader from './DashboardHeader'
 
 import {useFetchDashboardCards} from '../../../shared/dashboard-card/dashboardCardQueries'
 
 import {handleDashboardCardError} from '../../../shared/dashboard-card/util/dashboardUtils'
 import type {Card} from '@canvas/dashboard-card/types'
-import {savedObservedId} from '@canvas/observer-picker/ObserverGetObservee'
 
 interface DashboardWrapperProps {
   dashboard_view: string
   allowElementaryDashboard: boolean
   isElementaryUser: boolean
-  planner_enabled: boolean
-  flashError: any
-  flashMessage: any
-  screenReaderFlashMessage: any
-  env: any
   props: any
 }
 
@@ -42,27 +36,18 @@ const DashboardWrapper = ({
   dashboard_view,
   allowElementaryDashboard,
   isElementaryUser,
-  planner_enabled,
-  flashError,
-  flashMessage,
-  screenReaderFlashMessage,
-  env,
   props,
 }: DashboardWrapperProps) => {
   const userID = ENV.current_user_id
   const [isReady, setIsReady] = useState(false)
   const [cards, setCards] = useState<Card[]>([])
 
-  const observedUserID =
-    observerMode() && (ENV.OBSERVED_USERS_LIST?.length ?? 0) > 0 ? savedObservedId(userID) : null
-
   const {
     data: dashCardData,
     isSuccess: dashCardSuccess,
     isError: isDashCardError,
     error: dashCardError,
-    refetch: refetchDashboardCards,
-  } = useFetchDashboardCards(userID, observedUserID ?? null)
+  } = useFetchDashboardCards(userID)
 
   useEffect(() => {
     if (dashCardSuccess && dashCardData) {
@@ -86,16 +71,9 @@ const DashboardWrapper = ({
       dashboard_view={dashboard_view}
       allowElementaryDashboard={allowElementaryDashboard}
       isElementaryUser={isElementaryUser}
-      planner_enabled={planner_enabled}
-      flashError={flashError}
-      flashMessage={flashMessage}
-      screenReaderFlashMessage={screenReaderFlashMessage}
-      env={env}
       {...props}
       preloadedCards={cards}
-      refetchDashboardCards={refetchDashboardCards}
     />
   )
 }
-
 export default DashboardWrapper

@@ -34,30 +34,10 @@ describe SupportHelpers::Fixer do
   end
 
   describe "#monitor_and_fix" do
-    it "emails the caller upon success" do
+    it "propagates the original failure without emailing the backtrace" do
       fixer = SupportHelpers::Fixer.new("email")
-      expect(Message).to receive(:new) do |actual|
-        actual.slice(:to, :from, :subject, :delay_for) == {
-          to: "email",
-          from: "supporthelperscript@instructure.com",
-          subject: "Fixer Success",
-          delay_for: 0
-        } && actual[:body] =~ /done in \d+ seconds!/
-      end
-      expect(fixer).to receive(:fix).and_return(nil)
-      expect(Mailer).to receive(:create_message)
-      fixer.monitor_and_fix
-    end
-
-    it "emails the caller upon error" do
-      fixer = SupportHelpers::Fixer.new("email")
-      expect(Message).to receive(:new)
-      expect(Mailer).to receive(:create_message)
-      begin
-        fixer.monitor_and_fix
-      rescue => e
-        expect(e.message).to eq "SupportHelpers::Fixer must implement #fix"
-      end
+      expect(Mailer).not_to receive(:create_message)
+      expect { fixer.monitor_and_fix }.to raise_error("SupportHelpers::Fixer must implement #fix")
     end
   end
 end

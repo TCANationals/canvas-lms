@@ -30,26 +30,21 @@ import {RowFocusProvider} from '../../../contexts/RowFocusContext'
 import {RowsProvider} from '../../../contexts/RowsContext'
 import {createMockFileManagementContext} from '../../../__tests__/createMockContext'
 import {mockRowFocusContext, mockRowsContext} from './testUtils'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import userEvent from '@testing-library/user-event'
-import {assignLocation} from '@canvas/util/globalUtils'
 import {downloadZip} from '../../../../utils/downloadUtils'
 
 const server = setupServer()
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn().mockReturnValue(() => {}),
   }
 })
-
-vi.mock('@canvas/util/globalUtils', () => ({
-  assignLocation: vi.fn(),
-}))
 
 vi.mock('../../../../utils/downloadUtils', () => ({
   downloadZip: vi.fn(),
@@ -107,7 +102,7 @@ describe('ActionMenuButton', () => {
         expect(screen.getByText('Download')).toBeInTheDocument()
         expect(screen.getByText('Edit Permissions')).toBeInTheDocument()
         expect(screen.getByText('Manage Usage Rights')).toBeInTheDocument()
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
+        expect(screen.queryByText('Send To...')).toBeNull()
         expect(screen.getByText('Copy To...')).toBeInTheDocument()
         expect(screen.getByText('Move To...')).toBeInTheDocument()
         expect(screen.getByText('Delete')).toBeInTheDocument()
@@ -130,7 +125,6 @@ describe('ActionMenuButton', () => {
         expect(screen.queryByText('Download')).toBeNull()
         expect(screen.getByText('Edit Permissions')).toBeInTheDocument()
         expect(screen.getByText('Manage Usage Rights')).toBeInTheDocument()
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
         expect(screen.getByText('Copy To...')).toBeInTheDocument()
         expect(screen.queryByText('Move To...')).toBeNull()
         expect(screen.getByText('Delete')).toBeInTheDocument()
@@ -168,7 +162,6 @@ describe('ActionMenuButton', () => {
         expect(screen.getByText('Download')).toBeInTheDocument()
         expect(screen.queryByText('Edit Permissions')).toBeNull()
         expect(screen.getByText('Manage Usage Rights')).toBeInTheDocument()
-        expect(screen.queryByText('Send To...')).toBeNull()
         expect(screen.queryByText('Copy To...')).toBeNull()
         expect(screen.getByText('Move To...')).toBeInTheDocument()
         expect(screen.getByText('Delete')).toBeInTheDocument()
@@ -193,7 +186,6 @@ describe('ActionMenuButton', () => {
         expect(screen.getByText('Download')).toBeInTheDocument()
         expect(screen.queryByText('Edit Permissions')).toBeNull()
         expect(screen.queryByText('Manage Usage Rights')).toBeNull()
-        expect(screen.queryByText('Send To...')).toBeNull()
         expect(screen.queryByText('Copy To...')).toBeNull()
         expect(screen.queryByText('Move To...')).toBeNull()
         expect(screen.getByText('Delete')).toBeInTheDocument()
@@ -213,7 +205,6 @@ describe('ActionMenuButton', () => {
         expect(screen.getByText('Download')).toBeInTheDocument()
         expect(screen.getByText('Edit Permissions')).toBeInTheDocument()
         expect(screen.getByText('Manage Usage Rights')).toBeInTheDocument()
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
         expect(screen.getByText('Copy To...')).toBeInTheDocument()
         expect(screen.getByText('Move To...')).toBeInTheDocument()
         expect(screen.queryByText('Delete')).toBeNull()
@@ -233,38 +224,12 @@ describe('ActionMenuButton', () => {
         expect(screen.getByText('Download')).toBeInTheDocument()
         expect(screen.getByText('Edit Permissions')).toBeInTheDocument()
         expect(screen.queryByText('Manage Usage Rights')).toBeNull()
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
         expect(screen.getByText('Copy To...')).toBeInTheDocument()
         expect(screen.getByText('Move To...')).toBeInTheDocument()
         expect(screen.getByText('Delete')).toBeInTheDocument()
       })
     })
 
-    it('does not render items when locked by blueprint', async () => {
-      const user = userEvent.setup()
-      renderComponent({
-        ...defaultProps,
-        row: {
-          ...FAKE_FILES[0],
-          ...{restricted_by_master_course: true, is_master_course_child_content: true},
-        },
-      })
-
-      const button = screen.getByTestId('action-menu-button-large')
-      expect(button).toBeInTheDocument()
-
-      await user.click(button)
-      await waitFor(() => {
-        expect(screen.queryByText('Rename')).toBeNull()
-        expect(screen.getByText('Download')).toBeInTheDocument()
-        expect(screen.getByText('Edit Permissions')).toBeInTheDocument()
-        expect(screen.getByText('Manage Usage Rights')).toBeInTheDocument()
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
-        expect(screen.getByText('Copy To...')).toBeInTheDocument()
-        expect(screen.queryByText('Move To...')).toBeNull()
-        expect(screen.queryByText('Delete')).toBeNull()
-      })
-    })
 
     it('render small size button', async () => {
       renderComponent({...defaultProps, size: 'small'})
@@ -312,39 +277,6 @@ describe('ActionMenuButton', () => {
       await user.click(menuButton)
       await user.click(await renameButton())
       expect(await input()).toHaveValue(FAKE_FILES[0].name)
-    })
-
-    it('launches LTI on click', async () => {
-      const user = userEvent.setup()
-      const fileMenuTools = [
-        {
-          id: '1',
-          title: 'Tool',
-          base_url: 'http://example.com',
-          icon_url: '',
-        },
-      ]
-      renderComponent({...defaultProps}, {fileMenuTools})
-      const menuButton = screen.getByTestId('action-menu-button-large')
-      await user.click(menuButton)
-
-      const toolButton = await screen.findByText('Tool')
-      await user.click(toolButton)
-
-      expect(assignLocation).toHaveBeenCalledWith(`http://example.com&files[]=${FAKE_FILES[0].id}`)
-    })
-
-    it('displays multiple LTI tools', async () => {
-      const user = userEvent.setup()
-      const fileMenuTools = [
-        {id: '1', title: 'Tool1', base_url: 'http://toolone.com', icon_url: ''},
-        {id: '2', title: 'Tool2', base_url: 'http://tooltwo.com', icon_url: ''},
-      ]
-      renderComponent({...defaultProps}, {fileMenuTools})
-      const menuButton = screen.getByTestId('action-menu-button-large')
-      await user.click(menuButton)
-      expect(await screen.findByText('Tool1')).toBeInTheDocument()
-      expect(await screen.findByText('Tool2')).toBeInTheDocument()
     })
   })
 
@@ -416,19 +348,6 @@ describe('ActionMenuButton', () => {
       await waitFor(() => {
         expect(screen.getByRole('heading', {name: 'Rename'})).toBeInTheDocument()
       })
-    })
-
-    it('does not display LTI button', async () => {
-      const user = userEvent.setup()
-      const fileMenuTools = [
-        {id: '1', title: 'Tool1', base_url: 'http://toolone.com', icon_url: ''},
-      ]
-      renderComponent(folderProps, {fileMenuTools})
-      const menuButton = screen.getByTestId('action-menu-button-large')
-      await user.click(menuButton)
-      // necessary to make sure the menu is open
-      expect(await screen.findByText('Rename')).toBeInTheDocument()
-      expect(screen.queryByText('Tool1')).not.toBeInTheDocument()
     })
   })
 

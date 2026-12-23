@@ -39,7 +39,6 @@ describe('HistoryReducer', () => {
     items: [
       {
         assignment: {
-          anonymousGrading: false,
           gradingType: 'points',
           muted: false,
           name: 'Rustic Rubber Car',

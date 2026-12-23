@@ -18,9 +18,8 @@
 
 import React from 'react'
 import {cleanup, render as testingLibraryRender} from '@testing-library/react'
-import {getByText as domGetByText} from '@testing-library/dom'
 import ProfileTray from '../ProfileTray'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
@@ -43,17 +42,6 @@ const profileTabs = [
     id: 'bar',
     label: 'Bar',
     html_url: '/bar',
-  },
-  {
-    id: 'content_shares',
-    label: 'Shared Content',
-    html_url: '/shared',
-  },
-  {
-    id: 'external_tool',
-    label: 'External Tool',
-    html_url: '/accounts/1/external_tools/1?display=borderless',
-    type: 'external',
   },
   {
     id: 'nav_menu_link_42',
@@ -90,13 +78,6 @@ describe('ProfileTray', () => {
     getByText('Sample Student')
   })
 
-  it('renders external tool tabs with correct target attributes', () => {
-    queryClient.setQueryData(['profile'], profileTabs)
-    const {getByText} = render(<ProfileTray />)
-    const toolLink = getByText('External Tool').closest('a')
-    expect(toolLink).toHaveAttribute('target', '_blank')
-  })
-
   describe('nav_menu_link tabs', () => {
     it('opens in new tab', () => {
       queryClient.setQueryData(['profile'], profileTabs)
@@ -111,14 +92,6 @@ describe('ProfileTray', () => {
       const link = getByText('Custom Link').closest('a')
       const icon = link?.querySelector("svg[name='IconExternalLink']")
       expect(icon).toBeInTheDocument()
-    })
-
-    it('does not show external link icon for LTI external tools', () => {
-      queryClient.setQueryData(['profile'], profileTabs)
-      const {getByText} = render(<ProfileTray />)
-      const link = getByText('External Tool').closest('a')
-      const icon = link?.querySelector("svg[name='IconExternalLink']")
-      expect(icon).not.toBeInTheDocument()
     })
   })
 
@@ -135,15 +108,6 @@ describe('ProfileTray', () => {
     const {getByText} = render(<ProfileTray />)
     getByText('Foo')
     getByText('Bar')
-  })
-
-  it('renders the unread count badge on Shared Content', () => {
-    queryClient.setQueryData(['profile'], profileTabs)
-    queryClient.setQueryData(['unread_count', 'content_shares'], 12)
-    const {getByRole} = render(<ProfileTray />)
-    const link = getByRole('link', {name: /Shared Content/})
-    expect(link).toBeInTheDocument()
-    domGetByText(link, '12 unread.')
   })
 
   it('renders the Accessibility Settings section', () => {

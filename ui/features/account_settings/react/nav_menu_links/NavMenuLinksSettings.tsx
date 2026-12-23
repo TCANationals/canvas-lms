@@ -32,7 +32,7 @@ import {
 import {useState} from 'react'
 import {AddLinkModal} from '@canvas/nav-menu-links/react/components/AddLinkModal'
 import {Tag} from '@instructure/ui-tag'
-import {confirmDanger} from '@instructure/platform-instui-bindings'
+import {confirmDanger} from '@canvas/instui-bindings'
 
 const I18n = createI18nScope('account_settings')
 
@@ -171,7 +171,6 @@ function NavMenuLink({label, url, placements, onDeleteRequest}: NavMenuLinkProps
             withBackground={false}
             withBorder={false}
             renderIcon={IconTrashLine}
-            data-pendo="navigation-menu-delete"
             onClick={onDeleteRequest}
           />
         </div>

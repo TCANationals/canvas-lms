@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import MessageStudentsWhoHelper from './shared/grading/messageStudentsWhoHelper'
 import type {GlobalEnv} from '@canvas/global/env/GlobalEnv.d'
 import {GlobalInst} from '@canvas/global/inst/GlobalInst'
 import {GlobalRemotes} from '@canvas/global/remotes/GlobalRemotes'
@@ -91,9 +90,6 @@ declare global {
     REMOTES: GlobalRemotes
 
     webkitSpeechRecognition: any
-    messageStudents: (
-      options: ReturnType<typeof MessageStudentsWhoHelper.sendMessageStudentsWho>,
-    ) => void
     updateGrades: () => void
 
     bundles: string[]

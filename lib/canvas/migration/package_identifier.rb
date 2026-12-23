@@ -26,6 +26,7 @@ module Canvas::Migration
     attr_reader :type, :converter
 
     COMMON_CARTRIDGE_REGEX = /IMS(?: Thin)? Common Cartridge/i
+    UNSUPPORTED_BACKUP_FILES = %w[moodle.xml moodle_backup.xml AngelManifest.xml angelData.xml].freeze
 
     def initialize(archive)
       @archive = archive
@@ -41,54 +42,24 @@ module Canvas::Migration
         return check_flat_xml_file
       end
 
-      if @archive.find_entry("AngelManifest.xml")
-        :angel_7_4
-      elsif @archive.find_entry("angelData.xml")
-        :angel_7_3
-      elsif @archive.find_entry("moodle.xml")
-        :moodle_1_9
-      elsif @archive.find_entry("moodle_backup.xml")
-        :moodle_2
-      elsif @archive.find_entry("imsmanifest.xml")
-        data = @archive.read("imsmanifest.xml")
-        doc = create_xml_doc(data)
+      # A course backup can contain a secondary manifest. Never import only part of it.
+      return :unknown if UNSUPPORTED_BACKUP_FILES.any? { |name| @archive.find_entry(name) }
+      return :unknown unless @archive.find_entry("imsmanifest.xml")
 
-        if COMMON_CARTRIDGE_REGEX.match?(get_node_val(doc, "metadata schema"))
-          if doc.at_css(%(resources resource[href="#{CC::CCHelper::COURSE_SETTINGS_DIR}/#{CC::CCHelper::SYLLABUS}"] file[href="#{CC::CCHelper::COURSE_SETTINGS_DIR}/#{CC::CCHelper::COURSE_SETTINGS}"])) ||
-             doc.at_css(%(resources resource[href="#{CC::CCHelper::COURSE_SETTINGS_DIR}/#{CC::CCHelper::CANVAS_EXPORT_FLAG}"]))
-            :canvas_cartridge
-          elsif get_node_val(doc, "metadata schemaversion") == "1.0.0"
-            :common_cartridge_1_0
-          elsif get_node_val(doc, "metadata schemaversion") == "1.1.0"
-            :common_cartridge_1_1
-          elsif get_node_val(doc, "metadata schemaversion") == "1.2.0"
-            :common_cartridge_1_2
-          elsif get_node_val(doc, "metadata schemaversion") == "1.3.0"
-            :common_cartridge_1_3
-          end
-        elsif has_namespace(doc, "http://www.blackboard.com/content-packaging")
-          :bb_learn
-        elsif has_namespace(doc, "http://desire2learn.com/xsd/d2lcp")
-          :d2l
-        elsif has_namespace(doc, "http://www.webct.com/xsd/cisv3")
-          :webct # only quizzes are supported
-        elsif has_namespace(doc, "http://www.webct.com/IMS")
-          :webct_4_1
-        elsif has_namespace(doc, "http://www.adlnet.org/xsd/adl_cp_rootv1p1")
-          :scorm_1_1
-        elsif has_namespace(doc, "http://www.adlnet.org/xsd/adlcp_rootv1p2")
-          :scorm_1_2
-        elsif has_namespace(doc, "http://www.adlnet.org/xsd/adlcp_v1p3")
-          :scorm_1_3 # scorm 2004
-        elsif doc.at_css("resources resource[type^=ims_qti]") ||
-              doc.at_css("resources resource[type^=imsqti]")
-          :qti
-        else
-          # generic IMS Content Package?
-          :unknown_ims_cp_package
-        end
-      else
-        :unknown
+      doc = create_xml_doc(@archive.read("imsmanifest.xml"))
+      return :unknown unless COMMON_CARTRIDGE_REGEX.match?(get_node_val(doc, "metadata schema"))
+
+      if doc.at_css(%(resources resource[href="#{CC::CCHelper::COURSE_SETTINGS_DIR}/#{CC::CCHelper::SYLLABUS}"] file[href="#{CC::CCHelper::COURSE_SETTINGS_DIR}/#{CC::CCHelper::COURSE_SETTINGS}"])) ||
+         doc.at_css(%(resources resource[href="#{CC::CCHelper::COURSE_SETTINGS_DIR}/#{CC::CCHelper::CANVAS_EXPORT_FLAG}"]))
+        return :canvas_cartridge
+      end
+
+      case get_node_val(doc, "metadata schemaversion")
+      when "1.0.0" then :common_cartridge_1_0
+      when "1.1.0" then :common_cartridge_1_1
+      when "1.2.0" then :common_cartridge_1_2
+      when "1.3.0" then :common_cartridge_1_3
+      else :unknown
       end
     rescue
       # Not a valid archive file
@@ -111,10 +82,6 @@ module Canvas::Migration
       else
         :unknown
       end
-    end
-
-    def has_namespace(node, namespace)
-      node.namespaces.values.any? { |ns| ns =~ /#{namespace}/i }
     end
 
     def find_converter

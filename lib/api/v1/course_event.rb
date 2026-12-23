@@ -32,7 +32,6 @@ module Api::V1::CourseEvent
       course: Shard.relative_id_for(event.course_id, Shard.current, Shard.current),
       page_view: event.request_id && PageView.find_by(id: event.request_id).try(:id),
       user: Shard.relative_id_for(event.user_id, Shard.current, Shard.current),
-      sis_batch: Shard.relative_id_for(event.sis_batch_id, Shard.current, Shard.current)
     }.transform_values(&:to_s)
 
     # Since copied/reset events relate to another course lets put that where it
@@ -79,7 +78,6 @@ module Api::V1::CourseEvent
     {
       "events.course" => templated_url(:api_v1_course_url, "{events.course}"),
       "events.user" => nil,
-      "events.sis_batch" => nil
     }
   end
 

@@ -55,18 +55,13 @@ module Importers
       bank_map = migration.context.assessment_question_banks.reload.index_by(&:migration_id)
       bank_map[CC::CCHelper.create_key(default_title, "assessment_question_bank")] = default_bank if default_bank
 
-      if migration.for_master_course_import? && data["assessment_question_banks"]
-        data["assessment_question_banks"].each do |aqb_hash|
-          mig_id = aqb_hash["migration_id"]
-          bank = bank_map[mig_id]
-          next unless bank # only include pre-existing banks
+      data[:assessment_question_banks]&.each do |bank|
+        next unless bank[:count] == 0 && migration.import_object?("assessment_question_banks", bank[:migration_id])
 
-          bank.mark_as_importing!(migration)
-          next if bank.edit_types_locked_for_overwrite_on_import.include?(:content)
-
-          aq_ids = questions.select { |aq| aq["question_bank_migration_id"] == mig_id }.filter_map { |aq| aq["assessment_question_id"] }
-          bank.assessment_questions.active.where.not(migration_id: aq_ids).update_all(workflow_state: "deleted")
-        end
+        record = bank_map[bank[:migration_id]] || migration.context.assessment_question_banks.temp_record
+        record.assign_attributes(migration_id: bank[:migration_id], title: bank[:title], workflow_state: "active")
+        record.save!
+        migration.add_imported_item(record) if record.previously_new_record?
       end
 
       questions.each do |question|
@@ -102,7 +97,6 @@ module Importers
           question_bank.workflow_state = "active"
         end
 
-        question_bank.mark_as_importing!(migration)
         if question_bank.new_record?
           question_bank.save!
           migration.add_imported_item(question_bank)
@@ -112,11 +106,6 @@ module Importers
         end
 
         begin
-          # don't overwrite any existing assessment question content if the bank or any questions have been updated downstream
-          next if migration.for_master_course_import? &&
-                  question["assessment_question_id"] &&
-                  question_bank.edit_types_locked_for_overwrite_on_import.include?(:content)
-
           question = import_from_migration(question, migration.context, migration, question_bank)
           question_data[:aq_data][question["migration_id"]] = question
         rescue
@@ -142,9 +131,6 @@ module Importers
 
       import_warnings = hash.delete(:import_warnings) || []
       if (error = hash.delete(:import_error))
-        import_warnings << error
-      end
-      if (error = hash.delete(:qti_error))
         import_warnings << error
       end
 
@@ -185,16 +171,11 @@ module Importers
     def self.prep_for_import(hash, migration, item_type)
       return hash if hash[:prepped_for_import]
 
-      if hash[:is_cc_pattern_match]
-        migration.add_unique_warning(:cc_pattern_match,
-                                     t("This package includes the question type, Pattern Match, which is not compatible with Canvas. We have converted the question type to Fill in the Blank"))
-      end
-
-      %i[question_text correct_comments_html incorrect_comments_html neutral_comments_html more_comments_html].each do |field|
+      %i[question_text text_after_answers comments_html correct_comments_html incorrect_comments_html neutral_comments_html more_comments_html].each do |field|
         next unless hash[field].present?
 
         hash[field] = migration.convert_html(
-          hash[field], item_type, hash[:migration_id], field, remove_outer_nodes_if_one_child: true
+          hash[field], item_type, hash[:migration_id], field
         )
       end
 
@@ -218,12 +199,18 @@ module Importers
           next unless answer[field].present?
 
           answer[field] = migration.convert_html(
-            answer[field], item_type, hash[:migration_id], key, remove_outer_nodes_if_one_child: true
+            answer[field], item_type, hash[:migration_id], key
           )
         end
         if answer[:comments].present? && answer[:comments] == answer[:comments_html]
           answer.delete(:comments_html)
         end
+      end
+
+      hash[:matches]&.each_with_index do |match, i|
+        next if match[:html].blank?
+
+        match[:html] = migration.convert_html(match[:html], item_type, hash[:migration_id], "match #{i} html")
       end
 
       hash[:prepped_for_import] = true

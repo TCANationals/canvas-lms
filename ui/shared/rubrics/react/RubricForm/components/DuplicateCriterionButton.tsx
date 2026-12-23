@@ -24,11 +24,10 @@ import {Tooltip} from '@instructure/ui-tooltip'
 const I18n = createI18nScope('rubrics-criteria-row')
 
 type DuplicateCriterionButtonProps = {
-  disabled: boolean
   onClick: () => void
 }
 
-export const DuplicateCriterionButton = ({disabled, onClick}: DuplicateCriterionButtonProps) => {
+export const DuplicateCriterionButton = ({onClick}: DuplicateCriterionButtonProps) => {
   const label = I18n.t('Duplicate Criterion')
 
   return (
@@ -41,7 +40,6 @@ export const DuplicateCriterionButton = ({disabled, onClick}: DuplicateCriterion
         size="small"
         themeOverride={{smallHeight: '18px'}}
         data-testid="rubric-criteria-row-duplicate-button"
-        disabled={disabled}
       >
         <IconDuplicateLine />
       </IconButton>

@@ -17,7 +17,6 @@
  */
 
 import {difference, isEmpty, union, find} from 'es-toolkit/compat'
-import AssignmentOverride from '@canvas/assignments/backbone/models/AssignmentOverride'
 
 const CardActions = {
   // -------------------
@@ -33,8 +32,6 @@ const CardActions = {
       return this.handleGroupAdd(newAssignee, overridesFromRow)
     } else if (newAssignee.course_id) {
       return this.handleCourseAdd(newAssignee, overridesFromRow)
-    } else if (newAssignee.noop_id) {
-      return this.handleNoopAdd(newAssignee, overridesFromRow)
     } else {
       return this.handleStudentAdd(newAssignee, overridesFromRow)
     }
@@ -103,21 +100,6 @@ const CardActions = {
     return this.addStudentToExistingAdhocOverride(assignee, freshOverride, overridesFromRow)
   },
 
-  // -- Adding Noop --
-
-  handleNoopAdd(assignee, overridesFromRow) {
-    const newOverride = this.newOverrideForCard({
-      noop_id: assignee.noop_id,
-      title: assignee.name,
-    })
-
-    if (assignee == AssignmentOverride.conditionalRelease) {
-      overridesFromRow = this.removeDefaultSection(overridesFromRow)
-    }
-
-    return union(overridesFromRow, [newOverride])
-  },
-
   // -------------------
   //  Removing Assignees
   // -------------------
@@ -127,8 +109,6 @@ const CardActions = {
       return this.handleSectionRemove(assigneeToRemove, overridesFromRow)
     } else if (assigneeToRemove.group_id) {
       return this.handleGroupRemove(assigneeToRemove, overridesFromRow)
-    } else if (assigneeToRemove.noop_id) {
-      return this.handleNoopRemove(assigneeToRemove, overridesFromRow)
     } else {
       return this.handleStudentRemove(assigneeToRemove, overridesFromRow)
     }
@@ -140,10 +120,6 @@ const CardActions = {
 
   handleGroupRemove(assigneeToRemove, overridesFromRow) {
     return this.removeForType('group_id', assigneeToRemove, overridesFromRow)
-  },
-
-  handleNoopRemove(assigneeToRemove, overridesFromRow) {
-    return this.removeForType('noop_id', assigneeToRemove, overridesFromRow)
   },
 
   removeForType(selector, assigneeToRemove, overridesFromRow) {
@@ -158,10 +134,6 @@ const CardActions = {
       override => override[selector] == assigneeToRemove[selector],
     )
     return difference(overridesFromRow, [overrideToRemove])
-  },
-
-  removeDefaultSection(overridesFromRow) {
-    return this.handleAssigneeRemove({course_section_id: '0'}, overridesFromRow)
   },
 
   handleStudentRemove(assigneeToRemove, overridesFromRow) {
@@ -195,13 +167,6 @@ const CardActions = {
       lock_at_overridden: !!dates.lock_at,
       unlock_at: dates.unlock_at,
       unlock_at_overridden: !!dates.unlock_at,
-      reply_to_topic_due_at: dates.reply_to_topic_due_at,
-      reply_to_topic_due_at_overridden: !!dates.reply_to_topic_due_at,
-      required_replies_due_at: dates.required_replies_due_at,
-      required_replies_due_at_overridden: !!dates.required_replies_due_at,
-      peer_review_due_at: dates.peer_review_due_at,
-      peer_review_available_from: dates.peer_review_available_from,
-      peer_review_available_to: dates.peer_review_available_to,
       rowKey,
     }
 

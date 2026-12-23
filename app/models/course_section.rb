@@ -37,15 +37,7 @@ class CourseSection < ApplicationRecord
   has_many :admin_enrollments, -> { where(type: %w[TaEnrollment TeacherEnrollment DesignerEnrollment]) }, class_name: "Enrollment"
   has_many :users, through: :enrollments
   has_many :course_account_associations
-  has_many :calendar_events, as: :context, inverse_of: :context
   has_many :assignment_overrides, as: :set, dependent: :destroy
-  has_many :discussion_topic_section_visibilities,
-           lambda {
-             where("discussion_topic_section_visibilities.workflow_state<>'deleted'")
-           },
-           dependent: :destroy
-  has_many :discussion_topics, through: :discussion_topic_section_visibilities
-  has_many :course_paces, dependent: :destroy
 
   before_validation :infer_defaults, :verify_unique_sis_source_id, :verify_unique_integration_id
   validates :course_id, :root_account_id, :workflow_state, presence: true
@@ -53,13 +45,10 @@ class CourseSection < ApplicationRecord
   validates :name, length: { maximum: maximum_string_length, allow_blank: false }
   validate :validate_section_dates
 
-  has_many :sis_post_grades_statuses
-
   before_save :maybe_touch_all_enrollments
   after_save :update_account_associations_if_changed
   after_save :delete_enrollments_later_if_deleted
   after_save :update_enrollment_states_if_necessary
-  after_save :republish_course_pace_if_needed
 
   include StickySisFields
 
@@ -92,14 +81,6 @@ class CourseSection < ApplicationRecord
     end
   end
 
-  def participating_observers
-    User.observing_students_in_course(participating_students.map(&:id), course.id)
-  end
-
-  def participating_observers_by_date
-    User.observing_students_in_course(participating_students_by_date.map(&:id), course.id)
-  end
-
   def participating_students
     course.participating_students.where(enrollments: { course_section_id: self })
   end
@@ -117,19 +98,14 @@ class CourseSection < ApplicationRecord
   end
 
   def participants(opts = {})
-    ps = nil
     if opts[:by_date]
-      ps = participating_students_by_date + participating_admins_by_date
-      ps += participating_observers_by_date if opts[:include_observers]
+      participating_students_by_date + participating_admins_by_date
     else
-      ps = participating_students + participating_admins
-      ps += participating_observers if opts[:include_observers]
+      participating_students + participating_admins
     end
-    ps
   end
 
   delegate :available?, to: :course
-
   def concluded?
     now = Time.zone.now
     if end_at && restrict_enrollments_to_section_dates
@@ -173,17 +149,6 @@ class CourseSection < ApplicationRecord
 
     given { |user| course.account_membership_allows(user, :read_roster) }
     can :read
-
-    given do |user, _session|
-      if user
-        enrollments = user.enrollments.shard(self).active_by_date.where(course:)
-        enrollments.where(limit_privileges_to_course_section: false).or(enrollments.where(course_section: self)).any? { |e| e.has_permission_to?(:manage_calendar) }
-      end
-    end
-    can :manage_calendar
-
-    given { |user| course.account_membership_allows(user, :manage_calendar) }
-    can :manage_calendar
 
     given do |user, _session|
       user && course.sections_visible_to(user).where(id: self).exists?
@@ -244,12 +209,6 @@ class CourseSection < ApplicationRecord
     raise "Course required" unless course
 
     self.root_account_id = course.root_account_id || Account.default.id
-    # This is messy, and I hate it.
-    # The SIS import actually gives us three names for a section
-    #   and I don't know which one is best, or which one to show.
-    # Here's the current plan:
-    # - otherwise, just use name
-    # - use the method display_name to consolidate this logic
     self.name ||= course.name if default_section
     self.name ||= "#{course.name} #{Time.zone.today}"
   end
@@ -288,7 +247,6 @@ class CourseSection < ApplicationRecord
     old_course.course_sections.reset
     course.course_sections.reset
     assignment_overrides.active.destroy_all
-    discussion_topic_section_visibilities.active.destroy_all
 
     enrollment_data = all_enrollments.pluck(:id, :user_id)
     enrollment_ids = enrollment_data.map(&:first)
@@ -393,37 +351,12 @@ class CourseSection < ApplicationRecord
     self.workflow_state = "deleted"
     enrollments.not_fake.each(&:destroy)
     assignment_overrides.each(&:destroy)
-    discussion_topic_section_visibilities&.each(&:destroy)
     result = save!
     delay_if_production(
       priority: Delayed::LOW_PRIORITY,
       strand: "RemoveSectionFromGradebookFilters:#{global_course_id}"
     ).remove_from_gradebook_filters
     result
-  end
-
-  def self.destroy_batch(batch, sis_batch: nil, batch_mode: false)
-    raise ArgumentError, "Cannot call with more than 1000 sections" if batch.count > 1000
-
-    cs = CourseSection.where(id: batch).select(:id, :workflow_state).to_a
-    data = SisBatchRollBackData.build_dependent_data(sis_batch:, contexts: cs, updated_state: "deleted", batch_mode_delete: batch_mode)
-    CourseSection.where(id: cs.map(&:id)).update_all(workflow_state: "deleted", updated_at: Time.zone.now)
-    Enrollment.where(course_section_id: cs.map(&:id)).active.find_in_batches do |e_batch|
-      GuardRail.activate(:primary) do
-        new_data = Enrollment::BatchStateUpdater.destroy_batch(e_batch, sis_batch:, batch_mode:)
-        data.push(*new_data)
-        SisBatchRollBackData.bulk_insert_roll_back_data(data)
-        data = []
-      end
-    end
-
-    SisBatchRollBackData.bulk_insert_roll_back_data(data) if data.any?
-
-    AssignmentOverride.where(set_type: "CourseSection", set_id: cs.map(&:id)).find_each(&:destroy)
-    DiscussionTopicSectionVisibility.where(course_section_id: cs.map(&:id)).find_in_batches do |d_batch|
-      DiscussionTopicSectionVisibility.where(id: d_batch).update_all(workflow_state: "deleted")
-    end
-    cs.count
   end
 
   scope :active, -> { where("course_sections.workflow_state<>'deleted'") }
@@ -440,13 +373,6 @@ class CourseSection < ApplicationRecord
       EnrollmentState.delay_if_production(n_strand: ["invalidate_enrollment_states", global_root_account_id])
                      .invalidate_states_for_course_or_section(self)
     end
-  end
-
-  def republish_course_pace_if_needed
-    return unless saved_changes.keys.intersect?(%w[start_at conclude_at restrict_enrollments_to_section_dates])
-    return unless course.enable_course_paces?
-
-    course_paces.published.find_each(&:create_publish_progress)
   end
 
   def users_visible_to(user, opts = {})

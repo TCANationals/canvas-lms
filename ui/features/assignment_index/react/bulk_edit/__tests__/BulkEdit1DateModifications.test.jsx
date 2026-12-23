@@ -45,9 +45,15 @@ function standardAssignmentResponse() {
           lock_at: '2020-04-11T00:00:00Z',
           can_edit: true,
         },
+      ],
+    },
+    {
+      id: 'assignment_3',
+      name: 'Third Assignment',
+      can_edit: true,
+      all_dates: [
         {
-          id: 'override_1',
-          title: '2 students',
+          base: true,
           unlock_at: '2020-03-29T00:00:00Z',
           due_at: '2020-03-30T00:00:00Z',
           lock_at: '2020-04-21T00:00:00Z',
@@ -66,19 +72,16 @@ function standardAssignmentResponse() {
 
 function restrictedAssignmentResponse() {
   const data = standardAssignmentResponse()
-  data[0].all_dates[1].can_edit = false
-  data[0].all_dates[1].in_closed_grading_period = true
-  data[0].all_dates.push({
-    id: 'override_2',
-    title: 'blah',
-    unlock_at: '2020-03-20T00:00:00Z',
-    due_at: '2020-03-21T00:00:00Z',
-    lock_at: '2020-03-22T00:00:00Z',
-    can_edit: false,
-  })
-  data[1].can_edit = false
   data[1].all_dates[0].can_edit = false
-  data[1].moderated_grading = true
+  data[1].all_dates[0].in_closed_grading_period = true
+  data[2].can_edit = false
+  data[2].all_dates[0].can_edit = false
+  data.push({
+    id: 'assignment_4',
+    name: 'Fourth Assignment',
+    can_edit: false,
+    all_dates: [{base: true, unlock_at: null, due_at: null, lock_at: null, can_edit: false}],
+  })
   return data
 }
 
@@ -221,7 +224,7 @@ describe('Assignment Bulk Edit Dates - Date Modifications', () => {
   })
 
   it('disables non-editable dates', async () => {
-    const {getByTitle, getAllByLabelText} = await renderBulkEditAndWait(
+    const {getByTitle, getAllByTitle, getAllByLabelText} = await renderBulkEditAndWait(
       {},
       restrictedAssignmentResponse(),
     )
@@ -232,8 +235,7 @@ describe('Assignment Bulk Edit Dates - Date Modifications', () => {
     const lockAtInputs = getAllByLabelText('Available Until')
     expect(lockAtInputs.map(i => i.disabled)).toEqual([false, true, true, true])
     expect(getByTitle('In closed grading period')).toBeInTheDocument()
-    expect(getByTitle('Only the moderator can edit this assignment')).toBeInTheDocument()
-    expect(getByTitle('You do not have permission to edit this assignment')).toBeInTheDocument()
+    expect(getAllByTitle('You do not have permission to edit this assignment')).toHaveLength(2)
   })
 
   it('deals with too many dates', async () => {

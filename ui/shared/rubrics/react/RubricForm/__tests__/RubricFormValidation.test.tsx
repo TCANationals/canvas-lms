@@ -31,28 +31,14 @@ import {fireEvent, render, waitFor} from '@testing-library/react'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {RubricForm, type RubricFormComponentProp} from '../index'
 import * as RubricFormQueries from '../queries/RubricFormQueries'
-import {destroyContainer as destroyFlashAlertContainer} from '@instructure/platform-alerts'
-import {queryClient} from '@instructure/platform-query'
+import {destroyContainer as destroyFlashAlertContainer} from '@canvas/alerts'
+import {queryClient} from '@canvas/query'
 import {RUBRICS_QUERY_RESPONSE} from './fixtures'
 
 vi.mock('../queries/RubricFormQueries', async () => ({
   ...await vi.importActual('../queries/RubricFormQueries'),
   saveRubric: vi.fn(),
 }))
-
-const ROOT_OUTCOME_GROUP = {
-  id: '1',
-  title: 'Root Outcome Group',
-  vendor_guid: '12345',
-  subgroups_url: 'https://example.com/subgroups',
-  outcomes_url: 'https://example.com/outcomes',
-  can_edit: true,
-  import_url: 'https://example.com/import',
-  context_id: '1',
-  context_type: 'Account',
-  description: 'Root Outcome Group Description',
-  url: 'https://example.com/root',
-}
 
 describe.skip('RubricForm Title Validation Tests', () => {
   beforeEach(() => {
@@ -71,14 +57,12 @@ describe.skip('RubricForm Title Validation Tests', () => {
     return render(
       <MockedQueryProvider>
         <RubricForm
-          rootOutcomeGroup={ROOT_OUTCOME_GROUP}
           criterionUseRangeEnabled={false}
           canManageRubrics={true}
           onCancel={() => {}}
           onSaveRubric={() => {}}
           accountId="1"
           showAdditionalOptions={true}
-          aiRubricsEnabled={false}
           {...props}
         />
       </MockedQueryProvider>,
@@ -254,7 +238,6 @@ describe.skip('RubricForm Title Validation Tests', () => {
           rubricAssociation: {
             hidePoints: false,
             hideScoreTotal: false,
-            hideOutcomeResults: false,
             id: '1',
             useForGrading: false,
             associationType: 'Account',
@@ -346,7 +329,6 @@ describe.skip('RubricForm Title Validation Tests', () => {
           rubricAssociation: {
             hidePoints: false,
             hideScoreTotal: false,
-            hideOutcomeResults: false,
             id: '1',
             useForGrading: false,
             associationType: 'Account',

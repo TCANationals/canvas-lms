@@ -20,7 +20,6 @@ import {map} from 'es-toolkit/compat'
 import 'jquery-migrate'
 import {createGradebook, setFixtureHtml} from './GradebookSpecHelper'
 import ContentFilterDriver from '@canvas/grading/content-filters/ContentFilterDriver'
-import PostGradesStore from '../../SISGradePassback/PostGradesStore'
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="fixtures"></div>'
@@ -420,18 +419,10 @@ describe('Gradebook#updateSectionFilterVisibility', () => {
 
 describe('Gradebook#updateCurrentSection', () => {
   let gradebook
-  let postGradesStore
 
   beforeEach(() => {
-    postGradesStore = PostGradesStore({
-      course: {id: '1', sis_id: null},
-      selected: {id: '1', type: 'course'},
-    })
-    postGradesStore.setSelectedSection = vi.fn()
-
     gradebook = createGradebook({
       settings_update_url: '/settingUrl',
-      postGradesStore: postGradesStore,
     })
     gradebook.saveSettings = vi.fn().mockResolvedValue({})
     gradebook.updateSectionFilterVisibility = vi.fn()
@@ -440,17 +431,6 @@ describe('Gradebook#updateCurrentSection', () => {
   test('updates the filter setting with the given section id', () => {
     gradebook.updateCurrentSection('2001')
     expect(gradebook.getFilterRowsBySetting('sectionId')).toBe('2001')
-  })
-
-  test('sets the selected section on the post grades store', () => {
-    gradebook.updateCurrentSection('2001')
-    expect(postGradesStore.setSelectedSection).toHaveBeenCalledTimes(3)
-  })
-
-  test('includes the selected section when updating the post grades store', () => {
-    gradebook.updateCurrentSection('2001')
-    const [sectionId] = postGradesStore.setSelectedSection.mock.calls[2]
-    expect(sectionId).toBe('2001')
   })
 
   test('saves settings', () => {
@@ -557,9 +537,9 @@ describe('Gradebook#filterAssignments', () => {
         assignment_group: {position: 1},
         id: '2304',
         position: 4,
-        name: 'attendance',
+        name: 'on_paper',
         published: true,
-        submission_types: ['attendance'],
+        submission_types: ['on_paper'],
         assignment_group_id: '1',
         module_ids: ['1'],
       },
@@ -639,7 +619,6 @@ describe('Gradebook#filterAssignments', () => {
       ],
     }
     gradebook.gridDisplaySettings.showUnpublishedAssignments = true
-    gradebook.show_attendance = true
     gradebook.setAssignmentsLoaded()
     gradebook.setSubmissionsLoaded(true)
   })
@@ -673,18 +652,6 @@ describe('Gradebook#filterAssignments', () => {
     gradebook.gridDisplaySettings.showUnpublishedAssignments = true
     const filteredAssignments = gradebook.filterAssignments(assignments)
     expect(filteredAssignments.findIndex(assignment => assignment.id === '2302')).not.toBe(-1)
-  })
-
-  test('excludes "attendance" assignments when "show_attendance" is false', () => {
-    gradebook.show_attendance = false
-    const filteredAssignments = gradebook.filterAssignments(assignments)
-    expect(filteredAssignments.findIndex(assignment => assignment.id === '2304')).toBe(-1)
-  })
-
-  test('includes "attendance" assignments when "show_attendance" is true', () => {
-    gradebook.show_attendance = true
-    const filteredAssignments = gradebook.filterAssignments(assignments)
-    expect(filteredAssignments.findIndex(assignment => assignment.id === '2304')).not.toBe(-1)
   })
 
   test('includes assignments from all grading periods when not filtering by grading period', () => {

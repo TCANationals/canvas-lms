@@ -16,17 +16,13 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {datetimeString} from '@canvas/datetime/date-functions'
-import iframeAllowances from '@canvas/external-apps/iframeAllowances'
 import StatusPill from '@canvas/grading-status-pill'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
+import {isGradingConflict, rubricDraft, showGradingConflict} from '@canvas/grading/GradingConflict'
 import OutlierScoreHelper from '@canvas/grading/OutlierScoreHelper'
-import {isPostable, similarityIcon} from '@canvas/grading/SubmissionHelper'
-import type {SubmissionOriginalityData} from '@canvas/grading/grading.d'
-import turnitinScoreTemplate from '@canvas/grading/jst/_turnitinScore.handlebars'
-import vericiteScoreTemplate from '@canvas/grading/jst/_vericiteScore.handlebars'
-import {originalityReportSubmissionKey} from '@canvas/grading/originalityReportHelper'
+import {isPostable} from '@canvas/grading/SubmissionHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import numberHelper from '@canvas/i18n/numberHelper'
 import round from '@canvas/round'
@@ -36,7 +32,6 @@ import userSettings from '@canvas/user-settings'
 import natcompare from '@canvas/util/natcompare'
 import htmlEscape from '@instructure/html-escape'
 import * as tz from '@instructure/moment-utils'
-import {Alert} from '@instructure/ui-alerts'
 import {IconButton} from '@instructure/ui-buttons'
 import {
   IconCheckMarkIndeterminateLine,
@@ -47,33 +42,25 @@ import {Pill} from '@instructure/ui-pill'
 import {Tooltip} from '@instructure/ui-tooltip'
 import type JQuery from 'jquery'
 import $ from 'jquery'
-import {isEqual, keyBy, filter, find, includes, map, reject, some, values} from 'es-toolkit/compat'
+import {isEqual, keyBy, filter, includes, map, reject, some, values} from 'es-toolkit/compat'
 import qs from 'qs'
 import React, {useRef} from 'react'
 import {legacyUnmountComponentAtNode, legacyRender, render} from '@canvas/react'
 import JQuerySelectorCache from '../JQuerySelectorCache'
-import QuizzesNextSpeedGrading from '../QuizzesNextSpeedGrading'
 import {
   determineSubmissionSelection,
   makeSubmissionUpdateRequest,
 } from '../SpeedGraderStatusMenuHelpers'
-import turnitinInfoTemplate from '../jst/_turnitinInfo.handlebars'
-import vericiteInfoTemplate from '../jst/_vericiteInfo.handlebars'
 import speechRecognitionTemplate from '../jst/speech_recognition.handlebars'
 import studentViewedAtTemplate from '../jst/student_viewed_at.handlebars'
 import submissionsDropdownTemplate from '../jst/submissions_dropdown.handlebars'
 import unsubmittedCommentsTemplate from '../jst/unsubmitted_comment.handlebars'
-import AssessmentAuditButton from '../react/AssessmentAuditTray/components/AssessmentAuditButton'
-import AssessmentAuditTray from '../react/AssessmentAuditTray/index'
 import CommentArea from '../react/CommentArea'
 import GradeLoadingSpinner from '../react/GradeLoadingSpinner'
 import PostPolicies from '../react/PostPolicies/index'
 import RubricAssessmentWrapper from '../react/RubricAssessmentWrapper'
-import ScreenCaptureIcon from '../react/ScreenCaptureIcon'
 import SpeedGraderAlerts from '../react/SpeedGraderAlerts'
-import SpeedGraderProvisionalGradeSelector from '../react/SpeedGraderProvisionalGradeSelector'
 import SpeedGraderStatusMenu from '../react/SpeedGraderStatusMenu'
-import {LtiAssetReportsForSpeedgraderWrapper} from '@canvas/lti-asset-processor/react/LtiAssetReportsForSpeedgraderWrapper'
 import useStore from '../stores/index'
 import type {
   Attachment,
@@ -85,9 +72,6 @@ import type {
   GradingError,
   GradingPeriod,
   HistoricalSubmission,
-  ProvisionalCrocodocUrl,
-  ProvisionalGrade,
-  RubricAssessment,
   ScoringSnapshot,
   SpeedGrader,
   SpeedGraderResponse,
@@ -110,15 +94,7 @@ import {
   renderSettingsMenu,
   renderStatusMenu,
   rubricAssessmentToPopulate,
-  setupAnonymizableAuthorId,
-  setupAnonymizableId,
-  setupAnonymizableStudentId,
-  setupAnonymizableUserId,
-  setupAnonymousGraders,
-  setupIsAnonymous,
-  setupIsModerated,
   speedGraderJSONErrorFn,
-  tearDownAssessmentAuditTray,
   teardownHandleStatePopped,
   teardownSettingsMenu,
   unexcuseSubmission,
@@ -149,20 +125,12 @@ import type {GlobalEnv} from '@canvas/global/env/GlobalEnv.d'
 import type {GradeStatusUnderscore} from '@canvas/grading/accountGradingStatus'
 import type {
   RubricAssessmentUnderscore,
-  RubricOutcomeUnderscore,
   RubricUnderscoreType,
 } from '@canvas/rubrics/react/utils'
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
 import {windowAlert} from '@canvas/util/globalUtils'
 import replaceTags from '@canvas/util/replaceTags'
-import {isPreviewable} from '@instructure/canvas-rce/es/rce/plugins/shared/Previewable'
-import type {Root} from 'react-dom/client'
-import {AmsLoader} from '@canvas/ams/react/AmsLoader'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
-import {SpeedGraderCheckpointsWrapper} from '../react/SpeedGraderCheckpoints/SpeedGraderCheckpointsWrapper'
-import {SpeedGraderDiscussionsNavigation2} from '../react/SpeedGraderDiscussionsNavigation2'
-import {StudentUserIdOrAnonymousId} from '@canvas/lti-asset-processor/shared-with-sg/replicated/queries/getLtiAssetReports'
-import {ensureCompatibleSubmissionType} from '@canvas/lti-asset-processor/shared-with-sg/replicated/types/LtiAssetReports'
 
 declare global {
   interface Window {
@@ -179,51 +147,29 @@ declare const ENV: GlobalEnv & EnvGradebookSpeedGrader
 const I18n = createI18nScope('speed_grader')
 const STACKED_HEADER_CUTOFF_WIDTH = '800px'
 const selectors = new JQuerySelectorCache()
-const SPEED_GRADER_LTI_ASSET_REPORTS_MOUNT_POINT = 'speed_grader_lti_asset_reports_mount_point'
 const SPEED_GRADER_COMMENT_TEXTAREA_MOUNT_POINT = 'speed_grader_comment_textarea_mount_point'
 const SPEED_GRADER_SUBMISSION_COMMENTS_DOWNLOAD_MOUNT_POINT =
   'speed_grader_submission_comments_download_mount_point'
 const SPEED_GRADER_HIDDEN_SUBMISSION_PILL_MOUNT_POINT =
   'speed_grader_hidden_submission_pill_mount_point'
-const SPEED_GRADER_CHECKPOINTS_MOUNT_POINT = 'speed_grader_checkpoints_mount_point'
 const SPEED_GRADER_EDIT_STATUS_MENU_MOUNT_POINT = 'speed_grader_edit_status_mount_point'
 const SPEED_GRADER_EDIT_STATUS_MENU_SECONDARY_MOUNT_POINT =
   'speed_grader_edit_status_secondary_mount_point'
-const SPEED_GRADER_DISCUSSIONS_NAVIGATION_MOUNT_POINT =
-  'speed_grader_discussions_navigation_mount_point'
-const ASSESSMENT_AUDIT_BUTTON_MOUNT_POINT = 'speed_grader_assessment_audit_button_mount_point'
-const ASSESSMENT_AUDIT_TRAY_MOUNT_POINT = 'speed_grader_assessment_audit_tray_mount_point'
-const SCREEN_CAPTURE_ICON_MOUNT_POINT = 'screen-capture-icon-mount-point'
-
-let isAnonymous: boolean
-let anonymousGraders: boolean
-let anonymizableId: 'anonymous_id' | 'id'
-let anonymizableUserId: 'anonymous_id' | 'user_id'
-let anonymizableStudentId: 'anonymous_id' | 'student_id'
-let anonymizableAuthorId: 'anonymous_id' | 'author_id'
-let isModerated: boolean
 let isMostRecentAttempt: boolean
 
 let commentSubmissionInProgress: boolean
 let reassignAssignmentInProgress: boolean
-let vericiteAsset
-let turnitinAsset
 
 let $window: JQuery<Window & typeof globalThis>
 let $full_width_container: JQuery
-let $vericiteScoreContainer: JQuery
-let $vericiteInfoContainer: JQuery
-let $turnitinInfoContainer: JQuery
 let $left_side: JQuery
 let $resize_overlay: JQuery
 let $right_side: JQuery
 let $width_resizer_ew: JQuery
 let $width_resizer_ns: JQuery
 let $gradebook_header: JQuery
-let $grading_box_selected_grader: JQuery
 let assignmentUrl: string
 let $rightside_inner: JQuery
-let $not_gradeable_message: JQuery
 let $comments: JQuery
 let $comment_blank: JQuery
 let $comment_attachment_blank: JQuery
@@ -236,8 +182,6 @@ let fileIndex: number
 let $add_attachment: JQuery
 let $submissions_container: JQuery
 let $iframe_holder: JQuery
-let $ams_grading_container: JQuery
-let amsGradingRoot: Root | null = null
 let $avatar_image: JQuery
 let $x_of_x_students: JQuery
 let $grded_so_far: JQuery
@@ -261,13 +205,7 @@ let $submission_files_container: JQuery
 let $submission_files_list: JQuery
 let $submission_attachment_viewed_at: JQuery
 let $submission_file_hidden: JQuery
-let $assignment_submission_turnitin_report_url: JQuery
-let $assignment_submission_originality_report_url: JQuery
-let $assignment_submission_vericite_report_url: JQuery
-let $assignment_submission_resubmit_to_vericite_url: JQuery
 let $rubric_holder: JQuery
-let $new_screen_capture_indicator_wrapper: JQuery
-let $no_annotation_warning: JQuery
 let $comment_submitted: JQuery
 let $comment_submitted_message: JQuery
 let $comment_saved: JQuery
@@ -284,19 +222,8 @@ let header: Header
 let studentLabel: string
 let groupLabel: string
 let gradeeLabel: string
-let sessionTimer: number
 let isAdmin: boolean
-let showSubmissionOverride: (submission: Submission) => void
-let externalToolLaunchOptions = {singleLtiLaunch: false}
-let externalToolLoaded = false
-let provisionalGraderDisplayNames: Record<string, string | null>
 let EG: SpeedGrader
-let submittedAtText: string | null
-
-const customProvisionalGraderLabel = I18n.t('Custom')
-const anonymousAssignmentDetailedReportTooltip = I18n.t(
-  'Cannot view detailed reports for anonymous assignments until grades are posted.',
-)
 
 const HISTORY_PUSH = 'push'
 const HISTORY_REPLACE = 'replace'
@@ -321,13 +248,7 @@ function setupBeforeLeavingSpeedgrader() {
   window.addEventListener('beforeunload', EG.beforeLeavingSpeedgrader)
 }
 
-function setupHandleSGMessages() {
-  window.addEventListener('message', EG.handleSGMessages)
-}
-
 function teardownBeforeLeavingSpeedgrader() {
-  externalToolLaunchOptions = {singleLtiLaunch: false}
-  externalToolLoaded = false
   window.removeEventListener('beforeunload', EG.beforeLeavingSpeedgrader)
 }
 
@@ -354,7 +275,7 @@ const utils = {
     // this is for backwards compatability, we used to store the value as
     // strings "true" or "false", but now we store boolean true/false values.
     const settingVal = userSettings.get('eg_hide_student_names')
-    return settingVal === true || settingVal === 'true' || ENV.force_anonymous_grading
+    return settingVal === true || settingVal === 'true'
   },
   sortByCriteria() {
     const settingVal = userSettings.get('eg_sort_by')
@@ -375,7 +296,7 @@ function sectionSelectionOptions(
   let selectedSectionName = I18n.t('All Sections')
   const sectionOptions: SelectOptionDefinition[] = [
     {
-      [anonymizableId]: 'section_all',
+      id: 'section_all',
       data: {
         'section-id': 'all',
       },
@@ -383,7 +304,6 @@ function sectionSelectionOptions(
       className: {
         raw: 'section_all',
       },
-      anonymizableId,
     },
   ]
 
@@ -399,7 +319,7 @@ function sectionSelectionOptions(
     }
 
     sectionOptions.push({
-      [anonymizableId]: `section_${section.id}`,
+      id: `section_${section.id}`,
       data: {
         'section-id': section.id,
       },
@@ -407,7 +327,6 @@ function sectionSelectionOptions(
       className: {
         raw: `section_${section.id} ${selectedSectionId === section.id ? 'selected' : ''}`,
       },
-      anonymizableId,
     })
   })
 
@@ -428,34 +347,34 @@ function mergeStudentsAndSubmission() {
   jsonData.submissionsMap = {}
 
   jsonData.context.enrollments.forEach((enrollment: Record<string, string>) => {
-    const enrollmentAnonymizableUserId = enrollment[anonymizableUserId]
-    jsonData.studentEnrollmentMap[enrollmentAnonymizableUserId] =
-      jsonData.studentEnrollmentMap[enrollmentAnonymizableUserId] || []
-    jsonData.studentSectionIdsMap[enrollmentAnonymizableUserId] =
-      jsonData.studentSectionIdsMap[enrollmentAnonymizableUserId] || {}
+    const userId = enrollment.user_id
+    jsonData.studentEnrollmentMap[userId] =
+      jsonData.studentEnrollmentMap[userId] || []
+    jsonData.studentSectionIdsMap[userId] =
+      jsonData.studentSectionIdsMap[userId] || {}
 
-    jsonData.studentEnrollmentMap[enrollmentAnonymizableUserId].push(enrollment)
-    jsonData.studentSectionIdsMap[enrollmentAnonymizableUserId][enrollment.course_section_id] = true
+    jsonData.studentEnrollmentMap[userId].push(enrollment)
+    jsonData.studentSectionIdsMap[userId][enrollment.course_section_id] = true
   })
 
   jsonData.submissions.forEach((submission: any) => {
-    jsonData.submissionsMap[submission[anonymizableUserId]] = submission
+    jsonData.submissionsMap[submission.user_id] = submission
   })
 
   window.jsonData.studentsWithSubmissions = window.jsonData.studentsWithSubmissions.reduce(
     (students: StudentWithSubmission[], student: StudentWithSubmission, index: number) => {
-      const submission = window.jsonData.submissionsMap[student[anonymizableId]]
+      const submission = window.jsonData.submissionsMap[student.id]
       // Hide students that don't have a submission object. This is legacy support
       // for when we used to not create submission objects for assigned concluded students.
       // For all new assignments, every assigned student (regardless of concluded/inactive
       // status) should have a submission object.
       if (submission) {
-        student.enrollments = window.jsonData.studentEnrollmentMap[student[anonymizableId]]
+        student.enrollments = window.jsonData.studentEnrollmentMap[student.id]
         student.section_ids = Object.keys(
-          window.jsonData.studentSectionIdsMap[student[anonymizableId]],
+          window.jsonData.studentSectionIdsMap[student.id],
         )
         student.submission = submission
-        student.submission_state = SpeedgraderHelpers.submissionState(student, ENV.grading_role)
+        student.submission_state = SpeedgraderHelpers.submissionState(student)
         student.index = index
         students.push(student)
       }
@@ -464,12 +383,6 @@ function mergeStudentsAndSubmission() {
     },
     [],
   )
-
-  // need to presort by anonymous_id for anonymous assignments so that the index property can be consistent
-  if (isAnonymous)
-    jsonData.studentsWithSubmissions.sort((a: StudentWithSubmission, b: StudentWithSubmission) =>
-      a.anonymous_name_position > b.anonymous_name_position ? 1 : -1,
-    )
 
   // handle showing students only in a certain section.
   if (!jsonData.GROUP_GRADING_MODE) {
@@ -525,7 +438,7 @@ function mergeStudentsAndSubmission() {
     }
   }
 
-  jsonData.studentMap = keyBy(jsonData.studentsWithSubmissions, anonymizableId)
+  jsonData.studentMap = keyBy(jsonData.studentsWithSubmissions, 'id')
 
   switch (userSettings.get('eg_sort_by')) {
     case 'submitted_at': {
@@ -548,7 +461,7 @@ function mergeStudentsAndSubmission() {
       jsonData.studentsWithSubmissions.sort(
         EG.compareStudentsBy(
           student =>
-            student && SpeedgraderHelpers.submissionStateSortingValue(student, ENV.grading_role),
+            student && SpeedgraderHelpers.submissionStateSortingValue(student),
         ),
       )
       break
@@ -558,7 +471,7 @@ function mergeStudentsAndSubmission() {
       jsonData.studentsWithSubmissions = SpeedgraderHelpers.randomizedStudentSorter(
         jsonData.studentsWithSubmissions,
         student =>
-          SpeedgraderHelpers.submissionStateSortingValue(student, ENV.grading_role) + Math.random(),
+          SpeedgraderHelpers.submissionStateSortingValue(student) + Math.random(),
       )
       break
     }
@@ -572,8 +485,7 @@ function mergeStudentsAndSubmission() {
 
     // The list of students is sorted alphabetically on the server by student last name.
     default: {
-      // sorting for isAnonymous occurred earlier before setting up studentMap
-      if (!isAnonymous && utils.shouldHideStudentNames()) {
+      if (utils.shouldHideStudentNames()) {
         window.jsonData.studentsWithSubmissions.sort(
           EG.compareStudentsBy((student: StudentWithSubmission) => {
             const studentIndex = student.index || 0
@@ -602,15 +514,6 @@ export function initDropdown() {
   const hideStudentNames = utils.shouldHideStudentNames()
   $('#hide_student_names').prop('checked', hideStudentNames)
 
-  // default_discussion_view initial selected radio button
-  const defaultDiscussionView = getDefaultDiscussionView()
-  const defaultDiscussionViewElement = document.querySelector(
-    `input[name="default_discussion_view"][value="${defaultDiscussionView}"]`,
-  )
-  if (defaultDiscussionViewElement) {
-    defaultDiscussionViewElement.setAttribute('checked', 'checked')
-  }
-
   $('#show_new_sg_ui').on('click', () => {
     const searchParams = new URLSearchParams(window.location.search)
 
@@ -628,11 +531,11 @@ export function initDropdown() {
       const {submission_state, submission} = student
       let {name} = student
       const className = SpeedgraderHelpers.classNameBasedOnStudent({submission_state, submission})
-      if (hideStudentNames || isAnonymous) {
+      if (hideStudentNames) {
         name = anonymousName(student)
       }
 
-      return {[anonymizableId]: student[anonymizableId], anonymizableId, name, className}
+      return {id: student.id, name, className}
     },
   )
 
@@ -845,13 +748,8 @@ export function initDropdown() {
 }
 
 function setupPostPolicies() {
-  const gradesPublished =
-    !window.jsonData.moderated_grading || window.jsonData.grades_published_at != null
-
   EG.postPolicies = new PostPolicies({
     assignment: {
-      anonymousGrading: window.jsonData.anonymous_grading,
-      gradesPublished,
       id: window.jsonData.id,
       name: window.jsonData.title,
     },
@@ -921,31 +819,13 @@ function setupHeader() {
     submitSettingsForm(e: JQuery.SubmitEvent) {
       e.preventDefault()
 
-      // a checkpoints rerender will conditionally show/remove the DiscussionNavigation component
-      // it will also rerender the submission preview iframe (the left pane)
-      let needsCheckPointsRerender = false
-      const selectedDefaultDiscussionView = document.querySelector(
-        "input[name='default_discussion_view']:checked",
-      )
-      if (selectedDefaultDiscussionView) {
-        const currentDefaultDiscussionView = userSettings.get('default_discussion_view')
-        const newDefaultDiscussionView = selectedDefaultDiscussionView.getAttribute('value')
-        if (currentDefaultDiscussionView !== newDefaultDiscussionView) {
-          userSettings.set('default_discussion_view', newDefaultDiscussionView)
-          needsCheckPointsRerender = true
-        }
-      }
-
       const sortBy = $('#eg_sort_by').val()
       const sortByChanged = sortBy !== utils.sortByCriteria()
       userSettings.set('eg_sort_by', sortBy)
 
-      let hideNamesChanged = false
-      if (!ENV.force_anonymous_grading) {
-        const hideNames = $('#hide_student_names').prop('checked')
-        hideNamesChanged = hideNames !== utils.shouldHideStudentNames()
-        userSettings.set('eg_hide_student_names', hideNames)
-      }
+      const hideNames = $('#hide_student_names').prop('checked')
+      const hideNamesChanged = hideNames !== utils.shouldHideStudentNames()
+      userSettings.set('eg_hide_student_names', hideNames)
 
       const isClassicQuiz = !!window.jsonData.context.quiz
       const needsReload = hideNamesChanged || sortByChanged || isClassicQuiz
@@ -959,21 +839,11 @@ function setupHeader() {
       }
 
       const gradeByQuestion = !!$('#enable_speedgrader_grade_by_question').prop('checked')
-      if (gradeByQuestion !== ENV.GRADE_BY_QUESTION) {
-        ENV.GRADE_BY_QUESTION = gradeByQuestion
-        QuizzesNextSpeedGrading.postGradeByQuestionChangeMessage($iframe_holder, gradeByQuestion)
-      }
-
       $.post(ENV.settings_url, {
         enable_speedgrader_grade_by_question: gradeByQuestion,
       }).then(() => {
         if (needsReload) {
           SpeedgraderHelpers.reloadPage()
-        } else if (needsCheckPointsRerender) {
-          EG.renderSubmissionPreview()
-          userSettings.get('default_discussion_view') === 'discussion_view_with_context'
-            ? renderDiscussionsNavigation()
-            : clearDiscussionsNavigation()
         }
       })
     },
@@ -1039,123 +909,6 @@ function renderHiddenSubmissionPill(submission: Submission) {
   }
 }
 
-export function renderLtiAssetReports(
-  submission: Submission,
-  historicalSubmission: HistoricalSubmission,
-) {
-  if (!ENV.FEATURES?.lti_asset_processor) return
-
-  const mountPoint = document.getElementById(SPEED_GRADER_LTI_ASSET_REPORTS_MOUNT_POINT)
-  if (!mountPoint) throw new Error('LTI Asset Reports mount point not found')
-
-  let student: StudentUserIdOrAnonymousId | undefined = undefined
-  if (submission.user_id) {
-    student = {studentUserId: submission.user_id, studentAnonymousId: null}
-  } else if (submission.anonymous_id) {
-    student = {studentUserId: null, studentAnonymousId: submission.anonymous_id}
-  }
-
-  const assignmentId = submission.assignment_id
-  let attempt, submissionType
-  const jsonData = window.jsonData
-  // Submissions for checkpointed discussions won't have a submission type
-  // until the student has met both checkpooint criteria, but they can still
-  // have asset reports. So pretend the type is discussion_topic:
-  if (jsonData.submission_types.includes('discussion_topic') && jsonData.has_sub_assignments) {
-    attempt = 1 // dummy value, irrelevant for discussion topics
-    submissionType = 'discussion_topic'
-  } else {
-    attempt = historicalSubmission.attempt
-    submissionType = ensureCompatibleSubmissionType(historicalSubmission.submission_type)
-  }
-
-  if (student && assignmentId && attempt && submissionType) {
-    const attachments = (historicalSubmission.versioned_attachments || []).map(({attachment}) => ({
-      _id: attachment.id,
-      displayName: attachment.display_name,
-    }))
-    const props = {...student, assignmentId, attachments, attempt, submissionType}
-    legacyRender(<LtiAssetReportsForSpeedgraderWrapper {...props} />, mountPoint)
-  } else {
-    legacyUnmountComponentAtNode(mountPoint)
-  }
-}
-
-function renderCheckpoints(submission: Submission) {
-  const mountPoint = document.getElementById(SPEED_GRADER_CHECKPOINTS_MOUNT_POINT)
-  if (mountPoint) {
-    legacyRender(
-      <SpeedGraderCheckpointsWrapper
-        EG={EG}
-        courseId={ENV.course_id}
-        // @ts-expect-error
-        assignmentId={submission.assignment_id}
-        // @ts-expect-error
-        studentId={submission.user_id}
-      />,
-      mountPoint,
-    )
-  }
-}
-
-function renderRubricsCheckpointsInfo() {
-  const mountPoint = document.getElementById('rubrics_checkpoints_info')
-
-  if (mountPoint) {
-    legacyRender(
-      <Alert variant="info" margin="medium none">
-        {I18n.t('Rubrics do not auto-populate grades for checkpoints.')}
-      </Alert>,
-      mountPoint,
-    )
-  }
-}
-
-function getDefaultDiscussionView() {
-  const discussionCheckpointsEnabled = ENV.FEATURES?.discussion_checkpoints
-  if (discussionCheckpointsEnabled) {
-    return userSettings.get('default_discussion_view') || 'discussion_view_no_context'
-  } else {
-    return 'discussion_view_no_context'
-  }
-}
-
-function renderDiscussionsNavigation(temporaryDiscussionContextView = null) {
-  const mountPoint = document.getElementById(SPEED_GRADER_DISCUSSIONS_NAVIGATION_MOUNT_POINT)
-
-  if (temporaryDiscussionContextView) {
-    if (temporaryDiscussionContextView === 'discussion_view_no_context') {
-      return
-    } else if (temporaryDiscussionContextView === 'discussion_view_with_context' && mountPoint) {
-      const currentUrl = new URL(window.location.href)
-      const params = new URLSearchParams(currentUrl.search)
-      legacyRender(
-        <SpeedGraderDiscussionsNavigation2 studentId={params.get('student_id')} />,
-        mountPoint,
-      )
-      return
-    }
-  } else if (getDefaultDiscussionView() === 'discussion_view_with_context' && mountPoint) {
-    const currentUrl = new URL(window.location.href)
-    const params = new URLSearchParams(currentUrl.search)
-    legacyRender(
-      <SpeedGraderDiscussionsNavigation2 studentId={params.get('student_id')} />,
-      mountPoint,
-    )
-    return
-  } else {
-    return
-  }
-}
-
-function clearDiscussionsNavigation() {
-  const mountPoint = document.getElementById(SPEED_GRADER_DISCUSSIONS_NAVIGATION_MOUNT_POINT)
-
-  if (mountPoint) {
-    legacyUnmountComponentAtNode(mountPoint)
-  }
-}
-
 const setCommentText = (comment: string, shouldRerender: boolean) => {
   if ($add_a_comment_textarea) {
     $add_a_comment_textarea.data('textarea', comment)
@@ -1197,7 +950,7 @@ function initCommentBox() {
     if ($('.media_comment_link').hasClass('ui-state-disabled')) {
       return
     }
-    const studentIdAtTimeOfClick = EG.currentStudent[anonymizableId]
+    const studentIdAtTimeOfClick = EG.currentStudent.id
 
     $('#media_media_recording')
       .show()
@@ -1206,7 +959,7 @@ function initCommentBox() {
         'create',
         'any',
         (id: string, type: string) => {
-          const studentIdAtCreateComplete = EG.currentStudent[anonymizableId]
+          const studentIdAtCreateComplete = EG.currentStudent.id
           if (studentIdAtTimeOfClick === studentIdAtCreateComplete) {
             $('#media_media_recording').data('comment_id', id).data('comment_type', type)
           }
@@ -1317,48 +1070,28 @@ function initCommentBox() {
   }
 }
 
-function assessmentBelongsToCurrentUser(assessment: RubricAssessment) {
-  if (!assessment) {
-    return false
-  }
-
-  if (anonymousGraders) {
-    return ENV.current_anonymous_id === assessment.anonymous_assessor_id
-  } else {
-    return ENV.current_user_id === assessment.assessor_id
-  }
-}
-
-function handleSelectedRubricAssessmentChanged({validateEnteredData = true} = {}) {
-  // This function is triggered both when we assess a student and when we switch
-  // students. In the former case, we want populateNewRubricSummary to check the
-  // data we entered and show an alert if the grader tried to assign more points
-  // to an outcome than it allows (and the course does not allow extra credit).
-  // In the latter case, because this function is called *before* the editing
-  // data is switched over to the new student, we don't want to perform the
-  // comparison since it could result in specious alerts being shown.
-  const editingData = validateEnteredData
-    ? rubricAssessment.assessmentData($('#rubric_full'))
-    : null
+function handleSelectedRubricAssessmentChanged() {
   const selectedAssessment = getSelectedAssessment(EG)
   rubricAssessment.populateNewRubricSummary(
     $('#rubric_summary_holder .rubric_summary'),
     selectedAssessment,
     window.jsonData.rubric_association,
-    editingData,
   )
 
-  let showEditButton = true
-  if (isModerated) {
-    showEditButton = !selectedAssessment || assessmentBelongsToCurrentUser(selectedAssessment)
-  }
-  $('#rubric_assessments_list_and_edit_button_holder .edit').showIf(showEditButton)
+  $('#rubric_assessments_list_and_edit_button_holder .edit').show()
 
   if (enhanced_rubrics_enabled) {
     useStore.setState({
       studentAssessment: (selectedAssessment ?? {}) as RubricAssessmentUnderscore,
     })
   }
+}
+
+function applyGradingSave(submission: Submission, headerRevision?: string | null) {
+  const revision = headerRevision ?? submission.grading_revision
+  const student = EG.setOrUpdateSubmission(submission)
+  if (student && revision != null) student.submission.grading_revision = revision
+  return student
 }
 
 function initRubricStuff() {
@@ -1429,11 +1162,10 @@ function refreshGrades(
   const courseId = ENV.course_id
   const originalSubmission = {...EG.currentStudent.submission}
   const assignmentId = originalSubmission.assignment_id
-  const studentId = originalSubmission[anonymizableUserId]
-  const resourceSegment = isAnonymous ? 'anonymous_submissions' : 'submissions'
+  const studentId = originalSubmission.user_id
   const params = {'include[]': 'submission_history'}
-  const url = `/api/v1/courses/${courseId}/assignments/${assignmentId}/${resourceSegment}/${studentId}.json`
-  const currentStudentIDAsOfAjaxCall = EG.currentStudent[anonymizableId]
+  const url = `/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions/${studentId}.json`
+  const currentStudentIDAsOfAjaxCall = EG.currentStudent.id
   const onSuccess = (submission: Submission) => {
     const studentToRefresh = window.jsonData.studentMap[currentStudentIDAsOfAjaxCall]
     EG.setOrUpdateSubmission(submission)
@@ -1484,13 +1216,9 @@ $.extend(INST, {
 function renderSubmissionCommentsDownloadLink(submission: HistoricalSubmission) {
   const mountPoint = document.getElementById(SPEED_GRADER_SUBMISSION_COMMENTS_DOWNLOAD_MOUNT_POINT)
   if (!mountPoint) throw new Error('SpeedGrader: mount point not found')
-  if (isAnonymous) {
-    mountPoint.innerHTML = ''
-  } else {
-    mountPoint.innerHTML = `<a href="/submissions/${htmlEscape(
-      submission.id || '',
-    )}/comments.pdf" target="_blank">${htmlEscape(I18n.t('Download Submission Comments'))}</a>`
-  }
+  mountPoint.innerHTML = `<a href="/submissions/${htmlEscape(
+    submission.id || '',
+  )}/comments.pdf" target="_blank">${htmlEscape(I18n.t('Download Submission Comments'))}</a>`
   return mountPoint
 }
 
@@ -1526,20 +1254,29 @@ function updateSubmissionAndPageEffects(data?: {
 }) {
   const submission = EG.currentStudent.submission
 
-  makeSubmissionUpdateRequest(submission, isAnonymous, ENV.course_id, data)
-    .then(() => {
+  const draftUrl = window.location.href
+  makeSubmissionUpdateRequest(submission, ENV.course_id, data)
+    .then(response => {
+      if (data?.excuse != null) {
+        submission.grading_revision =
+          response.headers['x-grading-revision'] ?? response.data.grading_revision
+      }
       refreshGrades(() => {
         EG.showSubmissionDetails()
         if (availableMountPointForStatusMenu()) {
           const mountPoint = availableMountPointForStatusMenu()
           if (!mountPoint) throw new Error('SpeedGrader: mount point for status menu not found')
-          if (!window.jsonData.has_sub_assignments) {
-            renderStatusMenu(statusMenuComponent(submission), mountPoint)
-          }
+          renderStatusMenu(statusMenuComponent(submission), mountPoint)
         }
       })
     })
-    .catch(showFlashError())
+    .catch(error => {
+      if (isGradingConflict(error.response?.status, error.response?.data)) {
+        showGradingConflict(data?.excuse ? 'EX' : I18n.t('Remove excuse'), draftUrl)
+      } else {
+        showFlashError()(error)
+      }
+    })
 }
 
 // Public Variables and Methods
@@ -1698,14 +1435,7 @@ EG = {
   },
 
   jsonReady() {
-    isAnonymous = setupIsAnonymous(window.jsonData)
-    isModerated = setupIsModerated(window.jsonData)
     isMostRecentAttempt = true
-    anonymousGraders = setupAnonymousGraders(window.jsonData)
-    anonymizableId = setupAnonymizableId(isAnonymous)
-    anonymizableUserId = setupAnonymizableUserId(isAnonymous)
-    anonymizableStudentId = setupAnonymizableStudentId(isAnonymous)
-    anonymizableAuthorId = setupAnonymizableAuthorId(isAnonymous)
 
     mergeStudentsAndSubmission()
 
@@ -1756,7 +1486,6 @@ EG = {
       initDropdown()
       initGroupAssignmentMode()
       setupHandleStatePopped()
-      setupHandleSGMessages()
 
       if (ENV.student_group_reason_for_change != null) {
         SpeedGraderAlerts.showStudentGroupChangeAlert({
@@ -1776,13 +1505,10 @@ EG = {
     let initialStudentId
 
     const queryParams = EG.parseDocumentQuery()
-    if (queryParams && queryParams[anonymizableStudentId]) {
-      initialStudentId = queryParams[anonymizableStudentId]
+    if (queryParams && queryParams.student_id) {
+      initialStudentId = queryParams.student_id
     } else if (SpeedgraderHelpers.getLocationHash() !== '') {
-      initialStudentId = extractStudentIdFromHash(
-        SpeedgraderHelpers.getLocationHash(),
-        anonymizableStudentId,
-      )
+      initialStudentId = extractStudentIdFromHash(SpeedgraderHelpers.getLocationHash())
     }
     SpeedgraderHelpers.setLocationHash('')
 
@@ -1823,12 +1549,10 @@ EG = {
 
   skipRelativeToCurrentIndex(offset) {
     const nextStudent = (offset_: number) => {
-      // if we switch student, we don't have the data for the correct entry. so for now we empty it.
-      ENV.ENTRY_ID = ''
       const {length: students} = window.jsonData.studentsWithSubmissions
       const newIndex = (this.currentIndex() + offset_ + students) % students
       this.goToStudent(
-        window.jsonData.studentsWithSubmissions[newIndex][anonymizableId],
+        window.jsonData.studentsWithSubmissions[newIndex].id,
         HISTORY_PUSH,
       )
       const nextSubmission = window.jsonData.studentsWithSubmissions[newIndex].submission
@@ -2023,23 +1747,23 @@ EG = {
       return
     }
 
-    const newStudentId = event.state[anonymizableStudentId]
-    if (EG.currentStudent == null || newStudentId !== EG.currentStudent[anonymizableId]) {
+    const newStudentId = event.state.student_id
+    if (EG.currentStudent == null || newStudentId !== EG.currentStudent.id) {
       const studentIdentifier = EG.resolveStudentId(newStudentId)
       EG.goToStudent(studentIdentifier)
     }
   },
 
   updateHistoryForCurrentStudent(behavior) {
-    const studentId = this.currentStudent[anonymizableId]
-    const stateHash = {[anonymizableStudentId]: studentId}
+    const studentId = this.currentStudent.id
+    const stateHash = {student_id: studentId}
 
     // Get the current URL parameters
     const currentParams = new URLSearchParams(window.location.search)
 
     // Update or add the assignment_id and student_id parameters
     currentParams.set('assignment_id', ENV.assignment_id)
-    currentParams.set(anonymizableStudentId, studentId)
+    currentParams.set('student_id', studentId)
 
     // Construct the new URL
     const url = `?${currentParams.toString()}`
@@ -2054,9 +1778,7 @@ EG = {
   resolveStudentId(studentId: string | null = null): string | undefined {
     let representativeOrStudentId = studentId
 
-    // If not anonymous, see if we need to use this student's representative instead
     if (
-      !isAnonymous &&
       studentId != null &&
       window.jsonData.context.rep_for_student[studentId] != null
     ) {
@@ -2069,11 +1791,10 @@ EG = {
         (s: StudentWithSubmission) =>
           s.submission &&
           s.submission.workflow_state !== 'graded' &&
-          s.submission.submission_type &&
-          (!isModerated || s.submission.grade == null),
+          s.submission.submission_type,
       )
       const student = ungradedStudent || window.jsonData.studentsWithSubmissions[0]
-      representativeOrStudentId = student[anonymizableId]
+      representativeOrStudentId = student.id
     }
 
     return representativeOrStudentId?.toString()
@@ -2083,8 +1804,8 @@ EG = {
     const student = window.jsonData.studentMap[studentIdentifier]
 
     if (student) {
-      $selectmenu?.selectmenu('value', student[anonymizableId])
-      if (!this.currentStudent || this.currentStudent[anonymizableId] !== student[anonymizableId]) {
+      $selectmenu?.selectmenu('value', student.id)
+      if (!this.currentStudent || this.currentStudent.id !== student.id) {
         EG.handleStudentChanged(historyBehavior)
       }
     }
@@ -2095,7 +1816,6 @@ EG = {
   },
 
   handleStudentChanged(historyBehavior = null) {
-    clearDiscussionsNavigation()
 
     // Save any draft comments before loading the new student
     if ($add_a_comment_textarea.hasClass('ui-state-disabled')) {
@@ -2119,7 +1839,7 @@ EG = {
       values(window.jsonData.studentsWithSubmissions)[0]
 
     useStore.setState({
-      currentStudentId: this.currentStudent[anonymizableId],
+      currentStudentId: this.currentStudent.id,
       currentStudentAvatarPath: this.currentStudent.avatar_path,
       currentStudentName: this.currentStudent.name,
     })
@@ -2133,32 +1853,7 @@ EG = {
     // question touched on the previous student.
     INST.lastQuestionTouched = null
 
-    if (
-      (ENV.grading_role === 'provisional_grader' &&
-        this.currentStudent.submission_state === 'not_graded') ||
-      ENV.grading_role === 'moderator'
-    ) {
-      $('.speedgrader_alert').hide()
-      $submission_not_newest_notice.hide()
-      $submission_late_notice.hide()
-      $full_width_container.removeClass('with_enrollment_notice')
-      $enrollment_inactive_notice.hide()
-      $enrollment_concluded_notice.hide()
-      selectors.get('#closed_gp_notice').hide()
-
-      EG.setGradeReadOnly(true) // disabling now will keep it from getting undisabled unintentionally by disableWhileLoading
-      if (
-        ENV.grading_role === 'moderator' &&
-        this.currentStudent.submission_state === 'not_graded'
-      ) {
-        this.currentStudent.submission.grade = null // otherwise it may be tricked into showing the wrong submission_state
-      }
-
-      // check whether we still can give a provisional grade
-      $full_width_container.disableWhileLoading(this.fetchProvisionalGrades())
-    } else {
-      this.showStudent()
-    }
+    this.showStudent()
 
     originalRubric = EG.getOriginalRubricInfo()
     this.setCurrentStudentAvatar()
@@ -2210,7 +1905,7 @@ EG = {
   },
 
   setCurrentStudentAvatar() {
-    if (utils.shouldHideStudentNames() || isAnonymous || !this.currentStudent.avatar_path) {
+    if (utils.shouldHideStudentNames() || !this.currentStudent.avatar_path) {
       $avatar_image.hide()
     } else {
       // If there's any kind of delay in loading the user's avatar, it's
@@ -2221,97 +1916,18 @@ EG = {
     }
   },
 
-  setCurrentStudentRubricAssessments() {
-    // currentStudent.rubric_assessments only includes assessments submitted
-    // by the current user, so if the viewer is a moderator, get other
-    // graders' assessments from their provisional grades.
-    const provisionalAssessments: RubricAssessment[] = []
-
-    // If the moderator has just saved a new assessment, this array will have
-    // entries not present elsewhere, so don't clobber them.
-    const currentAssessmentsById: Record<string, boolean> = {}
-    if (this.currentStudent.rubric_assessments) {
-      this.currentStudent.rubric_assessments.forEach(assessment => {
-        currentAssessmentsById[assessment.id] = true
-      })
-    }
-
-    currentStudentProvisionalGrades().forEach(grade => {
-      // TODO: decide what to do if a provisional grade contains multiple
-      // assessments (currently we're not sure if this can actually happen
-      // for a moderated assignment).
-      if (grade.rubric_assessments && grade.rubric_assessments.length > 0) {
-        // Add the assessor display name to the assessment while we have easy
-        // access to the provisional grade data
-        const assessment = grade.rubric_assessments[0]
-        assessment.assessor_name = provisionalGraderDisplayNames[grade.provisional_grade_id]
-        if (!currentAssessmentsById[assessment.id]) {
-          provisionalAssessments.push(assessment)
-        }
-      }
-    })
-
-    if (provisionalAssessments.length > 0) {
-      if (!this.currentStudent.rubric_assessments) {
-        this.currentStudent.rubric_assessments = []
-      }
-
-      this.currentStudent.rubric_assessments =
-        this.currentStudent.rubric_assessments.concat(provisionalAssessments)
-    }
-
-    if (anonymousGraders) {
-      this.currentStudent.rubric_assessments.sort((a: RubricAssessment, b: RubricAssessment) =>
-        natcompare.strings(a.anonymous_assessor_id, b.anonymous_assessor_id),
-      )
-    }
-  },
-
   showStudent() {
     $rightside_inner.scrollTo(0)
-    if (
-      this.currentStudent.submission_state === 'not_gradeable' &&
-      ENV.grading_role === 'provisional_grader'
-    ) {
-      $rightside_inner.hide()
-      $not_gradeable_message.show()
-    } else {
-      $not_gradeable_message.hide()
-      $rightside_inner.show()
-    }
 
     // @ts-expect-error
     this.renderSticker()
-    if (ENV.grading_role === 'moderator') {
-      this.renderProvisionalGradeSelector({showingNewStudent: true})
-      this.setCurrentStudentRubricAssessments()
-
-      this.showSubmission()
-      this.setReadOnly(false)
-
-      const selectedGrade = currentStudentProvisionalGrades().find(grade => grade.selected)
-      if (selectedGrade) {
-        this.setActiveProvisionalGradeFields({
-          label: provisionalGraderDisplayNames[selectedGrade.provisional_grade_id],
-          grade: selectedGrade,
-        })
-      } else {
-        this.setActiveProvisionalGradeFields()
-      }
-    } else {
-      // showSubmissionOverride is optionally set if the user is
-      // using the quizzes.next lti tool. Rather than reload the tool based
-      // on a new URL, it just dispatches a message to tell the tool to
-      // change itself
-      const changeSubmission = showSubmissionOverride || this.showSubmission.bind(this)
-      changeSubmission(this.currentStudent.submission)
-    }
+    this.showSubmission()
   },
 
   showSubmission() {
     this.showGrade()
     this.showDiscussion()
-    this.showRubric({validateEnteredData: false})
+    this.showRubric()
     this.updateStatsInHeader()
     this.showSubmissionDetails()
     this.refreshFullRubric()
@@ -2333,46 +1949,13 @@ EG = {
     }
   },
 
-  setUpAssessmentAuditTray() {
-    const bindRef = (ref: AssessmentAuditTray) => {
-      EG.assessmentAuditTray = ref
-    }
-
-    const tray = <AssessmentAuditTray ref={bindRef} />
-    legacyRender(tray, document.getElementById(ASSESSMENT_AUDIT_TRAY_MOUNT_POINT))
-
-    const onClick = () => {
-      const {submission} = this.currentStudent
-
-      EG.assessmentAuditTray?.show({
-        assignment: {
-          gradesPublishedAt: window.jsonData.grades_published_at,
-          id: ENV.assignment_id,
-          pointsPossible: window.jsonData.points_possible,
-        },
-        courseId: ENV.course_id,
-        submission: {
-          id: submission.id,
-          score: submission.score,
-        },
-      })
-    }
-
-    const button = <AssessmentAuditButton onClick={onClick} />
-    legacyRender(button, document.getElementById(ASSESSMENT_AUDIT_BUTTON_MOUNT_POINT))
-  },
-
   setUpRubricAssessmentContainerWrapper() {
     legacyRender(
       <RubricAssessmentWrapper
         currentUserId={ENV.current_user_id ?? ''}
         rubric={ENV.rubric as RubricUnderscoreType}
-        rubricOutcomeData={ENV.rubric_outcome_data as RubricOutcomeUnderscore[]}
         onDismiss={() => EG.toggleFullRubric('close')}
-        onSave={data => {
-          useStore.setState({rubricAssessmentTrayOpen: false})
-          this.saveRubricAssessment(data)
-        }}
+        onSave={data => this.saveRubricAssessment(data)}
       />,
       document.getElementById('enhanced-rubric-assessment-container'),
     )
@@ -2382,40 +1965,32 @@ EG = {
     data: {[key: string]: string | boolean | number},
     rubricElement?: JQuery<HTMLElement>,
   ) {
-    if (ENV.grading_role === 'moderator' || ENV.grading_role === 'provisional_grader') {
-      data.provisional = '1'
-      if (ENV.grading_role === 'moderator' && EG.current_prov_grade_index === 'final') {
-        data.final = '1'
-      }
-    }
-    if (isAnonymous) {
-      // FIXME: data['rubric_assessment[user_id]'] should not contain anonymous_id,
-      // figure out how to fix the keys elsewhere
-      data[`rubric_assessment[${anonymizableUserId}]`] = data['rubric_assessment[user_id]']
-      delete data['rubric_assessment[user_id]']
-      data.graded_anonymously = true
-    } else {
-      data.graded_anonymously = utils.shouldHideStudentNames()
-    }
+    data.graded_anonymously = utils.shouldHideStudentNames()
     const url = ENV.update_rubric_assessment_url!
     const method = 'POST'
-    EG.toggleFullRubric('close')
+    const student = EG.currentStudent
+    const draftUrl = window.location.href
+    data.originator = 'speed_grader'
+    data.grading_revision = student.submission?.grading_revision ?? '0'
 
     const promise = $.ajaxJSON(
       url,
       method,
       data,
-      ///
-      (response: {
-        id: string
-        rubric_association: unknown
-        artifact: unknown
-        related_group_submissions_and_assessments: {
-          rubric_assessments: {
-            rubric_assessment: {id: string}
+      (
+        response: {
+          id: string
+          rubric_association: unknown
+          artifact: Submission
+          related_group_submissions_and_assessments: {
+            rubric_assessments: {
+              rubric_assessment: {id: string}
+            }[]
           }[]
-        }[]
-      }) => {
+        },
+        xhr: XMLHttpRequest,
+      ) => {
+        if (student === EG.currentStudent) EG.toggleFullRubric('close')
         let found = false
         if (response && response.rubric_association) {
           if (!enhanced_rubrics_enabled) {
@@ -2431,7 +2006,10 @@ EG = {
 
         // If the student has a submission, update it with the data returned,
         // otherwise we need to create a submission for them.
-        const assessedStudent = EG.setOrUpdateSubmission(response.artifact)
+        const assessedStudent = applyGradingSave(
+          response.artifact,
+          xhr.getResponseHeader('X-Grading-Revision'),
+        )
 
         for (let i = 0; i < assessedStudent.rubric_assessments.length; i++) {
           if (response.id === assessedStudent.rubric_assessments[i].id) {
@@ -2458,10 +2036,21 @@ EG = {
           },
         )
 
-        EG.showGrade()
-        EG.showDiscussion()
-        EG.showRubric()
+        if (student === EG.currentStudent) {
+          EG.showGrade()
+          EG.showDiscussion()
+          EG.showRubric()
+        }
         EG.updateStatsInHeader()
+      },
+      (error: GradingError, xhr: XMLHttpRequest) => {
+        if (isGradingConflict(xhr.status, error)) {
+          const rubric = ENV.rubric as RubricUnderscoreType | null
+          const draft = rubricDraft(data, rubric?.criteria ?? rubric?.data)
+          showGradingConflict(draft || I18n.t('Clear rubric assessment'), draftUrl)
+        } else {
+          EG.handleGradingError(error)
+        }
       },
     )
 
@@ -2472,268 +2061,9 @@ EG = {
     })
   },
 
-  setReadOnly(readonly) {
-    if (readonly) {
-      EG.setGradeReadOnly(true)
-      $comments.find('.delete_comment_link').hide()
-      $add_a_comment.hide()
-    } else {
-      // $grade will be disabled/enabled in showGrade()
-      // $comments will be reconstructed
-      $add_a_comment.show()
-    }
-  },
-
-  plagiarismIndicator({
-    plagiarismAsset,
-    reportUrl,
-    tooltip,
-  }: {
-    plagiarismAsset: SubmissionOriginalityData
-    reportUrl?: null | string
-    tooltip: string
-  }) {
-    const {status, similarity_score} = plagiarismAsset
-
-    const $indicator = reportUrl != null ? $('<a />').attr('href', reportUrl) : $('<span />')
-    $indicator
-      .attr('title', String(tooltip))
-      .addClass('similarity_score_container')
-      .append($(similarityIcon(plagiarismAsset)))
-
-    if (status === 'scored') {
-      const $similarityScore = $('<span />')
-        .addClass('turnitin_similarity_score')
-        .html(htmlEscape(`${similarity_score}%`))
-      $indicator.append($similarityScore)
-    }
-
-    return $indicator
-  },
-
-  populateTurnitin(
-    submission: HistoricalSubmission,
-    assetString: string,
-    turnitinAsset_: SubmissionOriginalityData,
-    $turnitinScoreContainer: JQuery,
-    $turnitinInfoContainer_: JQuery,
-    isMostRecent: boolean,
-  ) {
-    const showLegacyResubmit =
-      isMostRecent && (window.jsonData.vericite_enabled || window.jsonData.turnitin_enabled)
-
-    // build up new values based on this asset
-    if (
-      turnitinAsset_.status === 'scored' ||
-      (turnitinAsset_.status == null && turnitinAsset_.similarity_score != null)
-    ) {
-      const urlContainer = SpeedgraderHelpers.urlContainer(
-        submission,
-        $assignment_submission_turnitin_report_url,
-        $assignment_submission_originality_report_url,
-      )
-      const tooltip = I18n.t('Similarity Score - See detailed report')
-      let reportUrl = replaceTags(urlContainer.attr('href') || '', {
-        [anonymizableUserId]: submission[anonymizableUserId],
-        asset_string: assetString,
-      })
-      reportUrl += (reportUrl.includes('?') ? '&' : '?') + 'attempt=' + submission.attempt
-
-      if (ENV.new_gradebook_plagiarism_icons_enabled) {
-        const $indicator = this.plagiarismIndicator({
-          plagiarismAsset: turnitinAsset_,
-          reportUrl,
-          tooltip,
-        })
-        $turnitinScoreContainer.empty().append($indicator)
-      } else {
-        $turnitinScoreContainer.html(
-          turnitinScoreTemplate({
-            state: `${turnitinAsset_.state || 'no'}_score`,
-            reportUrl,
-            tooltip,
-            score: `${turnitinAsset_.similarity_score}%`,
-          }),
-        )
-      }
-    } else if (turnitinAsset_.status) {
-      // status === 'error' or status === 'pending'
-      const pendingTooltip = I18n.t(
-          'turnitin.tooltip.pending',
-          'Similarity Score - Submission pending',
-        ),
-        errorTooltip = I18n.t(
-          'turnitin.tooltip.error',
-          'Similarity Score - See submission error details',
-        )
-      const tooltip = turnitinAsset_.status === 'error' ? errorTooltip : pendingTooltip
-
-      const $turnitinSimilarityScore = ENV.new_gradebook_plagiarism_icons_enabled
-        ? this.plagiarismIndicator({
-            plagiarismAsset: turnitinAsset_,
-            tooltip,
-          })
-        : $(
-            turnitinScoreTemplate({
-              icon: `/images/turnitin_submission_${turnitinAsset_.status}.png`,
-              reportUrl: '#',
-              state: `submission_${turnitinAsset_.status}`,
-              tooltip,
-            }),
-          )
-
-      $turnitinScoreContainer.append($turnitinSimilarityScore)
-      $turnitinSimilarityScore.click(event => {
-        event.preventDefault()
-        $turnitinInfoContainer_.find(`.turnitin_${assetString}`).slideToggle()
-      })
-
-      const defaultInfoMessage = I18n.t(
-        'turnitin.info_message',
-        'This file is still being processed by the plagiarism detection tool associated with the assignment. Please check back later to see the score.',
-      )
-      const defaultErrorMessage = SpeedgraderHelpers.plagiarismErrorMessage(turnitinAsset_)
-      const $turnitinInfo = $(
-        turnitinInfoTemplate({
-          assetString,
-          message:
-            turnitinAsset_.status === 'error'
-              ? turnitinAsset_.public_error_message || defaultErrorMessage
-              : defaultInfoMessage,
-          showResubmit: showLegacyResubmit,
-        }),
-      )
-      $turnitinInfoContainer_.append($turnitinInfo)
-
-      if (showLegacyResubmit) {
-        const resubmitUrl = SpeedgraderHelpers.plagiarismResubmitUrl(
-          submission as HistoricalSubmission,
-          anonymizableUserId,
-        )
-        $('.turnitin_resubmit_button').on('click', e => {
-          SpeedgraderHelpers.plagiarismResubmitHandler(e, resubmitUrl)
-        })
-      }
-    }
-  },
-  populateVeriCite(
-    submission,
-    assetString,
-    vericiteAsset_,
-    $vericiteScoreContainer_,
-    $vericiteInfoContainer_,
-    isMostRecent,
-  ) {
-    // build up new values based on this asset
-    if (
-      vericiteAsset_.status === 'scored' ||
-      (vericiteAsset_.status == null && vericiteAsset_.similarity_score != null)
-    ) {
-      let reportUrl
-      let tooltip
-      if (!isAnonymous) {
-        reportUrl = replaceTags($assignment_submission_vericite_report_url.attr('href') || '', {
-          user_id: submission.user_id,
-          asset_string: assetString,
-        })
-        tooltip = I18n.t('VeriCite Similarity Score - See detailed report')
-      } else {
-        tooltip = anonymousAssignmentDetailedReportTooltip
-      }
-
-      if (ENV.new_gradebook_plagiarism_icons_enabled) {
-        const $indicator = this.plagiarismIndicator({
-          plagiarismAsset: vericiteAsset_,
-          reportUrl,
-          tooltip,
-        })
-        $vericiteScoreContainer_.empty().append($indicator)
-      } else {
-        $vericiteScoreContainer_.html(
-          vericiteScoreTemplate({
-            state: `${vericiteAsset_.state || 'no'}_score`,
-            reportUrl,
-            tooltip,
-            score: `${vericiteAsset_.similarity_score}%`,
-          }),
-        )
-      }
-    } else if (vericiteAsset_.status) {
-      // status === 'error' or status === 'pending'
-      const pendingTooltip = I18n.t(
-          'vericite.tooltip.pending',
-          'VeriCite Similarity Score - Submission pending',
-        ),
-        errorTooltip = I18n.t(
-          'vericite.tooltip.error',
-          'VeriCite Similarity Score - See submission error details',
-        )
-      const tooltip = vericiteAsset_.status === 'error' ? errorTooltip : pendingTooltip
-
-      const $vericiteSimilarityScore = ENV.new_gradebook_plagiarism_icons_enabled
-        ? this.plagiarismIndicator({
-            plagiarismAsset: vericiteAsset_,
-            tooltip,
-          })
-        : $(
-            vericiteScoreTemplate({
-              icon: `/images/turnitin_submission_${vericiteAsset_.status}.png`,
-              reportUrl: '#',
-              state: `submission_${vericiteAsset_.status}`,
-              tooltip,
-            }),
-          )
-      $vericiteScoreContainer_.append($vericiteSimilarityScore)
-      $vericiteSimilarityScore.click(event => {
-        event.preventDefault()
-        $vericiteInfoContainer_.find(`.vericite_${assetString}`).slideToggle()
-      })
-
-      const defaultInfoMessage = I18n.t(
-          'vericite.info_message',
-          'This file is still being processed by VeriCite. Please check back later to see the score',
-        ),
-        defaultErrorMessage = I18n.t(
-          'vericite.error_message',
-          'There was an error submitting to VeriCite. Please try resubmitting the file before contacting support',
-        )
-      const $vericiteInfo = $(
-        vericiteInfoTemplate({
-          assetString,
-          message:
-            vericiteAsset_.status === 'error'
-              ? vericiteAsset_.public_error_message || defaultErrorMessage
-              : defaultInfoMessage,
-          showResubmit: vericiteAsset_.status === 'error' && isMostRecent,
-        }),
-      )
-      $vericiteInfoContainer_.append($vericiteInfo)
-
-      if (vericiteAsset_.status === 'error' && isMostRecent) {
-        const resubmitUrl = replaceTags(
-          $assignment_submission_resubmit_to_vericite_url.attr('href') || '',
-          {user_id: submission[anonymizableUserId]},
-        )
-        $vericiteInfo.find('.vericite_resubmit_button').click(function (event) {
-          event.preventDefault()
-          $(this).prop('disabled', true).text(I18n.t('vericite.resubmitting', 'Resubmitting...'))
-
-          $.ajaxJSON(resubmitUrl, 'POST', {}, () => {
-            SpeedgraderHelpers.reloadPage()
-          })
-        })
-      }
-    }
-  },
-
   updateWordCount(wordCount?: number | null) {
     let wordCountHTML = ''
-    if (
-      wordCount &&
-      !['basic_lti_launch', 'external_tool'].includes(
-        this.currentStudent.submission?.submission_type as string,
-      )
-    ) {
+    if (wordCount) {
       // xsslint safeString.method toLocaleString
       // xsslint safeString.method t
       wordCountHTML = `<label>${I18n.t('Word Count')}:</label> ${I18n.t('word', {
@@ -2744,8 +2074,6 @@ EG = {
   },
 
   handleSubmissionSelectionChange() {
-    clearInterval(sessionTimer)
-
     function currentIndex(
       context: SpeedGrader,
       submissionToViewVal: string | number | string[] | undefined,
@@ -2778,132 +2106,34 @@ EG = {
         submissionHistory[currentSelectedIndex]
     }
 
-    renderLtiAssetReports(submissionHolder, submission)
-
-    const turnitinEnabled =
-      submission.turnitin_data && typeof submission.turnitin_data.provider === 'undefined'
-    const vericiteEnabled =
-      submission.turnitin_data && submission.turnitin_data.provider === 'vericite'
-
-    SpeedgraderHelpers.plagiarismResubmitButton(
-      // TODO: figure out why we're using Object.values here
-      // @ts-expect-error
-      submission.has_originality_score &&
-        Object.values(submission.turnitin_data as any).every(
-          (tiid: any) => tiid.status !== 'error',
-        ),
-      $('#plagiarism_platform_info_container'),
-    )
-
-    if (!submission.has_originality_score) {
-      const resubmitUrl = SpeedgraderHelpers.plagiarismResubmitUrl(submission, anonymizableUserId)
-      $('#plagiarism_resubmit_button').off('click')
-      $('#plagiarism_resubmit_button').on('click', e => {
-        SpeedgraderHelpers.plagiarismResubmitHandler(e, resubmitUrl)
-      })
-    }
-
-    if (vericiteEnabled) {
-      $vericiteScoreContainer = $grade_container.find('.turnitin_score_container').empty()
-      $vericiteInfoContainer = $grade_container.find('.turnitin_info_container').empty()
-      const assetString = `submission_${submission.id}`
-      vericiteAsset =
-        vericiteEnabled && submission.turnitin_data && submission.turnitin_data[assetString]
-      // There might be a previous submission that was text_entry, but the
-      // current submission is an upload. The vericite asset for the text
-      // entry would still exist
-      if (vericiteAsset && submission.submission_type === 'online_text_entry') {
-        EG.populateVeriCite(
-          submission,
-          assetString,
-          vericiteAsset,
-          $vericiteScoreContainer,
-          $vericiteInfoContainer,
-          // @ts-expect-error
-          isMostRecent,
-        )
-      }
-    } else {
-      // default to TII
-      const $turnitinScoreContainer = $grade_container.find('.turnitin_score_container').empty()
-      $turnitinInfoContainer = $grade_container.find('.turnitin_info_container').empty()
-      const assetString = `submission_${submission.id}`
-      turnitinAsset = null
-
-      if (turnitinEnabled && submission.turnitin_data) {
-        turnitinAsset =
-          submission.turnitin_data[originalityReportSubmissionKey(submission)] ||
-          submission.turnitin_data[assetString]
-      }
-
-      // There might be a previous submission that was text_entry, but the
-      // current submission is an upload. The turnitin asset for the text
-      // entry would still exist
-      if (turnitinAsset && submission.submission_type === 'online_text_entry') {
-        EG.populateTurnitin(
-          submission,
-          assetString,
-          turnitinAsset,
-          $turnitinScoreContainer,
-          $turnitinInfoContainer,
-          // @ts-expect-error
-          isMostRecent,
-        )
-      }
-    }
-
-    let studentViewedAtHTML = ''
-
     // handle the files
     $submission_files_list.empty()
-    $turnitinInfoContainer = $('#submission_files_container .turnitin_info_container').empty()
-    $vericiteInfoContainer = $('#submission_files_container .turnitin_info_container').empty()
     $.each(submission.versioned_attachments || [], (_i, a) => {
       const attachment: Attachment = a.attachment
-      if (attachment.canvadoc_url && EG.currentStudent.provisional_crocodoc_urls) {
-        const urlInfo = find(
-          EG.currentStudent.provisional_crocodoc_urls,
-          (url: ProvisionalCrocodocUrl) => url.attachment_id === attachment.id,
-        )
-        // @ts-expect-error
-        attachment.provisional_crocodoc_url = urlInfo.crocodoc_url
-        // @ts-expect-error
-        attachment.provisional_canvadoc_url = urlInfo.canvadoc_url
-      } else {
-        attachment.provisional_crocodoc_url = null
-        attachment.provisional_canvadoc_url = null
-      }
-      if (attachment.canvadoc_url || isPreviewable(attachment.content_type)) {
+      if (attachment.document_preview_url) {
         inlineableAttachments.push(attachment)
-      }
-
-      if (!window.jsonData.anonymize_students || isAdmin) {
-        studentViewedAtHTML = studentViewedAtTemplate({
-          viewed_at: datetimeString(attachment.viewed_at),
-        })
       }
 
       if (browserableCssClasses.test(attachment.mime_class)) {
         browserableAttachments.push(attachment)
       }
-      const anonymizableSubmissionIdKey = isAnonymous ? 'anonymousId' : 'submissionId'
       const $submission_file = $submission_file_hidden
         .clone(true)
         .fillTemplateData({
           data: {
-            [anonymizableSubmissionIdKey]: submission[anonymizableUserId],
+            submissionId: submission.user_id,
             attachmentId: attachment.id,
             display_name: attachment.display_name,
             attachmentWorkflow: attachment.upload_status,
           },
-          hrefValues: [anonymizableSubmissionIdKey, 'attachmentId'],
+          hrefValues: ['submissionId', 'attachmentId'],
         })
         .appendTo($submission_files_list)
         .find('a.display_name')
         .data('attachment', attachment)
         .click(function (this: HTMLAnchorElement, event: JQuery.ClickEvent) {
           event.preventDefault()
-          EG.loadSubmissionPreview($(this).data('attachment'), null)
+          EG.loadSubmissionPreview($(this).data('attachment'))
           EG.updateWordCount(attachment.word_count)
         })
         .end()
@@ -2920,53 +2150,18 @@ EG = {
         .end()
       renderDeleteAttachmentLink($submission_file, attachment)
       $submission_file.show()
-      const $turnitinScoreContainer = $submission_file.find('.turnitin_score_container')
-      let assetString = `attachment_${attachment.id}`
-      turnitinAsset =
-        turnitinEnabled && submission.turnitin_data && submission.turnitin_data[assetString]
-      if (turnitinAsset) {
-        EG.populateTurnitin(
-          submission,
-          assetString,
-          turnitinAsset,
-          $turnitinScoreContainer,
-          $turnitinInfoContainer,
-          // @ts-expect-error
-          isMostRecent,
-        )
-      }
-      $vericiteScoreContainer = $submission_file.find('.turnitin_score_container')
-      assetString = `attachment_${attachment.id}`
-      vericiteAsset =
-        vericiteEnabled && submission.turnitin_data && submission.turnitin_data[assetString]
-      if (vericiteAsset) {
-        EG.populateVeriCite(
-          submission,
-          assetString,
-          vericiteAsset,
-          $vericiteScoreContainer,
-          $vericiteInfoContainer,
-          // @ts-expect-error
-          isMostRecent,
-        )
-      }
-
       renderProgressIcon(attachment)
     })
-    $submission_attachment_viewed_at.html(studentViewedAtHTML)
 
     $submission_files_container.showIf(
       submission.submission_type === 'online_text_entry' ||
         Boolean(submission.versioned_attachments && submission.versioned_attachments.length > 0),
     )
 
-    let preview_attachment: null | Attachment = null
-    if (submission.submission_type !== 'discussion_topic') {
-      preview_attachment = inlineableAttachments[0] || browserableAttachments[0]
-    }
+    const preview_attachment = inlineableAttachments[0] || browserableAttachments[0]
 
     // load up a preview of one of the attachments if we can.
-    this.loadSubmissionPreview(preview_attachment, submission)
+    this.loadSubmissionPreview(preview_attachment)
     renderSubmissionCommentsDownloadLink(submission)
     EG.updateWordCount(preview_attachment ? preview_attachment.word_count : submission.word_count)
 
@@ -2978,7 +2173,7 @@ EG = {
     $full_width_container.removeClass('with_enrollment_notice')
     $enrollment_inactive_notice.showIf(
       some(
-        window.jsonData.studentMap[this.currentStudent[anonymizableId]].enrollments,
+        window.jsonData.studentMap[this.currentStudent.id].enrollments,
         (enrollment: {workflow_state: string}) => {
           if (enrollment.workflow_state === 'inactive') {
             $full_width_container.addClass('with_enrollment_notice')
@@ -2991,7 +2186,7 @@ EG = {
 
     const isConcluded = isStudentConcluded(
       window.jsonData.studentMap,
-      this.currentStudent[anonymizableId],
+      this.currentStudent.id,
       ENV.selected_section_id,
     )
     $enrollment_concluded_notice.showIf(isConcluded)
@@ -3019,12 +2214,9 @@ EG = {
 
     const mountPoint = availableMountPointForStatusMenu()
     if (mountPoint) {
-      const isInModeration = isModerated && !window.jsonData.grades_published_at
-      const shouldRender = isMostRecent && !isClosedForSubmission && !isConcluded && !isInModeration
+      const shouldRender = isMostRecent && !isClosedForSubmission && !isConcluded
       const component = shouldRender ? statusMenuComponent(this.currentStudent.submission) : null
-      if (!window.jsonData.has_sub_assignments) {
-        renderStatusMenu(component, mountPoint)
-      }
+      renderStatusMenu(component, mountPoint)
     }
     // @ts-expect-error
     this.renderSticker()
@@ -3046,7 +2238,6 @@ EG = {
         String($('#submission_to_view').val() || submissionHistory.length - 1),
         10,
       )
-      submittedAtText = datetimeString(s.submitted_at) || noSubmittedAt
       const templateSubmissions = map(submissionHistory, (o: unknown, i: number) => {
         // The submission objects nested in the submission_history array
         // can have two different shapes, because the `this.currentStudent.submission`
@@ -3107,14 +2298,12 @@ EG = {
         return s.submitted_at != null
       })
       innerHTML = submissionsDropdownTemplate({
-        showSubmissionStatus:
-          !window.jsonData.anonymous_participants &&
-          (!window.jsonData.anonymize_students || isAdmin),
+        showSubmissionStatus: !window.jsonData.anonymous_participants,
         singleSubmission: submissionHistory.length === 1,
         submissions: templateSubmissions,
         linkToQuizHistory: window.jsonData.too_many_quiz_submissions && hasActualSubmissions,
         quizHistoryHref: replaceTags(ENV.quiz_history_url, {
-          user_id: this.currentStudent[anonymizableId],
+          user_id: this.currentStudent.id,
         }),
       })
     }
@@ -3125,11 +2314,7 @@ EG = {
   showSubmissionDetails() {
     // if there is a submission
     const currentSubmission = this.currentStudent.submission
-    if (
-      currentSubmission &&
-      (currentSubmission.workflow_state !== 'unsubmitted' ||
-        !this.currentStudent.submission?.['partially_submitted?'])
-    ) {
+    if (currentSubmission) {
       this.refreshSubmissionsToView()
       // @ts-expect-error
       let index = currentSubmission.submission_history.length - 1
@@ -3189,7 +2374,7 @@ EG = {
     const gradedStudents = $.grep(
       window.jsonData.studentsWithSubmissions,
       (s: StudentWithSubmission) =>
-        s.submission_state === 'graded' || s.submission_state === 'not_gradeable',
+        s.submission_state === 'graded',
     )
 
     $x_of_x_students.text(
@@ -3249,32 +2434,15 @@ EG = {
     }
   },
 
-  loadSubmissionPreview(attachment: Attachment | null, submission: HistoricalSubmission | null) {
-    clearInterval(sessionTimer)
+  loadSubmissionPreview(attachment: Attachment | null) {
     $submissions_container.children().hide()
     $('.speedgrader_alert').hide()
+    $submission_attachment_viewed_at.empty()
 
-    if (
-      this.currentStudent?.submission?.['partially_submitted?'] &&
-      ENV.FEATURES.discussion_checkpoints
-    ) {
-      this.renderSubmissionPreview()
-      return
-    }
-
-    const hasNoSubmission = !this.currentStudent.submission
-    const hasNoSubmissionTypeWithoutPartial =
-      !this.currentStudent.submission?.submission_type &&
-      !this.currentStudent.submission?.['partially_submitted?']
-    const isUnsubmittedWithoutPartial =
-      this.currentStudent.submission?.workflow_state === 'unsubmitted' &&
-      !this.currentStudent.submission?.['partially_submitted?']
-
-    if (hasNoSubmission || hasNoSubmissionTypeWithoutPartial || isUnsubmittedWithoutPartial) {
+    const currentSubmission = this.currentStudent.submission
+    if (!currentSubmission?.submission_type || currentSubmission.workflow_state === 'unsubmitted') {
       $this_student_does_not_have_a_submission.show()
-      if (!ENV.SINGLE_NQ_SESSION_ENABLED || !externalToolLaunchOptions.singleLtiLaunch) {
-        this.emptyIframeHolder()
-      }
+      this.emptyIframeHolder()
     } else if (
       this.currentStudent.submission &&
       this.currentStudent.submission.submitted_at &&
@@ -3283,23 +2451,13 @@ EG = {
     ) {
       $this_student_has_a_submission.show()
     } else if (attachment) {
-      this.renderAttachment(attachment)
-    } else if (submission && submission.submission_type === 'ams') {
-      this.renderAmsGrading(submission)
-    } else if (submission && submission.submission_type === 'basic_lti_launch') {
-      if (
-        !ENV.SINGLE_NQ_SESSION_ENABLED ||
-        !externalToolLoaded ||
-        !externalToolLaunchOptions.singleLtiLaunch
-      ) {
-        this.renderLtiLaunch($iframe_holder, ENV.lti_retrieve_url, submission)
-        externalToolLoaded = true
-      } else {
-        QuizzesNextSpeedGrading.postChangeSubmissionVersionMessage($iframe_holder, submission)
-        $iframe_holder.show()
+      if (attachment.viewed_at) {
+        $submission_attachment_viewed_at.html(
+          studentViewedAtTemplate({viewed_at: datetimeString(attachment.viewed_at)}),
+        )
       }
+      this.renderAttachment(attachment)
     } else {
-      this.unmountAmsGrading()
       this.renderSubmissionPreview()
     }
   },
@@ -3307,15 +2465,10 @@ EG = {
   emptyIframeHolder(elem?: JQuery) {
     elem = elem || $iframe_holder
     elem.empty()
-    this.unmountAmsGrading()
   },
 
   // load in the iframe preview.  if we are viewing a past version of the file pass the version to preview in the url
-  renderSubmissionPreview(
-    domElement = 'iframe',
-    temporaryDiscussionContextView = null,
-    specificEntryId = null,
-  ) {
+  renderSubmissionPreview(domElement = 'iframe') {
     // TODO: this is duplicate code from line 1972 and should be removed
     if (!this.currentStudent.submission) {
       $this_student_does_not_have_a_submission.show()
@@ -3324,160 +2477,24 @@ EG = {
     this.emptyIframeHolder()
     const {context_id: courseId} = window.jsonData
     const {assignment_id: assignmentId} = this.currentStudent.submission
-    const anonymizableSubmissionId = this.currentStudent.submission[anonymizableUserId]
-    const resourceSegment = isAnonymous ? 'anonymous_submissions' : 'submissions'
+    const submissionUserId = this.currentStudent.submission.user_id
     const iframePreviewVersion = SpeedgraderHelpers.iframePreviewVersion(
       this.currentStudent.submission,
     )
     const hideStudentNames = utils.shouldHideStudentNames() ? '&hide_student_name=1' : ''
-    let entryId = ''
-    if (specificEntryId) {
-      entryId = `&entry_id=${specificEntryId}`
-    } else if (ENV.ENTRY_ID) {
-      entryId = `&entry_id=${ENV.ENTRY_ID}`
-    }
-
-    let showFullDiscussionImmediately = ''
-    if (temporaryDiscussionContextView) {
-      switch (temporaryDiscussionContextView) {
-        case 'discussion_view_with_context':
-          showFullDiscussionImmediately = `&show_full_discussion_immediately=1`
-          break
-        case 'discussion_view_no_context':
-          showFullDiscussionImmediately = ''
-          break
-        default:
-          showFullDiscussionImmediately = ''
-          break
-      }
-    } else {
-      showFullDiscussionImmediately =
-        getDefaultDiscussionView() === 'discussion_view_with_context'
-          ? `&show_full_discussion_immediately=1`
-          : ''
-    }
-    // since we are in speedgrader, and not the student submission page, we want to use the toggler version of the link
-    // when the discussion_checkpoints feature flag is enabled
-    const useDiscussionToggleLink = ENV.FEATURES?.discussion_checkpoints
-      ? `&use_discussion_toggle_link=1`
-      : ''
-    const queryParams = `${iframePreviewVersion}${hideStudentNames}${entryId}${showFullDiscussionImmediately}${useDiscussionToggleLink}`
-    const src = `/courses/${courseId}/assignments/${assignmentId}/${resourceSegment}/${anonymizableSubmissionId}?preview=true${queryParams}`
+    const queryParams = `${iframePreviewVersion}${hideStudentNames}`
+    const src = `/courses/${courseId}/assignments/${assignmentId}/submissions/${submissionUserId}?preview=true${queryParams}`
     const iframe = SpeedgraderHelpers.buildIframe(
       htmlEscape(src),
       {frameborder: 0, allowfullscreen: true},
       domElement,
     )
     $iframe_holder.html(iframe).show()
-
-    renderDiscussionsNavigation(temporaryDiscussionContextView)
-  },
-
-  clearDiscussionsNavigation() {
-    clearDiscussionsNavigation()
-  },
-
-  renderDiscussionsNavigation(temporaryDiscussionContextView = null) {
-    renderDiscussionsNavigation(temporaryDiscussionContextView)
-  },
-
-  renderLtiLaunch($div: JQuery, urlBase: string, submission: HistoricalSubmission) {
-    let externalToolUrl = submission.external_tool_url || submission.url
-
-    if (ENV.NQ_GRADE_BY_QUESTION_ENABLED && window.jsonData.quiz_lti && externalToolUrl) {
-      const quizToolUrl = new URL(externalToolUrl)
-      quizToolUrl.searchParams.set('grade_by_question_enabled', String(ENV.GRADE_BY_QUESTION))
-      externalToolUrl = quizToolUrl.href
-    }
-
-    urlBase += SpeedgraderHelpers.resourceLinkLookupUuidParam(submission)
-
-    this.emptyIframeHolder()
-    const launchUrl = `${urlBase}&url=${encodeURIComponent(externalToolUrl || '')}`
-    const iframe = SpeedgraderHelpers.buildIframe(htmlEscape(launchUrl), {
-      className: 'tool_launch',
-      allow: iframeAllowances(),
-      allowfullscreen: true,
-    })
-    $div.html(iframe).show()
-  },
-
-  renderAmsGrading(submission: HistoricalSubmission) {
-    this.emptyIframeHolder()
-    this.unmountAmsGrading()
-
-    if (!window.REMOTES?.ams?.launch_url) {
-      console.error('AMS not configured')
-      return
-    }
-
-    const container = document.getElementById('ams_grading_container')
-    if (!container) {
-      console.error('AMS grading container not found')
-      return
-    }
-
-    const handleAmsSubmissionUpdate = () => {
-      refreshGrades(() => {
-        this.updateStatsInHeader()
-      })
-    }
-
-    amsGradingRoot = render(
-      <AmsLoader
-        containerId="ams_grading_container"
-        gradingContext={{
-          assignmentId: String(window.jsonData.id),
-          studentId: String(this.currentStudent.id),
-          studentUuid: this.currentStudent.uuid,
-          submissionId: String(submission.id),
-        }}
-        onSubmissionUpdate={handleAmsSubmissionUpdate}
-      />,
-      container,
-    )
-
-    $ams_grading_container.show()
-  },
-
-  unmountAmsGrading() {
-    if (amsGradingRoot) {
-      amsGradingRoot.unmount()
-      amsGradingRoot = null
-    }
-    $ams_grading_container.hide()
-  },
-
-  generateWarningTimings(numHours: number): number[] {
-    const sessionLimit = numHours * 60 * 60 * 1000
-    return [
-      sessionLimit - 10 * 60 * 1000,
-      sessionLimit - 5 * 60 * 1000,
-      sessionLimit - 2 * 60 * 1000,
-      sessionLimit - 1 * 60 * 1000,
-    ]
-  },
-
-  displayExpirationWarnings(aggressiveWarnings, numHours, message) {
-    const start = new Date()
-    const sessionLimit = numHours * 60 * 60 * 1000
-    sessionTimer = window.setInterval(() => {
-      const elapsed = new Date().getTime() - start.getTime()
-      if (elapsed > sessionLimit) {
-        SpeedgraderHelpers.reloadPage()
-      } else if (elapsed > aggressiveWarnings[0]) {
-        $.flashWarning(message)
-        aggressiveWarnings.shift()
-      }
-    }, 1000)
   },
 
   renderAttachment(attachment: Attachment) {
-    // show the canvadoc doc if there is one
-    // then show the google attachment if there is one
-    // then show the first browser viewable attachment if there is one
     this.emptyIframeHolder()
-    let previewOptions: DocumentPreviewOptions = {
+    const previewOptions: DocumentPreviewOptions = {
       height: '100%',
       id: 'speedgrader_iframe',
       mimeType: attachment.content_type,
@@ -3491,33 +2508,13 @@ EG = {
         attachment.workflow_state === 'processing',
     }
 
-    const canvadocMessage = I18n.t(
-      'canvadoc_expiring',
-      'Your Canvas DocViewer session is expiring soon.  Please ' +
-        'reload the window to avoid losing any work.',
-    )
-
-    if (attachment.canvadoc_url) {
-      const aggressiveWarnings = this.generateWarningTimings(10)
-      this.displayExpirationWarnings(aggressiveWarnings, 10, canvadocMessage)
-
+    if (attachment.document_preview_url) {
       $iframe_holder.show()
-      loadDocPreview(
-        $iframe_holder[0],
-        $.extend(previewOptions, {
-          canvadoc_session_url: attachment.provisional_canvadoc_url || attachment.canvadoc_url,
-          iframe_min_height: 0,
-        }),
-      )
-    } else if (!INST?.disableGooglePreviews && isPreviewable(attachment.content_type)) {
-      $no_annotation_warning.show()
-
-      const currentStudentIDAsOfAjaxCall = this.currentStudent[anonymizableId]
-      previewOptions = $.extend(previewOptions, {
-        ajax_valid: () => currentStudentIDAsOfAjaxCall === this.currentStudent[anonymizableId],
+      loadDocPreview($iframe_holder[0], {
+        ...previewOptions,
+        document_preview_url: attachment.document_preview_url,
+        iframe_min_height: 0,
       })
-      $iframe_holder.show()
-      loadDocPreview($iframe_holder[0], previewOptions)
     } else if (browserableCssClasses.test(attachment.mime_class)) {
       // xsslint safeString.identifier iframeHolderContents
       const iframeHolderContents = this.attachmentIframeContents(attachment)
@@ -3530,11 +2527,10 @@ EG = {
     const href = $submission_file_hidden.find('.display_name').attr('href') as string
     const genericSrc = unescape(href)
 
-    const anonymizableSubmissionIdToken = isAnonymous ? 'anonymousId' : 'submissionId'
     const src = genericSrc
       .replace(
-        `{{${anonymizableSubmissionIdToken}}}`,
-        this.currentStudent?.submission?.[anonymizableUserId] || '',
+        '{{submissionId}}',
+        this.currentStudent?.submission?.user_id || '',
       )
       .replace('{{attachmentId}}', attachment.id)
 
@@ -3555,103 +2551,30 @@ EG = {
     return contents
   },
 
-  showRubric({validateEnteredData = true} = {}) {
+  showRubric() {
     const selectMenu = selectors.get('#rubric_assessments_select')
     // if this has some rubric_assessments
     if (window.jsonData.rubric_association) {
-      ENV.RUBRIC_ASSESSMENT.assessment_user_id = this.currentStudent[anonymizableId]
+      ENV.RUBRIC_ASSESSMENT.assessment_user_id = this.currentStudent.id
 
-      const isModerator = ENV.grading_role === 'moderator'
-      const selectMenuOptions: {id: string; name: string | null}[] = []
+      const assessments = this.currentStudent.rubric_assessments
+      const selfAssessment = assessments.find(assessment => assessment.assessment_type === 'self_assessment')
+      useStore.setState({selfAssessment: selfAssessment ?? null})
 
-      const assessmentsByMe = EG.currentStudent.rubric_assessments.filter(assessment =>
-        assessmentBelongsToCurrentUser(assessment),
-      )
-      const hasPeerReviewAssessments = EG.currentStudent.rubric_assessments.some(
-        assessment => assessment.assessment_type === 'peer_review',
-      )
-      const hasGradedAssessments = EG.currentStudent.rubric_assessments.some(
-        assessment => assessment.assessment_type === 'grading',
-      )
-
-      if (assessmentsByMe.length > 0) {
-        assessmentsByMe.forEach(assessment => {
-          const displayName = isModerator ? customProvisionalGraderLabel : assessment.assessor_name
-          selectMenuOptions.push({id: assessment.id, name: displayName})
-        })
-      } else if (isModerator) {
-        // Moderators can create a custom assessment if they don't have one
-        selectMenuOptions.push({id: '', name: customProvisionalGraderLabel})
-      } else if (hasPeerReviewAssessments && !hasGradedAssessments) {
-        selectMenuOptions.unshift({id: '', name: I18n.t('Add your assessment')})
-      }
-
-      const {assessmentsByOthers, selfAssessment} = EG.currentStudent.rubric_assessments.reduce(
-        (prev, assessment) => {
-          if (assessment.assessment_type === 'self_assessment') {
-            prev.selfAssessment = assessment
-            return prev
-          }
-
-          if (!assessmentBelongsToCurrentUser(assessment)) {
-            return {
-              assessmentsByOthers: [...prev.assessmentsByOthers, assessment],
-              selfAssessment: prev.selfAssessment,
-            }
-          }
-
-          return prev
-        },
-        {
-          assessmentsByOthers: [] as RubricAssessment[],
-          selfAssessment: null as RubricAssessment | null,
-        },
-      )
-
-      useStore.setState({
-        selfAssessment,
-      })
-
-      assessmentsByOthers.forEach(assessment => {
-        // Display anonymous graders as "Grader 1 Rubric" (but don't use the
-        // "Rubric" suffix for named graders)
-        let displayName = assessment.assessor_name
-        if (anonymousGraders) {
-          displayName += ' Rubric'
-        }
-
-        selectMenuOptions.push({id: assessment.id, name: displayName})
-      })
-
-      selectMenu.find('option').remove()
-      selectMenuOptions.forEach(option => {
+      selectMenu.empty()
+      for (const assessment of assessments) {
+        if (assessment.assessment_type !== 'grading') continue
         selectMenu.append(
-          `<option value="${htmlEscape(option.id)}">${htmlEscape(option?.name || '')}</option>`,
+          `<option value="${htmlEscape(assessment.id)}">${htmlEscape(assessment.assessor_name || '')}</option>`,
         )
-      })
-
-      let idToSelect = ''
-      if (assessmentsByMe.length > 0) {
-        idToSelect = assessmentsByMe[0].id
-      } else {
-        const gradingAssessment = EG.currentStudent.rubric_assessments.find(
-          assessment => assessment.assessment_type === 'grading',
-        )
-
-        if (gradingAssessment) {
-          idToSelect = gradingAssessment.id
-        }
       }
-
-      selectMenu.val(idToSelect)
-      const showSelectMenu = isModerator || selectMenu.find('option').length > 1
-      $('#rubric_assessments_list').showIf(showSelectMenu)
+      $('#rubric_assessments_list').showIf(selectMenu.find('option').length > 1)
 
       const {hide_points} = (window?.jsonData?.rubric_association ?? {}) as {hide_points: boolean}
       useStore.setState({
         rubricHidePoints: hide_points,
       })
-      handleSelectedRubricAssessmentChanged({validateEnteredData})
+      handleSelectedRubricAssessmentChanged()
     }
   },
 
@@ -3668,7 +2591,7 @@ EG = {
     let attachmentElement = opts.commentAttachmentBlank.clone(true)
 
     attachment.comment_id = comment.id
-    attachment.submitter_id = EG.currentStudent[anonymizableId]
+    attachment.submitter_id = EG.currentStudent.id
 
     attachmentElement = attachmentElement.fillTemplateData({
       data: attachment,
@@ -3689,12 +2612,12 @@ EG = {
     // this comment... and if the student isn't concluded
     const isConcluded = isStudentConcluded(
       window.jsonData.studentMap,
-      EG.currentStudent[anonymizableId],
+      EG.currentStudent.id,
       ENV.selected_section_id,
     )
     const commentIsDeleteableByMe =
       (ENV.RUBRIC_ASSESSMENT.assessment_type === 'grading' ||
-        ENV.RUBRIC_ASSESSMENT.assessor_id === comment[anonymizableAuthorId]) &&
+        ENV.RUBRIC_ASSESSMENT.assessor_id === comment.author_id) &&
       !isConcluded
 
     commentElement
@@ -3738,7 +2661,7 @@ EG = {
   addCommentSubmissionHandler(commentElement, comment) {
     const isConcluded = isStudentConcluded(
       window.jsonData.studentMap,
-      EG.currentStudent[anonymizableId],
+      EG.currentStudent.id,
       ENV.selected_section_id,
     )
     commentElement
@@ -3828,22 +2751,9 @@ EG = {
     comment.posted_at = datetimeString(comment.created_at)
 
     hideStudentName =
-      opts.hideStudentNames && window.jsonData.studentMap[comment[anonymizableAuthorId]]
+      opts.hideStudentNames && window.jsonData.studentMap[comment.author_id]
     if (hideStudentName) {
-      comment.author_name = anonymousName(window.jsonData.studentMap[comment[anonymizableAuthorId]])
-    }
-    // anonymous commentors
-    if (comment.author_name == null) {
-      const {provisional_grade_id} = (EG.currentStudent.submission.provisional_grades || []).find(
-        (pg: ProvisionalGrade) => pg.anonymous_grader_id === comment.anonymous_id,
-      ) as ProvisionalGrade
-      if (
-        provisionalGraderDisplayNames == null ||
-        provisionalGraderDisplayNames[provisional_grade_id] == null
-      ) {
-        this.setupProvisionalGraderDisplayNames()
-      }
-      comment.author_name = provisionalGraderDisplayNames[provisional_grade_id]
+      comment.author_name = anonymousName(window.jsonData.studentMap[comment.author_id])
     }
     commentElement = commentElement.fillTemplateData({data: comment})
 
@@ -3986,8 +2896,8 @@ EG = {
       return false
     }
     reassignAssignmentInProgress = true
-    const url = `${assignmentUrl}/${isAnonymous ? 'anonymous_' : ''}submissions/${
-      EG.currentStudent[anonymizableId]
+    const url = `${assignmentUrl}/submissions/${
+      EG.currentStudent.id
     }/reassign`
     const method = 'PUT'
     const formData = {}
@@ -4054,8 +2964,8 @@ EG = {
     }
 
     commentSubmissionInProgress = true
-    const url = `${assignmentUrl}/${isAnonymous ? 'anonymous_' : ''}submissions/${
-      EG.currentStudent[anonymizableId]
+    const url = `${assignmentUrl}/submissions/${
+      EG.currentStudent.id
     }`
     const method = 'PUT'
     const formData = {
@@ -4063,7 +2973,7 @@ EG = {
       'submission[group_comment]': $('#submission_group_comment').prop('checked') ? '1' : '0',
       'submission[comment]': comment,
       'submission[draft_comment]': draftComment,
-      [`submission[${anonymizableId}]`]: studentId || EG.currentStudent[anonymizableId],
+      'submission[id]': studentId || EG.currentStudent.id,
     }
 
     if (ENV.group_comments_per_attempt) {
@@ -4075,9 +2985,6 @@ EG = {
         'submission[media_comment_type]': $('#media_media_recording').data('comment_type'),
         'submission[media_comment_id]': $('#media_media_recording').data('comment_id'),
       })
-    }
-    if (ENV.grading_role === 'moderator' || ENV.grading_role === 'provisional_grader') {
-      formData['submission[provisional]'] = true
     }
 
     function formSuccess(
@@ -4138,7 +3045,7 @@ EG = {
     // find the student this submission belongs to and update their
     // submission with this new one, if they dont have a submission,
     // set this as their submission.
-    const student = window.jsonData.studentMap[submission[anonymizableUserId]]
+    const student = window.jsonData.studentMap[submission.user_id]
     if (!student) return
 
     student.submission = student.submission || {}
@@ -4163,10 +3070,6 @@ EG = {
       submission.submission_history[historyIndex] = {submission: $.extend(true, {}, submission)}
     }
 
-    // update the nested submission in submission_history if needed, assuming we
-    // could map the submission we got to a specific attempt (notably, with
-    // Quizzes.Next submissions and possibly other LTIs we don't get an
-    // "attempt" field)
     if (
       foundMatchingSubmission &&
       student.submission?.submission_history?.[historyIndex]?.submission
@@ -4183,26 +3086,13 @@ EG = {
       )
     }
 
+    // A comment or status refresh can return another judge's new revision without
+    // reloading the rubric. Only applyGradingSave may advance the editor's revision.
+    const revision = student.submission.grading_revision
     $.extend(true, student.submission, submission)
+    student.submission.grading_revision = revision
 
-    student.submission_state = SpeedgraderHelpers.submissionState(student, ENV.grading_role)
-    if (ENV.grading_role === 'moderator') {
-      // sync with current provisional grade
-      let prov_grade
-      if (this.current_prov_grade_index === 'final') {
-        prov_grade = student.submission.final_provisional_grade
-      } else if (typeof this.current_prov_grade_index !== 'undefined') {
-        prov_grade =
-          student.submission.provisional_grades &&
-          student.submission.provisional_grades[this.current_prov_grade_index]
-      }
-      if (prov_grade) {
-        prov_grade.score = submission.score
-        prov_grade.grade = submission.grade
-        prov_grade.rubric_assessments = student.rubric_assessments
-        prov_grade.submission_comments = submission.submission_comments
-      }
-    }
+    student.submission_state = SpeedgraderHelpers.submissionState(student)
 
     renderPostGradesMenu(EG)
 
@@ -4217,7 +3107,7 @@ EG = {
     if (
       isStudentConcluded(
         window.jsonData.studentMap,
-        EG.currentStudent[anonymizableId],
+        EG.currentStudent.id,
         ENV.selected_section_id,
       )
     ) {
@@ -4227,10 +3117,12 @@ EG = {
 
     const url = ENV.update_submission_grade_url
     const method = 'POST'
+    const draftUrl = window.location.href
     const formData = {
+      grading_revision: EG.currentStudent.submission?.grading_revision ?? '0',
       'submission[assignment_id]': window.jsonData.id,
-      [`submission[${anonymizableUserId}]`]: EG.currentStudent[anonymizableId],
-      'submission[graded_anonymously]': isAnonymous ? true : utils.shouldHideStudentNames(),
+      'submission[user_id]': EG.currentStudent.id,
+      'submission[graded_anonymously]': utils.shouldHideStudentNames(),
       originator: 'speed_grader',
     }
 
@@ -4239,11 +3131,6 @@ EG = {
       EG.currentStudent,
       $grade,
     )
-
-    const isInModeration = isModerated && !window.jsonData.grades_published_at
-    if (!isInModeration) {
-      updateSubmissionAndPageEffects()
-    }
 
     if (ENV.assignment_missing_shortcut && String(grade).toUpperCase() === 'MI') {
       if (EG.currentStudent.submission.late_policy_status !== 'missing') {
@@ -4268,15 +3155,13 @@ EG = {
 
       formData['submission[grade]'] = formattedGrade
     }
-    if (ENV.grading_role === 'moderator' || ENV.grading_role === 'provisional_grader') {
-      formData['submission[provisional]'] = true
-    }
 
     const submissionSuccess = (
       submissions: {
         submission: Submission
         score: number | null
       }[],
+      xhr: XMLHttpRequest,
     ) => {
       const pointsPossible = window.jsonData.points_possible
       const score = submissions[0].submission.score
@@ -4295,62 +3180,29 @@ EG = {
         // setOrUpdateSubmission returns the student it just updated.
         // This is only operating on a subset of people, so it should
         // be fairly fast to call updateSelectMenuStatus for each one.
-        const student = EG.setOrUpdateSubmission(this.submission)
+        const student = applyGradingSave(
+          this.submission,
+          submissions.length === 1 ? xhr.getResponseHeader('X-Grading-Revision') : null,
+        )
         EG.updateSelectMenuStatus(student)
       })
       EG.refreshSubmissionsToView()
       $multiple_submissions.change()
       EG.showGrade()
-
-      if (ENV.grading_role === 'moderator' && currentStudentProvisionalGrades().length > 0) {
-        // This is the ID of the possibly-new grade that the server returned
-        const newProvisionalGradeId = submissions[0].submission.provisional_grade_id
-        const existingGrade = currentStudentProvisionalGrades().find(
-          provisionalGrade => provisionalGrade.provisional_grade_id === newProvisionalGradeId,
-        )
-
-        // If it's not a new grade but an existing one, update the grade to match
-        if (existingGrade) {
-          existingGrade.grade = grade
-          existingGrade.score = score
-        }
-
-        if (ENV.final_grader_id === ENV.current_user_id) {
-          EG.selectProvisionalGrade(newProvisionalGradeId, !existingGrade)
-        }
-
-        EG.setActiveProvisionalGradeFields({
-          grade: existingGrade,
-          label: customProvisionalGraderLabel,
-        })
-      }
     }
 
     const submissionError = (
       data: GradingError,
-      _xhr: XMLHttpRequest,
+      xhr: XMLHttpRequest,
       _textStatus: string,
       _errorThrown: Error,
     ) => {
+      if (isGradingConflict(xhr.status, data)) {
+        showGradingConflict(grade, draftUrl)
+        return
+      }
       EG.handleGradingError(data)
-
-      let selectedGrade
-      if (ENV.grading_role === 'moderator') {
-        selectedGrade = currentStudentProvisionalGrades().find(
-          provisionalGrade => provisionalGrade.selected,
-        )
-      }
-
-      // Revert to the previously selected provisional grade (if we're moderating) or
-      // the last valid value (if not moderating or no provisional grade was chosen)
-      if (selectedGrade) {
-        EG.setActiveProvisionalGradeFields({
-          grade: selectedGrade,
-          label: provisionalGraderDisplayNames[selectedGrade.provisional_grade_id],
-        })
-      } else {
-        EG.showGrade()
-      }
+      EG.showGrade()
     }
 
     $.ajaxJSON(url, method, formData, submissionSuccess, submissionError)
@@ -4378,30 +3230,19 @@ EG = {
     }
 
     $('#submit_same_score').hide()
-    // Discussion Checkpoints uses a shared React component to display the use same score link
-    // Do not show submit_same_score is checkpoints FF is enabled and the assignment has sub_assignments
-    if (
-      !document.getElementById(SPEED_GRADER_CHECKPOINTS_MOUNT_POINT) &&
-      !window.jsonData.has_sub_assignments
-    ) {
-      if (typeof submission !== 'undefined' && submission.entered_score !== null) {
-        // @ts-expect-error
-        $score.text(I18n.n(round(submission.entered_score, round.DEFAULT)))
-        if (!submission.grade_matches_current_submission) {
-          $('#submit_same_score').show()
-        }
-      } else {
-        $score.text('')
+    if (typeof submission !== 'undefined' && submission.entered_score !== null) {
+      // @ts-expect-error
+      $score.text(I18n.n(round(submission.entered_score, round.DEFAULT)))
+      if (!submission.grade_matches_current_submission) {
+        $('#submit_same_score').show()
       }
+    } else {
+      $score.text('')
     }
 
     if (ENV.MANAGE_GRADES || (window.jsonData.context.concluded && ENV.READ_AS_ADMIN)) {
       renderHiddenSubmissionPill(submission)
     }
-
-    renderCheckpoints(submission)
-
-    renderRubricsCheckpointsInfo()
 
     EG.updateStatsInHeader()
   },
@@ -4410,7 +3251,7 @@ EG = {
     if (!student) return
     const isCurrentStudent = student === EG.currentStudent
     const newStudentInfo = EG.getStudentNameAndGrade(student)
-    $selectmenu?.updateSelectMenuStatus({student, isCurrentStudent, newStudentInfo, anonymizableId})
+    $selectmenu?.updateSelectMenuStatus({student, isCurrentStudent, newStudentInfo})
   },
 
   isGradingTypePercent() {
@@ -4528,30 +3369,17 @@ EG = {
         tooltipClass: 'center bottom vertical',
       })
     }
-    if ($new_screen_capture_indicator_wrapper && $new_screen_capture_indicator_wrapper.length) {
-      $new_screen_capture_indicator_wrapper.tooltip({
-        position: {my: 'left-100 bottom', at: 'center top'},
-        tooltipClass: 'center bottom vertical',
-      })
-    }
-    const screenCaptureMountPoint = document.getElementById(SCREEN_CAPTURE_ICON_MOUNT_POINT)
-    if (screenCaptureMountPoint) {
-      const screen_capture_icon = <ScreenCaptureIcon />
-      legacyRender(screen_capture_icon, screenCaptureMountPoint)
-    }
   },
 
   // Note: do not use compareStudentsBy if your dataset includes 0.
   compareStudentsBy(f: (student1: StudentWithSubmission) => number) {
-    const secondaryAttr = isAnonymous ? 'anonymous_id' : 'sortable_name'
-
     return (studentA, studentB) => {
       const a = f(studentA)
       const b = f(studentB)
 
       if ((!a && !b) || a === b) {
         // sort isn't guaranteed to be stable, so we need to sort by name in case of tie
-        return natcompare.strings(studentA[secondaryAttr], studentB[secondaryAttr])
+        return natcompare.strings(studentA.sortable_name, studentB.sortable_name)
       } else if (!a || a > b) {
         return 1
       }
@@ -4633,171 +3461,17 @@ EG = {
     return undefined
   },
 
-  handleSGMessages(event: MessageEvent) {
-    const submittedAtLabel = document.getElementById('submitted_at_label')
-    if (!submittedAtLabel) return
-
-    if (event.data?.subject === 'SG.handleHighlightedEntryChange' && event.data?.entryTimestamp) {
-      submittedAtLabel.innerHTML = datetimeString(event.data?.entryTimestamp)
-    }
-
-    if (event.data?.subject === 'SG.switchToIndividualPosts' && submittedAtText) {
-      submittedAtLabel.innerHTML = submittedAtText
-    }
-  },
-
   handleGradingError(data: GradingError = {}) {
     const errorCode = data.errors && data.errors.error_code
 
-    // If the grader entered an invalid provisional grade, revert it without
-    // showing an explicit error
-    if (errorCode === 'PROVISIONAL_GRADE_INVALID_SCORE') {
-      return
-    }
-
     let errorMessage
-    if (errorCode === 'MAX_GRADERS_REACHED') {
-      errorMessage = I18n.t('The maximum number of graders has been reached for this assignment.')
-    } else if (errorCode === 'PROVISIONAL_GRADE_MODIFY_SELECTED') {
-      errorMessage = I18n.t('The grade you entered has been selected and can no longer be changed.')
-    } else if (errorCode === 'ASSIGNMENT_LOCKED') {
+    if (errorCode === 'ASSIGNMENT_LOCKED') {
       errorMessage = I18n.t('This assignment is locked and cannot be reassigned.')
     } else {
       errorMessage = I18n.t('An error occurred updating this assignment.')
     }
 
     $.flashError(errorMessage)
-  },
-
-  selectProvisionalGrade(provisionalGradeId?: string, refetchOnSuccess = false) {
-    const selectGradeUrl = replaceTags(ENV.provisional_select_url || '', {
-      provisional_grade_id: provisionalGradeId,
-    })
-
-    const submitSucceeded = (data: {selected_provisional_grade_id: string}) => {
-      const selectedProvisionalGradeId = data.selected_provisional_grade_id
-      // Update the "selected" field on our grades manually. No need to bother
-      // the server solely to verify the new selections.
-      currentStudentProvisionalGrades().forEach(grade => {
-        grade.selected = grade.provisional_grade_id === selectedProvisionalGradeId
-      })
-
-      if (refetchOnSuccess) {
-        // If this involved submitting a new provisional grade, re-fetch the
-        // list of grades so we have a real data structure for the new one
-        this.fetchProvisionalGrades()
-      } else {
-        // Otherwise we just selected an existing grade and didn't change
-        // anything, so go ahead and re-render
-        this.renderProvisionalGradeSelector()
-      }
-    }
-
-    $.ajaxJSON(selectGradeUrl, 'PUT', {}, submitSucceeded)
-  },
-
-  setupProvisionalGraderDisplayNames() {
-    provisionalGraderDisplayNames = {}
-    const provisionalGrades = currentStudentProvisionalGrades()
-
-    provisionalGrades.forEach(grade => {
-      if (grade.scorer_id === ENV.final_grader_id) {
-        provisionalGraderDisplayNames[grade.provisional_grade_id] = customProvisionalGraderLabel
-      } else {
-        const displayName = grade.anonymous_grader_id
-          ? ENV.anonymous_identities[grade.anonymous_grader_id].name
-          : grade.scorer_name
-        provisionalGraderDisplayNames[grade.provisional_grade_id] = displayName
-      }
-    })
-  },
-
-  fetchProvisionalGrades() {
-    const {course_id: courseId, assignment_id: assignmentId} = ENV
-    const resourceSegment = isAnonymous ? 'anonymous_provisional_grades' : 'provisional_grades'
-    const resourceUrl = `/api/v1/courses/${courseId}/assignments/${assignmentId}/${resourceSegment}/status`
-
-    let status_url = `${resourceUrl}?${anonymizableStudentId}=${EG.currentStudent[anonymizableId]}`
-    if (ENV.grading_role === 'moderator') {
-      status_url += '&last_updated_at='
-      if (EG.currentStudent.submission) {
-        status_url += EG.currentStudent.submission.updated_at
-      }
-    }
-
-    // Check with the API ("hit the API" sounds so brutish) to get the updated
-    // list of provisional grades. We return this so that disableWhileLoading
-    // has access to the Deferred object.
-    return $.getJSON(status_url, {}, EG.onProvisionalGradesFetched)
-  },
-
-  onProvisionalGradesFetched(data) {
-    EG.currentStudent.needs_provisional_grade = data.needs_provisional_grade
-
-    if (ENV.grading_role === 'moderator' && data.provisional_grades) {
-      if (!EG.currentStudent.submission) EG.currentStudent.submission = {}
-      EG.currentStudent.submission.provisional_grades = data.provisional_grades
-      EG.currentStudent.submission.updated_at = data.updated_at
-      EG.currentStudent.submission.final_provisional_grade = data.final_provisional_grade
-    }
-
-    EG.currentStudent.submission_state = SpeedgraderHelpers.submissionState(
-      EG.currentStudent,
-      ENV.grading_role,
-    )
-    EG.showStudent()
-  },
-
-  setActiveProvisionalGradeFields({label = '', grade = null} = {}) {
-    $grading_box_selected_grader.text(label || '')
-
-    const submission: Submission = EG.currentStudent.submission || {}
-    if (grade !== null) {
-      // If the moderator has selected their own custom grade
-      // (i.e., the selected grade isn't read-only) and has
-      // excused this submission, show that instead of the
-      // provisional grade's score
-      if (!grade.readonly && submission.excused) {
-        $grade.val('EX')
-        $score.text('')
-      } else {
-        $grade.val(String(grade.grade))
-        $score.text(String(grade.score))
-      }
-    }
-  },
-
-  handleProvisionalGradeSelected({
-    selectedGrade,
-    isNewGrade = false,
-  }: {
-    isNewGrade?: boolean
-    selectedGrade?: {provisional_grade_id: string}
-  } = {}) {
-    if (selectedGrade) {
-      const selectedGradeId = selectedGrade.provisional_grade_id
-
-      this.selectProvisionalGrade(selectedGradeId)
-      this.setActiveProvisionalGradeFields({
-        grade: selectedGrade,
-        label: provisionalGraderDisplayNames[selectedGradeId],
-      })
-    } else if (isNewGrade) {
-      // If this is a "new" grade with no value, don't submit anything to the
-      // server. This will only happen when the moderator selects a custom
-      // grade for a given student for the first time (since no provisional grade
-      // object exists yet). If/when the grade text field gets updated,
-      // handleGradeSubmit will fire, create the new object, and re-fetch the
-      // provisional grades from the server.
-      this.setActiveProvisionalGradeFields({label: customProvisionalGraderLabel})
-
-      // For now, set the grader fields appropriately and mark the grades we have
-      // as not-selected until we get the new one.
-      currentStudentProvisionalGrades().forEach(grade => {
-        grade.selected = false
-      })
-      this.renderProvisionalGradeSelector()
-    }
   },
 
   renderSticker() {
@@ -4809,13 +3483,12 @@ EG = {
 
     const {
       id,
-      anonymous_id: anonymousId,
       assignment_id: assignmentId,
       user_id: userId,
       sticker,
     } = EG.currentDisplayedSubmission()
 
-    const submission = {courseId: ENV.course_id, id, anonymousId, assignmentId, userId, sticker}
+    const submission = {courseId: ENV.course_id, id, assignmentId, userId, sticker}
     // @ts-expect-error
     const changeSticker = newSticker => {
       // @ts-expect-error
@@ -4844,45 +3517,6 @@ EG = {
       />,
       mountPoint,
     )
-  },
-
-  renderProvisionalGradeSelector({showingNewStudent = false} = {}) {
-    const mountPoint = document.getElementById('grading_details_mount_point')
-    if (!mountPoint) throw new Error('Could not find mount point for provisional grade selector')
-    const provisionalGrades = currentStudentProvisionalGrades()
-
-    // Only show the selector if the current student has at least one grade from
-    // a provisional grader (i.e., not the moderator).
-    if (!provisionalGrades.some(grade => grade.readonly)) {
-      legacyUnmountComponentAtNode(mountPoint)
-      return
-    }
-
-    if (showingNewStudent) {
-      this.setupProvisionalGraderDisplayNames()
-    }
-
-    const props = {
-      finalGraderId: ENV.final_grader_id,
-      gradingType: ENV.grading_type,
-      onGradeSelected: (params: {
-        selectedGrade?:
-          | {
-              provisional_grade_id: string
-            }
-          | undefined
-        isNewGrade: boolean
-      }) => {
-        this.handleProvisionalGradeSelected(params)
-      },
-      pointsPossible: window.jsonData.points_possible,
-      provisionalGraderDisplayNames,
-      provisionalGrades,
-    }
-
-    // @ts-expect-error
-    const gradeSelector = <SpeedGraderProvisionalGradeSelector {...props} />
-    legacyRender(gradeSelector, mountPoint)
   },
 
   changeToSection(sectionId: string | string[] | 'all') {
@@ -4956,12 +3590,6 @@ function setupSelectors() {
   $add_a_comment_textarea = $(`#${SPEED_GRADER_COMMENT_TEXTAREA_MOUNT_POINT}`)
   $add_attachment = $('#add_attachment')
   $reassign_assignment = $('#reassign_assignment')
-  $assignment_submission_originality_report_url = $('#assignment_submission_originality_report_url')
-  $assignment_submission_resubmit_to_vericite_url = $(
-    '#assignment_submission_resubmit_to_vericite_url',
-  )
-  $assignment_submission_turnitin_report_url = $('#assignment_submission_turnitin_report_url')
-  $assignment_submission_vericite_report_url = $('#assignment_submission_vericite_report_url')
   $avatar_image = $('#avatar_image')
   $average_score = $('#average_score')
   $average_score_wrapper = $('#average-score-wrapper')
@@ -4982,15 +3610,10 @@ function setupSelectors() {
   $grade_container = $('#grade_container')
   $grade = $grade_container.find('input, select')
   $gradebook_header = $('#gradebook_header')
-  $grading_box_selected_grader = $('#grading-box-selected-grader')
   $grded_so_far = $('#x_of_x_graded')
   $iframe_holder = $('#iframe_holder')
-  $ams_grading_container = $('#ams_grading_container')
   $left_side = $('#left_side')
   $multiple_submissions = $('#multiple_submissions')
-  $new_screen_capture_indicator_wrapper = $('#new-studio-media-indicator-wrapper')
-  $no_annotation_warning = $('#no_annotation_warning')
-  $not_gradeable_message = $('#not_gradeable_message')
   $points_deducted = $('#points-deducted')
   $resize_overlay = $('#resize_overlay')
   $right_side = $('#right_side')
@@ -5055,35 +3678,11 @@ function setupMediaQueryListener() {
   }
 }
 
-// Helper function that guard against provisional_grades being null, allowing
-// Anonymous Moderated Marking-related moderation code to forgo that check
-// when considering provisional grades.
-function currentStudentProvisionalGrades() {
-  return EG.currentStudent.submission.provisional_grades || []
-}
-
 export default {
   setup() {
     setupSelectors()
     setupMediaQueryListener()
     renderSettingsMenu(header)
-
-    if (ENV.can_view_audit_trail) {
-      EG.setUpAssessmentAuditTray()
-    }
-
-    function registerQuizzesNext(
-      overriddenShowSubmission: (submission: Submission) => void,
-      launchOptions: {
-        singleLtiLaunch: boolean
-      },
-    ) {
-      showSubmissionOverride = overriddenShowSubmission
-      if (launchOptions) {
-        externalToolLaunchOptions = launchOptions
-      }
-    }
-    QuizzesNextSpeedGrading.setup(EG, $iframe_holder, registerQuizzesNext, refreshGrades, window)
 
     // fire off the request to get the jsonData
     // @ts-expect-error
@@ -5112,10 +3711,6 @@ export default {
   },
 
   teardown() {
-    if (ENV.can_view_audit_trail) {
-      tearDownAssessmentAuditTray(EG)
-    }
-
     if (EG.postPolicies) {
       EG.postPolicies.destroy()
     }

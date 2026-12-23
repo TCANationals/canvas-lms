@@ -161,12 +161,6 @@ describe('Sidebar handlers', () => {
       expect(dispatch).toHaveBeenCalledWith('UPLOAD_MEDIA_ACTION')
     })
 
-    it('dispatches createMediaServerSession action', () => {
-      uploadActions.createMediaServerSession.mockReturnValue('CREATE_MEDIA_SESSION_ACTION')
-      props.createMediaServerSession()
-      expect(dispatch).toHaveBeenCalledWith('CREATE_MEDIA_SESSION_ACTION')
-    })
-
     it('dispatches mediaUploadComplete action', () => {
       const error = null
       const uploadData = {id: '123', name: 'video.mp4'}
@@ -212,13 +206,6 @@ describe('Sidebar handlers', () => {
       expect(dispatch).toHaveBeenCalledWith('FETCH_NEXT_MEDIA_ACTION')
     })
 
-    it('dispatches updateMediaObject action', () => {
-      const newValues = {title: 'New Title', description: 'New Description'}
-      mediaActions.updateMediaObject.mockReturnValue('UPDATE_MEDIA_OBJECT_ACTION')
-      props.updateMediaObject(newValues)
-      expect(mediaActions.updateMediaObject).toHaveBeenCalledWith(newValues)
-      expect(dispatch).toHaveBeenCalledWith('UPDATE_MEDIA_OBJECT_ACTION')
-    })
   })
 
   describe('filter management', () => {

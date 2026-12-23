@@ -38,14 +38,9 @@ export const roles = [
     id: 'student',
     label: I18n.t('Students'),
   },
-  {
-    id: 'observer',
-    label: I18n.t('Observers'),
-  },
 ]
 
 export const rolesObject = Object.fromEntries(roles.map(r => [r.id, r.label]))
-
 const DEFAULT_STATE: ReleaseNoteEditing = {
   target_roles: ['user'],
   langs: {en: {title: '', description: ''}},

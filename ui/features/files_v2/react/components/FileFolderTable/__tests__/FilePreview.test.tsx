@@ -20,14 +20,6 @@ import {render, screen} from '@testing-library/react'
 import {FilePreview, FilePreviewProps} from '../FilePreview'
 import {FAKE_FILES} from '../../../../fixtures/fakeData'
 
-vi.mock('@canvas/canvas-studio-player', () => {
-  const mockDefault = vi.fn(() => <div data-testid="media-player">Media Player</div>)
-  return {
-    __esModule: true,
-    default: mockDefault,
-  }
-})
-
 const defaultProps: FilePreviewProps = {
   item: FAKE_FILES[0],
 }
@@ -39,7 +31,7 @@ const renderComponent = (props?: Partial<FilePreviewProps>) => {
 describe('File Preview', () => {
   it('renders media player for media files', () => {
     renderComponent()
-    const mediaPlayer = screen.getByTestId('media-player')
+    const mediaPlayer = screen.getByTitle('Media playback')
     expect(mediaPlayer).toBeInTheDocument()
   })
 

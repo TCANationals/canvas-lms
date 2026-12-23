@@ -114,16 +114,6 @@
   margin: 0 0 20px;
 }
 
-.disable-sync-to-sis-message {
-  display: block;
-  margin: 20px 20px 0;
-}
-
-.sync-to-sis-message-content {
-  display: block;
-  margin: 20px;
-}
-
 .remove_never_drop {
   color: #666;
   &:hover {
@@ -222,22 +212,6 @@
   &:hover, &:focus {
     color: #333;
     text-decoration: none;
-  }
-}
-
-.ig-header-title {
-  .icon-sis-imported:before {
-    font-size: 1.5rem;
-    vertical-align: middle;
-  }
-
-  .icon-link:before {
-    font-size: 1.5rem;
-    vertical-align: middle;
-  }
-
-  .icon-sis-imported:after {
-    margin-right: 0.5rem;
   }
 }
 

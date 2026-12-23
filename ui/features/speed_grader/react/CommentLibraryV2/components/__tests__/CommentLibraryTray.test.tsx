@@ -21,12 +21,12 @@ import userEvent from '@testing-library/user-event'
 import {MockedProvider} from '@apollo/client/testing'
 import {InMemoryCache} from '@apollo/client'
 import {CommentLibraryTray} from '../CommentLibraryTray'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import {SpeedGraderLegacy_CommentBankItems} from '../../graphql/queries'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 const server = setupServer()
 

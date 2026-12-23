@@ -18,10 +18,10 @@
 
 /* global vi */
 if (typeof vi !== 'undefined') {
-  vi.mock('@instructure/platform-alerts')
+  vi.mock('@canvas/alerts')
   vi.mock('@canvas/post-assignment-grades-tray/react/Api')
 }
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 vi.mock('@canvas/post-assignment-grades-tray/react/Api')
 
 import React from 'react'
@@ -29,7 +29,7 @@ import {render, screen as rtlScreen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import PostAssignmentGradesTray from '..'
 import * as Api from '@canvas/post-assignment-grades-tray/react/Api'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 
 describe('PostAssignmentGradesTray', () => {
   let tray
@@ -48,8 +48,6 @@ describe('PostAssignmentGradesTray', () => {
 
     defaultProps = {
       assignment: {
-        anonymousGrading: false,
-        gradesPublished: true,
         id: '2301',
         name: 'Math 1.1',
         postManually: false,
@@ -329,18 +327,6 @@ describe('PostAssignmentGradesTray', () => {
         })
       })
 
-      it('does not render an alert if launched from SpeedGrader and assignment is anonymous', async () => {
-        const props = {
-          ...defaultProps,
-          containerName: 'SPEED_GRADER',
-          assignment: {...defaultProps.assignment, anonymousGrading: true},
-        }
-        renderTray(props)
-        await tray.show(props)
-        await waitForTrayToOpen()
-        await userEvent.click(rtlScreen.getByRole('button', {name: 'Post'}))
-        expect(FlashAlert.showFlashAlert).not.toHaveBeenCalled()
-      })
     })
 
     describe('gradedOnly', () => {
@@ -416,22 +402,11 @@ describe('PostAssignmentGradesTray', () => {
         })
       })
 
-      it('enables section toggle when assignment is not anonymous', async () => {
+      it('enables section toggle when sections are available', async () => {
         renderTray()
         await tray.show(defaultProps)
         await waitForTrayToOpen()
         expect(rtlScreen.getByRole('checkbox', {name: /specific sections/i})).not.toBeDisabled()
-      })
-
-      it('disables section toggle when assignment is anonymous', async () => {
-        const props = {
-          ...defaultProps,
-          assignment: {...defaultProps.assignment, anonymousGrading: true},
-        }
-        renderTray(props)
-        await tray.show(props)
-        await waitForTrayToOpen()
-        expect(rtlScreen.getByRole('checkbox', {name: /specific sections/i})).toBeDisabled()
       })
 
       describe('with section toggle clicked', () => {

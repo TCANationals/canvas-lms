@@ -37,6 +37,9 @@ shared_context "course copy" do
   end
 
   before do
+    # Only multi-account routing installations have a domain registry.
+    next unless defined?(AccountDomain)
+
     # Add AccountDomain for localhost and migration test hosts to support URL filtering in content migrations
     ad1 = Account.default.account_domains.find_or_initialize_by(host: "localhost")
     ad1.save(validate: false) if ad1.new_record?
@@ -102,21 +105,6 @@ shared_context "course copy" do
 
   def mig_id(obj)
     CC::CCHelper.create_key(obj, global: true)
-  end
-
-  def create_outcome(context, group = nil)
-    lo = LearningOutcome.new
-    lo.context = context
-    lo.short_description = "haha_#{rand(10_000)}"
-    lo.data = { rubric_criterion: { mastery_points: 3, ratings: [{ description: "Exceeds Expectations", points: 5 }], description: "First outcome", points_possible: 5 } }
-    lo.save!
-    if group
-      group.add_outcome(lo)
-    elsif context
-      context.root_outcome_group.add_outcome(lo)
-    end
-
-    lo
   end
 
   def create_rubric_asmnt(rubric_context = nil)

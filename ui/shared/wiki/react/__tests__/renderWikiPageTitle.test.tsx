@@ -47,7 +47,6 @@ const getProps = (overrides?: {[k: string]: any}): ComponentProps => ({
   defaultValue: 'Test Title',
   viewElement: viewElement as unknown as JQuery<HTMLFormElement> & WikiPageEditView,
   validationCallback: vi.fn(),
-  isContentLocked: false,
   ...overrides,
 })
 
@@ -58,15 +57,6 @@ describe('renderWikiPageTitle', () => {
     const {getByTestId} = render(component)
 
     expect(getByTestId('wikipage-title-input')).toHaveValue(props.defaultValue)
-  })
-
-  it('locks title if content is locked', () => {
-    const props = getProps({isContentLocked: true})
-    const component = renderWikiPageTitle(props)
-    const {getByTestId, getByText} = render(component)
-
-    expect(getByTestId('wikipage-locked-title')).toBeInTheDocument()
-    expect(getByText('Test Title')).toBeInTheDocument()
   })
 
   it('renders a read-only view if the title is not editable', () => {

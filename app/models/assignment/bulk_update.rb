@@ -28,9 +28,9 @@ class Assignment::BulkUpdate
   delegate :grading_periods?, to: :@context
 
   def run(progress, assignment_data)
-    # assignment_data looks like [:id, :all_dates => [:id, :base, :due_at, :unlock_at, :lock_at]]
+    # assignment_data looks like [:id, :all_dates => [:base, :due_at, :unlock_at, :lock_at]]
     assignment_data_hash = assignment_data.index_by { |a| a["id"] }
-    assignments = @context.active_assignments.where(id: assignment_data_hash.keys).preload(:assignment_overrides).index_by(&:id)
+    assignments = @context.active_assignments.where(id: assignment_data_hash.keys).index_by(&:id)
     assignments_to_save = Set.new
 
     # 1. update AR models (in memory!)
@@ -38,52 +38,30 @@ class Assignment::BulkUpdate
       dates = data["all_dates"]
       next unless dates.present?
 
-      base, overrides = dates.partition { |date| date["base"] }
+      if dates.length != 1 || dates.first["base"].to_s != "true" || dates.first["id"].present?
+        progress.fail
+        progress.set_results({ "message" => I18n.t("Only one common set of dates per assignment is supported.") })
+        return
+      end
 
-      # 1a. update the assignment
       assignment = assignments[id.to_i]
       raise ActiveRecord::RecordNotFound, "invalid assignment id #{id}" unless assignment
 
-      if base.any?
-        assignment.content_being_saved_by(@current_user)
-        assignment.updating_user = @current_user
-        assignment.assign_attributes(base.first.slice(*%w[due_at unlock_at lock_at]))
-        assignments_to_save << assignment if assignment.changed?
-      end
-
-      # 1b. update associated overrides
-      overrides.each do |override_data|
-        override = assignment.assignment_overrides.detect { |o| o.id == override_data["id"].to_i }
-        raise ActiveRecord::RecordNotFound, "invalid assignment override id #{override_data["id"]} for assignment #{assignment.id}" unless override
-
-        %w[due_at unlock_at lock_at].each do |date|
-          if override_data.key?(date)
-            override.send(:"#{date}=", override_data[date])
-            override.send(:"#{date}_overridden=", true)
-          else
-            override.send(:"#{date}=", nil)
-            override.send(:"#{date}_overridden=", false)
-          end
-        end
-        assignments_to_save << assignment if override.changed?
-      end
+      assignment.content_being_saved_by(@current_user)
+      assignment.updating_user = @current_user
+      assignment.assign_attributes(dates.first.slice(*%w[due_at unlock_at lock_at]))
+      assignments_to_save << assignment if assignment.changed?
     end
 
     progress_count = 0
     progress_total = assignments_to_save.size * 2
 
-    # 2. validate all assignments and overrides
+    # 2. validate all assignments
     all_errors = []
     assignments_to_save.each do |assignment|
       if !grading_periods_allow_submittable_update?(assignment, {}) || !assignment.valid?
         all_errors << { "assignment_id" => assignment.id }
                       .merge(::Api::Errors::Reporter.to_json(assignment.errors).deep_stringify_keys)
-      end
-      assignment.assignment_overrides.each do |override|
-        if !grading_periods_allow_assignment_override_update?(override) || !override.valid?
-          all_errors << { "assignment_id" => assignment.id, "assignment_override_id" => override.id }
-                        .merge(::Api::Errors::Reporter.to_json(override.errors).deep_stringify_keys)
-        end
       end
       progress.calculate_completion!(progress_count, progress_total)
       progress_count += 1
@@ -98,10 +76,7 @@ class Assignment::BulkUpdate
     Assignment.suspend_due_date_caching do
       Assignment.suspend_grading_period_grade_recalculation do
         assignments_to_save.each do |assignment|
-          assignment.transaction do
-            assignment.save_without_broadcasting!
-            assignment.assignment_overrides.each(&:save!)
-          end
+          assignment.save_without_broadcasting!
           progress.calculate_completion!(progress_count, progress_total)
           progress_count += 1
           assignment.delay_if_production.do_notifications!

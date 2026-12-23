@@ -22,14 +22,13 @@ import userEvent from '@testing-library/user-event'
 import {FilePreviewTray, FilePreviewTrayProps} from '../FilePreviewTray'
 import type {File} from '../../../../../interfaces/File.ts'
 import {MockedQueryClientProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 
 const defaultProps: FilePreviewTrayProps = {
   item: {
     id: '1',
     display_name: 'Sample File',
     type: 'document',
-    restricted_by_master_course: false,
   } as unknown as File,
   onDismiss: vi.fn(),
 }

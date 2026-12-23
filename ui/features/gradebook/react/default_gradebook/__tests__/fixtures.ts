@@ -20,7 +20,6 @@ import type {Student} from '../../../../../api.d'
 import type {Filter, EnrollmentFilter} from '../gradebook.d'
 
 export const enrollment: Enrollment = {
-  associated_user_id: null,
   course_id: '1',
   course_integration_id: null,
   course_section_id: '',
@@ -37,7 +36,6 @@ export const enrollment: Enrollment = {
   section_integration_id: null,
   sis_account_id: null,
   sis_course_id: null,
-  sis_import_id: null,
   sis_section_id: null,
   sis_user_id: null,
   start_at: null,
@@ -67,7 +65,6 @@ export const student: Student = {
   integration_id: '',
   login_id: '',
   short_name: '',
-  sis_import_id: '',
   sis_user_id: null,
   enrollments: [],
   first_name: '',
@@ -97,7 +94,6 @@ export const student2: Student = {
   integration_id: '',
   login_id: '',
   short_name: 'John',
-  sis_import_id: '',
   sis_user_id: null,
   enrollments: [],
   first_name: 'Bob',

@@ -143,7 +143,7 @@ describe "courses" do
 
   context "as a student" do
     before :once do
-      course_with_teacher(active_all: true, name: "discussion course")
+      course_with_teacher(active_all: true, name: "test course")
       @student = User.create!(name: "First Student")
       @course.enroll_student(@student)
     end

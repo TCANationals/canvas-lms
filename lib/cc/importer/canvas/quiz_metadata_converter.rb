@@ -21,23 +21,6 @@ module CC::Importer::Canvas
   module QuizMetadataConverter
     include AssignmentConverter
 
-    def post_process_assessments
-      return unless @course[:assessments] && @course[:assessments][:assessments]
-
-      quiz_map = {}
-      @course[:assessments][:assessments].each { |a| quiz_map[File.join(a[:migration_id], ASSESSMENT_META)] = a }
-
-      @manifest.css('resource[type$="learning-application-resource"]').each do |res|
-        res.css("file").select { |f| f["href"].to_s.end_with?(ASSESSMENT_META) }.each do |file|
-          meta_path = file["href"]
-          if (quiz = quiz_map[meta_path])
-            doc = open_file_xml(@package_root.item_path(meta_path))
-            get_quiz_meta(doc, quiz)
-          end
-        end
-      end
-    end
-
     def get_quiz_meta(doc, quiz)
       %w[title
          description
@@ -45,8 +28,7 @@ module CC::Importer::Canvas
          ip_filter
          quiz_type
          scoring_policy
-         hide_results
-         lockdown_browser_monitor_data].each do |string_type|
+         hide_results].each do |string_type|
         val = get_node_val(doc, string_type)
         quiz[string_type] = val unless val.nil?
       end
@@ -63,14 +45,11 @@ module CC::Importer::Canvas
         could_be_locked
         anonymous_submissions
         show_correct_answers
-        require_lockdown_browser
-        require_lockdown_browser_for_results
         shuffle_answers
         disable_timer_autosubmission
         available
         cant_go_back
         one_question_at_a_time
-        require_lockdown_browser_monitor
         one_time_results
         show_correct_answers_last_attempt
         only_visible_to_overrides

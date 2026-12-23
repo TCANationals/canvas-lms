@@ -28,7 +28,7 @@ import {components} from './block-content-editor-components'
 import {BlockContentEditorContent} from './BlockContentEditorContent'
 import {BlockContentEditorErrorBoundary} from './BlockContentEditorErrorBoundary'
 import {QueryClientProvider} from '@tanstack/react-query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 
 const BlockContentEditorWrapper = (props: BlockContentEditorProps) => {
   const {mode} = useEditorMode()
@@ -43,7 +43,6 @@ const BlockContentEditorWrapper = (props: BlockContentEditorProps) => {
 
 export type BlockContentEditorProps = BlockContentViewerProps & {
   onInit: ((handler: BlockContentEditorHandler) => void) | null
-  aiAltTextGenerationURL: string | null
   toolbarReorder: boolean
 }
 
@@ -53,7 +52,6 @@ export const BlockContentEditor = (props: BlockContentEditorProps) => {
       <BlockContentEditorErrorBoundary>
         <BlockContentEditorContext
           data={props.data}
-          aiAltTextGenerationURL={props.aiAltTextGenerationURL}
           toolbarReorder={props.toolbarReorder}
         >
           <BlockContentEditorWrapper {...props} />

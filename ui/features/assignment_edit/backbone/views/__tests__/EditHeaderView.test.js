@@ -109,34 +109,20 @@ describe('EditHeaderView', () => {
   })
 
   describe('header titles', () => {
-    it('shows "Create New Assignment" for new non-LTI quiz assignments', () => {
+    it('shows "Create New Assignment" for new assignments', () => {
       const view = createEditHeaderView({}, {}, false, {})
       expect(view.$('.assignment-edit-header-title').text()).toBe('Create New Assignment')
       expect(view.$('.screenreader-only').text()).toContain('Create New Assignment')
     })
 
-    it('shows "Create Quiz" for new LTI quiz assignments', () => {
-      const view = createEditHeaderView({}, {}, false, {is_quiz_lti_assignment: true})
-      expect(view.$('.assignment-edit-header-title').text()).toBe('Create Quiz')
-      expect(view.$('.screenreader-only').text()).toContain('Create Quiz')
-    })
-
-    it('shows "Edit Quiz" for existing LTI quiz assignments', () => {
-      const view = createEditHeaderView({}, {}, false, {
-        name: 'Hello World',
-        is_quiz_lti_assignment: true,
-      })
-      expect(view.$('.assignment-edit-header-title').text()).toBe('Edit Quiz')
-    })
-
-    it('shows "Edit Assignment" for existing non-LTI quiz assignments', () => {
+    it('shows "Edit Assignment" for existing assignments', () => {
       const view = createEditHeaderView()
       expect(view.$('.assignment-edit-header-title').text()).toBe('Edit Assignment')
     })
   })
 
   describe('publish status', () => {
-    it('shows "Not Published" for unpublished non-LTI quiz assignments', () => {
+    it('shows "Not Published" for unpublished assignments', () => {
       const view = createEditHeaderView({}, {}, false, {
         name: 'Hello World',
         published: false,
@@ -144,7 +130,7 @@ describe('EditHeaderView', () => {
       expect(view.$('.published-assignment-container').text()).toBe('Not Published')
     })
 
-    it('shows "Published" for published non-LTI quiz assignments', () => {
+    it('shows "Published" for published assignments', () => {
       const view = createEditHeaderView({}, {}, false, {
         name: 'Hello World',
         published: true,
@@ -152,23 +138,6 @@ describe('EditHeaderView', () => {
       expect(view.$('.published-assignment-container').text()).toBe('Published')
     })
 
-    it('shows "Not Published" for unpublished LTI quiz assignments', () => {
-      const view = createEditHeaderView({}, {}, false, {
-        name: 'Hello World',
-        is_quiz_lti_assignment: true,
-        published: false,
-      })
-      expect(view.$('.published-assignment-container').text()).toBe('Not Published')
-    })
-
-    it('shows "Published" for published LTI quiz assignments', () => {
-      const view = createEditHeaderView({}, {}, false, {
-        name: 'Hello World',
-        is_quiz_lti_assignment: true,
-        published: true,
-      })
-      expect(view.$('.published-assignment-container').text()).toBe('Published')
-    })
   })
 
   describe('delete functionality', () => {

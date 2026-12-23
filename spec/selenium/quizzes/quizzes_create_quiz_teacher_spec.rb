@@ -21,7 +21,6 @@ require_relative "../common"
 require_relative "../helpers/quizzes_common"
 require_relative "../helpers/assignment_overrides"
 require_relative "../helpers/files_common"
-require_relative "../helpers/admin_settings_common"
 require_relative "../rcs/pages/rce_next_page"
 require_relative "../helpers/wiki_and_tiny_common"
 require_relative "../helpers/items_assign_to_tray"
@@ -32,7 +31,6 @@ describe "creating a quiz" do
   include QuizzesCommon
   include AssignmentOverridesSeleniumHelper
   include FilesCommon
-  include AdminSettingsCommon
   include RCENextPage
   include WikiAndTinyCommon
   include ItemsAssignToTray
@@ -99,63 +97,4 @@ describe "creating a quiz" do
     end
   end
 
-  context "post to sis default setting" do
-    before do
-      account_model
-      @account.set_feature_flag! "post_grades", "on"
-      course_with_teacher_logged_in(active_all: true, account: @account)
-    end
-
-    it "defaults to post grades if account setting is enabled", custom_timeout: 30 do
-      @account.settings[:sis_default_grade_export] = { locked: false, value: true }
-      @account.save!
-
-      get "/courses/#{@course.id}/quizzes"
-      expect_new_page_load { f(".new-quiz-link").click }
-
-      expect(is_checked("#quiz_post_to_sis")).to be_truthy
-    end
-
-    it "does not default to post grades if account setting is not enabled", custom_timeout: 30 do
-      get "/courses/#{@course.id}/quizzes"
-      expect_new_page_load { f(".new-quiz-link").click }
-      expect(is_checked("#quiz_post_to_sis")).to be_falsey
-    end
-
-    describe "upon save" do
-      let(:sync_sis_button) { f("#quiz_post_to_sis") }
-
-      def new_quiz
-        @quiz = course_quiz
-        @quiz.post_to_sis = "1"
-        Timecop.freeze(7.days.ago) do
-          @quiz.due_at = Time.zone.now
-        end
-        @quiz.save!
-        get "/courses/#{@course.id}/quizzes/#{@quiz.id}/edit"
-      end
-
-      before do
-        turn_on_sis_settings(@account)
-        @account.settings[:sis_require_assignment_due_date] = { value: true }
-        @account.save!
-      end
-
-      context "with due dates" do
-        it "does not block" do
-          new_quiz
-          submit_page
-        end
-
-        describe "with assign to cards embedded in page" do
-          it "does not block when disabled" do
-            new_quiz
-            set_value(sync_sis_button, false)
-
-            submit_page
-          end
-        end
-      end
-    end
-  end
 end

@@ -21,24 +21,6 @@
 require_relative "../helpers/k5_common"
 require "webmock/rspec"
 
-def new_valid_tool(course)
-  tool = course.context_external_tools.new(
-    name: "bob",
-    consumer_key: "bob",
-    shared_secret: "bob",
-    tool_id: "some_tool",
-    privacy_level: "public"
-  )
-  tool.url = "http://www.example.com/basic_lti"
-  tool.resource_selection = {
-    url: "http://#{HostUrl.default_host}/selection_test",
-    selection_width: 400,
-    selection_height: 400
-  }
-  tool.save!
-  tool
-end
-
 describe FilesController do
   include K5Common
 
@@ -188,15 +170,6 @@ describe FilesController do
       expect(response.code.to_i).to eq(400)
     end
 
-    it "does not show external tools in a group context" do
-      group_with_user_logged_in(group_context: Account.default)
-      new_valid_tool(@course)
-      user_file
-      @file.context = @group
-      get "index", params: { group_id: @group.id }
-      expect(assigns[:js_env][:FILES_CONTEXTS][0][:file_menu_tools]).to eq []
-    end
-
     it "redirects to course homepage if context is course in limited access for students account" do
       enable_limited_access_for_students
 
@@ -222,37 +195,6 @@ describe FilesController do
       user_session(@student)
       get "index", params: { group_id: @group.id }
       expect(response.code.to_i).to be 401
-    end
-
-    context "file menu tool visibility" do
-      before do
-        course_factory(active_all: true)
-        @tool = @course.context_external_tools.create!(name: "a", url: "http://google.com", consumer_key: "12345", shared_secret: "secret")
-        @tool.file_menu = {
-          visibility: "admins"
-        }
-        @tool.save!
-      end
-
-      before do
-        user_factory(active_all: true)
-        user_session(@user)
-      end
-
-      it "shows restricted external tools to teachers" do
-        @course.enroll_teacher(@user).accept!
-
-        get "index", params: { course_id: @course.id }
-        expect(assigns[:js_env][:FILES_CONTEXTS][0][:file_menu_tools].count).to eq 1
-      end
-
-      it "does not show restricted external tools to students" do
-        course_file
-        @course.enroll_student(@user).accept!
-
-        get "index", params: { course_id: @course.id }
-        expect(assigns[:js_env][:FILES_CONTEXTS][0][:file_menu_tools]).to eq []
-      end
     end
 
     describe "across shards" do
@@ -375,11 +317,11 @@ describe FilesController do
 
     describe "with verifiers" do
       it "allows public access with legacy verifier" do
-        allow_any_instance_of(Attachment).to receive(:canvadoc_url).and_return "stubby"
+        allow_any_instance_of(Attachment).to receive(:document_preview_url).and_return "stubby"
         get "show", params: { course_id: @course.id, id: @file.id, verifier: @file.uuid }, format: "json"
         expect(response).to be_successful
         expect(json_parse["attachment"]).not_to be_nil
-        expect(json_parse["attachment"]["canvadoc_session_url"]).to eq "stubby"
+        expect(json_parse["attachment"]["document_preview_url"]).to eq "stubby"
         expect(json_parse["attachment"]["md5"]).to be_nil
       end
 
@@ -399,14 +341,9 @@ describe FilesController do
         expect(response).to be_successful
       end
 
-      it "emits an asset_accessed live event" do
-        allow_any_instance_of(Attachment).to receive(:canvadoc_url).and_return "stubby"
-        expect(Canvas::LiveEvents).to receive(:asset_access).with(@file, "files", nil, nil)
-        get "show", params: { course_id: @course.id, id: @file.id, verifier: @file.uuid, download: 1 }, format: "json"
-      end
     end
 
-    describe "with an OAuth access token" do
+    describe "with an access token" do
       before do
         user_with_pseudonym
         pseudonym(@teacher)
@@ -469,7 +406,6 @@ describe FilesController do
           iat: Time.now.to_i
         }
         @token_string = InstAccess::Token.send(:new, jwt_payload).to_unencrypted_token_string
-        allow(Canvadocs).to receive(:enabled?).and_return(true)
         allow(InstFS).to receive_messages(enabled?: true, app_host: "http://instfs.test")
         stub_request(:get, "http://instfs.test/files/stuff/metadata").to_return(status: 200, body: { url: "http://instfs.test/stuff" }.to_json)
       end
@@ -477,7 +413,7 @@ describe FilesController do
       it "allows access" do
         get "show", params: { course_id: @course.id, id: @file.id, access_token: @token_string, instfs_id: "stuff" }, format: "json"
         expect(response).to be_successful
-        expect(json_parse["attachment"]["canvadoc_session_url"]).to match %r{/api/v1/canvadoc_session.+?access_token=#{@token_string}}
+        expect(json_parse["attachment"]["document_preview_url"].to_s).not_to include @token_string
       end
 
       it "allows access to files in deleted contexts" do
@@ -485,7 +421,7 @@ describe FilesController do
 
         get "show", params: { course_id: @course.id, id: @file.id, access_token: @token_string, instfs_id: "stuff" }, format: "json"
         expect(response).to be_successful
-        expect(json_parse["attachment"]["canvadoc_session_url"]).to match %r{/api/v1/canvadoc_session.+?access_token=#{@token_string}}
+        expect(json_parse["attachment"]["document_preview_url"].to_s).not_to include @token_string
       end
 
       it "allows access to deleted files" do
@@ -493,7 +429,7 @@ describe FilesController do
 
         get "show", params: { course_id: @course.id, id: @file.id, access_token: @token_string, instfs_id: "stuff" }, format: "json"
         expect(response).to be_successful
-        expect(json_parse["attachment"]["canvadoc_session_url"]).to match %r{/api/v1/canvadoc_session.+?access_token=#{@token_string}}
+        expect(json_parse["attachment"]["document_preview_url"].to_s).not_to include @token_string
       end
 
       it "does not allow access if the resource in the token does not match the resource being accessed" do
@@ -1094,9 +1030,9 @@ describe FilesController do
         expect(@module.evaluate_for(@student).state).to be(:completed)
       end
 
-      it "marks files as viewed for module progressions if the file data is requested and is canvadocable" do
+      it "marks files as viewed for module progressions if the file data is requested and is previewable" do
         file_in_a_module
-        allow_any_instance_of(Attachment).to receive(:canvadocable?).and_return true
+        allow_any_instance_of(Attachment).to receive(:document_previewable?).and_return true
         get "show", params: { course_id: @course.id, id: @file.id }, format: :json
         @module.reload
         expect(@module.evaluate_for(@student).state).to be(:completed)
@@ -1263,23 +1199,22 @@ describe FilesController do
       end
     end
 
-    describe "canvadoc_session_url" do
+    describe "document_preview_url" do
       before do
         user_session(@student)
-        allow(Canvadocs).to receive(:enabled?).and_return true
-        @file = canvadocable_attachment_model
+        @file = pdf_attachment_model
       end
 
       it "is included if :download is allowed" do
         get "show", params: { course_id: @course.id, id: @file.id }, format: "json"
-        expect(json_parse["attachment"]["canvadoc_session_url"]).to be_present
+        expect(json_parse["attachment"]["document_preview_url"]).to be_present
       end
 
       it "is not included if locked" do
         @file.lock_at = 1.month.ago
         @file.save!
         get "show", params: { course_id: @course.id, id: @file.id }, format: "json"
-        expect(json_parse["attachment"]["canvadoc_session_url"]).to be_nil
+        expect(json_parse["attachment"]["document_preview_url"]).to be_nil
       end
 
       it "is included in newly uploaded files" do
@@ -1290,73 +1225,7 @@ describe FilesController do
         attachment.save!
 
         get "api_create_success", params: { id: attachment.id, uuid: attachment.uuid }, format: "json"
-        expect(json_parse["canvadoc_session_url"]).to be_present
-      end
-    end
-  end
-
-  describe "GET 'show' study_assist feature" do
-    before :once do
-      course_file
-    end
-
-    before do
-      user_session(@student)
-    end
-
-    context "when enabled" do
-      before { @course.enable_feature!(:study_assist) }
-
-      it "sets study_assist in FEATURES" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:FEATURES][:study_assist]).to be true
-      end
-
-      it "sets FILE_ID to the attachment id" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:FILE_ID]).to eq @file.id.to_s
-      end
-
-      it "sets COURSE_ID to the course id" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:COURSE_ID]).to eq @course.id.to_s
-      end
-
-      it "sets STUDY_ASSIST_TOOLS with all tools enabled by default" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq ["Summarize", "Quiz me", "Flashcards"]
-      end
-
-      it "excludes tools when their feature flag is disabled" do
-        @course.disable_feature!(:study_assist_quiz_me)
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq %w[Summarize Flashcards]
-      end
-
-      it "returns empty array when all tool flags are disabled" do
-        @course.disable_feature!(:study_assist_summarize)
-        @course.disable_feature!(:study_assist_quiz_me)
-        @course.disable_feature!(:study_assist_flashcards)
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq []
-      end
-
-      it "does not set study_assist for teachers" do
-        user_session(@teacher)
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env].to_h.dig(:FEATURES, :study_assist)).to be_nil
-      end
-    end
-
-    context "when disabled" do
-      it "does not set FILE_ID" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env].to_h).not_to have_key :FILE_ID
-      end
-
-      it "does not set STUDY_ASSIST_TOOLS" do
-        get "show", params: { course_id: @course.id, id: @file.id }
-        expect(assigns[:js_env].to_h).not_to have_key :STUDY_ASSIST_TOOLS
+        expect(json_parse["document_preview_url"]).to be_present
       end
     end
   end
@@ -1394,21 +1263,6 @@ describe FilesController do
       expect(json_parse.fetch("message")).to eq "file size exceeds quota limits"
     end
 
-    it "kicks off a SIS batch" do
-      account = Account.create!
-      batch = SisBatch.create!(account:,
-                               data: { import_type: "instructure_csv" },
-                               workflow_state: "initializing")
-      attachment = Attachment.create!(context: batch,
-                                      filename: "test.csv",
-                                      file_state: "deleted",
-                                      uploaded_data: StringIO.new("test"))
-
-      get "api_create_success", params: { id: attachment.id, uuid: attachment.uuid }, format: "json"
-
-      expect(response).to have_http_status(:ok)
-      expect(batch.reload).to be_created
-    end
   end
 
   describe "GET 'show_relative'" do
@@ -1635,25 +1489,6 @@ describe FilesController do
           expect(response.location).to include "/files/stuff/doc.doc?download=1&token="
         end
       end
-
-      context "Asset Processor Asset download" do
-        before do
-          @dk = developer_key_model
-        end
-
-        it "allows access if the sf_verifier includes the file authorization information" do
-          enable_cache do
-            sf_verifier = AccessVerifier.generate(
-              developer_key: @dk,
-              authorization: { attachment: @file, permission: "download" },
-              root_account: @dk.root_account
-            )
-            get "show_relative", params: { course_id: @course.id, file_id: @file.id, file_path: @file.full_display_path, **sf_verifier }
-            expect(response).to be_redirect
-            expect(response.location).to include "/files/stuff/doc.doc?download=1&token="
-          end
-        end
-      end
     end
 
     it "uses the secondary database for read queries" do
@@ -1874,33 +1709,26 @@ describe FilesController do
       expect(assigns[:quota_used]).to be > assigns[:quota]
     end
 
+    it "does not grant a pending upload for a retired attachment intent or a mismatched assignment" do
+      user_session(@teacher)
+      assignment = Course.create!.assignments.create!(submission_types: "online_upload")
+      %w[attach_discussion_file submit comment].each do |intent|
+        expect do
+          post "create_pending", params: { attachment: {
+            context_code: @course.asset_string,
+            asset_string: assignment.asset_string,
+            filename: "test.txt",
+            intent:
+          } }, format: :json
+        end.not_to change(Attachment, :count)
+        expect(response).to have_http_status(:bad_request)
+      end
+    end
+
     it "allows going over quota for homework submissions" do
       s3_storage!
       user_session(@student)
       @assignment = @course.assignments.create!(title: "upload_assignment", submission_types: "online_upload")
-      Setting.set("user_default_quota", -1)
-      post "create_pending", params: { attachment: {
-                                         context_code: @assignment.context_code,
-                                         asset_string: @assignment.asset_string,
-                                         intent: "submit",
-                                         filename: "bob.txt"
-                                       },
-                                       format: :json }
-      expect(response).to be_successful
-      expect(assigns[:attachment]).not_to be_nil
-      expect(assigns[:attachment].id).not_to be_nil
-      json = json_parse
-      expect(json).not_to be_nil
-      expect(json["upload_url"]).not_to be_nil
-      expect(json["upload_params"]).to be_present
-      expect(json["upload_params"]["x-amz-credential"]).to start_with("stub_id")
-    end
-
-    # This test verifies that an attachment on a graded discussion will not affect the files quota
-    it "allows going over quota for graded discussions submissions" do
-      s3_storage!
-      user_session(@student)
-      @assignment = @course.assignments.create!(title: "discussion assignment", submission_types: "discussion_topic")
       Setting.set("user_default_quota", -1)
       post "create_pending", params: { attachment: {
                                          context_code: @assignment.context_code,
@@ -2299,7 +2127,6 @@ describe FilesController do
         let!(:homework_service) { Services::SubmitHomeworkService.new(attachment, progress) }
 
         before do
-          allow(Mailer).to receive(:deliver)
           allow(Services::SubmitHomeworkService).to(receive(:new)).and_return(homework_service)
         end
 
@@ -2351,37 +2178,25 @@ describe FilesController do
           let(:progress_params) do
             assignment_params.merge(
               progress_id: progress.id,
-              comment:,
-              eula_agreement_timestamp:
+              comment:
             )
           end
-          let(:eula_agreement_timestamp) { "1522419910" }
           let(:comment) { "my assignment comment" }
           let(:request) { post "api_capture", params: progress_params }
 
-          before do
-            allow(homework_service).to receive(:queue_email)
-          end
-
           it "submits the attachment if the submit_assignment flag is not provided" do
-            expect(homework_service).to receive(:submit).with(eula_agreement_timestamp, comment)
+            expect(homework_service).to receive(:submit).with(comment)
             request
           end
 
           it "submits the attachment if the submit_assignment param is set to true" do
-            expect(homework_service).to receive(:submit).with(eula_agreement_timestamp, comment)
+            expect(homework_service).to receive(:submit).with(comment)
             post "api_capture", params: progress_params.merge(submit_assignment: true)
           end
 
           it "does not submit the attachment if the submit_assignment param is set to false" do
             expect(homework_service).not_to receive(:submit)
             post "api_capture", params: progress_params.merge(submit_assignment: false)
-          end
-
-          it "saves the eula_agreement_timestamp" do
-            request
-            submission = Submission.where(assignment_id: assignment.id)
-            expect(submission.first.turnitin_data[:eula_agreement_timestamp]).to eq(eula_agreement_timestamp)
           end
 
           it "saves the comment" do
@@ -2400,10 +2215,9 @@ describe FilesController do
             expect(progress.reload.workflow_state).to eq "completed"
           end
 
-          it "sends a failure email" do
+          it "reports upload failure in progress without sending mail" do
             expect(homework_service).to receive(:submit).and_raise("error")
-            expect(homework_service).to receive(:failure_email)
-            request
+            expect { request }.not_to change { ActionMailer::Base.deliveries.size }
 
             expect(progress.reload.workflow_state).to eq "failed"
           end
@@ -2491,93 +2305,26 @@ describe FilesController do
       end
     end
 
-    it "accepts SisBatch as valid context and triggers callback" do
-      account = Account.create!
-      user = User.create!(name: "me")
-      batch = SisBatch.create!(account:, data: { import_type: "instructure_csv" }, workflow_state: "initializing")
-
-      expect_any_instantiation_of(batch).to receive(:file_upload_success_callback).and_call_original
-
-      post "api_capture", params: {
-        user_id: user.id,
-        context_type: "SisBatch",
-        context_id: batch.id,
-        token: @token,
-        name: "test.csv",
-        size: 1024,
-        quota_exempt: true,
-        content_type: "text/csv",
-        instfs_uuid: "test-uuid",
-        sha512: "test-hash"
-      }
-
-      expect(response).to have_http_status(:created)
-      expect(batch.reload).to be_created
-    end
-  end
-
-  describe "public_url" do
-    before :once do
-      assignment_model course: @course, submission_types: %w[online_upload]
-      attachment_model context: @student
-      @submission = @assignment.submit_homework @student, attachments: [@attachment]
-    end
-
-    context "with direct rights" do
-      before do
-        user_session @student
-      end
-
-      it "gives a download url" do
-        get "public_url", params: { id: @attachment.id }
-        expect(response).to be_successful
-        data = json_parse
-        expect(data).to eq({ "public_url" => @attachment.public_url(secure: false) })
-      end
-    end
-
-    context "without direct rights" do
-      before do
-        user_session @teacher
-      end
-
-      it "allows a teacher to download an attachment if no submission_id is given" do
-        get "public_url", params: { id: @attachment.id }
-        expect(json_parse).to eq({ "public_url" => @attachment.public_url(secure: false) })
-      end
-
-      it "allows a teacher to download a student's submission" do
-        get "public_url", params: { id: @attachment.id, submission_id: @submission.id }
-        expect(response).to be_successful
-        data = json_parse
-        expect(data).to eq({ "public_url" => @attachment.public_url(secure: false) })
-      end
-
-      it "verifies that the requested file belongs to the submission" do
-        otherfile = attachment_model
-        get "public_url", params: { id: otherfile, submission_id: @submission.id }
-        assert_unauthorized
-      end
-
-      it "allows downloading an attachment to a previous version" do
-        old_file = @attachment
-        new_file = attachment_model(context: @student)
-        @assignment.submit_homework @student, attachments: [new_file]
-        get "public_url", params: { id: old_file.id, submission_id: @submission.id }
-        expect(response).to be_successful
-        data = json_parse
-        expect(data).to eq({ "public_url" => old_file.public_url(secure: false) })
-      end
-    end
   end
 
   describe "GET 'image_thumbnail'" do
     let(:image) { @teacher.attachments.create!(uploaded_data: stub_png_data, instfs_uuid: "1234") }
-
     it "returns default 'no_pic' thumbnail if attachment not found" do
       user_session @teacher
       get "image_thumbnail", params: { uuid: "bad uuid", id: "bad id" }
       expect(response).to be_redirect
+    end
+
+    it "does not authorize anonymous thumbnail requests with a UUID, even before disabling verifiers" do
+      enable_cache do
+        image.root_account.disable_feature!(:disable_file_verifier_access)
+        get :image_thumbnail, params: { uuid: image.uuid, id: image.id }
+        expect(response).to redirect_to("/images/no_pic.gif")
+
+        image.root_account.enable_feature!(:disable_file_verifier_access)
+        get :image_thumbnail, params: { uuid: image.uuid, id: image.id }
+        expect(response).to redirect_to("/images/no_pic.gif")
+      end
     end
 
     it "returns different jwt if requested twice" do
@@ -2773,14 +2520,11 @@ describe FilesController do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "sends the thumbnail file is authorized by old UUID format" do
-      # TODO: remove when file_association_access FF is removed
+    it "denies a different user with only a local thumbnail UUID" do
       local_storage!
-      @teacher.update(avatar_image_source: "attachment", avatar_image_url: "http://host.instructure.com/images/thumbnails/#{image.id}")
       user_session(user)
-      expect_any_instance_of(FilesController).to receive(:safe_send_file)
-        .with(thumbnail.full_filename, content_type: thumbnail.content_type).and_return(nil)
-      expect { get :show_thumbnail, params: { id: thumbnail.id, uuid: thumbnail.uuid } }.not_to raise_error
+      get :show_thumbnail, params: { id: thumbnail.id, uuid: thumbnail.uuid }
+      expect(response).to have_http_status(:unauthorized)
     end
 
     it "sends the thumbnail file if authorized by location" do
@@ -2793,181 +2537,6 @@ describe FilesController do
       expect_any_instance_of(FilesController).to receive(:safe_send_file)
         .with(thumbnail.full_filename, content_type: thumbnail.content_type).and_return(nil)
       expect { get :show_thumbnail, params: { id: thumbnail.id, location: "avatar_#{@teacher.id}" } }.not_to raise_error
-    end
-  end
-
-  describe "POST 'update_word_count'" do
-    let(:user) { user_factory }
-    let(:course) { course_factory }
-    let(:assignment) { course.assignments.create!(title: "Test Assignment") }
-    let(:submission) { assignment.submit_homework(user, submission_type: "online_upload") }
-    let(:attachment) { user.attachments.create!(uploaded_data: stub_file_data("test.pdf", "application/pdf", "pdf"), context: user) }
-
-    before do
-      user_session(user)
-    end
-
-    def generate_valid_jwt(attachment_id)
-      CanvasSecurity.create_jwt({ id: attachment_id }, 1.hour.from_now)
-    end
-
-    describe "successful update" do
-      it "updates the word count with valid JWT and word_count" do
-        jwt = generate_valid_jwt(attachment.id)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: 1234
-        }
-
-        expect(response).to have_http_status(:no_content)
-        expect(attachment.reload.word_count).to eq(1234)
-      end
-
-      it "updates word count to 0" do
-        jwt = generate_valid_jwt(attachment.id)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: 0
-        }
-
-        expect(response).to have_http_status(:no_content)
-        expect(attachment.reload.word_count).to eq(0)
-      end
-
-      it "accepts word_count as string and converts to integer" do
-        jwt = generate_valid_jwt(attachment.id)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: "5678"
-        }
-
-        expect(response).to have_http_status(:no_content)
-        expect(attachment.reload.word_count).to eq(5678)
-      end
-    end
-
-    describe "parameter validation" do
-      it "returns 400 when attachment_jwt is missing" do
-        post :update_word_count, params: {
-          word_count: 1234
-        }
-
-        expect(response).to have_http_status(:bad_request)
-        expect(json_parse(response.body)["message"]).to eq("Missing attachment_jwt param")
-      end
-
-      it "returns 400 when attachment_jwt is empty string" do
-        post :update_word_count, params: {
-          attachment_jwt: "",
-          word_count: 1234
-        }
-
-        expect(response).to have_http_status(:bad_request)
-        expect(json_parse(response.body)["message"]).to eq("Missing attachment_jwt param")
-      end
-
-      it "returns 400 when word_count is missing" do
-        jwt = generate_valid_jwt(attachment.id)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt
-        }
-
-        expect(response).to have_http_status(:bad_request)
-        expect(json_parse(response.body)["message"]).to eq("Missing word_count param")
-      end
-
-      it "returns 400 when word_count is empty string" do
-        jwt = generate_valid_jwt(attachment.id)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: ""
-        }
-
-        expect(response).to have_http_status(:bad_request)
-        expect(json_parse(response.body)["message"]).to eq("Missing word_count param")
-      end
-
-      it "returns 400 when word_count is not a valid integer" do
-        jwt = generate_valid_jwt(attachment.id)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: "not_a_number"
-        }
-
-        expect(response).to have_http_status(:bad_request)
-        expect(json_parse(response.body)["message"]).to eq("Invalid word_count param")
-      end
-
-      it "returns 400 when word_count is a float" do
-        jwt = generate_valid_jwt(attachment.id)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: "123.45"
-        }
-
-        expect(response).to have_http_status(:bad_request)
-        expect(json_parse(response.body)["message"]).to eq("Invalid word_count param")
-      end
-    end
-
-    describe "JWT validation" do
-      it "returns 400 with expired JWT" do
-        # Create an expired JWT (expires in the past)
-        expired_jwt = CanvasSecurity.create_jwt({ id: attachment.id }, 1.hour.ago)
-
-        post :update_word_count, params: {
-          attachment_jwt: expired_jwt,
-          word_count: 1234
-        }
-
-        expect(response).to have_http_status(:bad_request)
-        expect(json_parse(response.body)["message"]).to eq("Invalid attachment_jwt param")
-      end
-
-      it "returns 404 when JWT payload is missing id claim" do
-        # Create JWT without id claim
-        jwt = CanvasSecurity.create_jwt({ some_other_field: "value" }, 1.hour.from_now)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: 1234
-        }
-
-        expect(response).to have_http_status(:not_found)
-      end
-
-      it "handles JWT with extra claims correctly" do
-        # Create JWT with extra claims
-        jwt = CanvasSecurity.create_jwt({ id: attachment.id, extra_claim: "extra_value" }, 1.hour.from_now)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: 1234
-        }
-
-        expect(response).to have_http_status(:no_content)
-        expect(attachment.reload.word_count).to eq(1234)
-      end
-    end
-
-    describe "attachment not found" do
-      it "returns 404 when attachment does not exist" do
-        jwt = generate_valid_jwt(999_999_999)
-
-        post :update_word_count, params: {
-          attachment_jwt: jwt,
-          word_count: 1234
-        }
-
-        expect(response).to have_http_status(:not_found)
-      end
     end
   end
 

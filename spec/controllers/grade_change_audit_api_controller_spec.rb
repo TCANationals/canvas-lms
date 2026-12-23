@@ -226,25 +226,6 @@ describe GradeChangeAuditApiController do
       get(:for_course, params:)
       expect(student_ids).to include(student.id.to_s)
     end
-
-    context "when assignment is anonymous and muted" do
-      before do
-        assignment.update!(anonymous_grading: true)
-        assignment.update!(muted: true)
-        assignment.reload
-        assignment.grade_student(student, grader: teacher, score: 99)
-      end
-
-      it "returns events" do
-        get(:for_course, params:)
-        expect(events_for_assignment.count).to be >= 2
-      end
-
-      it "returns events without the student id included" do
-        get(:for_course, params:)
-        expect(student_ids).to be_empty
-      end
-    end
   end
 
   describe "GET for_student" do
@@ -258,20 +239,6 @@ describe GradeChangeAuditApiController do
       get(:for_student, params:)
       expect(student_ids).to include(student.id.to_s)
     end
-
-    context "when assignment is anonymous and muted" do
-      before do
-        assignment.update!(anonymous_grading: true)
-        assignment.update!(muted: true)
-        assignment.reload
-        assignment.grade_student(student, grader: teacher, score: 99)
-      end
-
-      it "returns no events" do
-        get(:for_student, params:)
-        expect(events_for_assignment).to be_empty
-      end
-    end
   end
 
   describe "GET for_grader" do
@@ -284,25 +251,6 @@ describe GradeChangeAuditApiController do
     it "returns events with the student's id included" do
       get(:for_grader, params:)
       expect(student_ids).to include(student.id.to_s)
-    end
-
-    context "when assignment is anonymous and muted" do
-      before do
-        assignment.update!(anonymous_grading: true)
-        assignment.update!(muted: true)
-        assignment.reload
-        assignment.grade_student(student, grader: teacher, score: 99)
-      end
-
-      it "returns events" do
-        get(:for_grader, params:)
-        expect(events_for_assignment.count).to be >= 2
-      end
-
-      it "returns events without the student id included" do
-        get(:for_grader, params:)
-        expect(student_ids).to be_empty
-      end
     end
   end
 
@@ -354,35 +302,6 @@ describe GradeChangeAuditApiController do
         expect(response).to have_http_status(:not_found)
       end
     end
-
-    context "when assignment is anonymous and muted" do
-      before do
-        assignment.update!(anonymous_grading: true)
-        assignment.update!(muted: true)
-        assignment.reload
-        assignment.grade_student(student, grader: teacher, score: 99)
-      end
-
-      context "and student_id present in params" do
-        it "returns no events" do
-          get(:query, params:)
-          expect(events_for_assignment).to be_empty
-        end
-      end
-
-      context "and student_id is not present in params" do
-        it "returns events" do
-          get :query, params: params.except(:student_id)
-          expect(events_for_assignment.count).to be >= 2
-        end
-
-        it "returns events without the student id included" do
-          get(:query, params:)
-          expect(student_ids).to be_empty
-        end
-      end
-    end
-
     describe "filtering by assignment" do
       let(:returned_assignment_ids) { returned_events.map { |event| event.dig("links", "assignment") } }
 
@@ -450,49 +369,6 @@ describe GradeChangeAuditApiController do
       it "returns override grade changes" do
         get :query, params: { student_id: student.id }
         expect(returned_assignment_ids).to contain_exactly(assignment.id, nil)
-      end
-    end
-  end
-
-  describe "GET for_course_and_other_parameters" do
-    context "with a checkpoint parent assignment" do
-      let_once(:checkpoints) do
-        course.account.enable_feature!(:discussion_checkpoints)
-        graded_discussion_topic_with_checkpoints(context: course)
-      end
-      let_once(:reply_to_topic_checkpoint) { checkpoints[0] }
-      let_once(:reply_to_entry_checkpoint) { checkpoints[1] }
-      let_once(:parent_assignment) { checkpoints[2].assignment }
-
-      before do
-        reply_to_topic_checkpoint.grade_student(student, grader: teacher, score: 4)
-        reply_to_entry_checkpoint.grade_student(student, grader: teacher, score: 5)
-      end
-
-      it "returns grade change events for all checkpoint sub-assignments" do
-        get :for_course_and_other_parameters, params: { course_id: course.id, assignment_id: parent_assignment.id }
-        event_assignment_ids = returned_events.map { |e| e.dig("links", "assignment") }
-        expect(event_assignment_ids).to contain_exactly(reply_to_topic_checkpoint.id, reply_to_entry_checkpoint.id)
-      end
-
-      it "filters by grader_id" do
-        get :for_course_and_other_parameters, params: {
-          course_id: course.id,
-          assignment_id: parent_assignment.id,
-          grader_id: teacher.id
-        }
-        event_grader_ids = returned_events.map { |e| e.dig("links", "grader") }
-        expect(event_grader_ids).to all(eql(teacher.id.to_s))
-      end
-
-      it "filters by student_id" do
-        get :for_course_and_other_parameters, params: {
-          course_id: course.id,
-          assignment_id: parent_assignment.id,
-          student_id: student.id
-        }
-        event_student_ids = returned_events.map { |e| e.dig("links", "student") }
-        expect(event_student_ids).to all(eql(student.id.to_s))
       end
     end
   end

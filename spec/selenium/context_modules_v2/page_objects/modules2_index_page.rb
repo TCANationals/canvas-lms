@@ -170,10 +170,6 @@ module Modules2IndexPage
     "[data-testid='module-item-title-link'][data-module-item-id='#{module_item_id}']"
   end
 
-  def module_item_discussion_icon_selector(module_item_id)
-    "#{module_item_by_id_selector(module_item_id)} [data-testid='discussion-icon']"
-  end
-
   def module_item_due_date_selector(module_item_id)
     "#context_module_item_#{module_item_id} [data-testid='due-date']"
   end
@@ -226,21 +222,6 @@ module Modules2IndexPage
     "#{module_item_by_id_selector(module_item_id)} [data-testid='url-icon']"
   end
 
-  def blueprint_lock_button_selector(locked: false)
-    locked ? '[data-testid="blueprint-lock-button"][aria-pressed="true"]' : '[data-testid="blueprint-lock-button"][aria-pressed="false"]'
-  end
-
-  def module_blueprint_lock_button_selector(module_item_id, locked: false)
-    "#{module_item_by_id_selector(module_item_id)} #{blueprint_lock_button_selector(locked:)}"
-  end
-
-  def blueprint_lock_icon_selector(locked: false)
-    locked ? 'svg[name="IconBlueprintLock"]' : 'svg[name="IconBlueprint"]'
-  end
-
-  def module_blueprint_lock_icon_selector(module_item_id, locked: false)
-    "#{module_item_by_id_selector(module_item_id)} #{blueprint_lock_icon_selector(locked:)}"
-  end
 
   def module_prerequisite_selector
     "[data-testid='module-header-prerequisites']"
@@ -344,14 +325,6 @@ module Modules2IndexPage
 
   def pagination_page_current_page_button_selector
     "#{pagination_container_selector} button[aria-current='page']"
-  end
-
-  def send_to_modal_input_selector
-    "#content-share-user-search"
-  end
-
-  def send_to_modal_modal_selector
-    "[data-testid='send-to-item-modal']"
   end
 
   def student_modules_container_selector
@@ -631,10 +604,6 @@ module Modules2IndexPage
     f(module_item_title_by_id_selector(module_item_id))
   end
 
-  def module_item_discussion_icon(module_item_id)
-    f(module_item_discussion_icon_selector(module_item_id))
-  end
-
   def module_item_due_date(module_item_id)
     f(module_item_due_date_selector(module_item_id))
   end
@@ -703,13 +672,6 @@ module Modules2IndexPage
     f(modules_publish_modal_selector)
   end
 
-  def module_blueprint_lock_icon(module_item_id, locked: false)
-    f(module_blueprint_lock_icon_selector(module_item_id, locked:))
-  end
-
-  def module_blueprint_lock_button(module_item_id, locked: false)
-    f(module_blueprint_lock_button_selector(module_item_id, locked:))
-  end
 
   def module_prerequisite
     f(module_prerequisite_selector)
@@ -813,22 +775,6 @@ module Modules2IndexPage
 
   def pagination_page_current_page_button
     f(pagination_page_current_page_button_selector)
-  end
-
-  def send_to_form_selected_elements
-    ff("button[type='button']", send_to_modal_input_container)
-  end
-
-  def send_to_modal
-    f(send_to_modal_modal_selector)
-  end
-
-  def send_to_modal_input
-    f(send_to_modal_input_selector)
-  end
-
-  def send_to_modal_input_container
-    fxpath("../..", send_to_modal_input)
   end
 
   def student_modules_container
@@ -945,7 +891,6 @@ module Modules2IndexPage
                                                points_possible: 10)
     @assignment3 = @course.assignments.create!(title: "assignment 3", submission_types: "online_text_entry")
     @assignment4 = @course.assignments.create!(title: "assignment 4", submission_types: "online_text_entry")
-    @discussion = @course.discussion_topics.create!(title: "Discussion title", message: "Testing")
     @wiki_page = @course.wiki_pages.create!(title: "Wiki", body: "Testing")
 
     @module1 = @course.context_modules.create!(name: "module1")
@@ -958,9 +903,7 @@ module Modules2IndexPage
 
     @module_item5 = @module3.add_item({ id: @quiz2.id, type: "quiz" })
     @module_item6 = @module3.add_item({ id: @assignment4.id, type: "assignment" })
-    @module_item7 = @module3.add_item({ id: @discussion.id, type: "discussion_topic" })
     @module_item8 = @module3.add_item({ id: @wiki_page.id, type: "page" })
-
     @course.reload
   end
 

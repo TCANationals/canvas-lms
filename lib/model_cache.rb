@@ -42,12 +42,10 @@
 #
 # granted, the example is a bit contrived, as preloading would be one possible
 # solution. ModelCache is useful for those times when preloading is just not
-# feasible. See Conversation and ConversatonParticipant for real-world usage.
+# feasible.
 
 module ModelCache
   module ClassMethods
-    # e.g. use this to cache calls to ConversationParticipant#conversation,
-    # no matter how those conversation_participants were loaded
     def cacheable_method(method, options = {})
       options[:cache_name] ||= method.to_s.pluralize.to_sym
       options[:key_method] ||= "#{method}_id"

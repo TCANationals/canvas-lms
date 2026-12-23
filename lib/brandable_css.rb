@@ -70,7 +70,6 @@ module BrandableCSS
     "ic-brand-Login-custom-message" => -> { I18n.t("Login Custom Message") },
     "ic-brand-Discovery-custom-message" => -> { I18n.t("Discovery Custom Message") },
     "ic-brand-Registration-custom-message" => -> { I18n.t("Registration Custom Message") },
-    "ic-brand-Registration-parent-custom-message" => -> { I18n.t("Parent Registration Custom Message") },
   }.freeze
 
   GROUP_NAMES = {
@@ -96,7 +95,6 @@ module BrandableCSS
     "ic-brand-Login-custom-message" => -> { I18n.t("A custom message to display on the login screen (see: /login/canvas).") },
     "ic-brand-Discovery-custom-message" => -> { I18n.t("A custom message to display on the discovery screen (see: /login/discovery).") },
     "ic-brand-Registration-custom-message" => -> { I18n.t("A custom message to display on the registration screen (see: /login/canvas/register).") },
-    "ic-brand-Registration-parent-custom-message" => -> { I18n.t("A custom message to display on the parent registration screen (see: /login/canvas/register/parent).") },
   }.freeze
 
   class << self

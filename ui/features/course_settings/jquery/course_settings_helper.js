@@ -19,12 +19,9 @@
 export function tabIdFromElement(el) {
   const tabIdStr = el.id
   if (tabIdStr) {
-    let tabId = tabIdStr.replace(/^nav_edit_tab_id_/, '')
+    const tabId = tabIdStr.replace(/^nav_edit_tab_id_/, '')
     if (tabId.length > 0) {
-      if (!tabId.match(/context|lti\/message_handler_/)) {
-        tabId = parseInt(tabId, 10)
-      }
-      return tabId
+      return parseInt(tabId, 10)
     }
   }
   return null

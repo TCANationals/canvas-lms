@@ -150,37 +150,17 @@ describe "Importing Rubrics" do
     end
   end
 
-  context "with the account_level_mastery_scales FF" do
-    before do
-      @data = get_import_data("vista", "rubric")
-      @context = get_import_context("vista")
-      @migration = @context.content_migrations.create!
-      outcome_proficiency_model(@context.root_account)
-      outcome_with_rubric({ mastery_points: 3, context: @context })
-      @data[:data] = [{ learning_outcome_id: @outcome.id, points_possible: 5, ratings: [{ description: "Rating 1" }] }]
-      @data[:rubrics_to_import] = {}
-      @data[:rubrics_to_import][@data[:migration_id]] = true
-    end
-
-    context "enabled" do
-      it "uses imported course's mastery scales for rubrics with learning_outcomes" do
-        @context.root_account.enable_feature!(:account_level_mastery_scales)
-        Importers::RubricImporter.import_from_migration(@data, @migration)
-        rubric = Rubric.where(migration_id: @data[:migration_id]).first
-        outcome_criterion = rubric.data[0]
-        expect(outcome_criterion[:ratings].pluck(:description)).to eq ["best", "worst"]
-        expect(outcome_criterion[:mastery_points]).to eq 10
-      end
-    end
-
-    context "disabled" do
-      it "uses imported course's mastery scales for rubrics with learning_outcomes" do
-        @context.root_account.disable_feature!(:account_level_mastery_scales)
-        Importers::RubricImporter.import_from_migration(@data, @migration)
-        rubric = Rubric.where(migration_id: @data[:migration_id]).first
-        outcome_criterion = rubric.data[0]
-        expect(outcome_criterion[:ratings].pluck(:description)).to eq ["Rating 1"]
-      end
-    end
+  it "converts legacy linked criteria to standalone ratings without changing scoring" do
+    data = get_import_data("vista", "rubric")
+    context = get_import_context("vista")
+    data[:data] = [{ learning_outcome_id: 42, mastery_points: 3, ignore_for_scoring: true,
+                     id: "accuracy", description: "Accuracy", points: 5,
+                     ratings: [{ description: "Ready", points: 5 }, { description: "Incomplete", points: 0 }] }]
+    rubric = Importers::RubricImporter.import_from_migration(data, context.content_migrations.create!)
+    criterion = rubric.reload.data.first
+    expect(criterion[:ratings].pluck(:description, :points)).to eq [["Ready", 5], ["Incomplete", 0]]
+    expect(criterion[:ignore_for_scoring]).to be true
+    expect(criterion[:learning_outcome_id]).to be_nil
+    expect(criterion[:mastery_points]).to be_nil
   end
 end

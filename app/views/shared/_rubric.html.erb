@@ -24,10 +24,8 @@
    context = context.context if context.is_a?(Group)
    show_grading = !@assignment || !%w{online_quiz not_graded}.include?(@assignment.submission_types)
    rubric_association = assessment.rubric_association if assessment&.active_rubric_association?
-   anonymize_student ||= false
-   outcome_friendly_descriptions = rubric.outcome_friendly_descriptions.to_a if rubric
 %>
-<% cache(['rubric_render4',
+<% cache(['rubric_render5',
          (rubric.try(:cache_key) || 'no_rubric'),
          (rubric.try(:cache_key) || context.asset_string),
          (rubric_association.try(:cache_key) || 'no_association'),
@@ -132,14 +130,9 @@
           <div class="use_for_grading"><%= (rubric_association && rubric_association.use_for_grading) ? "true" : nbsp %></div>
           <div class="free_form_criterion_comments"><%= (rubric && rubric.free_form_criterion_comments) ? "true" : nbsp %></div>
           <div class="hide_score_total"><%= (rubric && rubric.hide_score_total) ? "true" : nbsp %></div>
-          <div class="hide_outcome_results"><%= (rubric_association&.hide_outcome_results) ? "true" : nbsp %></div>
           <div class="hide_points"><%= (rubric_association&.hide_points(@current_user)) ? "true" : nbsp %></div>
           <div class="rubric_association_id"><%= rubric_association ? rubric_association.id : nbsp %></div>
-          <% if anonymize_student %>
-            <div class="anonymous_id"><%= assessment ? assessment.asset.anonymous_id : nbsp %></div>
-          <% else %>
-            <div class="user_id"><%= assessment ? assessment.user_id : nbsp %></div>
-          <% end %>
+          <div class="user_id"><%= assessment ? assessment.user_id : nbsp %></div>
           <div class="assessment_type"><%= assessment ? assessment.assessment_type : "" %></div>
           <a href="<%= context_url(context, :context_rubric_association_rubric_assessment_url, rubric_association ? rubric_association.id : "{{ rubric_association_id }}", (assessment ? assessment.id : "{{ assessment_id }}")) %>" rel="nofollow" class="edit_assessment_link">&nbsp;</a>
           <a href="<%= context_url(context, :context_rubric_url, "{{ rubric_id }}") %>" class="edit_rubric_url">&nbsp;</a>
@@ -177,11 +170,9 @@
       </thead>
       <tbody>
         <% if rubric && rubric.criteria %>
-          <% learning_outcome_ids = edit_view ? rubric.learning_outcome_ids_from_results : [] %>
           <% rubric.criteria_object.each do |criterion| %>
             <% rating = assessment.ratings.find{|r| r[:criterion_id] == criterion.id} rescue nil %>
-            <% friendly_description = outcome_friendly_descriptions.detect {|x| x["learning_outcome_id"] == criterion[:learning_outcome_id]}.description rescue '' %>
-            <%= render :partial => "shared/rubric_criterion", :object => criterion, :locals => {:assessing => assessing, :assessment_rating => rating, :rubric => rubric, :rubric_association => rubric_association, :edit_view => edit_view, :friendly_description => friendly_description, :learning_outcome_ids => learning_outcome_ids} %>
+            <%= render :partial => "shared/rubric_criterion", :object => criterion, :locals => {:assessing => assessing, :assessment_rating => rating, :rubric => rubric, :rubric_association => rubric_association, :edit_view => edit_view} %>
           <% end %>
         <% end %>
         <%= render :partial => "shared/rubric_criterion", :object => nil %>
@@ -223,12 +214,6 @@
           <label>
             <input type="checkbox" id="hide_points" name="hide_points" class="hide_points_checkbox" <%= 'checked' if rubric_association&.hide_points %>/>
             <%= t "Remove points from rubric" %>
-          </label>
-        </div>
-        <div class="hide_outcome_results" style="<%= hidden unless @assignment %>">
-          <label>
-            <input type="checkbox" id="hide_outcome_results" class="hide_outcome_results_checkbox" <%= 'checked' if rubric_association&.hide_outcome_results %>/>
-            <%= t "Don't post Outcomes results to Learning Mastery Gradebook" %>
           </label>
         </div>
       <% end %>

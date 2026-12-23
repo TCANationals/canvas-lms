@@ -23,7 +23,7 @@ module CC
       include CC::CCHelper
       include QtiItems
 
-      delegate :add_error, :export_object?, :add_exported_asset, :create_key, to: :@manifest
+      delegate :add_error, :export_object?, :create_key, to: :@manifest
 
       def initialize(manifest, resources_node, html_exporter)
         @manifest = manifest
@@ -32,6 +32,7 @@ module CC
         @course = manifest.course
         @export_dir = @manifest.export_dir
         @html_exporter = html_exporter
+        @native_quiz = CC::NativeQuiz.new(manifest, html_exporter)
       end
 
       def self.generate_qti(*)
@@ -39,15 +40,10 @@ module CC
         qti.generate
       end
 
-      # Common Cartridge QTI doesn't support many of the quiz features needed
-      # for canvas so this will export a CC-friendly QTI file and one that supports
-      # everything needed for Canvas quizzes. In addition to the canvas-specific
-      # QTI file there will be a Canvas-specific metadata file.
+      # Keep the interoperable assessment alongside lossless native questions.
       def generate
         non_cc_folder = File.join(@export_dir, ASSESSMENT_NON_CC_FOLDER)
         FileUtils.mkdir_p non_cc_folder
-
-        assessment_question_bank_ids = []
 
         scope = @course.quizzes.active
         # @user is nil if it's kicked off by the system, like a course template
@@ -67,7 +63,6 @@ module CC
             next
           end
 
-          assessment_question_bank_ids.push(*quiz.assessment_question_bank_ids) if new_quizzes_bank_migration_enabled?
           begin
             generate_quiz(quiz)
           rescue
@@ -75,13 +70,10 @@ module CC
           end
         end
 
-        generate_banks(assessment_question_bank_ids)
-        generate_new_quizzes if include_new_quizzes_in_export?
+        generate_banks
       end
 
       def generate_quiz(quiz, for_cc: true)
-        add_exported_asset(quiz)
-
         cc_qti_migration_id = create_key(quiz)
         resource_dir = File.join(@export_dir, cc_qti_migration_id)
         FileUtils.mkdir_p resource_dir
@@ -96,15 +88,7 @@ module CC
           generate_assessment(doc, quiz, cc_qti_migration_id, for_cc:)
         end
 
-        if for_cc
-          # Create the Canvas-specific QTI data
-          canvas_qti_rel_path = File.join(ASSESSMENT_NON_CC_FOLDER, cc_qti_migration_id + QTI_EXTENSION)
-          canvas_qti_path = File.join(@export_dir, canvas_qti_rel_path)
-          File.open(canvas_qti_path, "w") do |file|
-            doc = Builder::XmlMarkup.new(target: file, indent: 2)
-            generate_assessment(doc, quiz, cc_qti_migration_id, for_cc: false)
-          end
-        end
+        native_path = write_native(cc_qti_migration_id, @native_quiz.quiz(quiz)) if for_cc
 
         # Create the canvas metadata
         alt_migration_id = create_key(quiz, "canvas_")
@@ -129,7 +113,7 @@ module CC
           href: meta_rel_path
         ) do |res|
           res.file(href: meta_rel_path)
-          res.file(href: canvas_qti_rel_path) if for_cc
+          res.file(href: native_path) if for_cc
         end
       end
 
@@ -144,7 +128,7 @@ module CC
         @course.quizzes.active.each do |quiz|
           next unless export_object?(quiz)
 
-          assessment_question_bank_ids.push(*quiz.assessment_question_bank_ids) if new_quizzes_bank_migration_enabled?
+          assessment_question_bank_ids.push(*quiz.assessment_question_bank_ids)
           begin
             generate_quiz(quiz, for_cc: false)
           rescue
@@ -152,20 +136,25 @@ module CC
           end
         end
 
-        generate_banks(assessment_question_bank_ids) if new_quizzes_bank_migration_enabled?
+        generate_banks(assessment_question_bank_ids, for_cc: false)
       end
 
-      def generate_banks(quiz_bank_ids)
-        # quiz_bank_ids should be ids pulled from quizzes in the course
+      def write_native(id, payload)
+        path = File.join(ASSESSMENT_NON_CC_FOLDER, "#{id}.json")
+        File.binwrite(File.join(@export_dir, path), JSON.generate(payload))
+        path
+      end
 
-        bank_ids = quiz_bank_ids.concat(@course.assessment_question_banks.active).uniq
-        banks = AssessmentQuestionBank.where(id: bank_ids)
-
+      def generate_banks(quiz_bank_ids = [], for_cc: true)
+        banks = @course.assessment_question_banks.active
+        if quiz_bank_ids.any?
+          banks = AssessmentQuestionBank.active.where(id: banks.select(:id)).or(AssessmentQuestionBank.active.where(id: quiz_bank_ids))
+        end
         banks.each do |bank|
           next unless export_object?(bank) && (@user.nil? || bank.grants_right?(@user, :read))
 
           begin
-            generate_question_bank(bank)
+            generate_question_bank(bank, for_cc:)
           rescue
             title = if bank
                       bank.title
@@ -178,16 +167,16 @@ module CC
         end
       end
 
-      def generate_question_bank(bank)
-        add_exported_asset(bank)
-
+      def generate_question_bank(bank, for_cc: true)
         bank_mig_id = create_key(bank)
-
-        rel_path = File.join(ASSESSMENT_NON_CC_FOLDER, bank_mig_id + QTI_EXTENSION)
-        full_path = File.join(@export_dir, rel_path)
-        File.open(full_path, "w") do |file|
-          doc = Builder::XmlMarkup.new(target: file, indent: 2)
-          generate_bank(doc, bank, bank_mig_id)
+        if for_cc
+          rel_path = write_native(bank_mig_id, @native_quiz.bank(bank))
+        else
+          rel_path = File.join(ASSESSMENT_NON_CC_FOLDER, bank_mig_id + QTI_EXTENSION)
+          File.open(File.join(@export_dir, rel_path), "w") do |file|
+            doc = Builder::XmlMarkup.new(target: file, indent: 2)
+            generate_bank(doc, bank, bank_mig_id)
+          end
         end
 
         @resources_node.resource(
@@ -197,15 +186,6 @@ module CC
         ) do |res|
           res.file(href: rel_path)
         end
-      end
-
-      def generate_new_quizzes
-        new_quizzes_generator = NewQuizzesGenerator.new(@manifest, @resources_node)
-        new_quizzes_generator.generate_qti
-      end
-
-      def include_new_quizzes_in_export?
-        @manifest.exporter.include_new_quizzes_in_export?
       end
 
       def generate_assessment_meta(doc, quiz, migration_id)
@@ -224,11 +204,7 @@ module CC
           q_node.hide_results quiz.hide_results.to_s
           q_node.quiz_type quiz.quiz_type
           q_node.points_possible quiz.points_possible
-          q_node.require_lockdown_browser quiz.require_lockdown_browser unless quiz.require_lockdown_browser.nil?
-          q_node.require_lockdown_browser_for_results quiz.require_lockdown_browser_for_results unless quiz.require_lockdown_browser_for_results.nil?
-          q_node.require_lockdown_browser_monitor quiz.require_lockdown_browser_monitor unless quiz.require_lockdown_browser_monitor.nil?
-          q_node.lockdown_browser_monitor_data quiz.lockdown_browser_monitor_data
-          q_node.access_code quiz.access_code unless quiz.access_code.blank?
+          q_node.access_code quiz.access_code if @manifest.for_course_copy && quiz.access_code.present?
           q_node.ip_filter quiz.ip_filter unless quiz.ip_filter.blank?
           q_node.show_correct_answers quiz.show_correct_answers unless quiz.show_correct_answers.nil?
           q_node.show_correct_answers_at quiz.show_correct_answers_at unless quiz.show_correct_answers_at.nil?
@@ -253,18 +229,7 @@ module CC
           end
           if quiz.assignment_group_id
             ag = @course.assignment_groups.find(quiz.assignment_group_id)
-            q_node.assignment_group_identifierref create_key(ag)
-          end
-          q_node.assignment_overrides do |ao_node|
-            quiz.assignment_overrides.active.where(set_type: "Noop").each do |o|
-              override_attrs = o.slice(:set_type, :set_id, :title)
-              AssignmentOverride.overridden_dates.each do |field|
-                next unless o.send(:"#{field}_overridden")
-
-                override_attrs[field] = o[field]
-              end
-              ao_node.override(override_attrs)
-            end
+            q_node.assignment_group_identifierref create_key(ag) if export_object?(ag)
           end
         end
       end
@@ -326,7 +291,7 @@ module CC
           ) do |bank_node|
             bank_node.qtimetadata do |meta_node|
               meta_field(meta_node, "bank_title", bank.title)
-              meta_field(meta_node, "bank_type", bank.context_type) if new_quizzes_bank_migration_enabled?
+              meta_field(meta_node, "bank_type", bank.context_type)
               meta_field(meta_node, "bank_context_uuid", bank.context&.uuid)
               meta_field(meta_node, "bank_state", bank.deleted_at ? "deleted" : "active")
             end # meta_node
@@ -406,10 +371,6 @@ module CC
             end
           end
         end # section node
-      end
-
-      def new_quizzes_bank_migration_enabled?
-        NewQuizzesFeaturesHelper.new_quizzes_bank_migrations_enabled?(@course)
       end
     end
   end

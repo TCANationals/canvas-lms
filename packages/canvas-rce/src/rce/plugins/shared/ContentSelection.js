@@ -21,7 +21,6 @@ import {parseUrlPath} from '../../../util/url-util'
 import {isOnlyTextSelected} from '../../contentInsertionUtils'
 import {fromImageEmbed, fromVideoEmbed} from '../instructure_image/ImageEmbedOptions'
 import {findMediaPlayerIframe} from './iframeUtils'
-import {isStudioEmbeddedMedia} from './StudioLtiSupportUtils'
 
 const FILE_DOWNLOAD_PATH_REGEX = /^\/(courses\/\d+\/)?files\/\d+\/download$/
 
@@ -101,10 +100,10 @@ export function asLink($element, editor) {
 // and it's attributes, even though this could change with future
 // tinymce releases.
 // see https://github.com/tinymce/tinymce/issues/5181
-export function asVideoElement($element, isStudioVideo = false) {
+export function asVideoElement($element) {
   const $videoElem = findMediaPlayerIframe($element)
 
-  if (!isVideoElement($videoElem) && !isStudioEmbeddedMedia($videoElem)) {
+  if (!isVideoElement($videoElem)) {
     return null
   }
 
@@ -115,9 +114,6 @@ export function asVideoElement($element, isStudioVideo = false) {
     id:
       $videoElem.parentElement?.getAttribute('data-mce-p-data-media-id') ||
       $videoElem.getAttribute('data-mce-p-data-media-id'),
-    viewerRestrictions: isStudioVideo
-      ? {}
-      : ($videoElem.contentWindow?.['env'.toUpperCase()]?.media_object?.viewer_restrictions ?? {}),
   }
 }
 
@@ -142,25 +138,11 @@ export function asAudioElement($element) {
     containerDimensions: {width: containerRect.width, height: containerRect.height},
   }
 
-  if ($audioIframe.tagName === 'IFRAME') {
-    const audioDoc = $audioIframe.contentDocument
-    try {
-      const trackSJson = audioDoc.querySelector('[data-tracks]')?.getAttribute('data-tracks')
-      if (trackSJson) {
-        audioOptions.tracks = JSON.parse(trackSJson)
-      }
-      // eslint-disable-next-line no-empty
-    } catch (e) {}
-  }
-
   const source = $audioIframe.getAttribute('src')
   const matches = source?.match(/\/media_attachments_iframe\/(\d+)/)
   if (matches) {
     audioOptions.attachmentId = matches[1]
   }
-
-  audioOptions.viewerRestrictions =
-    $audioIframe.contentWindow?.['env'.toUpperCase()]?.media_object?.viewer_restrictions ?? {}
 
   return audioOptions
 }

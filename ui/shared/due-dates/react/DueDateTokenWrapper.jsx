@@ -20,7 +20,6 @@ import {debounce, groupBy, isEmpty, union, find, map, some, take} from 'es-toolk
 import React from 'react'
 import PropTypes from 'prop-types'
 import OverrideStudentStore from './OverrideStudentStore'
-import Override from '@canvas/assignments/backbone/models/AssignmentOverride'
 import TokenInput, {Option as ComboboxOption} from 'react-tokeninput'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import $ from 'jquery'
@@ -191,8 +190,6 @@ class DueDateTokenWrapper extends React.Component {
         return 'course_section'
       } else if (opt.group_id) {
         return 'group'
-      } else if (opt.noop_id) {
-        return 'noop'
       } else {
         return 'student'
       }
@@ -226,7 +223,6 @@ class DueDateTokenWrapper extends React.Component {
 
   optionsForAllTypes = () =>
     union(
-      this.conditionalReleaseOptions(),
       this.sectionOptions(),
       this.groupOptions(),
       this.studentOptions(),
@@ -238,20 +234,13 @@ class DueDateTokenWrapper extends React.Component {
 
   sectionOptions = () => this.optionsForType('course_section')
 
-  conditionalReleaseOptions = () => {
-    if (!ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) return []
-
-    const selectable = this.filteredTagsForType('noop').includes(Override.conditionalRelease)
-    return selectable ? [this.headerOption('conditional_release', Override.conditionalRelease)] : []
-  }
-
   optionsForType = optionType => {
     const header = this.headerOption(optionType)
     const options = this.selectableOptions(optionType)
     return some(options) ? union([header], options) : []
   }
 
-  headerOption = (heading, set) => {
+  headerOption = heading => {
     const headerText = {
       get student() {
         return I18n.t('Student')
@@ -262,19 +251,14 @@ class DueDateTokenWrapper extends React.Component {
       get group() {
         return I18n.t('Group')
       },
-      get conditional_release() {
-        return I18n.t('Mastery Paths')
-      },
     }[heading]
 
-    const canSelect = heading === 'conditional_release'
     return (
       <ComboboxOption
-        isFocusable={canSelect}
+        isFocusable={false}
         className="ic-tokeninput-header"
         value={heading}
         key={heading}
-        set_props={set}
       >
         {headerText}
       </ComboboxOption>

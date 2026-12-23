@@ -199,7 +199,6 @@ describe('Gradebook', () => {
             override_assignment_dates: false,
             hide_zero_point_quizzes: false,
             exclude_response_fields: ['description'],
-            exclude_assignment_submission_types: ['wiki_page'],
             per_page: 50,
           },
           useGraphQL: value,

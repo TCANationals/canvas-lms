@@ -18,16 +18,8 @@
 
 import React from 'react'
 import {type Node} from '@craftjs/core'
-import VideoOptionsTray from '@instructure/canvas-rce/es/rce/plugins/instructure_record/VideoOptionsTray/index'
-import {saveClosedCaptionsForAttachment} from '@instructure/canvas-media'
-import doFetchApi from '@canvas/do-fetch-api-effect'
+import MediaOptionsTray from '@instructure/canvas-rce/es/rce/plugins/instructure_record/MediaOptionsTray/index'
 import {type MediaBlockProps} from './types'
-import {showFlashError} from '@instructure/platform-alerts'
-
-import {useScope as createI18nScope} from '@canvas/i18n'
-
-const I18n = createI18nScope('block-editor')
-
 export default function BlockEditorVideoOptionsTray({
   open,
   node,
@@ -37,80 +29,24 @@ export default function BlockEditorVideoOptionsTray({
   open: boolean
   node: Node
   setOpenTray: (args: boolean) => void
-  setProp: (args: any) => void
+  setProp: (update: (props: MediaBlockProps) => void) => void
 }) {
-  const videoContainer = node?.dom?.querySelector('iframe')
-  const _subtitleListener = new AbortController()
-
-  let attachmentId: string
-
-  if (videoContainer) {
-    attachmentId = videoContainer
-      .getAttribute('src')
-      ?.match(/\/media_attachments_iframe\/(\d+)/)?.[1] as string
-  }
-
-  const applyOptions = ({titleText, subtitles}: {titleText: string; subtitles: any[]}) => {
-    videoContainer?.setAttribute('title', titleText)
-
-    doFetchApi({
-      path: `/api/v1/media_attachments/${attachmentId}?user_entered_title=${encodeURIComponent(
-        titleText,
-      )}`,
-      method: 'PUT',
-      headers: {'Content-Type': 'application/json'},
-    })
-      .then(() => {
-        saveClosedCaptionsForAttachment(attachmentId as string, subtitles, {}, null)
-        setProp((prps: MediaBlockProps) => {
-          prps.title = titleText || undefined
-        })
-        // @ts-expect-error
-        videoContainer?.contentWindow.location.reload()
-        setOpenTray(false)
-      })
-      .catch((err: Error) => {
-        showFlashError(I18n.t('Could not save media info'))(err)
-      })
-  }
-
-  const requestSubtitlesFromIframe = (cb: any) => {
-    window.addEventListener(
-      'message',
-      event => {
-        if (event?.data?.subject === 'media_tracks_response') {
-          cb(event?.data?.payload)
-        }
-      },
-      {signal: _subtitleListener.signal},
-    )
-
-    videoContainer?.contentWindow?.postMessage(
-      {subject: 'media_tracks_request'},
-      window.location.toString(),
-    )
-  }
+  const {title, attachmentId, width, height} = node.data.props as MediaBlockProps
+  if (!open || !attachmentId) return null
 
   return (
-    open && (
-      <VideoOptionsTray
-        open={open}
-        onRequestClose={() => {
-          setOpenTray(false)
-        }}
-        onSave={onSaveProps => {
-          applyOptions(onSaveProps)
-        }}
-        // @ts-expect-error
-        trayProps={{}}
-        // @ts-expect-error
-        videoOptions={{
-          titleText: videoContainer?.getAttribute('title') || '',
-        }}
-        // @ts-expect-error
-        requestSubtitlesFromIframe={(cb: any) => requestSubtitlesFromIframe(cb)}
-        forBlockEditorUse={true}
-      />
-    )
+    <MediaOptionsTray
+      options={{attachmentId, titleText: title, appliedWidth: Number(width), appliedHeight: Number(height)}}
+      onDismiss={() => setOpenTray(false)}
+      onSave={({titleText, appliedWidth, appliedHeight}: {titleText: string; appliedWidth: number; appliedHeight: number}) => {
+        setProp(props => {
+          props.title = titleText
+          props.width = String(appliedWidth)
+          props.height = String(appliedHeight)
+        })
+        setOpenTray(false)
+      }}
+      forBlockEditor
+    />
   )
 }

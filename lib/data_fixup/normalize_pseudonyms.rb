@@ -38,7 +38,7 @@ module DataFixup::NormalizePseudonyms
       relink_canvas_auth_provider
       dedup(Pseudonym.where(login_attribute: nil), :authentication_provider_id)
       dedup(Pseudonym.where.not(authentication_provider_id: nil), :authentication_provider_id, :login_attribute)
-      %w[canvas cas ldap saml].each do |auth_type|
+      %w[canvas saml].each do |auth_type|
         dedup_special(auth_type)
       end
       dedup(Pseudonym.where(authentication_provider_id: nil))
@@ -117,9 +117,9 @@ module DataFixup::NormalizePseudonyms
     end
 
     # If a non-associated pseudonym that has been used, and has a non-auto-generated password
-    # conflicts with a pseudonym associated with CAS, LDAP, or SAML (that has an auto-generated
+    # conflicts with a pseudonym associated with SAML (that has an auto-generated
     # password), and doesn't _also_ conflict with a pseudonym associated with Canvas auth, move
-    # the pseudonym to Canvas auth, so that it won't count as a conflict between CAS/LDAP/SAML and
+    # the pseudonym to Canvas auth, so that it won't count as a conflict between SAML and
     # NULL later.
     def relink_canvas_auth_provider
       already_moved = Set.new
@@ -134,7 +134,7 @@ module DataFixup::NormalizePseudonyms
                SQL
                .where(authentication_provider_id: nil,
                       password_auto_generated: false,
-                      authentication_providers: { auth_type: %w[cas ldap saml] })
+                      authentication_providers: { auth_type: "saml" })
                .where(<<~SQL.squish)
                  p2.workflow_state <> 'deleted'
                  AND NOT EXISTS (

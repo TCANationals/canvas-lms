@@ -18,7 +18,7 @@
 
 import {useScope as createI18nScope} from '@canvas/i18n'
 import React, {useState} from 'react'
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 import {RadioInput, RadioInputGroup} from '@instructure/ui-radio-input'
 import {Button} from '@instructure/ui-buttons'

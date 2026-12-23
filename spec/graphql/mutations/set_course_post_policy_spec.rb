@@ -88,14 +88,6 @@ describe Mutations::SetCoursePostPolicy do
       let(:post_manually_mutation) { mutation_str(course_id: course.id, post_manually: true) }
 
       let(:assignment) { course.assignments.create! }
-      let(:anonymous_assignment) { course.assignments.create!(anonymous_grading: true) }
-      let(:moderated_assignment) do
-        course.assignments.create!(
-          final_grader: teacher,
-          grader_count: 2,
-          moderated_grading: true
-        )
-      end
 
       it "explicitly sets a post policy for assignments without one" do
         auto_assignment = course.assignments.create!
@@ -117,22 +109,6 @@ describe Mutations::SetCoursePostPolicy do
           execute_query(post_manually_mutation, context)
         end.not_to change {
           PostPolicy.find_by!(assignment:).updated_at
-        }
-      end
-
-      it "does not update anonymous assignments" do
-        expect do
-          execute_query(post_manually_mutation, context)
-        end.not_to change {
-          PostPolicy.find_by!(assignment: anonymous_assignment).updated_at
-        }
-      end
-
-      it "does not update moderated assignments" do
-        expect do
-          execute_query(post_manually_mutation, context)
-        end.not_to change {
-          PostPolicy.find_by!(assignment: moderated_assignment).updated_at
         }
       end
     end

@@ -27,7 +27,6 @@ import {
   IconHomeLine,
   IconAnnouncementLine,
   IconAssignmentLine,
-  IconDiscussionLine,
   IconDocumentLine,
   IconGradebookLine,
   IconUserLine,
@@ -37,8 +36,6 @@ import {
   IconModuleLine,
   IconSyllabusLine,
   IconSettingsLine,
-  IconVideoCameraLine,
-  IconLtiLine,
   IconEmptyLine,
   IconExternalLinkLine,
   IconCoursesLine,
@@ -48,9 +45,7 @@ import {
   IconBankLine,
   IconMaterialsRequiredLine,
   IconLockLine,
-  IconStandardsLine,
   IconAnnotateLine,
-  IconPostToSisLine,
   IconAnalyticsLine,
   IconAdminLine,
   IconHourGlassLine,
@@ -78,9 +73,7 @@ interface MobileContextMenuProps {
 
 const icons: Record<string, React.ComponentType> = {
   home: IconHomeLine,
-  announcements: IconAnnouncementLine,
   assignments: IconAssignmentLine,
-  discussions: IconDiscussionLine,
   pages: IconDocumentLine,
   grades: IconGradebookLine,
   people: IconGroupLine,
@@ -91,7 +84,6 @@ const icons: Record<string, React.ComponentType> = {
   syllabus: IconSyllabusLine,
   settings: IconSettingsLine,
   profile_settings: IconSettingsLine,
-  conferences: IconVideoCameraLine,
   courses: IconCoursesLine,
   users: IconGroupLine,
   statistics: IconStatsLine,
@@ -102,24 +94,16 @@ const icons: Record<string, React.ComponentType> = {
   terms: IconAnnotateLine,
   authentication: IconLockLine,
   brand_configs: IconMaterialsRequiredLine,
-  developer_keys: IconStandardsLine,
   notifications: IconAnnouncementLine,
   profile: IconUserLine,
-  sis_import: IconPostToSisLine,
   analytics_plugin: IconAnalyticsLine,
   analytics: IconAnalyticsLine,
   admin_tools: IconAdminLine,
-  plugins: IconLtiLine,
   jobs: IconHourGlassLine,
 }
 
 const getIcon = (tab: Tab): React.ComponentType =>
-  icons[tab.id] ||
-  (tab.type === 'external'
-    ? tab.id?.startsWith('nav_menu_link_')
-      ? IconExternalLinkLine
-      : IconLtiLine
-    : IconEmptyLine)
+  icons[tab.id] || (tab.type === 'external' ? IconExternalLinkLine : IconEmptyLine)
 
 function srText(tab: Tab): string {
   if (tab.hidden) return I18n.t('Disabled. Not visible to students.')

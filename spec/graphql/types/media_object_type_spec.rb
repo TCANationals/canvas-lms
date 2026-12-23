@@ -47,27 +47,8 @@ describe Types::MediaObjectType do
       end
     end
 
-    it "returns the correct media sources for the media object" do
-      random_url = SecureRandom.hex
-      random_url2 = SecureRandom.hex
-      allow(CanvasKaltura::ClientV3).to receive(:new) {
-        instance_double(
-          CanvasKaltura::ClientV3,
-          media_sources: [
-            { url: random_url },
-            { url: random_url2 },
-          ]
-        )
-      }
-
-      expect(resolve_media_object_field(
-               'mediaSources {
-          url
-        }'
-             )).to eq([
-                        random_url,
-                        random_url2
-                      ])
+    it "returns only local sources" do
+      expect(resolve_media_object_field("mediaSources { url }")).to eq(["/media_attachments/#{@media_object.attachment_id}/redirect"])
     end
 
     it "returns the correct media tracks for the media object" do
@@ -84,36 +65,11 @@ describe Types::MediaObjectType do
       expect(resolve_media_object_field("mediaTracks { workflowState }")).to eq(["ready"])
     end
 
-    it "returns asr false for regular media tracks" do
-      @media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "blah")
-      expect(resolve_media_object_field("mediaTracks { asr }")).to eq([false])
-    end
-
-    it "returns asr true for ASR media tracks" do
-      @media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "blah", external_id: "ext123")
-      expect(resolve_media_object_field("mediaTracks { asr }")).to eq([true])
-    end
-
     it "returns nil when presented with an unrecognized media type" do
       @media_object.media_type = "fakemediatype"
       @media_object.save!
 
       expect(resolve_media_object_field("mediaType")).to be_nil
-    end
-
-    it "returns an empty list if there are no media sources" do
-      allow(CanvasKaltura::ClientV3).to receive(:new) {
-        instance_double(
-          CanvasKaltura::ClientV3,
-          media_sources: []
-        )
-      }
-
-      expect(resolve_media_object_field(
-               'mediaSources {
-          url
-        }'
-             )).to eq([])
     end
 
     it "checks permissions on canAddCaptions" do
@@ -130,16 +86,10 @@ describe Types::MediaObjectType do
       expect(media_download_url).to include("https://test.example.com")
     end
 
-    it "returns nil for media download url if there is no attachment" do
-      @media_object.attachment = nil
-      @media_object.save!
-
-      mock_request = instance_double(ActionDispatch::Request,
-                                     host_with_port: "test.example.com",
-                                     protocol: "https://")
-      media_download_url = resolve_media_object_field("mediaDownloadUrl", request: mock_request)
-
-      expect(media_download_url).to be_nil
+    it "hides the entire recording when its attachment is missing" do
+      @media_object.update!(attachment: nil)
+      expect { resolve_media_object_field("mediaDownloadUrl") }
+        .to raise_error(GraphQLTypeTester::Error, /MediaObject was hidden/)
     end
 
     it "returns nil for media download url if request is not defined" do

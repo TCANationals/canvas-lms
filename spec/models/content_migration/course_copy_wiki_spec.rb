@@ -27,7 +27,6 @@ describe ContentMigration do
       page = @copy_from.wiki_pages.create!(title: "title",
                                            body: "<address><ul></ul></address>",
                                            editing_roles: "teachers",
-                                           todo_date: Time.zone.now,
                                            publish_at: 1.week.from_now.beginning_of_day,
                                            unlock_at: 1.week.from_now.beginning_of_day,
                                            lock_at: 2.weeks.from_now.beginning_of_day)
@@ -36,11 +35,10 @@ describe ContentMigration do
 
       page_to = @copy_to.wiki_pages.where(migration_id: mig_id(page)).first
 
-      attrs = %i[title body editing_roles todo_date publish_at unlock_at lock_at]
+      attrs = %i[title body editing_roles publish_at unlock_at lock_at]
       expect(page.attributes.slice(*attrs)).to eq page_to.attributes.slice(*attrs)
       expect(page_to.body.strip).to eq "<address><ul></ul></address>"
     end
-
     context "block editor copying" do
       it "copies a linked block editor (Course Copy)" do
         block_editor_page_with_media
@@ -203,29 +201,6 @@ describe ContentMigration do
       expect(@copy_to.wiki_pages.where(url: "online-unit-pages").first!.body).to eq %(<a href="/courses/#{@copy_to.id}/#{@copy_to.wiki.path}/#{main_page.url}">whoa</a>)
     end
 
-    it "keeps assignment relationship" do
-      @copy_from.conditional_release = true
-      @copy_from.save!
-      vanilla_page_from = @copy_from.wiki_pages.create!(title: "Everyone Sees This Page")
-      title = "conditional page"
-      wiki_page_assignment_model(course: @copy_from, title:)
-
-      run_course_copy
-
-      page_to = @copy_to.wiki_pages.where(migration_id: mig_id(@page)).take!
-      asg_to = @copy_to.assignments.where(migration_id: mig_id(@assignment)).take!
-      expect(asg_to.wiki_page).to eq page_to
-      expect(asg_to.title).to eq page_to.title
-
-      vanilla_page_to = @copy_to.wiki_pages.where(migration_id: mig_id(vanilla_page_from)).take!
-      expect(vanilla_page_to.assignment).to be_nil
-
-      # ensure assignment is unlinked
-      @page.assignment = nil
-      @page.save!
-      run_course_copy
-      expect(page_to.reload.assignment).to be_nil
-    end
 
     it "re-imports updated/deleted page" do
       page = @copy_from.wiki_pages.create!(title: "blah", body: "<p>orig</p>")

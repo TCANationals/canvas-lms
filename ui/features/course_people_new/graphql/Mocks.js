@@ -49,11 +49,6 @@ export const mockEnrollment = ({
   canBeRemoved = true,
   sisRole = STUDENT_ROLE,
   htmlUrl = 'https://example.com',
-  hasAssociatedUser = false,
-  associatedUserId = '9',
-  associatedUserName = 'Jane Doe',
-  isTemporaryEnrollment = false,
-  temporaryEnrollmentSourceUserId = '5',
   sectionId = '1',
   sectionName = 'Section 1',
 } = {}) => ({
@@ -65,13 +60,6 @@ export const mockEnrollment = ({
   canBeRemoved,
   sisRole,
   htmlUrl,
-  temporaryEnrollmentSourceUserId: isTemporaryEnrollment ? temporaryEnrollmentSourceUserId : null,
-  associatedUser: hasAssociatedUser
-    ? {
-        _id: associatedUserId,
-        name: associatedUserName,
-      }
-    : null,
   section: {
     _id: sectionId,
     name: sectionName,

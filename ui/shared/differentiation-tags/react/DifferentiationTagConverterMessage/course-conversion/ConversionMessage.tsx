@@ -34,9 +34,8 @@ const ConversionMessage = ({onCourseConvertTags}: ConversionMessageProps) => {
     `Differentiation tags have been disabled for this course.
       Course content assigned via Differentiation Tags can't be edited until it's converted to individual student assignments.
       Click the button below to convert all affected items in the course.
-      Every learning object in this course that is assigned via Differentiaiton Tag will be handled (assignments, quizzes, discussion topics, pages, and modules).`,
+      Every learning object in this course that is assigned via Differentiaiton Tag will be handled (assignments, quizzes, pages, and modules).`,
   )
-
   return (
     <Alert
       variant="warning"

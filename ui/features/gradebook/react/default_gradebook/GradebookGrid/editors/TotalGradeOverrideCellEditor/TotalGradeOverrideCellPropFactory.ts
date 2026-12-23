@@ -68,7 +68,7 @@ export default class TotalGradeOverrideCellPropFactory {
       id: userId,
       avatarUrl: htmlDecode(student.avatar_url),
       name: htmlDecode(student.name),
-      gradesUrl: `${enrollment.grades.html_url}#tab-assignments`,
+      gradesUrl: enrollment.grades.html_url,
       enrollmentId: String(enrollment.id),
     }
 

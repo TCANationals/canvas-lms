@@ -24,7 +24,7 @@ module CC
 
       attr_accessor :exporter
 
-      delegate :add_error, :set_progress, :export_object?, :add_exported_asset, :for_course_copy, :qti_export?, :course, :user, :create_key, to: :exporter
+      delegate :add_error, :set_progress, :export_object?, :for_course_copy, :qti_export?, :course, :user, :create_key, to: :exporter
       delegate :referenced_files, to: :@html_exporter
 
       def initialize(exporter)
@@ -34,9 +34,7 @@ module CC
         @html_exporter = CCHelper::HtmlContentExporter.new(@exporter.course,
                                                            @exporter.user,
                                                            key_generator: @exporter,
-                                                           track_referenced_files: true,
-                                                           media_object_flavor: Setting.get("exporter_media_object_flavor", nil).presence,
-                                                           disable_content_rewriting: @exporter.disable_content_rewriting)
+                                                           track_referenced_files: true)
       end
 
       delegate :export_dir, to: :@exporter

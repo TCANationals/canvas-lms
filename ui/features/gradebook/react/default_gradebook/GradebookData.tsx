@@ -19,7 +19,6 @@
 import React, {useRef, useEffect, useCallback} from 'react'
 import {useShallow} from 'zustand/react/shallow'
 import {camelizeProperties} from '@canvas/convert-case'
-import PostGradesStore from '../SISGradePassback/PostGradesStore'
 import Gradebook from './Gradebook'
 import {findFilterValuesOfType} from './Gradebook.utils'
 import type {GradebookOptions} from './gradebook.d'
@@ -31,7 +30,6 @@ import {addCorrelationIdToUrl} from './utils/urlHelpers'
 
 type Props = {
   actionMenuNode: HTMLSpanElement
-  anonymousSpeedGraderAlertNode: HTMLSpanElement
   applyScoreToUngradedModalNode: HTMLElement
   currentUserId: string
   enhancedActionMenuNode: HTMLSpanElement
@@ -53,11 +51,6 @@ export default function GradebookData(props: Props) {
   const dispatch = useRef(
     new RequestDispatch({
       activeRequestLimit: performanceControls.current.activeRequestLimit,
-    }),
-  )
-  const postGradesStore = useRef(
-    PostGradesStore({
-      course: {id: props.gradebookEnv.context_id, sis_id: props.gradebookEnv.context_sis_id},
     }),
   )
   const courseId = props.gradebookEnv.context_id
@@ -93,9 +86,6 @@ export default function GradebookData(props: Props) {
   const isSubmissionDataLoaded = useStore(state => state.isSubmissionDataLoaded)
   const totalSubmissionsLoaded = useStore(state => state.totalSubmissionsLoaded)
   const totalStudentsToLoad = useStore(state => state.totalStudentsToLoad)
-
-  const sisOverrides = useStore(state => state.sisOverrides)
-  const fetchSisOverrides = useStore(state => state.fetchSisOverrides)
 
   const gradingPeriodAssignments = useStore(state => state.gradingPeriodAssignments)
   const fetchGradingPeriodAssignments = useStore(state => state.fetchGradingPeriodAssignments)
@@ -156,9 +146,6 @@ export default function GradebookData(props: Props) {
     if (props.gradebookEnv.course_settings.allow_final_grade_override) {
       fetchFinalGradeOverrides()
     }
-    if (props.gradebookEnv.post_grades_feature) {
-      fetchSisOverrides()
-    }
     fetchCustomColumns()
     loadStudentData(useGraphQL)
   }, [
@@ -167,12 +154,10 @@ export default function GradebookData(props: Props) {
     fetchFinalGradeOverrides,
     fetchModules,
     loadStudentData,
-    fetchSisOverrides,
     initializeStagedFilters,
     props.gradebookEnv.course_settings.allow_final_grade_override,
     props.gradebookEnv.enhanced_gradebook_filters,
     props.gradebookEnv.has_modules,
-    props.gradebookEnv.post_grades_feature,
     props.gradebookEnv.settings.filter_columns_by,
     props.gradebookEnv.settings.filter_rows_by,
     useGraphQL,
@@ -226,14 +211,12 @@ export default function GradebookData(props: Props) {
       loadDataForCustomColumn={loadDataForCustomColumn}
       isSubmissionDataLoaded={isSubmissionDataLoaded}
       modules={modules}
-      postGradesStore={postGradesStore.current}
       recentlyLoadedAssignmentGroups={recentlyLoadedAssignmentGroups}
       recentlyLoadedCustomColumnData={recentlyLoadedCustomColumnData}
       recentlyLoadedStudents={recentlyLoadedStudents}
       recentlyLoadedSubmissions={recentlyLoadedSubmissions}
       reloadStudentData={reloadStudentData}
       reorderCustomColumns={reorderCustomColumns}
-      sisOverrides={sisOverrides}
       totalSubmissionsLoaded={totalSubmissionsLoaded}
       studentIds={studentIds}
       totalStudentsToLoad={totalStudentsToLoad}

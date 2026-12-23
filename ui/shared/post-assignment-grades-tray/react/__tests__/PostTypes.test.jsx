@@ -25,7 +25,6 @@ describe('PostTypes', () => {
 
   beforeEach(() => {
     context = {
-      anonymousGrading: false,
       defaultValue: EVERYONE,
       disabled: false,
       postTypeChanged: vi.fn(),
@@ -60,21 +59,6 @@ describe('PostTypes', () => {
     const {getByDisplayValue} = render(<PostTypes {...context} />)
     fireEvent.click(getByDisplayValue('graded'))
     expect(context.postTypeChanged).toHaveBeenCalledTimes(1)
-  })
-
-  describe('anonymousGrading prop', () => {
-    it('forces EVERYONE type when true', () => {
-      context.anonymousGrading = true
-      context.defaultValue = GRADED
-      const {getByDisplayValue} = render(<PostTypes {...context} />)
-      expect(getByDisplayValue('everyone')).toBeChecked()
-    })
-
-    it('disables GRADED type when true', () => {
-      context.anonymousGrading = true
-      const {getByDisplayValue} = render(<PostTypes {...context} />)
-      expect(getByDisplayValue('graded')).toBeDisabled()
-    })
   })
 
   describe('"disabled" prop', () => {

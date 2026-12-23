@@ -14,13 +14,6 @@ query GetModuleItemsStudentQuery($moduleId: ID!, $cursor: String, $first: Int) {
 
             indent
             position
-            masteryPaths {
-              locked
-              chooseUrl
-              awaitingChoice
-              stillProcessing
-              assignmentSetCount
-            }
             content {
               ... on Assignment {
                 _id
@@ -28,36 +21,12 @@ query GetModuleItemsStudentQuery($moduleId: ID!, $cursor: String, $first: Int) {
                 title
                 type: __typename
                 pointsPossible
-                isNewQuiz
                 submissionsConnection(filter: { includeUnsubmitted: true }) {
                   nodes {
                     _id
                     cachedDueDate
                     missing
                   }
-                }
-              }
-              ... on Discussion {
-                _id
-                id
-                title
-                type: __typename
-                lockAt
-                todoDate
-                discussionType
-                graded
-                replyToEntryRequiredCount
-                submissionsConnection(filter: { includeUnsubmitted: true }) {
-                  nodes {
-                    _id
-                    cachedDueDate
-                    missing
-                  }
-                }
-                checkpoints {
-                  dueAt(applyOverrides: true)
-                  name
-                  tag
                 }
               }
               ... on File {
@@ -95,15 +64,6 @@ query GetModuleItemsStudentQuery($moduleId: ID!, $cursor: String, $first: Int) {
                 type: __typename
                 url
                 newTab
-              }
-              ... on ModuleExternalTool {
-                title
-                type: __typename
-                url
-              }
-              ... on ExternalTool {
-                type: __typename
-                url
               }
               ... on SubHeader {
                 title

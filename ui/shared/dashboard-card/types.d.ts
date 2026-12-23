@@ -30,7 +30,6 @@ export type Card = {
   isFavorited: boolean
   enrollmentType: string
   enrollmentState: string
-  observee: string | null
   position: number
   published: boolean
   canChangeCoursePublishState: boolean
@@ -39,7 +38,6 @@ export type Card = {
   frontPageTitle: string
   isK5Subject: boolean
   isHomeroom: boolean
-  canReadAnnouncements: boolean
   canManage: boolean
   longName: string
 }

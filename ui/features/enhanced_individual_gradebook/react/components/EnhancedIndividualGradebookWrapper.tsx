@@ -21,11 +21,10 @@ import React, {useEffect, useState} from 'react'
 import {ApolloProvider, createClient} from '@canvas/apollo-v3'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import GradebookMenu from '@canvas/gradebook-menu'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import {View} from '@instructure/ui-view'
 import {Text} from '@instructure/ui-text'
 import EnhancedIndividualGradebook from './EnhancedIndividualGradebook'
-import LearningMasteryTabsView from './LearningMasteryTabsView'
 
 const I18n = createI18nScope('enhanced_individual_gradebook')
 
@@ -57,7 +56,6 @@ export default function EnhancedIndividualGradebookWrapper() {
       {/* EVAL-4229 */}
       <GradebookMenu
         courseUrl={ENV.GRADEBOOK_OPTIONS.context_url}
-        learningMasteryEnabled={Boolean(ENV.GRADEBOOK_OPTIONS.outcome_gradebook_enabled)}
         variant="EnhancedIndividualGradebook"
       />
       <ApolloProvider client={client}>
@@ -76,15 +74,9 @@ export default function EnhancedIndividualGradebookWrapper() {
           </div>
         </View>
 
-        {ENV.GRADEBOOK_OPTIONS.outcome_gradebook_enabled ? (
-          <View as="div" data-testid="learning-mastery-tabs-view">
-            <LearningMasteryTabsView />
-          </View>
-        ) : (
-          <View as="div" data-testid="enhanced-individual-gradebook">
-            <EnhancedIndividualGradebook />
-          </View>
-        )}
+        <View as="div" data-testid="enhanced-individual-gradebook">
+          <EnhancedIndividualGradebook />
+        </View>
       </ApolloProvider>
     </View>
   )

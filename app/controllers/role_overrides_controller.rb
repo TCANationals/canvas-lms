@@ -137,22 +137,22 @@
 #       "properties": {
 #         "key": {
 #           "description": "The API identifier for the permission",
-#           "example": "manage_lti_add",
+#           "example": "manage_assignments_add",
 #           "type": "string"
 #         },
 #         "label": {
 #           "description": "The human-readable label for the permission",
-#           "example": "LTI - add",
+#           "example": "Assignments - add",
 #           "type": "string"
 #         },
 #         "group": {
 #           "description": "The group this permission belongs to, if it is part of a granular permission group",
-#           "example": "manage_lti",
+#           "example": "manage_assignments",
 #           "type": "string"
 #         },
 #         "group_label": {
 #           "description": "The human-readable label for the group this permission belongs to",
-#           "example": "Manage LTI",
+#           "example": "Manage Assignments",
 #           "type": "string"
 #         },
 #         "available_to": {
@@ -173,11 +173,8 @@
 class RoleOverridesController < ApplicationController
   before_action :require_context
 
-  include HorizonMode
 
   OVERRIDE_VALUES = %w[checked unchecked].freeze
-
-  before_action :load_canvas_career, only: [:index]
 
   before_action :require_role, only: %i[activate_role remove_role update show]
 
@@ -228,7 +225,7 @@ class RoleOverridesController < ApplicationController
         role_json(@context, role, @current_user, session, preloaded_overrides:)
       end
 
-      permission_groups = Permissions.permission_groups(@context).transform_values do |group_info|
+      permission_groups = Permissions.permission_groups.transform_values do |group_info|
         {
           label: group_info[:label].call,
           subtitle: group_info[:subtitle].call
@@ -242,7 +239,6 @@ class RoleOverridesController < ApplicationController
                COURSE_ROLES: course_role_data,
                ACCOUNT_PERMISSIONS: account_permissions(@context),
                COURSE_PERMISSIONS: course_permissions(@context),
-               ACCOUNT_ENABLE_ALERTS: @context.settings[:enable_alerts],
                PERMISSION_GROUPS: permission_groups
              })
 
@@ -284,7 +280,7 @@ class RoleOverridesController < ApplicationController
   # @argument role [String, Deprecated]
   #   Deprecated alias for label.
   #
-  # @argument base_role_type [String, "AccountMembership"|"StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"ObserverEnrollment"|"DesignerEnrollment"]
+  # @argument base_role_type [String, "AccountMembership"|"StudentEnrollment"|"TeacherEnrollment"|"TaEnrollment"|"DesignerEnrollment"]
   #   Specifies the role type that will be used as a base
   #   for the permissions granted to this role.
   #
@@ -386,7 +382,7 @@ class RoleOverridesController < ApplicationController
     # Add base_role_type_label for this role
     json = role_json(@context, role, @current_user, session)
 
-    if (base_role = RoleOverride.enrollment_type_labels(@context).find { |br| br[:base_role_name] == base_role_type })
+    if (base_role = RoleOverride.enrollment_type_labels.find { |br| br[:base_role_name] == base_role_type })
       json["base_role_type_label"] = base_role[:label].call
     end
 
@@ -480,7 +476,6 @@ class RoleOverridesController < ApplicationController
   # * TeacherEnrollment
   # * StudentEnrollment
   # * TaEnrollment
-  # * ObserverEnrollment
   # * DesignerEnrollment
   # * AccountAdmin
   # * Any previously created custom role
@@ -513,8 +508,8 @@ class RoleOverridesController < ApplicationController
   #     -F 'permissions[manage_groups][explicit]=1' \
   #     -F 'permissions[manage_groups][enabled]=1' \
   #     -F 'permissions[manage_groups][locked]=1' \
-  #     -F 'permissions[send_messages][explicit]=1' \
-  #     -F 'permissions[send_messages][enabled]=0'
+  #     -F 'permissions[read_roster][explicit]=1' \
+  #     -F 'permissions[read_roster][enabled]=0'
   #
   # @returns Role
   def update
@@ -790,7 +785,6 @@ class RoleOverridesController < ApplicationController
 
     # Add group_permissions
     RoleOverride.manageable_permissions(context).each do |p|
-      next if !context.root_account? && p[0].to_s == "manage_developer_keys"
 
       hash = { label: p[1][:label].call, permission_name: p[0] }
       if p[1].key?(:group)

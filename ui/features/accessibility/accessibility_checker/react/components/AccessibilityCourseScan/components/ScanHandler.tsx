@@ -77,7 +77,7 @@ const WhatWeLookForPopover = () => {
         <Flex.Item>
           <Text>
             {I18n.t(
-              'The Course Accessibility Checker scans Pages, Assignments, Discussions, Announcements, and Syllabi for common accessibility errors typically occurring in content created with he Rich Text Editor or other text editors.',
+              'The Course Accessibility Checker scans Pages, Assignments, and Syllabi for common accessibility errors typically occurring in content created with he Rich Text Editor or other text editors.',
             )}
           </Text>
         </Flex.Item>
@@ -91,7 +91,7 @@ const WhatWeLookForPopover = () => {
         <Flex.Item>
           <Text>
             {I18n.t(
-              'We don’t check new quizzes, videos, and uploaded files like PDFs, or linked external content like Google docs. We don’t look for errors with interactivity and complex layouts created outside of the RCE.',
+              'We don’t check videos, and uploaded files like PDFs, or linked external content like Google docs. We don’t look for errors with interactivity and complex layouts created outside of the RCE.',
             )}
           </Text>
         </Flex.Item>

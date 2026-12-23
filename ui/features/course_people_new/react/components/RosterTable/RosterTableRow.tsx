@@ -31,7 +31,6 @@ import {
   TEACHER_ENROLLMENT,
   TA_ENROLLMENT,
   DESIGNER_ENROLLMENT,
-  OBSERVER_ENROLLMENT,
 } from '../../../util/constants'
 import useCoursePeopleContext from '../../hooks/useCoursePeopleContext'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -66,12 +65,9 @@ const RosterTableRow: React.FC<RosterTableRowProps> = ({user, isSelected, handle
     [TEACHER_ENROLLMENT, TA_ENROLLMENT, DESIGNER_ENROLLMENT].includes(e.type),
   )
     ? canAllowCourseAdminActions
-    : enrollments.some(e => e.type === OBSERVER_ENROLLMENT)
-      ? canAllowCourseAdminActions || canManageStudents
-      : canManageStudents
+    : canManageStudents
 
   const onResendInvitationHandler = () => {}
-  const onLinkStudentsHandler = () => {}
   const onEditSectionsHandler = () => {}
   const onEditRolesHandler = () => {}
   const onReactivateUserHandler = () => {}
@@ -157,7 +153,6 @@ const RosterTableRow: React.FC<RosterTableRowProps> = ({user, isSelected, handle
             canManage={canManage}
             canRemoveUsers={canRemoveUsers}
             onResendInvitation={onResendInvitationHandler}
-            onLinkStudents={onLinkStudentsHandler}
             onEditSections={onEditSectionsHandler}
             onEditRoles={onEditRolesHandler}
             onReactivateUser={onReactivateUserHandler}

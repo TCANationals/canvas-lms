@@ -22,11 +22,5 @@ import GradebookHistoryApp from './react/GradebookHistoryApp'
 import ready from '@instructure/ready'
 
 ready(() => {
-  render(
-    <GradebookHistoryApp
-      courseUrl={ENV.COURSE_URL}
-      learningMasteryEnabled={ENV.OUTCOME_GRADEBOOK_ENABLED}
-    />,
-    document.getElementById('content'),
-  )
+  render(<GradebookHistoryApp courseUrl={ENV.COURSE_URL} />, document.getElementById('content'))
 })

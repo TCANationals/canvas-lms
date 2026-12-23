@@ -77,14 +77,6 @@ module DifferentiatedAssignments
         "#{course_home_page}/assignments"
       end
 
-      def discussion_show_page(discussion)
-        "#{discussions_index_page}/#{discussion.id}"
-      end
-
-      def discussions_index_page
-        "#{course_home_page}/discussions"
-      end
-
       def course_module_show_page(course_module)
         "#{course_modules_index_page}/#{course_module.id}"
       end

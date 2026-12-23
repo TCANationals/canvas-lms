@@ -48,14 +48,9 @@ module CC
             next if assoc.association_type != "Assignment"
 
             assignment = assoc.association_object
-            next unless [assignment, assignment.quiz, assignment.discussion_topic, assignment.wiki_page].compact.any? { |o| export_object?(o) }
+            next unless [assignment, assignment.quiz].compact.any? { |o| export_object?(o) }
           end
           imported_rubrics[rubric.id] = true
-          rubric.learning_outcome_alignments.each do |align|
-            add_item_to_export(align.learning_outcome, "learning_outcomes")
-          end
-
-          add_exported_asset(rubric)
 
           migration_id = create_key(rubric)
           rubrics_node.rubric(identifier: migration_id) do |r_node|
@@ -67,9 +62,6 @@ module CC
                       hide_score_total
                       free_form_criterion_comments
                       rating_order]
-            if rubric.context != @course
-              r_node.external_identifier rubric.id
-            end
             atts.each do |att|
               r_node.tag!(att, rubric.send(att)) if rubric.send(att) == false || rubric.send(att).present?
             end
@@ -94,18 +86,10 @@ module CC
       node.criterion do |c_node|
         c_node.criterion_id criterion[:id]
         c_node.points criterion[:points]
-        c_node.mastery_points criterion[:mastery_points] if criterion[:mastery_points]
         c_node.ignore_for_scoring criterion[:ignore_for_scoring] unless criterion[:ignore_for_scoring].nil?
         c_node.description criterion[:description]
         c_node.long_description criterion[:long_description] if criterion[:long_description].present?
         c_node.criterion_use_range criterion[:criterion_use_range] if criterion[:criterion_use_range].present?
-        if criterion[:learning_outcome_id].present? && (lo = @course.available_outcome(criterion[:learning_outcome_id]))
-          if lo.context_type == "Course" && lo.context_id == @course.id
-            c_node.learning_outcome_identifierref create_key(lo)
-          else
-            c_node.learning_outcome_external_identifier lo.id
-          end
-        end
 
         if criterion[:ratings].present?
           c_node.ratings do |ratings_node|

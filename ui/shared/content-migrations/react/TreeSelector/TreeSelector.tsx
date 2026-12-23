@@ -23,16 +23,11 @@ import {Text} from '@instructure/ui-text'
 import {ToggleGroup} from '@instructure/ui-toggle-details'
 import {useScope as useI18nScope} from '@canvas/i18n'
 import {
-  IconAnnouncementLine,
   IconAssignmentLine,
-  IconCalendarDaysLine,
   IconCollectionLine,
-  IconDiscussionLine,
   IconDocumentLine,
   IconFolderLine,
   IconGroupLine,
-  IconHourGlassLine,
-  IconLtiLine,
   IconModuleLine,
   IconNoteLine,
   IconOutcomesLine,
@@ -76,17 +71,11 @@ type ItemProps = {
 export type ItemType =
   | 'course_settings'
   | 'syllabus_body'
-  | 'course_paces'
   | 'context_modules'
   | 'assignments'
   | 'quizzes'
   | 'assessment_question_banks'
-  | 'discussion_topics'
   | 'wiki_pages'
-  | 'context_external_tools'
-  | 'tool_profiles'
-  | 'announcements'
-  | 'calendar_events'
   | 'rubrics'
   | 'groups'
   | 'learning_outcomes'
@@ -94,22 +83,15 @@ export type ItemType =
   | 'attachments'
   | 'assignment_groups'
   | 'folders'
-  | 'blueprint_settings'
 
 const ICONS: Record<ItemType, ComponentClass<any>> = {
   course_settings: IconSettingsLine,
   syllabus_body: IconSyllabusLine,
-  course_paces: IconHourGlassLine,
   context_modules: IconModuleLine,
   assignments: IconAssignmentLine,
   quizzes: IconQuizLine,
   assessment_question_banks: IconCollectionLine,
-  discussion_topics: IconDiscussionLine,
   wiki_pages: IconNoteLine,
-  context_external_tools: IconLtiLine,
-  tool_profiles: IconLtiLine,
-  announcements: IconAnnouncementLine,
-  calendar_events: IconCalendarDaysLine,
   rubrics: IconRubricLine,
   groups: IconGroupLine,
   learning_outcomes: IconOutcomesLine,
@@ -117,9 +99,7 @@ const ICONS: Record<ItemType, ComponentClass<any>> = {
   attachments: IconDocumentLine,
   assignment_groups: IconFolderLine,
   folders: IconFolderLine,
-  blueprint_settings: IconSettingsLine,
 }
-
 const updateChildrenToNextState = (
   item: CheckboxTreeNode,
   newState: Record<string, CheckboxTreeNode>,

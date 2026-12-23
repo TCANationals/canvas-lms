@@ -25,17 +25,11 @@ import QuizzesTray from '../trays/QuizzesTray'
 import SettingsTray from '../trays/SettingsTray'
 import FilesTray from '../trays/FilesTray'
 import PeopleTray from '../trays/PeopleTray'
-import AnnouncementsTray from '../trays/AnnouncementsTray'
 import GradesTray from '../trays/GradesTray'
-import DiscussionsTray from '../trays/DiscussionsTray'
 import SyllabusTray from '../trays/SyllabusTray'
-import CollaborationsTray from '../trays/CollaborationsTray'
 import ImportTray from '../trays/ImportTray'
-import ConferencesTray from '../trays/ConferencesTray'
 import OutcomesTray from '../trays/OutcomesTray'
 import RubricsTray from '../trays/RubricsTray'
-import ZoomTray from '../trays/ZoomTray'
-import NewAnalyticsTray from '../trays/NewAnalyticsTray'
 
 const I18n = createI18nScope('new_user_tutorials')
 
@@ -63,42 +57,14 @@ const getProperTray = (path = window.location.pathname) => {
     return generateObject(FilesTray, I18n.t('Files Tutorial Tray'), 'files')
   } else if (path.includes('users')) {
     return generateObject(PeopleTray, I18n.t('People Tutorial Tray'), 'people')
-  } else if (path.includes('announcements')) {
-    return generateObject(AnnouncementsTray, I18n.t('Announcements Tutorial Tray'), 'announcements')
   } else if (path.includes('gradebook')) {
     return generateObject(GradesTray, I18n.t('Gradebook Tutorial Tray'), 'grades')
-  } else if (path.includes('discussion_topics')) {
-    return generateObject(DiscussionsTray, I18n.t('Discussions Tutorial Tray'), 'discussions')
-  } else if (path.includes('lti_collaborations') || path.includes('collaborations')) {
-    return generateObject(
-      CollaborationsTray,
-      I18n.t('Collaborations Tutorial Tray'),
-      'collaborations',
-    )
   } else if (path.includes('content_migrations')) {
-    return generateObject(ImportTray, I18n.t('Import Tutorial Tray'), 'collaborations')
-  } else if (path.includes('conferences')) {
-    return generateObject(ConferencesTray, I18n.t('Conferences Tutorial Tray'), 'conferences')
+    return generateObject(ImportTray, I18n.t('Import Tutorial Tray'), 'import')
   } else if (path.includes('outcomes')) {
     return generateObject(OutcomesTray, I18n.t('Outcomes Tutorial Tray'), 'outcomes')
   } else if (path.includes('rubrics')) {
     return generateObject(RubricsTray, I18n.t('Rubrics Tutorial Tray'), 'rubrics')
-  }
-  if (path.includes('external_tools')) {
-    // We are in an LTI App. Check the resource URL
-    if (window.ENV.LTI_LAUNCH_RESOURCE_URL === 'https://applications.zoom.us/lti/rich') {
-      // Zoom Video Conferencing
-      return generateObject(ZoomTray, I18n.t('Zoom Tutorial Tray'), 'zoom')
-    }
-    if (window.ENV.LTI_LAUNCH_RESOURCE_URL.includes('canvas-analytics')) {
-      return generateObject(
-        NewAnalyticsTray,
-        I18n.t('New Analytics Tutorial Tray'),
-        'new-analytics',
-      )
-    }
-    // Return null if we don't have a tutorial tray
-    return null
   }
   return generateObject(HomeTray, I18n.t('Home Tutorial Tray'), 'home')
 }

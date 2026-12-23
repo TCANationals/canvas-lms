@@ -22,9 +22,8 @@ import {Flex} from '@instructure/ui-flex'
 import {View} from '@instructure/ui-view'
 import FriendlyDatetime from '@canvas/datetime/react/components/FriendlyDatetime'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {ModuleItemContent, CompletionRequirement, Checkpoint} from '../utils/types'
+import {ModuleItemContent, CompletionRequirement} from '../utils/types'
 import CompletionRequirementDisplay from '../components/CompletionRequirementDisplay'
-import ModuleDiscussionCheckpointStudent from './ModuleDiscussionCheckpointStudent'
 import {useContextModule} from '../hooks/useModuleContext'
 
 const I18n = createI18nScope('context_modules_v2')
@@ -35,8 +34,6 @@ interface ModuleItemSupplementalInfoStudentProps {
   completionRequirement?: CompletionRequirement
   itemIcon?: React.ReactNode
   itemTypeText?: string
-  checkpoints?: Checkpoint[]
-  replyToEntryRequiredCount?: number
 }
 
 const ModuleItemSupplementalInfoStudent: React.FC<ModuleItemSupplementalInfoStudentProps> = ({
@@ -45,18 +42,13 @@ const ModuleItemSupplementalInfoStudent: React.FC<ModuleItemSupplementalInfoStud
   completionRequirement,
   itemIcon,
   itemTypeText,
-  checkpoints,
-  replyToEntryRequiredCount,
 }) => {
   const {restrictQuantitativeData} = useContextModule()
 
   if (!content) return null
 
   const cachedDueDate = content.submissionsConnection?.nodes?.[0]?.cachedDueDate
-  const todoDate = content.todoDate
-  const isUngradedDiscussion = content.type === 'Discussion' && content.graded === false
   const hasDueDate = !!cachedDueDate
-  const hasTodoDate = !!todoDate && isUngradedDiscussion
   const hasPointsPossible =
     content.pointsPossible !== undefined &&
     content.pointsPossible !== null &&
@@ -78,24 +70,7 @@ const ModuleItemSupplementalInfoStudent: React.FC<ModuleItemSupplementalInfoStud
         </>
       )}
 
-      {checkpoints && checkpoints.length > 0 ? (
-        <>
-          <Flex.Item padding="0 x-small">
-            <Text size="x-small" aria-hidden="true">
-              |
-            </Text>
-          </Flex.Item>
-          <Flex.Item>
-            <ModuleDiscussionCheckpointStudent
-              contentTagId={contentTagId}
-              content={content}
-              checkpoints={checkpoints}
-              replyToEntryRequiredCount={replyToEntryRequiredCount}
-            />
-          </Flex.Item>
-        </>
-      ) : (
-        (hasDueDate || hasTodoDate) && (
+      {hasDueDate && (
           <>
             <Flex.Item padding="0 x-small">
               <Text size="x-small" aria-hidden="true">
@@ -108,18 +83,16 @@ const ModuleItemSupplementalInfoStudent: React.FC<ModuleItemSupplementalInfoStud
               </Text>
               <Text weight="normal" size="x-small">
                 <FriendlyDatetime
-                  data-testid={hasTodoDate ? 'todo-date' : 'due-date'}
+                  data-testid="due-date"
                   format={I18n.t('#date.formats.date_at_time')}
                   showTime={true}
-                  dateTime={(hasTodoDate ? todoDate : cachedDueDate) || null}
+                  dateTime={cachedDueDate || null}
                   alwaysUseSpecifiedFormat={true}
                 />
               </Text>
             </Flex.Item>
           </>
-        )
       )}
-
       {hasPointsPossible && (
         <>
           <Flex.Item padding="0 x-small">

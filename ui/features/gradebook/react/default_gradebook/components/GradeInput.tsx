@@ -117,20 +117,8 @@ function assignmentLabel(assignment: CamelizedAssignment, formatType: GradeEntry
 }
 
 function stateFromProps(props: Props) {
-  let normalizedGrade
-
-  if (props.enterGradesAs === 'passFail') {
-    normalizedGrade = props.assignment.anonymizeStudents ? null : props.submission.enteredGrade
-  } else {
-    const propsCopy = {...props}
-
-    if (props.assignment.anonymizeStudents) {
-      const submission = {...props.submission, enteredScore: null}
-      propsCopy.submission = submission
-    }
-
-    normalizedGrade = normalizeSubmissionGrade(propsCopy)
-  }
+  const normalizedGrade =
+    props.enterGradesAs === 'passFail' ? props.submission.enteredGrade : normalizeSubmissionGrade(props)
 
   return {
     formattedGrade: normalizedGrade,
@@ -149,7 +137,6 @@ type Props = {
   scalingFactor: number
   submission: SubmissionData
   submissionUpdating: boolean
-  subAssignmentTag?: string
   header?: string
   inputDisplay?: 'inline-block' | 'block'
 }
@@ -230,7 +217,6 @@ export default class GradeInput extends Component<Props, State> {
       pointsBasedGradingScheme: this.props.pointsBasedGradingScheme,
       pointsPossible: this.props.assignment.pointsPossible,
       scalingFactor: this.props.scalingFactor,
-      subAssignmentTag: this.props.subAssignmentTag,
     })
 
     this.props.onSubmissionUpdate(this.props.submission, gradeInfo)
@@ -249,10 +235,7 @@ export default class GradeInput extends Component<Props, State> {
     const isBusy = this.props.submissionUpdating
 
     let currentGradeInfo: PendingGradeInfo
-    if (
-      this.props.pendingGradeInfo &&
-      this.props.pendingGradeInfo.subAssignmentTag === this.props.subAssignmentTag
-    ) {
+    if (this.props.pendingGradeInfo) {
       currentGradeInfo = this.props.pendingGradeInfo
     } else if (this.props.submission.excused) {
       currentGradeInfo = {
@@ -269,7 +252,6 @@ export default class GradeInput extends Component<Props, State> {
         pointsBasedGradingScheme: this.props.pointsBasedGradingScheme,
         pointsPossible: this.props.assignment.pointsPossible,
         scalingFactor: this.props.scalingFactor,
-        subAssignmentTag: this.props.subAssignmentTag,
       })
     }
 
@@ -284,7 +266,6 @@ export default class GradeInput extends Component<Props, State> {
             </Text>
           )}
           <CompleteIncompleteGradeInput
-            anonymizeStudents={this.props.assignment.anonymizeStudents}
             gradeInfo={currentGradeInfo}
             isBusy={isBusy}
             isDisabled={isDisabled}
@@ -304,11 +285,7 @@ export default class GradeInput extends Component<Props, State> {
 
     const messages: Message[] = []
     const score = this.props.submission.enteredScore
-    if (
-      this.props.pendingGradeInfo &&
-      !this.props.pendingGradeInfo.valid &&
-      this.props.pendingGradeInfo.subAssignmentTag === this.props.subAssignmentTag
-    ) {
+    if (this.props.pendingGradeInfo && !this.props.pendingGradeInfo.valid) {
       messages.push({
         type: 'error',
         text: (

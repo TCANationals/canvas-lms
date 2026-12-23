@@ -22,19 +22,15 @@ require_relative "../pages/k5_dashboard_page"
 require_relative "../pages/k5_dashboard_common_page"
 require_relative "../pages/k5_grades_tab_page"
 require_relative "../pages/k5_modules_tab_page"
-require_relative "../pages/k5_schedule_tab_page"
 require_relative "../pages/k5_resource_tab_page"
 require_relative "../../../helpers/k5_common"
-require_relative "../shared_examples/k5_announcements_shared_examples"
 require_relative "../shared_examples/k5_navigation_tabs_shared_examples"
-
 describe "student k5 course dashboard" do
   include_context "in-process server selenium tests"
   include K5DashboardPageObject
   include K5DashboardCommonPageObject
   include K5GradesTabPageObject
   include K5ModulesTabPageObject
-  include K5ScheduleTabPageObject
   include K5ResourceTabPageObject
   include K5Common
 
@@ -55,18 +51,17 @@ describe "student k5 course dashboard" do
 
       expect(retrieve_title_text).to match(/#{@subject_course_title}/)
       expect(home_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(grades_tab).to be_displayed
     end
 
     it "saves tab information for refresh" do
       get "/courses/#{@subject_course.id}#home"
 
-      select_schedule_tab
+      grades_tab.click
       refresh_page
       wait_for_ajaximations
 
-      expect(driver.current_url).to match(/#schedule/)
+      expect(driver.current_url).to match(/#grades/)
     end
 
     it "has front page displayed if there is one" do
@@ -104,13 +99,9 @@ describe "student k5 course dashboard" do
 
       expect(retrieve_title_text).to match(/#{@subject_course_title}/)
       expect(home_tab).to be_displayed
-      expect(schedule_tab).to be_displayed
       expect(empty_subject_home).to be_displayed
     end
-
-    it_behaves_like "K5 Subject Home Tab"
   end
-
   context "course modules tab" do
     before :once do
       create_course_module
@@ -142,22 +133,10 @@ describe "student k5 course dashboard" do
     end
   end
 
-  context "subject schedule tab" do
-    it "loads the planner for students who have observer enrollment with no linked students" do
-      course_with_teacher(user: @student, active_all: true)
-      observer_course = course_factory(active_all: true)
-      observer_course.enroll_user(@student, "ObserverEnrollment", enrollment_state: "active")
-
-      get "/courses/#{@subject_course.id}#schedule"
-      expect(today_header).to be_displayed
-    end
-  end
-
   context "subject resources tab" do
     it "shows the Important Info for subject resources tab" do
       important_info_text = "Show me what you can do"
       create_important_info_content(@subject_course, important_info_text)
-      create_lti_resource("fake LTI")
       get "/courses/#{@subject_course.id}#resources"
 
       expect(important_info_content).to include_text(important_info_text)
@@ -174,7 +153,7 @@ describe "student k5 course dashboard" do
 
   context "subject groups tab functions for student" do
     before :once do
-      category = @subject_course.group_categories.create!(name: "category", self_signup: "enabled")
+      category = @subject_course.group_categories.create!(name: "category")
       @group1 = @subject_course.groups.create!(name: "Test Group1", group_category: category)
       @group2 = @subject_course.groups.create!(name: "Test Group2", group_category: category)
     end

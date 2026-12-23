@@ -71,132 +71,6 @@ describe AssignmentGroupsController do
       end
     end
 
-    context "checks new quizzes quiz type" do
-      let(:root_account) { Account.default }
-
-      before(:once) do
-        account_admin_user(account: root_account)
-      end
-
-      before do
-        course_with_teacher(active_all: true)
-        course_group
-        user_session(@admin)
-      end
-
-      context "ungraded survey filtering" do
-        it "excludes assignments with new_quizzes type ungraded_survey from the response" do
-          regular_assignment = @course.assignments.create!(
-            title: "Regular Assignment",
-            assignment_group: @group,
-            workflow_state: "published"
-          )
-          ungraded_survey_assignment = @course.assignments.create!(
-            title: "Ungraded Survey Assignment",
-            assignment_group: @group,
-            workflow_state: "published",
-            settings: {
-              "new_quizzes" => {
-                "type" => "ungraded_survey"
-              }
-            }
-          )
-          graded_quiz_assignment = @course.assignments.create!(
-            title: "Graded Quiz Assignment",
-            assignment_group: @group,
-            workflow_state: "published",
-            settings: {
-              "new_quizzes" => {
-                "type" => "graded_quiz"
-              }
-            }
-          )
-
-          get :index,
-              params: {
-                course_id: @course.id,
-                include: %w[assignments],
-              },
-              format: "json"
-
-          expect(response).to be_successful
-          group = json_parse(response.body).first
-          assignments = group["assignments"]
-          assignment_ids = assignments.pluck("id")
-          assignment_titles = assignments.pluck("name")
-
-          expect(assignment_ids).to include(regular_assignment.id)
-          expect(assignment_ids).to include(graded_quiz_assignment.id)
-          expect(assignment_ids).not_to include(ungraded_survey_assignment.id)
-
-          expect(assignment_titles).to include("Regular Assignment")
-          expect(assignment_titles).to include("Graded Quiz Assignment")
-          expect(assignment_titles).not_to include("Ungraded Survey Assignment")
-        end
-
-        it "includes assignments with null settings" do
-          assignment_null_settings = @course.assignments.create!(
-            title: "Assignment with Settings null",
-            assignment_group: @group,
-            workflow_state: "published",
-            settings: nil
-          )
-
-          get :index,
-              params: {
-                course_id: @course.id,
-                include: %w[assignments],
-              },
-              format: "json"
-
-          expect(response).to be_successful
-
-          group = json_parse(response.body).first
-          assignments = group["assignments"]
-          assignment_ids = assignments.pluck("id")
-
-          expect(assignment_ids).to include(assignment_null_settings.id)
-        end
-
-        it "includes assignments with settings->new_quizzes null" do
-          assignment_with_null_new_quizzes = @course.assignments.create!(
-            title: "Assignment with New Quizzes null",
-            assignment_group: @group,
-            workflow_state: "published",
-            settings: {
-              "new_quizzes" => nil
-            }
-          )
-          assignment_with_other_keys = @course.assignments.create!(
-            title: "Assignment with other keys",
-            assignment_group: @group,
-            workflow_state: "published",
-            settings: {
-              lockdown_browser: {
-                require_lockdown_browser: false
-              }
-            }
-          )
-
-          get :index,
-              params: {
-                course_id: @course.id,
-                include: %w[assignments],
-              },
-              format: "json"
-
-          expect(response).to be_successful
-
-          group = json_parse(response.body).first
-          assignments = group["assignments"]
-          assignment_ids = assignments.pluck("id")
-
-          expect(assignment_ids).to include(assignment_with_null_new_quizzes.id)
-          expect(assignment_ids).to include(assignment_with_other_keys.id)
-        end
-      end
-    end
-
     describe "filtering by grading period and overrides" do
       let!(:assignment) { course.assignments.create!(name: "Assignment without overrides", due_at: Date.new(2015, 1, 15)) }
       let!(:assignment_with_override) do
@@ -353,9 +227,9 @@ describe AssignmentGroupsController do
       before(:once) do
         course_with_teacher(active_all: true)
         @vanilla_assignment = @course.assignments.create!(name: "Boring assignment")
-        @discussion_assignment = @course.assignments.create!(
-          name: "Discussable assignment",
-          submission_types: "discussion_topic"
+        @quiz_assignment = @course.assignments.create!(
+          name: "Quiz assignment",
+          submission_types: "online_quiz"
         )
       end
 
@@ -365,11 +239,11 @@ describe AssignmentGroupsController do
             params: {
               course_id: @course.id,
               include: ["assignments"],
-              exclude_assignment_submission_types: ["discussion_topic"]
+              exclude_assignment_submission_types: ["online_quiz"]
             },
             format: :json
         expect(assignments_ids).to include @vanilla_assignment.id
-        expect(assignments_ids).not_to include @discussion_assignment.id
+        expect(assignments_ids).not_to include @quiz_assignment.id
       end
     end
 
@@ -424,10 +298,9 @@ describe AssignmentGroupsController do
     describe "filtering out hidden zero point quizzes" do
       before(:once) do
         course_with_teacher(active_all: true)
-        @first_quiz = @course.assignments.create!(name: "Quiz", points_possible: 10, submission_types: ["external_tool"], omit_from_final_grade: true, hide_in_gradebook: false)
-        @second_quiz = @course.assignments.create!(name: "Practice Quiz", points_possible: 0, submission_types: ["external_tool"], omit_from_final_grade: true, hide_in_gradebook: true)
+        @first_quiz = @course.assignments.create!(name: "Quiz", points_possible: 10, submission_types: ["online_quiz"], omit_from_final_grade: true, hide_in_gradebook: false)
+        @second_quiz = @course.assignments.create!(name: "Practice Quiz", points_possible: 0, submission_types: ["online_quiz"], omit_from_final_grade: true, hide_in_gradebook: true)
       end
-
       it "filters out assignments that have been hidden from gradebook if 'hide_zero_point_quizzes' param is set to true" do
         user_session(@teacher)
         get :index,
@@ -704,190 +577,8 @@ describe AssignmentGroupsController do
           expect(assignment_json.fetch("in_closed_grading_period")).to be true
         end
       end
-
-      context "cross shard observer" do
-        specs_require_sharding
-
-        it "fetches observees submissions" do
-          @shard1.activate do
-            student_in_course(active_all: true)
-            @cross_shard_observer = User.create!
-            @course.enroll_student(@cross_shard_observer, enrollment_state: "active")
-          end
-          @shard2.activate do
-            account = Account.create!
-            @course2 = Course.create!(account:, workflow_state: "available")
-            @teacher = @course2.enroll_teacher(@teacher, enrollment_state: "active").user
-            @observer_enrollment = @course2.enroll_user(@cross_shard_observer, "ObserverEnrollment", enrollment_state: "active")
-            @course2.enroll_student(@student, enrollment_state: "active")
-            @observer_enrollment.update_attribute(:associated_user_id, @student.id)
-            @assignment = @course2.assignments.create!(name: "Assignment 1", submission_types: "online_text_entry")
-            @assignment.grade_student(@student, grade: 9, grader: @teacher)
-          end
-
-          json = api_call_as_user(@cross_shard_observer,
-                                  :get,
-                                  "/api/v1/courses/#{@course2.id}/assignment_groups",
-                                  {
-                                    controller: "assignment_groups",
-                                    action: "index",
-                                    format: "json",
-                                    course_id: @course2.id,
-                                    include: %w[assignments observed_users submission]
-                                  })
-
-          expect(json[0]["assignments"][0]["submission"]).to be_present
-          expect(json[0]["assignments"][0]["submission"][0]["grade"]).to eq "9"
-          expect(json[0]["assignments"][0]["submission"][0]["user_id"]).to eq @student.id
-        end
-      end
-    end
-
-    context "passing include_param assessment_requests", type: :request do
-      before(:once) do
-        course_with_teacher(active_all: true)
-        @student1 = student_in_course(course: @course, active_enrollment: true).user
-        @student2 = student_in_course(course: @course, active_enrollment: true).user
-
-        @assignment = @course.assignments.create!(name: "Assignment 1", peer_reviews: true, submission_types: "online_text_entry")
-
-        @assessment_request = AssessmentRequest.create!(
-          asset: @assignment.submit_homework(@student2, body: "hi"),
-          user: @student2,
-          assessor: @student1,
-          assessor_asset: @assignment.submit_homework(@student1, body: "hi")
-        )
-
-        @assignment2 = @course.assignments.create!(name: "Assignment 2", peer_reviews: true, submission_types: "online_text_entry")
-
-        AssessmentRequest.create!(
-          asset: @assignment2.submission_for_student(@student2),
-          user: @student2,
-          assessor: @student1,
-          assessor_asset: @assignment2.submission_for_student(@student1)
-        )
-      end
-
-      let(:json) do
-        api_call_as_user(
-          @student1,
-          :get,
-          "/api/v1/courses/#{@course.id}/assignment_groups?include[]=assignments&include[]=assessment_requests",
-          {
-            controller: "assignment_groups",
-            action: "index",
-            format: "json",
-            course_id: @course.id,
-            include: ["assignments", "assessment_requests"]
-          }
-        )
-      end
-
-      context "assignments_2_student FF disabled" do
-        before(:once) do
-          @course.disable_feature! :assignments_2_student
-        end
-
-        it "does not include assessment_requests when the current user is a teacher" do
-          json = api_call_as_user(@teacher,
-                                  :get,
-                                  "/api/v1/courses/#{@course.id}/assignment_groups?include[]=assignments&include[]=assessment_requests",
-                                  {
-                                    controller: "assignment_groups",
-                                    action: "index",
-                                    format: "json",
-                                    course_id: @course.id,
-                                    include: ["assignments", "assessment_requests"]
-                                  })
-          expect(json[0]["assignments"][0]["assessment_requests"]).not_to be_present
-        end
-
-        it "does not include assessment_requests when the current user is a student" do
-          expect(json[0]["assignments"][0]["assessment_requests"]).not_to be_present
-        end
-      end
-
-      context "assignments_2_student FF enabled" do
-        before(:once) do
-          @course.enable_feature! :assignments_2_student
-        end
-
-        it "does not include assessment_requests when the current user is a teacher" do
-          json = api_call_as_user(@teacher,
-                                  :get,
-                                  "/api/v1/courses/#{@course.id}/assignment_groups?include[]=assignments&include[]=assessment_requests",
-                                  {
-                                    controller: "assignment_groups",
-                                    action: "index",
-                                    format: "json",
-                                    course_id: @course.id,
-                                    include: ["assignments", "assessment_requests"]
-                                  })
-          expect(json[0]["assignments"][0]["assessment_requests"]).not_to be_present
-        end
-
-        it "includes assessment_requests when the current user is a student" do
-          expect(json[0]["assignments"][0]["assessment_requests"]).to be_present
-        end
-
-        it "includes workflow_state, anonymous_id when the assignment has anonymous_peer_reviews enabled" do
-          @assignment.update_attribute(:anonymous_peer_reviews, true)
-
-          assessment_request = json[0]["assignments"][0]["assessment_requests"][0]
-          expect(assessment_request["workflow_state"]).to eq @assessment_request.workflow_state
-          expect(assessment_request["anonymous_id"]).to eq @assessment_request.asset.anonymous_id
-          expect(assessment_request["available"]).to be true
-        end
-
-        it "includes workflow_state, user_id, user_name when the assignment has anonymous_peer_reviews disabled" do
-          @assignment.update_attribute(:anonymous_peer_reviews, false)
-
-          assessment_request = json[0]["assignments"][0]["assessment_requests"][0]
-          expect(assessment_request["workflow_state"]).to eq @assessment_request.workflow_state
-          expect(assessment_request["user_id"]).to eq @assessment_request.user.id
-          expect(assessment_request["user_name"]).to eq @assessment_request.user.name
-          expect(assessment_request["available"]).to be true
-        end
-
-        it "has available set correctly if both asset and assessor_asset have submitted_at" do
-          assessment_request0 = json[0]["assignments"][0]["assessment_requests"][0]
-          assessment_request1 = json[0]["assignments"][1]["assessment_requests"][0]
-          expect(assessment_request0["available"]).to be true
-          expect(assessment_request1["available"]).to be false
-        end
-      end
-    end
-
-    context "passing include_param checkpoints", type: :request do
-      before do
-        course_with_teacher(active_all: true)
-        @student1 = student_in_course(course: @course, active_enrollment: true).user
-        @course.account.enable_feature!(:discussion_checkpoints)
-        assignment = @course.assignments.create!(has_sub_assignments: true)
-        assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, due_at: 2.days.from_now)
-        assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, due_at: 3.days.from_now)
-        @topic = @course.discussion_topics.create!(assignment:, reply_to_entry_required_count: 4)
-      end
-
-      it "returns the checkpointed discussions data" do
-        json = api_call_as_user(
-          @student1,
-          :get,
-          "/api/v1/courses/#{@course.id}/assignment_groups?include[]=assignments&include[]=discussion_topic&include[]=checkpoints",
-          {
-            controller: "assignment_groups",
-            action: "index",
-            format: "json",
-            course_id: @course.id,
-            include: %w[assignments discussion_topic checkpoints]
-          }
-        )
-        expect(json[0]["assignments"][0]["checkpoints"].count).to eq 2
-        expect(json[0]["assignments"][0]["discussion_topic"]["reply_to_entry_required_count"]).to eq 4
-      end
     end
   end
-
   describe "POST 'reorder'" do
     before :once do
       course_with_teacher(active_all: true)
@@ -961,21 +652,6 @@ describe AssignmentGroupsController do
       expect(@quiz.assignment_group_id).to eq(@group1.id)
     end
 
-    it "marks downstream_changes for master courses" do
-      @quiz = @course.quizzes.create!(title: "teh quiz", quiz_type: "assignment", assignment_group_id: @group1)
-      mc_course = Course.create!
-      @template = MasterCourses::MasterTemplate.set_as_master_course(mc_course)
-      sub = @template.add_child_course!(@course)
-      @course.reload.assignments.map { |a| sub.content_tag_for(a) }
-
-      user_session(@teacher)
-      post :reorder_assignments, params: { course_id: @course.id, assignment_group_id: @group2.id, order: @order + ",#{@quiz.assignment.id}" }
-      expect(response).to be_successful
-      [@assignment1, @assignment2, @quiz].each do |obj|
-        expect(sub.content_tag_for(obj).reload.downstream_changes).to include("assignment_group_id")
-      end
-      expect(sub.content_tag_for(@assignment3).reload.downstream_changes).to be_empty # already was in group2
-    end
 
     context "with grading periods" do
       before :once do

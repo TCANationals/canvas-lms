@@ -24,56 +24,39 @@
   rubric_association ||= nil
   edit_view ||= false
   assessment_rating ||= nil
-  friendly_description ||= ''
   range_rating_enabled = @domain_root_account.feature_enabled?(:rubric_criterion_range)
-  learning_outcome_criterion = criterion.try(:learning_outcome_id)
-  learning_outcome_ids ||= rubric.learning_outcome_ids_from_results if learning_outcome_criterion && edit_view
-  should_show_delete = edit_view ? learning_outcome_ids.present? ? learning_outcome_ids.exclude?(learning_outcome_criterion) : true : false
-  range_rating_visible = range_rating_enabled && !learning_outcome_criterion
-
   long_description_text = criterion.try(:long_description) || ''
-  long_description_text = Sanitize.clean(long_description_text) if learning_outcome_criterion
 
   description = criterion.try(:description) || t('defaults.description', "Description of criterion")
 %>
-<tr id="criterion_<%= criterion ? criterion.id : "blank" %>" class="criterion <%= "blank" unless criterion %> <%= 'ignore_criterion_for_scoring' if criterion && criterion.ignore_for_scoring %> <%= 'learning_outcome_criterion' if learning_outcome_criterion %>" style="<%= hidden unless criterion %>">
+<tr id="criterion_<%= criterion ? criterion.id : "blank" %>" class="criterion <%= "blank" unless criterion %> <%= 'ignore_criterion_for_scoring' if criterion&.ignore_for_scoring %>" style="<%= hidden unless criterion %>">
   <td class="criterion_description hover-container pad-box-micro"
       aria-label="<%= t "description of criterion" %>">
     <div class="criterion_description_container">
       <div class="description_content">
-        <span class="outcome_sr_content" aria-hidden="<%= learning_outcome_criterion.nil? %>">
-          <i class="learning_outcome_flag icon-outcomes" aria-hidden="true"></i>
-          <span class="screenreader-only"><%= t("This criterion is linked to a Learning Outcome") %></span>
-        </span>
         <span role="text">
           <span class="description description_title"><%= description %></span>
-          <span class="learning_outcome_id" style="display: none;"><%= learning_outcome_criterion %></span>
+          <span class="reference_only_label"><%= t "Reference only" %></span>
           <span class="criterion_id" style="display: none;"><%= criterion.try(:id) %></span>
           <% if !assessing %>
-            <div class="long_description small_description"><%= (@context.respond_to?(:user_is_student?) && @context.user_is_student?(@current_user, include_fake_student: true) && friendly_description.length > 0) ? friendly_description.html_safe : long_description_text.html_safe %></div>
+            <div class="long_description small_description"><%= long_description_text.html_safe %></div>
           <% end %>
-          <div role="text" class="threshold toggle_for_hide_points <%= rubric_association&.hide_points(@current_user) ? 'hidden' : '' %>">
-            <%= before_label :threshold, "threshold" %>
-            <%= t :points, "%{points} pts", :points => %{<span class="mastery_points">#{n((criterion.mastery_points rescue 5))}</span>}.html_safe %>
-          </div>
         </span>
-        <div class="hide_when_learning_outcome <%= range_rating_visible ? '' : 'hidden' %>">
+        <% if range_rating_enabled %>
           <div class="criterion_use_range_div editing toggle_for_hide_points <%= rubric_association&.hide_points ? 'hidden' : '' %>">
             <label class="criterion_range_label" aria-label="<%= t 'Range' %>">
-              <input type="checkbox" class="criterion_use_range" <%= 'checked' if (criterion.try(:criterion_use_range) && range_rating_enabled) %>/>
+              <input type="checkbox" class="criterion_use_range" <%= 'checked' if criterion&.criterion_use_range %>/>
               <span aria-hidden="true">
                 <%= t 'Range' %>
               </span>
             </label>
           </div>
-        </div>
+        <% end %>
       </div>
 
       <div class="links editing">
-        <% if !learning_outcome_criterion %>
-          <a href="#" class="edit_criterion_link" role="button"><i class="icon-edit standalone-icon"></i><span class="screenreader-only"><%= t 'Edit criterion description' %></span></a>
-        <% end %>
-        <% if should_show_delete || rubric == nil %>
+        <a href="#" class="edit_criterion_link" role="button"><i class="icon-edit standalone-icon"></i><span class="screenreader-only"><%= t 'Edit criterion' %></span></a>
+        <% if edit_view || rubric.nil? %>
           <a href="#" class="delete_criterion_link" role="button"><i class="icon-trash standalone-icon"></i><span class="screenreader-only"><%= t 'Delete criterion row' %></span></a>
         <% end %>
       </div>
@@ -134,18 +117,16 @@
                   <span class="rating_long_description small_description"><%= rating.long_description %></span>
                 </span>
                 <span class="rating_id" style="display: none;"><%= rating && rating.id %></span>
-                <% if !learning_outcome_criterion %>
-                  <div class="editing links">
-                    <a href="#" class="edit_rating_link" role="button" aria-label="<%= t 'Edit rating' %>">
-                      <i class="icon-edit standalone-icon" aria-hidden="true"></i>
-                    </a>
-                    <a href="#" class="delete_rating_link" role="button" aria-label="<%= t 'Delete rating' %>" <%= "aria-hidden=true" if edge%> >
-                      <i class="icon-trash standalone-icon" aria-hidden="true"></i>
-                    </a>
-                  </div>
-                <% end %>
+                <div class="editing links">
+                  <a href="#" class="edit_rating_link" role="button" aria-label="<%= t 'Edit rating' %>">
+                    <i class="icon-edit standalone-icon" aria-hidden="true"></i>
+                  </a>
+                  <a href="#" class="delete_rating_link" role="button" aria-label="<%= t 'Delete rating' %>" <%= "aria-hidden=true" if edge%> >
+                    <i class="icon-trash standalone-icon" aria-hidden="true"></i>
+                  </a>
+                </div>
               </div>
-              <% if !learning_outcome_criterion && !last_rating %>
+              <% unless last_rating %>
                 <div class="editing links add_rating_link">
                   <a href="#" class="add_rating_link_after" aria-label="<%= t 'Add rating' %>" role="button"><i class="icon-add icon-Solid"></i></a>
                 </div>
@@ -193,9 +174,6 @@
         </span>
         <%= t :points, "%{points} pts", :points => %{<span class="display_criterion_points">#{ n(round_if_whole((criterion.points rescue 5))) }</span>}.html_safe %><br />
       </span>
-    </div>
-    <div class="ignoring">
-      <span> -- </span>
     </div>
     <div class="criterion_comments">
       <% if !rubric || !rubric.free_form_criterion_comments %>

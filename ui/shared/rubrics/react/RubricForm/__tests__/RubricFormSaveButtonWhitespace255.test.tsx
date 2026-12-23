@@ -20,27 +20,13 @@ import React from 'react'
 import {fireEvent, render, waitFor} from '@testing-library/react'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {RubricForm, type RubricFormComponentProp} from '../index'
-import {destroyContainer as destroyFlashAlertContainer} from '@instructure/platform-alerts'
+import {destroyContainer as destroyFlashAlertContainer} from '@canvas/alerts'
 import fakeEnv from '@canvas/test-utils/fakeENV'
 
 vi.mock('../queries/RubricFormQueries', async () => ({
   ...(await vi.importActual('../queries/RubricFormQueries')),
   saveRubric: vi.fn(),
 }))
-
-const ROOT_OUTCOME_GROUP = {
-  id: '1',
-  title: 'Root Outcome Group',
-  vendor_guid: '12345',
-  subgroups_url: 'https://example.com/subgroups',
-  outcomes_url: 'https://example.com/outcomes',
-  can_edit: true,
-  import_url: 'https://example.com/import',
-  context_id: '1',
-  context_type: 'Account',
-  description: 'Root Outcome Group Description',
-  url: 'https://example.com/root',
-}
 
 /**
  * Test for save button validation with 255 whitespace characters.
@@ -63,14 +49,12 @@ describe('RubricForm Save Button - 255 Whitespace Validation', () => {
     return render(
       <MockedQueryProvider>
         <RubricForm
-          rootOutcomeGroup={ROOT_OUTCOME_GROUP}
           criterionUseRangeEnabled={false}
           canManageRubrics={true}
           onCancel={() => {}}
           onSaveRubric={() => {}}
           accountId="1"
           showAdditionalOptions={true}
-          aiRubricsEnabled={false}
           {...props}
         />
       </MockedQueryProvider>,

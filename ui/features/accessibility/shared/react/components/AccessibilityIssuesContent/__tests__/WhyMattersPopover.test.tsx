@@ -34,7 +34,6 @@ describe('WhyMattersPopover', () => {
     form: {
       type: FormType.Button,
       label: 'Fix it',
-      canGenerateFix: true,
     },
     issueUrl: 'https://example.com/wcag',
   }

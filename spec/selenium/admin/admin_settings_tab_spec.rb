@@ -162,10 +162,6 @@ describe "admin settings tab" do
       check_box_verifier("#account_settings_prevent_course_availability_editing_by_teachers", :prevent_course_availability_editing_by_teachers)
     end
 
-    it "unchecks 'students can opt-in to receiving scores in email notifications'" do
-      check_box_verifier("#account_settings_allow_sending_scores_in_emails", :allow_sending_scores_in_emails, checker: false)
-    end
-
     it "sets trusted referers for account" do
       trusted_referers = "https://example.com,http://example.com"
       set_value f("#account_settings_trusted_referers"), trusted_referers
@@ -270,18 +266,6 @@ describe "admin settings tab" do
       get "/accounts/#{Account.default.id}/settings"
     end
 
-    it "clicks on the google help dialog" do
-      question = f("label[for='account_services_google_docs_previews'] .icon-question")
-      scroll_into_view(question)
-      question.click
-      expect(f("[data-testid='about-google-docs']")).to include_text("About Google Docs Previews")
-    end
-
-    it "unclicks and click on google docs previews" do
-      check_box_verifier("#account_services_google_docs_previews", { allowed_services: :google_docs_previews }, checker: false)
-      check_box_verifier("#account_services_google_docs_previews", { allowed_services: :google_docs_previews })
-    end
-
     it "clicks on user avatars" do
       check_box_verifier("#account_services_avatars", { allowed_services: :avatars })
       check_box_verifier("#account_services_avatars", { allowed_services: :avatars }, checker: false)
@@ -354,24 +338,6 @@ describe "admin settings tab" do
 
       expect(f(help_link_name_input)).to have_value link_name
       expect(is_checked(f("#{help_link_icon_option} input"))).to be_truthy
-    end
-
-    it "does not delete all of the pre-existing custom help links if notifications tab is submitted" do
-      Account.default.settings[:custom_help_links] = [
-        { "text" => "text", "subtext" => "subtext", "url" => "http://www.example.com/example", "available_to" => %w[user student teacher] }
-      ]
-      Account.default.save!
-
-      get "/accounts/#{Account.default.id}/settings"
-
-      f("#tab-notifications").click
-      wait_for_ajax_requests
-      f("#tab-notifications-mount button").click
-      wait_for_ajax_requests
-
-      expect(Account.default.settings[:custom_help_links]).to eq [
-        { "text" => "text", "subtext" => "subtext", "url" => "http://www.example.com/example", "available_to" => %w[user student teacher] }
-      ]
     end
 
     it "preserves the default help links if the account hasn't been configured with the new ui yet" do
@@ -498,68 +464,6 @@ describe "admin settings tab" do
       form.submit
       cl = Account.default.help_links.detect { |hl| hl["url"] == "#create_ticket" }
       expect(cl["available_to"]).not_to include("teacher")
-    end
-  end
-
-  context "external integration keys" do
-    let!(:key_value) { "42" }
-
-    before(:once) do
-      ExternalIntegrationKey.key_type :external_key0, label: "External Key 0", rights: { read: proc { true }, write: true }
-      ExternalIntegrationKey.key_type :external_key1, label: proc { "External Key 1" }, rights: { read: true, write: false }
-      ExternalIntegrationKey.key_type :external_key2, label: "External Key 2", rights: { read: proc { false }, write: false }
-    end
-
-    it "does not display external integration keys if no key types exist" do
-      allow(ExternalIntegrationKey).to receive(:key_types).and_return([])
-      get "/accounts/#{Account.default.id}/settings"
-      expect(f("#account_settings")).not_to contain_css("#external_integration_keys")
-    end
-
-    it "does not display external integration keys if no rights are granted" do
-      allow_any_instance_of(ExternalIntegrationKey).to receive(:grants_right_for?).and_return(false)
-      get "/accounts/#{Account.default.id}/settings"
-      expect(f("#account_settings")).not_to contain_css("#external_integration_keys")
-    end
-
-    it "displays keys with the correct rights" do
-      get "/accounts/#{Account.default.id}/settings"
-
-      eik = ExternalIntegrationKey.new
-      eik.context = Account.default
-      eik.key_type = "external_key0"
-      eik.key_value = key_value
-      eik.save
-
-      eik = ExternalIntegrationKey.new
-      eik.context = Account.default
-      eik.key_type = "external_key1"
-      eik.key_value = key_value
-      eik.save
-
-      get "/accounts/#{Account.default.id}/settings"
-
-      expect(f("label[for='account_external_integration_keys_external_key0']").text).to eq "External Key 0:"
-      expect(f("label[for='account_external_integration_keys_external_key1']").text).to eq "External Key 1:"
-      expect(f("#account_settings")).not_to contain_css("label[for='account_external_integration_keys_external_key2']")
-
-      expect(f("#account_external_integration_keys_external_key0")).to have_value key_value
-      expect(f("#external_integration_keys span").text).to eq key_value
-      expect(f("#account_settings")).not_to contain_css("#account_external_integration_keys_external_key2")
-    end
-
-    it "updates writable keys" do
-      get "/accounts/#{Account.default.id}/settings"
-
-      set_value f("#account_external_integration_keys_external_key0"), key_value
-      click_submit
-
-      expect(f("#account_external_integration_keys_external_key0")).to have_value key_value
-
-      set_value f("#account_external_integration_keys_external_key0"), ""
-      click_submit
-
-      expect(f("#account_external_integration_keys_external_key0")).to have_value ""
     end
   end
 

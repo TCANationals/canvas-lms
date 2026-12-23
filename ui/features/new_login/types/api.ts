@@ -21,16 +21,6 @@ export interface ApiResponse<T> {
   data: T
 }
 
-export interface RegistrationResponse {
-  success: boolean
-  destination?: string
-  course?: {
-    course: {
-      id: number
-    }
-  }
-}
-
 export interface LoginResponse {
   location?: string
   otp_required?: boolean

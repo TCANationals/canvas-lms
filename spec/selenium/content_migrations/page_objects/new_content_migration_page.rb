@@ -131,34 +131,6 @@ class NewContentMigrationPage
       f("#courseSelectWarning")
     end
 
-    def external_tool_launch_button
-      external_tool_launch.find_element(:xpath, "../parent::button")
-    end
-
-    def lti_iframe
-      f(".tool_launch")
-    end
-
-    def lti_title(lti_title = "Launch External Tool")
-      fxpath("//*[@aria-label='#{lti_title}']//h2")
-    end
-
-    def basic_lti_link
-      f("#basic_lti_link")
-    end
-
-    def file_name_label
-      fxpath('//*[text()="lti embedded link"]')
-    end
-
-    def external_tool_launch
-      fxpath('//*[text()="Find a Course"]')
-    end
-
-    def lti_select_content
-      fxpath('//*[text()="Content"]')
-    end
-
     def date_adjust_checkbox
       fxpath('//*[text()="Adjust events and due dates"]')
     end

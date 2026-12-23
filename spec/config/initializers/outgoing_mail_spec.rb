@@ -24,11 +24,14 @@ describe "config/initializers/outgoing_mail.rb" do
   before do
     @saved_smtp = ActionMailer::Base.smtp_settings.dup
     @saved_delivery_method = ActionMailer::Base.delivery_method
+    @saved_perform_deliveries = ActionMailer::Base.perform_deliveries
+    allow(Rails.env).to receive(:test?).and_return(false)
   end
 
   after do
     ActionMailer::Base.smtp_settings.replace(@saved_smtp)
     ActionMailer::Base.delivery_method = @saved_delivery_method
+    ActionMailer::Base.perform_deliveries = @saved_perform_deliveries
   end
 
   it "uses the local config/outgoing_mail.yml when present and skips Consul" do
@@ -41,6 +44,27 @@ describe "config/initializers/outgoing_mail.rb" do
     expect(ActionMailer::Base.delivery_method).to eq :test
   end
 
+  it "refuses non-SES hosts and alternative delivery methods" do
+    [
+      { "address" => "email-smtp.us-east-1.amazonaws.com.example.net" },
+      { "delivery_method" => "sendmail" },
+      { "address" => "localhost" }
+    ].each do |settings|
+      allow(ConfigFile).to receive(:load).with("outgoing_mail").and_return(settings)
+      ActionMailer::Base.perform_deliveries = true
+      load initializer_path
+      expect(ActionMailer::Base.perform_deliveries).to be false
+      expect(ActionMailer::Base.delivery_method).to eq :test
+    end
+  end
+
+  it "requires implicit TLS on SES port 465" do
+    allow(ConfigFile).to receive(:load).with("outgoing_mail")
+                                       .and_return("address" => "email-smtp.us-west-2.amazonaws.com", "port" => "465")
+    load initializer_path
+    expect(ActionMailer::Base.smtp_settings).to include(port: 465, ssl: true, enable_starttls: false, openssl_verify_mode: "peer")
+  end
+
   context "when no local YAML is present" do
     before do
       allow(ConfigFile).to receive(:load).with("outgoing_mail").and_return(nil)
@@ -49,14 +73,16 @@ describe "config/initializers/outgoing_mail.rb" do
     it "loads settings from the outgoing_mail Consul subtree" do
       expect(Canvas).to receive(:load_consul_subtree)
         .with("outgoing_mail", keys: expected_keys)
-        .and_return(smtp: { "address" => "smtp.test", "port" => 25, "domain" => "example.com" },
+        .and_return(smtp: { "address" => "email-smtp.us-east-1.amazonaws.com", "port" => 587, "domain" => "example.com" },
                     reply_to: "reply@example.com",
                     delivery_method: "smtp",
                     reply_to_disabled: nil)
 
       load initializer_path
 
-      expect(ActionMailer::Base.smtp_settings[:address]).to eq "smtp.test"
+      expect(ActionMailer::Base.smtp_settings).to include(address: "email-smtp.us-east-1.amazonaws.com",
+                                                         enable_starttls: true, enable_starttls_auto: false,
+                                                         ssl: false, openssl_verify_mode: "peer")
       expect(ActionMailer::Base.smtp_settings[:domain]).to eq "example.com"
       expect(ActionMailer::Base.delivery_method).to eq :smtp
     end
@@ -75,15 +101,15 @@ describe "config/initializers/outgoing_mail.rb" do
       expect(ActionMailer::Base.perform_deliveries).to be false
     end
 
-    it "uses hardcoded defaults when the subtree is empty" do
+    it "disables delivery when the subtree is empty" do
       allow(Canvas).to receive(:load_consul_subtree).and_return(
         smtp: nil, reply_to: nil, delivery_method: nil, reply_to_disabled: nil
       )
 
       load initializer_path
 
-      expect(ActionMailer::Base.smtp_settings[:domain]).to eq "unknowndomain.example.com"
-      expect(ActionMailer::Base.delivery_method).to eq :smtp
+      expect(ActionMailer::Base.perform_deliveries).to be false
+      expect(ActionMailer::Base.delivery_method).to eq :test
     end
   end
 end

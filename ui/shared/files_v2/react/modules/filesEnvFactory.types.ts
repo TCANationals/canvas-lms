@@ -23,15 +23,6 @@ export interface Permissions {
   [key: string]: boolean | undefined
 }
 
-export interface Tool {
-  id: string
-  title: string
-  base_url: string
-  canvas_icon_class?: string
-  icon_url: string
-  accept_media_types?: string
-}
-
 export interface FileContext {
   asset_string: string
   contextType: string
@@ -40,8 +31,6 @@ export interface FileContext {
   permissions: Permissions
   name: string
   usage_rights_required?: boolean
-  file_index_menu_tools?: Tool[]
-  file_menu_tools?: Tool[]
 }
 
 export interface FilesEnv {

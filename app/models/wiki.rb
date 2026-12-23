@@ -21,11 +21,9 @@
 class Wiki < ApplicationRecord
   has_many :wiki_pages, dependent: :destroy
   has_one :course
-  has_one :group
   belongs_to :root_account, class_name: "Account"
 
   before_save :set_has_no_front_page_default
-  after_update :set_downstream_change_for_master_courses
   after_save :update_contexts
 
   DEFAULT_FRONT_PAGE_URL = "front-page"
@@ -37,37 +35,8 @@ class Wiki < ApplicationRecord
   end
   private :set_has_no_front_page_default
 
-  # some hacked up stuff similar to what's in MasterCourses::Restrictor
-  def load_tag_for_master_course_import!(child_subscription_id)
-    @child_tag_for_import = MasterCourses::ChildContentTag.where(content: self).first ||
-                            MasterCourses::ChildContentTag.create(content: self, child_subscription_id:)
-  end
-
-  def can_update_front_page_for_master_courses?
-    !@child_tag_for_import.downstream_changes.include?("front_page_url")
-  end
-
-  def set_downstream_change_for_master_courses
-    if saved_change_to_front_page_url? && !@child_tag_for_import
-      child_tag = MasterCourses::ChildContentTag.where(content: self).first
-      if child_tag
-        child_tag.downstream_changes = ["front_page_url"]
-        child_tag.save! if child_tag.changed?
-      end
-    end
-  end
-
   def update_contexts
     context.try(:touch)
-  end
-
-  def to_atom
-    {
-      title:,
-      updated: updated_at,
-      published: created_at,
-      link: "/wikis/#{id}"
-    }
   end
 
   def update_default_wiki_page_roles(new_roles, old_roles)
@@ -127,11 +96,11 @@ class Wiki < ApplicationRecord
   end
 
   def context
-    @context ||= id && (course || group)
+    @context ||= id && course
   end
 
   def context_loaded?
-    @context || association(:course).loaded? || association(:group).loaded?
+    @context || association(:course).loaded?
   end
 
   def context_type
@@ -167,7 +136,7 @@ class Wiki < ApplicationRecord
 
     # Pages created by a user without this permission will be automatically published
     given do |user, session|
-      context.grants_right?(user, session, :manage_wiki_update) && !context.is_a?(Group)
+      context.grants_right?(user, session, :manage_wiki_update)
     end
     can :publish_page
 
@@ -185,7 +154,6 @@ class Wiki < ApplicationRecord
 
         # TODO: i18n
         t :default_course_wiki_name, "%{course_name} Wiki", course_name: nil
-        t :default_group_wiki_name, "%{group_name} Wiki", group_name: nil
 
         extend TextHelper
 

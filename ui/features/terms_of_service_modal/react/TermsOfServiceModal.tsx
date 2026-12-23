@@ -18,7 +18,7 @@
 
 import React, {useEffect, useRef, useState} from 'react'
 import {useTranslation} from '@canvas/i18next'
-import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
+import {InstUIModal as Modal} from '@canvas/instui-bindings'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
 import {Link} from '@instructure/ui-link'
 import doFetchApi from '@canvas/do-fetch-api-effect'

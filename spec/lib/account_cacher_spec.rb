@@ -36,13 +36,11 @@ describe "AccountCacher" do
   it "clears the polymorphic association cache when the account is updated" do
     enable_cache do
       account_admin_user
-      cm = Conversation.build_message(@admin, "hi all")
-      cm.context = @account
-      cm.save!
-      ConversationMessage.find(cm.id).context # prime the association cache
+      cm = attachment_model(context: @account)
+      Attachment.find(cm.id).context # prime the association cache
 
       @account.update! name: "blah"
-      expect(ConversationMessage.find(cm.id).context.name).to eq "blah"
+      expect(Attachment.find(cm.id).context.name).to eq "blah"
     end
   end
 end

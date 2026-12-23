@@ -20,15 +20,11 @@
 require "anonymity"
 
 class SubmissionLifecycleManager
-  include Moderation
-
-  MAX_RUNNING_JOBS = 10
 
   thread_mattr_accessor :executing_users, instance_accessor: false
 
   # These methods allow the caller to specify a user to whom due date
-  # changes should be attributed (currently this is used for creating
-  # audit events for anonymous or moderated assignments), and are meant
+  # changes should be attributed, and are meant
   # to be used when SubmissionLifecycleManager is invoked in a callback or a similar
   # place where directly specifying an executing user is impractical.
   #
@@ -40,7 +36,7 @@ class SubmissionLifecycleManager
   #
   # Users are stored on a stack, so nested calls will work as expected.
   # A value of nil may also be passed to indicate that no user should be
-  # credited (in which case audit events will not be recorded).
+  # credited.
   #
   # You may also specify a user explicitly when calling the class methods:
   #   SubmissionLifecycleManager.recompute(assignment, update_grades: true, executing_user: a_user)
@@ -97,7 +93,7 @@ class SubmissionLifecycleManager
     SQL_FRAGMENT
   end
 
-  def self.recompute(assignment, update_grades: false, executing_user: nil, create_sub_assignment_submissions: true, run_late_policy_applicator_for_course: false)
+  def self.recompute(assignment, update_grades: false, executing_user: nil, run_late_policy_applicator_for_course: false)
     current_caller = caller(1..1).first
     Rails.logger.debug "DDC.recompute(#{assignment&.id}) - #{current_caller}"
     return unless assignment.persisted? && assignment.active?
@@ -113,7 +109,6 @@ class SubmissionLifecycleManager
       },
       update_grades:,
       run_late_policy_applicator_for_course:,
-      create_sub_assignment_submissions:,
       original_caller: current_caller,
       executing_user:
     }
@@ -121,7 +116,7 @@ class SubmissionLifecycleManager
     recompute_course(assignment.context, **opts)
   end
 
-  def self.recompute_course(course, assignments: nil, inst_jobs_opts: {}, run_immediately: false, update_grades: false, original_caller: caller(1..1).first, executing_user: nil, skip_late_policy_applicator: false, create_sub_assignment_submissions: true, run_late_policy_applicator_for_course: false)
+  def self.recompute_course(course, assignments: nil, inst_jobs_opts: {}, run_immediately: false, update_grades: false, original_caller: caller(1..1).first, executing_user: nil, skip_late_policy_applicator: false, run_late_policy_applicator_for_course: false)
     Rails.logger.debug "DDC.recompute_course(#{course.inspect}, #{assignments.inspect}, #{inst_jobs_opts.inspect}) - #{original_caller}"
     course = Course.find(course) unless course.is_a?(Course)
     inst_jobs_opts[:max_attempts] ||= 10
@@ -131,7 +126,7 @@ class SubmissionLifecycleManager
     return if assignments_to_recompute.empty?
 
     executing_user ||= current_executing_user
-    submission_lifecycle_manager = new(course, assignments_to_recompute, update_grades:, original_caller:, executing_user:, skip_late_policy_applicator:, create_sub_assignment_submissions:, run_late_policy_applicator_for_course:)
+    submission_lifecycle_manager = new(course, assignments_to_recompute, update_grades:, original_caller:, executing_user:, skip_late_policy_applicator:, run_late_policy_applicator_for_course:)
     if run_immediately
       submission_lifecycle_manager.recompute
     else
@@ -140,7 +135,7 @@ class SubmissionLifecycleManager
   end
 
   def self.recompute_users_for_course(user_ids, course, assignments = nil, inst_jobs_opts = {})
-    opts = inst_jobs_opts.extract!(:update_grades, :executing_user, :sis_import, :require_singleton).reverse_merge(require_singleton: assignments.nil?)
+    opts = inst_jobs_opts.extract!(:update_grades, :executing_user, :require_singleton).reverse_merge(require_singleton: assignments.nil?)
     user_ids = Array(user_ids)
     course = Course.find(course) unless course.is_a?(Course)
     update_grades = opts[:update_grades] || false
@@ -155,26 +150,11 @@ class SubmissionLifecycleManager
     current_caller = caller(1..1).first
     executing_user = opts[:executing_user] || current_executing_user
 
-    if opts[:sis_import]
-      running_jobs_count = Delayed::Job.running.where(shard_id: course.shard.id, tag: "SubmissionLifecycleManager#recompute_for_sis_import").count
-
-      if running_jobs_count >= MAX_RUNNING_JOBS
-        # there are too many sis recompute jobs running concurrently now. let's check again in a bit to see if we can run.
-        return delay_if_production(
-          **inst_jobs_opts,
-          run_at: 10.seconds.from_now
-        ).recompute_users_for_course(user_ids, course, assignments, opts)
-      else
-        submission_lifecycle_manager = new(course, assignments, user_ids, update_grades:, original_caller: current_caller, executing_user:)
-        return submission_lifecycle_manager.delay_if_production(**inst_jobs_opts).recompute_for_sis_import
-      end
-    end
-
     submission_lifecycle_manager = new(course, assignments, user_ids, update_grades:, original_caller: current_caller, executing_user:)
     submission_lifecycle_manager.delay_if_production(**inst_jobs_opts).recompute
   end
 
-  def initialize(course, assignments, user_ids = [], update_grades: false, original_caller: caller(1..1).first, executing_user: nil, skip_late_policy_applicator: false, create_sub_assignment_submissions: false, run_late_policy_applicator_for_course: false)
+  def initialize(course, assignments, user_ids = [], update_grades: false, original_caller: caller(1..1).first, executing_user: nil, skip_late_policy_applicator: false, run_late_policy_applicator_for_course: false)
     @course = course
     @assignment_ids = Array(assignments).map { |a| a.is_a?(AbstractAssignment) ? a.id : a }
 
@@ -185,28 +165,15 @@ class SubmissionLifecycleManager
           @assignment_ids = AbstractAssignment.where(id: @assignment_ids).pluck(:id)
         end
 
-        @assignments_auditable_by_id = Set.new(AbstractAssignment.auditable.where(id: @assignment_ids).pluck(:id))
       end
-    else
-      @assignments_auditable_by_id = Set.new
     end
 
     @user_ids = Array(user_ids)
     @update_grades = update_grades
     @original_caller = original_caller
     @skip_late_policy_applicator = skip_late_policy_applicator
-    @create_sub_assignment_submissions = create_sub_assignment_submissions
     @run_late_policy_applicator_for_course = run_late_policy_applicator_for_course
 
-    if executing_user.present?
-      @executing_user_id = executing_user.is_a?(User) ? executing_user.id : executing_user
-    end
-  end
-
-  # exists so that we can identify (and limit) jobs running specifically for sis imports
-  # Delayed::Job.where(tag: "SubmissionLifecycleManager#recompute_for_sis_import")
-  def recompute_for_sis_import
-    recompute
   end
 
   def recompute
@@ -220,14 +187,8 @@ class SubmissionLifecycleManager
       # values must be unique by assignment_id and student_id
       processed_pairs = Set.new
 
-      assignments_by_id = AbstractAssignment.find(@assignment_ids).index_by(&:id)
-
       effective_due_dates.to_hash.each do |assignment_id, student_due_dates|
         existing_anonymous_ids = existing_anonymous_ids_by_assignment_id[assignment_id]
-        assignment = assignments_by_id[assignment_id]
-        create_moderation_selections_for_assignment(assignment, student_due_dates.keys, @user_ids)
-
-        quiz_lti = quiz_lti_assignments.include?(assignment_id)
 
         student_due_dates.each_key do |student_id|
           key = [assignment_id, student_id]
@@ -241,17 +202,7 @@ class SubmissionLifecycleManager
           existing_anonymous_ids << anonymous_id
           sql_ready_anonymous_id = Submission.connection.quote(anonymous_id)
 
-          if @create_sub_assignment_submissions && assignment.checkpoints_parent? && assignment.sub_assignment_submissions.find_by(user_id: student_id).nil?
-            assignment.sub_assignments.each do |sub_assignment|
-              sub_assignment_key = [sub_assignment.id, student_id]
-              next unless processed_pairs.add?(sub_assignment_key)
-
-              values << [sub_assignment.id, student_id, "NULL", grading_period_id, sql_ready_anonymous_id, quiz_lti, @course.root_account_id]
-            end
-          end
-
-          # checkpoints or not, we always want to create submissions for the Assignment
-          values << [assignment_id, student_id, due_date, grading_period_id, sql_ready_anonymous_id, quiz_lti, @course.root_account_id]
+          values << [assignment_id, student_id, due_date, grading_period_id, sql_ready_anonymous_id, @course.root_account_id]
         end
       end
 
@@ -280,8 +231,6 @@ class SubmissionLifecycleManager
         while subs.update_all(workflow_state: :deleted, updated_at: Time.zone.now) > 0; end
       end
 
-      nq_restore_pending_flag_enabled = Account.site_admin.feature_enabled?(:new_quiz_deleted_workflow_restore_pending_review_state)
-
       # Get any stragglers that might have had their enrollment removed from the course
       # 100 students at a time for 10 assignments each == slice of up to 1K submissions
       enrollment_counts.deleted_student_ids.each_slice(100) do |student_slice|
@@ -297,29 +246,12 @@ class SubmissionLifecycleManager
 
       values = values.sort_by(&:first)
       values.each_slice(1000) do |batch|
-        auditable_entries = []
-        cached_due_dates_by_submission = {}
-
-        if record_due_date_changed_events?
-          auditable_entries = batch.select { |entry| @assignments_auditable_by_id.include?(entry.first) }
-          cached_due_dates_by_submission = current_cached_due_dates(auditable_entries)
-        end
-
-        if nq_restore_pending_flag_enabled
-          handle_lti_deleted_submissions(batch)
-        end
 
         # prepare values for SQL interpolation
         batch_values = batch.map { |entry| "(#{entry.join(",")})" }
 
         perform_submission_upsert(batch_values)
 
-        next unless record_due_date_changed_events? && auditable_entries.present?
-
-        record_due_date_changes_for_auditable_assignments!(
-          entries: auditable_entries,
-          previous_cached_dates: cached_due_dates_by_submission
-        )
       end
       User.clear_cache_keys(values.pluck(1), :submissions)
     end
@@ -350,7 +282,7 @@ class SubmissionLifecycleManager
       counts = EnrollmentCounts.new([], [], [])
 
       # Targeted runs (user_ids present) are triggered by a recent write event
-      # (e.g. enrollment change, section move, group membership, SIS import,
+      # (e.g. enrollment change, section move, group membership,
       # assignment override) and must read from primary to avoid replication lag
       # race conditions where the write exists on primary but hasn't propagated
       # to secondary yet. Bulk course-wide recomputes (no user_ids) use secondary
@@ -405,70 +337,6 @@ class SubmissionLifecycleManager
     end
   end
 
-  def current_cached_due_dates(entries)
-    return {} if entries.empty?
-
-    entries_for_query = assignment_and_student_id_values(entries:)
-    submissions_with_due_dates = Submission.where("(assignment_id, user_id) IN (#{entries_for_query.join(",")})")
-                                           .where.not(cached_due_date: nil)
-                                           .pluck(:id, :cached_due_date)
-
-    submissions_with_due_dates.each_with_object({}) do |(submission_id, cached_due_date), map|
-      map[submission_id] = cached_due_date
-    end
-  end
-
-  def record_due_date_changes_for_auditable_assignments!(entries:, previous_cached_dates:)
-    entries_for_query = assignment_and_student_id_values(entries:)
-    updated_submissions = Submission.where("(assignment_id, user_id) IN (#{entries_for_query.join(",")})")
-                                    .pluck(:id, :assignment_id, :cached_due_date)
-
-    timestamp = Time.zone.now
-    records_to_insert = updated_submissions.each_with_object([]) do |(submission_id, assignment_id, new_due_date), records|
-      old_due_date = previous_cached_dates.fetch(submission_id, nil)
-
-      next if new_due_date == old_due_date
-
-      payload = { due_at: [old_due_date&.iso8601, new_due_date&.iso8601] }
-
-      records << {
-        assignment_id:,
-        submission_id:,
-        user_id: @executing_user_id,
-        event_type: "submission_updated",
-        payload: payload.to_json,
-        created_at: timestamp,
-        updated_at: timestamp
-      }
-    end
-
-    AnonymousOrModerationEvent.bulk_insert(records_to_insert)
-  end
-
-  def assignment_and_student_id_values(entries:)
-    entries.map { |(assignment_id, student_id)| "(#{assignment_id}, #{student_id})" }
-  end
-
-  def record_due_date_changed_events?
-    # Only audit if we have a user and at least one auditable assignment
-    @record_due_date_changed_events ||= @executing_user_id.present? && @assignments_auditable_by_id.present?
-  end
-
-  def quiz_lti_assignments
-    # We only care about quiz LTIs, so we'll only snag those. In fact,
-    # we only care if the assignment *is* a quiz, LTI, so we'll just
-    # keep a set of those assignment ids.
-    @quiz_lti_assignments ||=
-      ContentTag.joins("INNER JOIN #{ContextExternalTool.quoted_table_name} ON content_tags.content_type='ContextExternalTool' AND context_external_tools.id = content_tags.content_id")
-                .merge(ContextExternalTool.quiz_lti)
-                .where(context_type: "Assignment").
-      # We're doing the following direct postgres any() rather than .where(context_id: @assignment_ids) on advice
-      # from our DBAs that the any is considerably faster in the postgres planner than the "IN ()" statement that
-      # AR would have generated.
-      where("content_tags.context_id = any('{?}'::int8[])", @assignment_ids)
-                .where.not(workflow_state: "deleted").distinct.pluck(:context_id).to_set
-  end
-
   def existing_anonymous_ids_by_assignment_id
     @existing_anonymous_ids_by_assignment_id ||=
       Submission
@@ -489,10 +357,9 @@ class SubmissionLifecycleManager
             #{self.class.infer_submission_workflow_state_sql}
           )),
           anonymous_id = COALESCE(submissions.anonymous_id, vals.anonymous_id),
-          cached_quiz_lti = vals.cached_quiz_lti,
           updated_at = now() AT TIME ZONE 'UTC'
         FROM (VALUES #{batch_values.join(",")})
-          AS vals(assignment_id, student_id, due_date, grading_period_id, anonymous_id, cached_quiz_lti, root_account_id)
+          AS vals(assignment_id, student_id, due_date, grading_period_id, anonymous_id, root_account_id)
         WHERE submissions.user_id = vals.student_id AND
               submissions.assignment_id = vals.assignment_id AND
               (
@@ -501,21 +368,19 @@ class SubmissionLifecycleManager
                 (submissions.workflow_state <> COALESCE(NULLIF(submissions.workflow_state, 'deleted'),
                   (#{self.class.infer_submission_workflow_state_sql})
                 )) OR
-                (submissions.anonymous_id IS DISTINCT FROM COALESCE(submissions.anonymous_id, vals.anonymous_id)) OR
-                (submissions.cached_quiz_lti IS DISTINCT FROM vals.cached_quiz_lti)
+                (submissions.anonymous_id IS DISTINCT FROM COALESCE(submissions.anonymous_id, vals.anonymous_id))
               );
       INSERT INTO #{Submission.quoted_table_name}
         (assignment_id, user_id, workflow_state, created_at, updated_at, course_id,
-        cached_due_date, grading_period_id, anonymous_id, cached_quiz_lti, root_account_id)
+        cached_due_date, grading_period_id, anonymous_id, root_account_id)
         SELECT
           assignments.id, vals.student_id, 'unsubmitted',
           now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC',
           assignments.context_id, vals.due_date::timestamptz, vals.grading_period_id::integer,
           vals.anonymous_id,
-          vals.cached_quiz_lti,
           vals.root_account_id
         FROM (VALUES #{batch_values.join(",")})
-          AS vals(assignment_id, student_id, due_date, grading_period_id, anonymous_id, cached_quiz_lti, root_account_id)
+          AS vals(assignment_id, student_id, due_date, grading_period_id, anonymous_id, root_account_id)
         INNER JOIN #{AbstractAssignment.quoted_table_name} assignments
           ON assignments.id = vals.assignment_id
         LEFT OUTER JOIN #{Submission.quoted_table_name} submissions
@@ -534,38 +399,6 @@ class SubmissionLifecycleManager
     rescue ActiveRecord::Deadlocked => e
       Canvas::Errors.capture_exception(:submission_lifecycle_manager, e, :warn)
       raise Delayed::RetriableError, "Deadlock when upserting submissions"
-    end
-  end
-
-  def handle_lti_deleted_submissions(batch)
-    quiz_lti_index = 5
-
-    assignments_and_users_query = batch.each_with_object([]) do |entry, memo|
-      next unless entry[quiz_lti_index]
-
-      memo << "(#{entry.first}, #{entry.second})"
-    end
-
-    return if assignments_and_users_query.empty?
-
-    submission_join_query = <<~SQL.squish
-      INNER JOIN (VALUES #{assignments_and_users_query.join(",")})
-      AS vals(assignment_id, student_id)
-      ON submissions.assignment_id = vals.assignment_id
-      AND submissions.user_id = vals.student_id
-    SQL
-
-    submission_query = Submission.deleted.joins(submission_join_query)
-    submission_versions_to_check = Version
-                                   .where(versionable: submission_query)
-                                   .order(number: :desc)
-                                   .distinct(:versionable_id)
-    submissions_in_pending_review = submission_versions_to_check
-                                    .select { |version| version.model.workflow_state == "pending_review" }
-                                    .pluck(:versionable_id)
-
-    if submissions_in_pending_review.any?
-      Submission.where(id: submissions_in_pending_review).update_all(workflow_state: "pending_review")
     end
   end
 end

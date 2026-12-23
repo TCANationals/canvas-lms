@@ -17,18 +17,18 @@
  */
 
 import React from 'react'
-import {bool, string} from 'prop-types'
+import {bool} from 'prop-types'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Mutation} from '@apollo/client/react/components'
 import classnames from 'classnames'
 import produce from 'immer'
 import {get, set} from 'es-toolkit/compat'
 
-import {showFlashAlert} from '@instructure/platform-alerts'
-import {ErrorBoundary} from '@instructure/platform-error-boundary'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {showFlashAlert} from '@canvas/alerts'
+import {ErrorBoundary} from '@canvas/error-boundary'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
 
 import {Alert} from '@instructure/ui-alerts'
 import {Mask} from '@instructure/ui-overlays'
@@ -43,7 +43,6 @@ import ContentTabs from './ContentTabs'
 import TeacherFooter from './TeacherFooter'
 
 import ConfirmDialog from './ConfirmDialog'
-import MessageStudentsWhoDialog from './MessageStudentsWhoDialog'
 import TeacherViewContext, {TeacherViewContextDefaults} from './TeacherViewContext'
 import AssignmentFieldValidator from '../AssignentFieldValidator'
 
@@ -54,7 +53,6 @@ const pathToOverrides = /assignmentOverrides\.nodes\.\d+/
 export default class TeacherView extends React.Component {
   static propTypes = {
     assignment: TeacherAssignmentShape,
-    messageAttachmentUploadFolderId: string,
     readOnly: bool,
   }
 
@@ -66,8 +64,6 @@ export default class TeacherView extends React.Component {
   constructor(props) {
     super(props)
     this.state = {
-      messageStudentsWhoOpen: false,
-      sendingMessageStudentsWhoNow: false,
       confirmDelete: false,
       deletingNow: false,
       workingAssignment: props.assignment, // the assignment with updated fields while editing
@@ -168,16 +164,6 @@ export default class TeacherView extends React.Component {
 
   // @ts-expect-error
   isAssignmentValid = () => Object.keys(this.state.invalids).length === 0
-
-  handleMessageStudentsClick = () => {
-    this.setState({messageStudentsWhoOpen: true})
-  }
-
-  handleCloseMessageStudentsWho = () => {
-    this.setState({messageStudentsWhoOpen: false, sendingMessageStudentsWhoNow: false})
-  }
-
-  handleSendMessageStudentsWho = () => {}
 
   handleDeleteButtonPressed = () => {
     this.setState({confirmDelete: true})
@@ -420,24 +406,6 @@ export default class TeacherView extends React.Component {
     )
   }
 
-  // At the moment the MessageStudentsWhoDialog doesn't have
-  // busy, onSend, messageAttachmentUploadFolderId props
-  // these props needs to be reviewed in the future
-  renderMessageStudentsWhoDialog = () => (
-    <MessageStudentsWhoDialog
-      // @ts-expect-error
-      assignment={this.props.assignment}
-      // @ts-expect-error
-      open={this.state.messageStudentsWhoOpen}
-      // @ts-expect-error
-      busy={this.state.sendingMessageStudentsWhoNow}
-      onClose={this.handleCloseMessageStudentsWho}
-      onSend={this.handleSendMessageStudentsWho}
-      // @ts-expect-error
-      messageAttachmentUploadFolderId={this.props.messageAttachmentUploadFolderId}
-    />
-  )
-
   render() {
     // @ts-expect-error
     const dirty = this.state.isDirty
@@ -482,13 +450,11 @@ export default class TeacherView extends React.Component {
                   <ContentTabs
                     assignment={assignment}
                     onChangeAssignment={this.handleChangeAssignment}
-                    onMessageStudentsClick={this.handleMessageStudentsClick}
                     onValidate={this.validate}
                     invalidMessage={this.invalidMessage}
                     // @ts-expect-error
                     readOnly={this.props.readOnly}
                   />
-                  {this.renderMessageStudentsWhoDialog()}
                   {dirty || !this.isAssignmentValid() ? (
                     <TeacherFooter
                       onCancel={this.handleCancel}

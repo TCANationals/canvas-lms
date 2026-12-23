@@ -176,32 +176,6 @@ describe('BulkActionButtons', () => {
     })
   })
 
-  it('disables Delete, Manage Usage Rights, Edit Permissions, and Move To when a locked BP is selected', async () => {
-    renderComponent({
-      ...defaultProps,
-      rows: [
-        {id: '1', display_name: 'File 1', restricted_by_master_course: true} as File,
-        {id: '2', display_name: 'File 2'} as File,
-      ],
-    })
-    const moreButton = screen.getByTestId('bulk-actions-more-button')
-    fireEvent.click(moreButton)
-    await waitFor(() => {
-      expect(screen.queryByTestId('bulk-actions-delete-button')).toHaveAttribute('disabled')
-      expect(screen.queryByTestId('bulk-actions-manage-usage-rights-button')).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      )
-      expect(screen.queryByTestId('bulk-actions-edit-permissions-button')).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      )
-      expect(screen.queryByTestId('bulk-actions-move-button')).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      )
-    })
-  })
 
   describe('Folders', () => {
     beforeEach(() => {

@@ -39,35 +39,13 @@ describe('GroupModal', () => {
     name: '',
     id: '2',
     group_category_id: '1',
-    role: '',
-    join_level: '',
     group_limit: 2,
     members_count: 2,
   }
 
-  beforeEach(() => {
-    group.role = null
-  })
-
   describe('Add', () => {
-    it('renders join level in add group dialog for student organized group categories', () => {
-      const {getByText, queryByLabelText} = render(
-        <GroupModal
-          groupCategory={groupCategory}
-          group={{...group, role: 'student_organized'}}
-          label="Add Group"
-          open={open}
-          requestMethod="POST"
-          onSave={onSave}
-          onDismiss={onDismiss}
-        />,
-      )
-      expect(getByText(/Joining/i)).toBeVisible()
-      expect(queryByLabelText(/Group Membership Limit/i)).toBeNull()
-    })
-
-    it('does not render join level in add group dialog for non student organized group categories', () => {
-      const {getByLabelText, queryByText} = render(
+    it('renders the group membership limit', () => {
+      const {getByLabelText} = render(
         <GroupModal
           groupCategory={groupCategory}
           group={group}
@@ -79,7 +57,6 @@ describe('GroupModal', () => {
         />,
       )
       expect(getByLabelText(/Group Membership Limit/i)).toBeVisible()
-      expect(queryByText(/Joining/i)).toBeNull()
     })
 
     it('renders modular footer', () => {
@@ -160,7 +137,7 @@ describe('GroupModal', () => {
       expect(getByTestId('group-modal-save-button')).not.toHaveAttribute('disabled')
     })
 
-    it('creates a non student organized group and reports status', async () => {
+    it('creates a group and reports status', async () => {
       server.use(
         http.post(`/api/v1/group_categories/${groupCategory.id}/groups`, () =>
           HttpResponse.json({}),
@@ -191,43 +168,8 @@ describe('GroupModal', () => {
       await new Promise(resolve => setTimeout(resolve, 0))
       expect(capturedBody).toMatchObject({
         group_category_id: '1',
-        isFull: '',
         max_membership: '2',
         name: 'Teacher Organized',
-      })
-      expect(getAllByText(/success/i)).toBeTruthy()
-      expect(onDismiss).toHaveBeenCalled()
-      expect(onSave).toHaveBeenCalled()
-    })
-
-    it('creates a student organized group and reports status', async () => {
-      const user = userEvent.setup(USER_EVENT_OPTIONS)
-      let capturedBody = null
-      server.use(
-        http.post(`/api/v1/group_categories/${groupCategory.id}/groups`, async ({request}) => {
-          capturedBody = await request.json()
-          return HttpResponse.json({})
-        }),
-      )
-      const {getByTestId, getAllByText, getByPlaceholderText} = render(
-        <GroupModal
-          groupCategory={groupCategory}
-          group={{...group, role: 'student_organized'}}
-          label="Add Group"
-          open={open}
-          requestMethod="POST"
-          onSave={onSave}
-          onDismiss={onDismiss}
-        />,
-      )
-      await user.type(getByPlaceholderText('Name'), 'Student Organized')
-      await user.click(getByTestId('group-modal-save-button'))
-      expect(getAllByText(/saving/i)).toBeTruthy()
-      await new Promise(resolve => setTimeout(resolve, 0))
-      expect(capturedBody).toMatchObject({
-        group_category_id: '1',
-        join_level: 'invitation_only',
-        name: 'Student Organized',
       })
       expect(getAllByText(/success/i)).toBeTruthy()
       expect(onDismiss).toHaveBeenCalled()
@@ -281,7 +223,7 @@ describe('GroupModal', () => {
       expect(wrapper.getByPlaceholderText('Number')).toHaveValue('3')
     })
 
-    it('allows updating a non student organized group', async () => {
+    it('allows updating a group', async () => {
       const user = userEvent.setup(USER_EVENT_OPTIONS)
       let capturedBody = null
       server.use(
@@ -308,77 +250,8 @@ describe('GroupModal', () => {
       await new Promise(resolve => setTimeout(resolve, 0))
       expect(capturedBody).toMatchObject({
         group_category_id: '1',
-        isFull: '',
         max_membership: '3',
         name: 'Beetle Juice',
-      })
-      expect(getAllByText(/success/i)).toBeTruthy()
-      expect(onDismiss).toHaveBeenCalled()
-      expect(onSave).toHaveBeenCalled()
-    })
-
-    it('allows updating a student organized group', async () => {
-      const user = userEvent.setup(USER_EVENT_OPTIONS)
-      let capturedBody = null
-      server.use(
-        http.put(`/api/v1/groups/${group.id}`, async ({request}) => {
-          capturedBody = await request.json()
-          return HttpResponse.json({})
-        }),
-      )
-      const {getByTestId, getAllByText, getByPlaceholderText} = render(
-        <GroupModal
-          group={{...group, name: 'Student Organized', role: 'student_organized'}}
-          label="Edit Group"
-          open={open}
-          requestMethod="PUT"
-          onSave={onSave}
-          onDismiss={onDismiss}
-        />,
-      )
-      await user.clear(getByPlaceholderText('Name'))
-      await user.type(getByPlaceholderText('Name'), 'Sleepy Hollow')
-      await user.click(getByTestId('group-modal-save-button'))
-      expect(getAllByText(/saving/i)).toBeTruthy()
-      await new Promise(resolve => setTimeout(resolve, 0))
-      expect(capturedBody).toMatchObject({
-        group_category_id: '1',
-        join_level: 'invitation_only',
-        name: 'Sleepy Hollow',
-      })
-      expect(getAllByText(/success/i)).toBeTruthy()
-      expect(onDismiss).toHaveBeenCalled()
-      expect(onSave).toHaveBeenCalled()
-    })
-
-    it("allows updating a 'name only' group", async () => {
-      const user = userEvent.setup(USER_EVENT_OPTIONS)
-      let capturedBody = null
-      server.use(
-        http.put(`/api/v1/groups/${group.id}`, async ({request}) => {
-          capturedBody = await request.json()
-          return HttpResponse.json({})
-        }),
-      )
-      const {getByTestId, getAllByText, getByPlaceholderText} = render(
-        <GroupModal
-          group={{...group, name: 'nameOnly'}}
-          label="Edit Group"
-          open={open}
-          nameOnly={true}
-          requestMethod="PUT"
-          onSave={onSave}
-          onDismiss={onDismiss}
-        />,
-      )
-      await user.clear(getByPlaceholderText('Name'))
-      await user.type(getByPlaceholderText('Name'), 'Name Only')
-      await user.click(getByTestId('group-modal-save-button'))
-      expect(getAllByText(/saving/i)).toBeTruthy()
-      await new Promise(resolve => setTimeout(resolve, 0))
-      expect(capturedBody).toMatchObject({
-        group_category_id: '1',
-        name: 'Name Only',
       })
       expect(getAllByText(/success/i)).toBeTruthy()
       expect(onDismiss).toHaveBeenCalled()
@@ -410,7 +283,6 @@ describe('GroupModal', () => {
       await new Promise(resolve => setTimeout(resolve, 0))
       expect(capturedBody).toMatchObject({
         group_category_id: '1',
-        isFull: '',
         max_membership: '',
         name: 'Empty Group Limit',
       })

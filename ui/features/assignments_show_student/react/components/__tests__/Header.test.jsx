@@ -19,7 +19,7 @@
 import Header from '../Header'
 import {mockAssignmentAndSubmission, mockSubmission} from '@canvas/assignments/graphql/studentMocks'
 import React from 'react'
-import {fireEvent, render, waitFor} from '@testing-library/react'
+import {fireEvent, render} from '@testing-library/react'
 import StudentViewContext from '@canvas/assignments/react/StudentViewContext'
 import {SubmissionMocks} from '@canvas/assignments/graphql/student/Submission'
 import {AssignmentMocks} from '@canvas/assignments/graphql/student/Assignment'
@@ -299,468 +299,76 @@ it('will not render the grade if the last submitted submission is excused', asyn
   expect(getByTestId('grade-display').textContent).toEqual('Excused')
 })
 
-describe('Peer reviews counter', () => {
-  it('is displayed when peerReviewModeEnabled is set to true', async () => {
-    window.ENV.FEATURES.instui_nav = false
-    const props = await mockAssignmentAndSubmission()
-    props.assignment.env.peerReviewModeEnabled = true
-    props.reviewerSubmission = {
-      ...props.submission,
-      assignedAssessments: [
-        {
-          assetId: '1',
-          anonymousUser: null,
-          anonymousId: 'xaU9cd',
-          workflowState: 'assigned',
-          assetSubmissionType: 'online_text_entry',
-        },
-      ],
-    }
-    const {queryByTestId} = render(<Header {...props} />)
-    expect(queryByTestId('current-counter')).toBeInTheDocument()
-    expect(queryByTestId('total-counter')).toBeInTheDocument()
-  })
-
-  it('is not displayed when peerReviewModeEnabled is set to false', async () => {
-    window.ENV.FEATURES.instui_nav = false
-    const props = await mockAssignmentAndSubmission()
-    props.assignment.env.peerReviewModeEnabled = false
-    const {queryByTestId} = render(<Header {...props} />)
-    expect(queryByTestId('current-counter')).not.toBeInTheDocument()
-    expect(queryByTestId('total-counter')).not.toBeInTheDocument()
-  })
-
-  describe('with anonymous peer reviews enabled', () => {
-    let props
-    beforeEach(async () => {
-      props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = true
-      props.reviewerSubmission = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            assetId: '1',
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-          {
-            assetId: '2',
-            anonymousId: 'maT9fd',
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-          {
-            assetId: '3',
-            anonymousId: 'vaN9fd',
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-        ],
-      }
+describe('number of attempts', () => {
+  it('renders the number of attempts with one attempt', async () => {
+    const props = await mockAssignmentAndSubmission({
+      Assignment: {allowedAttempts: 1},
     })
 
-    it('sets 1 as "current-counter" when anonymousId matches the first assigned assessment', async () => {
-      window.ENV.FEATURES.instui_nav = false
-      props.assignment.env.anonymousAssetId =
-        props.reviewerSubmission.assignedAssessments[0].anonymousId
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('current-counter')).toHaveTextContent('1')
-    })
-
-    it('sets assigned assessments count as "current-counter" when anonymousId matches the last assigned assessment', async () => {
-      window.ENV.FEATURES.instui_nav = false
-      props.assignment.env.anonymousAssetId =
-        props.reviewerSubmission.assignedAssessments[2].anonymousId
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('current-counter')).toHaveTextContent('3')
-    })
-
-    it('sets 0 as "current-counter when there are no matches for the anonymousId', async () => {
-      window.ENV.FEATURES.instui_nav = false
-      props.assignment.env.anonymousAssetId = '0baCxm'
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('current-counter')).toHaveTextContent('0')
-    })
-  })
-
-  describe('with anonymous peer reviews disabled', () => {
-    let props
-    beforeEach(async () => {
-      props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = true
-      props.reviewerSubmission = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            assetId: '1',
-            anonymizedUser: {_id: '1', displayName: 'Jim'},
-            anonymousId: null,
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-          {
-            assetId: '2',
-            anonymizedUser: {_id: '2', displayName: 'Bob'},
-            anonymousId: null,
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-          {
-            assetId: '3',
-            anonymizedUser: {_id: '3', displayName: 'Tim'},
-            anonymousId: null,
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-        ],
-      }
-    })
-
-    it('sets 1 as "current-counter" when reviewerId matches the first assigned assessment', async () => {
-      window.ENV.FEATURES.instui_nav = false
-      props.assignment.env.revieweeId =
-        props.reviewerSubmission.assignedAssessments[0].anonymizedUser._id
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('current-counter')).toHaveTextContent('1')
-    })
-
-    it('sets assigned assessments count as "current-counter" when reviewerId matches the last assigned assessment', async () => {
-      window.ENV.FEATURES.instui_nav = false
-      props.assignment.env.revieweeId =
-        props.reviewerSubmission.assignedAssessments[2].anonymizedUser._id
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('current-counter')).toHaveTextContent('3')
-    })
-
-    it('sets 0 as "current-counter when there are no matches for the reviewerId', async () => {
-      window.ENV.FEATURES.instui_nav = false
-      props.assignment.env.revieweeId = '4'
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('current-counter')).toHaveTextContent('0')
-    })
-  })
-
-  it('uses the assigned assessments array length as "total counter"', async () => {
-    window.ENV.FEATURES.instui_nav = false
-    const props = await mockAssignmentAndSubmission()
-    props.assignment.env.peerReviewModeEnabled = true
-    props.reviewerSubmission = {
-      ...props.submission,
-      assignedAssessments: [
-        {
-          assetId: '1',
-          anonymousId: 'xaU9cd',
-          workflowState: 'assigned',
-          assetSubmissionType: 'online_text_entry',
-        },
-        {
-          assetId: '2',
-          anonymousId: 'maT9fd',
-          workflowState: 'assigned',
-          assetSubmissionType: 'online_text_entry',
-        },
-      ],
-    }
-    const {queryByTestId} = render(<Header {...props} />)
-    const assessmentsCount = props.reviewerSubmission.assignedAssessments.length
-    expect(queryByTestId('total-counter')).toHaveTextContent(assessmentsCount.toString())
-  })
-
-  describe('required peer reviews link in assignment header with peer review mode disabled', () => {
-    let props
-    beforeEach(async () => {
-      props = await mockAssignmentAndSubmission({
-        Submission: {...SubmissionMocks.submitted},
-      })
-      props.allSubmissions = [props.submission]
-      props.assignment.env.peerReviewModeEnabled = false
-      props.submission.assignedAssessments = [
-        {
-          assetId: '1',
-          anonymizedUser: {_id: '1', displayName: 'Jim'},
-          anonymousId: null,
-          workflowState: 'assigned',
-          assetSubmissionType: null,
-        },
-      ]
-    })
-
-    it('renders the required peer review link with peer reviews assigned', () => {
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('assignment-student-header')).toHaveTextContent('Required Peer Reviews')
-    })
-
-    it('does not render the required peer review link with the number of peer reviews assigned when no peer reviews are assigned', () => {
-      props.submission.assignedAssessments = []
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('header-peer-review-link')).toBeNull()
-    })
-  })
-
-  describe('required peer reviews link in assignment header with peer review mode enabled', () => {
-    let props
-    beforeEach(async () => {
-      props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = true
-    })
-
-    it('renders the required peer review link with peer reviews assigned when both the reviewer and reviewee have submitted to the assignment', () => {
-      props.reviewerSubmission = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            assetId: '1',
-            anonymousUser: null,
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-        ],
-      }
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('assignment-student-header')).toHaveTextContent('Required Peer Reviews')
-    })
-
-    it('renders the required peer review link with peer reviews assigned when no reviews are ready or reviewer has not submitted to the assignment', () => {
-      props.reviewerSubmission = null
-      props.peerReviewLinkData = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            assetId: '1',
-            anonymousUser: null,
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-            assetSubmissionType: null,
-          },
-        ],
-      }
-      const {queryByTestId} = render(<Header {...props} />)
-      expect(queryByTestId('assignment-student-header')).toHaveTextContent('Required Peer Reviews')
-    })
-  })
-
-  describe('number of attempts', () => {
-    it('renders the number of attempts with one attempt', async () => {
-      const props = await mockAssignmentAndSubmission({
-        Assignment: {allowedAttempts: 1},
-      })
-
-      const {getByText} = render(<Header {...props} />)
-      expect(getByText('1 Attempt')).toBeInTheDocument()
-    })
-
-    it('renders the number of attempts with unlimited attempts', async () => {
-      const props = await mockAssignmentAndSubmission({
-        Assignment: {allowedAttempts: null},
-      })
-      const {getByText} = render(<Header {...props} />)
-      expect(getByText('Unlimited Attempts')).toBeInTheDocument()
-    })
-
-    it('renders the number of attempts with multiple attempts', async () => {
-      const props = await mockAssignmentAndSubmission({
-        Assignment: {allowedAttempts: 3},
-      })
-      const {getByText} = render(<Header {...props} />)
-      expect(getByText('3 Attempts')).toBeInTheDocument()
-    })
-
-    it('does not render the number of attempts if the assignment does not involve digital submissions', async () => {
-      const props = await mockAssignmentAndSubmission({
-        Assignment: {...AssignmentMocks.onPaper},
-      })
-
-      const {queryByText} = render(<Header {...props} />)
-      expect(queryByText('3 Attempts')).not.toBeInTheDocument()
-    })
-
-    it('does not render the number of attempts if peer review mode is enabled', async () => {
-      window.ENV.current_user = {id: '2'}
-      const props = await mockAssignmentAndSubmission({
-        Assignment: {allowedAttempts: 3},
-      })
-      props.assignment.env.peerReviewModeEnabled = true
-      props.assignment.env.peerReviewAvailable = true
-      props.reviewerSubmission = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            anonymousUser: null,
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-          },
-        ],
-      }
-      const {queryByText} = render(<Header {...props} />)
-      expect(queryByText('3 Attempts')).not.toBeInTheDocument()
-    })
-
-    it('takes into account extra attempts awarded to the student', async () => {
-      const props = await mockAssignmentAndSubmission({
-        Assignment: {allowedAttempts: 3},
-        Submission: {attempt: 1, extraAttempts: 1},
-      })
-      const {getByText} = render(
-        <StudentViewContext.Provider value={{latestSubmission: {extraAttempts: 2}}}>
-          <Header {...props} />
-        </StudentViewContext.Provider>,
-      )
-      expect(getByText('5 Attempts')).toBeInTheDocument()
-    })
-
-    it('treats a null value for extraAttempts as zero', async () => {
-      const props = await mockAssignmentAndSubmission({
-        Assignment: {allowedAttempts: 3},
-        Submission: {extraAttempts: null},
-      })
-      const {getByText} = render(<Header {...props} />)
-      expect(getByText('3 Attempts')).toBeInTheDocument()
-    })
-  })
-
-  describe('availability dates', () => {
-    it('renders AvailabilityDates', async () => {
-      const props = await mockAssignmentAndSubmission({
-        Assignment: {
-          unlockAt: '2016-07-11T18:00:00-01:00',
-          lockAt: '2016-11-11T18:00:00-01:00',
-        },
-      })
-      const {getAllByText} = render(<Header {...props} />)
-      // Reason why this is showing up twice is once for screenreader content and again for regular content
-      expect(getAllByText('Available: Jul 11, 2016 7:00pm until Nov 11, 2016 7:00pm')).toHaveLength(
-        2,
-      )
-    })
-  })
-})
-
-describe('AssignmentAssetProcessorEula', () => {
-  beforeEach(() => {
-    window.ENV.FEATURES = {
-      lti_asset_processor: true,
-    }
-    window.ENV.ASSET_PROCESSOR_EULA_LAUNCH_URLS = [
-      {url: 'https://example.com/eula/1', name: 'Tool 1'},
-      {url: 'https://example.com/eula/2', name: 'Tool 2'},
-    ]
-  })
-
-  afterEach(() => {
-    delete window.ENV.FEATURES.lti_asset_processor
-    delete window.ENV.ASSET_PROCESSOR_EULA_LAUNCH_URLS
-  })
-
-  it('renders AssignmentAssetProcessorEula when lti_asset_processor feature flag is enabled', async () => {
-    const props = await mockAssignmentAndSubmission()
     const {getByText} = render(<Header {...props} />)
-    expect(getByText('EULA of Tool 1')).toBeInTheDocument()
+    expect(getByText('1 Attempt')).toBeInTheDocument()
   })
 
-  it('does not render AssignmentAssetProcessorEula when feature flag is disabled', async () => {
-    window.ENV.FEATURES.lti_asset_processor = false
-    const props = await mockAssignmentAndSubmission()
+  it('renders the number of attempts with unlimited attempts', async () => {
+    const props = await mockAssignmentAndSubmission({
+      Assignment: {allowedAttempts: null},
+    })
+    const {getByText} = render(<Header {...props} />)
+    expect(getByText('Unlimited Attempts')).toBeInTheDocument()
+  })
+
+  it('renders the number of attempts with multiple attempts', async () => {
+    const props = await mockAssignmentAndSubmission({
+      Assignment: {allowedAttempts: 3},
+    })
+    const {getByText} = render(<Header {...props} />)
+    expect(getByText('3 Attempts')).toBeInTheDocument()
+  })
+
+  it('does not render the number of attempts if the assignment does not involve digital submissions', async () => {
+    const props = await mockAssignmentAndSubmission({
+      Assignment: {...AssignmentMocks.onPaper},
+    })
+
     const {queryByText} = render(<Header {...props} />)
-    const elem = queryByText('EULA of Tool 1')
-    expect(elem).not.toBeInTheDocument()
+    expect(queryByText('3 Attempts')).not.toBeInTheDocument()
+  })
+
+  it('takes into account extra attempts awarded to the student', async () => {
+    const props = await mockAssignmentAndSubmission({
+      Assignment: {allowedAttempts: 3},
+      Submission: {attempt: 1, extraAttempts: 1},
+    })
+    const {getByText} = render(
+      <StudentViewContext.Provider value={{latestSubmission: {extraAttempts: 2}}}>
+        <Header {...props} />
+      </StudentViewContext.Provider>,
+    )
+    expect(getByText('5 Attempts')).toBeInTheDocument()
+  })
+
+  it('treats a null value for extraAttempts as zero', async () => {
+    const props = await mockAssignmentAndSubmission({
+      Assignment: {allowedAttempts: 3},
+      Submission: {extraAttempts: null},
+    })
+    const {getByText} = render(<Header {...props} />)
+    expect(getByText('3 Attempts')).toBeInTheDocument()
   })
 })
 
-describe('peer_review_allocation_and_grading feature flag', () => {
-  describe('with peer review mode enabled and peerReviewLinkData', () => {
-    let props
-    beforeEach(async () => {
-      props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = true
-      props.peerReviewLinkData = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            assetId: '1',
-            anonymousUser: null,
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-            assetSubmissionType: null,
-          },
-        ],
-      }
+describe('availability dates', () => {
+  it('renders AvailabilityDates', async () => {
+    const props = await mockAssignmentAndSubmission({
+      Assignment: {
+        unlockAt: '2016-07-11T18:00:00-01:00',
+        lockAt: '2016-11-11T18:00:00-01:00',
+      },
     })
-
-    it('renders PeerReviewNavigationLink when feature flag is disabled', () => {
-      window.ENV.peer_review_allocation_and_grading = false
-      const {queryAllByTestId} = render(<Header {...props} />)
-      expect(queryAllByTestId('header-peer-review-link').length).toBeGreaterThan(0)
-    })
-
-    it('does not render PeerReviewNavigationLink when feature flag is enabled', () => {
-      window.ENV.peer_review_allocation_and_grading = true
-      const {queryAllByTestId} = render(<Header {...props} />)
-      expect(queryAllByTestId('header-peer-review-link')).toHaveLength(0)
-    })
-  })
-
-  describe('with peer review mode enabled and reviewerSubmission', () => {
-    let props
-    beforeEach(async () => {
-      props = await mockAssignmentAndSubmission()
-      props.assignment.env.peerReviewModeEnabled = true
-      props.reviewerSubmission = {
-        ...props.submission,
-        assignedAssessments: [
-          {
-            assetId: '1',
-            anonymousUser: null,
-            anonymousId: 'xaU9cd',
-            workflowState: 'assigned',
-            assetSubmissionType: 'online_text_entry',
-          },
-        ],
-      }
-    })
-
-    it('renders PeerReviewNavigationLink when feature flag is disabled', () => {
-      window.ENV.peer_review_allocation_and_grading = false
-      const {queryAllByTestId} = render(<Header {...props} />)
-      expect(queryAllByTestId('header-peer-review-link').length).toBeGreaterThan(0)
-    })
-
-    it('does not render PeerReviewNavigationLink when feature flag is enabled', () => {
-      window.ENV.peer_review_allocation_and_grading = true
-      const {queryAllByTestId} = render(<Header {...props} />)
-      expect(queryAllByTestId('header-peer-review-link')).toHaveLength(0)
-    })
-  })
-
-  describe('with peer review mode disabled and submission has assignedAssessments', () => {
-    let props
-    beforeEach(async () => {
-      props = await mockAssignmentAndSubmission({
-        Submission: {...SubmissionMocks.submitted},
-      })
-      props.assignment.env.peerReviewModeEnabled = false
-      props.submission.assignedAssessments = [
-        {
-          assetId: '1',
-          anonymizedUser: {_id: '1', displayName: 'Jim'},
-          anonymousId: null,
-          workflowState: 'assigned',
-          assetSubmissionType: null,
-        },
-      ]
-    })
-
-    it('renders PeerReviewNavigationLink when feature flag is disabled', () => {
-      window.ENV.peer_review_allocation_and_grading = false
-      const {queryAllByTestId} = render(<Header {...props} />)
-      expect(queryAllByTestId('header-peer-review-link').length).toBeGreaterThan(0)
-    })
-
-    it('does not render PeerReviewNavigationLink when feature flag is enabled', () => {
-      window.ENV.peer_review_allocation_and_grading = true
-      const {queryAllByTestId} = render(<Header {...props} />)
-      expect(queryAllByTestId('header-peer-review-link')).toHaveLength(0)
-    })
+    const {getAllByText} = render(<Header {...props} />)
+    // Reason why this is showing up twice is once for screenreader content and again for regular content
+    expect(getAllByText('Available: Jul 11, 2016 7:00pm until Nov 11, 2016 7:00pm')).toHaveLength(
+      2,
+    )
   })
 })

@@ -37,10 +37,10 @@ import {
 import * as tz from '@instructure/moment-utils'
 import React, {Suspense} from 'react'
 import ReactDOM from 'react-dom'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
-import {ErrorBoundary} from '@instructure/platform-error-boundary'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
+import {ErrorBoundary} from '@canvas/error-boundary'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
 import type {ActionMenuProps} from './components/ActionMenu'
 import type {SubmissionTrayProps} from './components/SubmissionTray'
 import type {
@@ -118,7 +118,6 @@ import type GradebookGridType from './GradebookGrid/index'
 import type {StatusColors} from './constants/colors'
 import type {ProxyDetails} from '@canvas/proxy-submission/react/ProxyUploadModal'
 import type TotalGradeColumnHeader from './GradebookGrid/headers/TotalGradeColumnHeader'
-import type {SendMessageArgs} from '@canvas/message-students-dialog/react/MessageStudentsWhoDialog'
 import KeyboardNavDialog from '@canvas/keyboard-nav-dialog'
 import KeyboardNavTemplate from '@canvas/keyboard-nav-dialog/jst/KeyboardNavDialog.handlebars'
 import GradingPeriodSetsApi from '@canvas/grading/jquery/gradingPeriodSetsApi'
@@ -126,14 +125,13 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import CourseGradeCalculator from '@canvas/grading/CourseGradeCalculator'
 import * as EffectiveDueDates from '@canvas/grading/EffectiveDueDates'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
-import MessageStudentsWhoHelper from '@canvas/grading/messageStudentsWhoHelper'
+import {isGradingConflict, showGradingConflict} from '@canvas/grading/GradingConflict'
 import AssignmentOverrideHelper from '@canvas/due-dates/AssignmentOverrideHelper'
 import UserSettings from '@canvas/user-settings'
 import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
 import {Link} from '@instructure/ui-link'
 import GradeDisplayWarningDialog from '../../jquery/GradeDisplayWarningDialog'
-import PostGradesFrameDialog from '../../jquery/PostGradesFrameDialog'
 import NumberCompare from '../../util/NumberCompare'
 import {camelizeProperties} from '@canvas/convert-case'
 import htmlEscape from '@instructure/html-escape'
@@ -160,10 +158,8 @@ import SectionFilter from '@canvas/gradebook-content-filters/react/SectionFilter
 import StudentGroupFilter from './components/content-filters/StudentGroupFilter'
 import GridColor from './components/GridColor'
 import StatusesModal from './components/StatusesModal'
-import AnonymousSpeedGraderAlert from './components/AnonymousSpeedGraderAlert'
 import {statusColors} from './constants/colors'
 import StudentDatastore from './stores/StudentDatastore'
-import PostGradesStore from '../SISGradePassback/PostGradesStore'
 import SubmissionStateMap from '@canvas/grading/SubmissionStateMap'
 import DownloadSubmissionsDialogManager from '@canvas/grading/DownloadSubmissionsDialogManager'
 import ReuploadSubmissionsDialogManager from '../shared/ReuploadSubmissionsDialogManager'
@@ -175,7 +171,7 @@ import {isPostable} from '@canvas/grading/SubmissionHelper'
 import LatePolicyApplicator from '../LatePolicyApplicator'
 import {IconButton} from '@instructure/ui-buttons'
 import {IconSettingsSolid} from '@instructure/ui-icons'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import MultiSelectSearchInput from './components/MultiSelectSearchInput'
 import ApplyScoreToUngradedModal from './components/ApplyScoreToUngradedModal'
 import ScoreToUngradedManager from '../shared/ScoreToUngradedManager'
@@ -251,15 +247,13 @@ import {
 import {ExportProgressBar} from './components/ExportProgressBar'
 import {ProgressBar} from '@instructure/ui-progress'
 import GradebookExportManager from '../shared/GradebookExportManager'
-import {handleExternalContentMessages} from '@canvas/external-tools/messages'
 import type {EnvGradebookCommon} from '@canvas/global/env/EnvGradebook'
 import type {GlobalEnv} from '@canvas/global/env/GlobalEnv.d'
 import {TotalGradeOverrideTrayProvider} from './components/TotalGradeOverrideTray'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {RubricAssessmentImport} from './RubricAssessmentImport'
 import {RubricAssessmentExportModal} from './RubricAssessmentExport/RubricAssessmentExportModal'
-import PostGradesFrameModal from './components/PostGradesFrameModal'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 
 const I18n = createI18nScope('gradebook')
@@ -276,7 +270,6 @@ declare const ENV: GlobalEnv & EnvGradebookCommon
 
 export type GradebookProps = {
   actionMenuNode: HTMLSpanElement
-  anonymousSpeedGraderAlertNode: HTMLSpanElement
   assignmentMap: AssignmentMap
   enhancedActionMenuNode: HTMLSpanElement
   appliedFilters: Filter[]
@@ -308,7 +301,6 @@ export type GradebookProps = {
   isSubmissionDataLoaded: boolean
   locale: string
   modules: Module[]
-  postGradesStore: ReturnType<typeof PostGradesStore>
   recentlyLoadedAssignmentGroups: {
     assignmentGroups: AssignmentGroup[]
     gradingPeriodIds?: string[]
@@ -318,7 +310,6 @@ export type GradebookProps = {
   reloadStudentData: () => void
   reorderCustomColumns: (customColumnIds: string[]) => Promise<void>
   settingsModalButtonContainer: HTMLElement
-  sisOverrides: AssignmentGroup[]
   studentIds: string[]
   totalSubmissionsLoaded: number
   totalStudentsToLoad: number
@@ -342,7 +333,6 @@ type GradebookState = {
     filename?: string
   }
   exportManager: any
-  selectedLtiId: string | null
 }
 
 class Gradebook extends React.Component<GradebookProps, GradebookState> {
@@ -374,10 +364,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
   effectiveDueDates: AssignmentUserDueDateMap = {}
 
   $grid?: JQuery<HTMLElement>
-
-  postGradesLtis: {id: string; name: string; onSelect: () => void}[] = []
-
-  disablePostGradesFeature = false
 
   keyboardNav?: GradebookKeyboardNav
 
@@ -417,8 +403,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
   options: GradebookOptions
 
   sections_enabled = false
-
-  show_attendance: boolean
 
   studentGroups: StudentGroupMap = {}
 
@@ -484,8 +468,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   scoreToUngradedManager: ScoreToUngradedManager | null
 
-  returnFocusTo: HTMLButtonElement | null
-
   has_suppressed_assignments: boolean = false
 
   constructor(props: GradebookProps) {
@@ -513,7 +495,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       isStatusesModalOpen: false,
       exportState: undefined,
       exportManager: undefined,
-      selectedLtiId: null,
     }
     // @ts-expect-error Legacy function return type not typed
     this.course = getCourseFromOptions(this.options)
@@ -543,7 +524,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     }
     $.subscribe('assignment_muting_toggled', this.handleSubmissionPostedChange)
     $.subscribe('submissions_updated', this.updateSubmissionsFromExternal)
-    // emitted by SectionMenuView; also subscribed in OutcomeGradebookView
+    // emitted by SectionMenuView
     $.subscribe('currentSection/change', this.updateCurrentSection)
     this.courseContent = getInitialCourseContent(this.options)
     this.gradebookContent = getInitialGradebookContent(this.options)
@@ -553,14 +534,8 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     this.setAssignmentGroups({})
     this.courseContent.students = new StudentDatastore(this.students, this.studentViewStudents)
 
-    this.props.postGradesStore.addChangeListener(this.updatePostGradesFeatureButton)
-    const sectionId = this.getFilterRowsBySetting('sectionId')
-    this.props.postGradesStore.setSelectedSection(sectionId)
-
-    this.initPostGradesLtis()
     this.checkForUploadComplete()
 
-    this.show_attendance = Boolean(UserSettings.contextGet<boolean>('show_attendance'))
     // preferences serialization causes these to always come
     // from the database as strings
     if (
@@ -600,7 +575,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     this.teacherNotesNotYetLoaded =
       this.getTeacherNotesColumn() == null || this.getTeacherNotesColumn()!.hidden || false
     this.setSections(this.options.sections)
-    this.props.postGradesStore.setSections(this.sections)
     if (!this.getSelectedSecondaryInfo()) {
       if (this.sections_enabled) {
         this.gridDisplaySettings.selectedSecondaryInfo = 'section'
@@ -610,12 +584,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     }
     this.setStudentGroups(this.options.student_groups)
     this.gradebookSettingsModal = React.createRef()
-
-    this.returnFocusTo = (
-      this.options.enhanced_gradebook_filters
-        ? this.props.enhancedActionMenuNode
-        : this.props.actionMenuNode
-    ).querySelector('button')
 
     this._isMounted = false
   }
@@ -686,7 +654,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
   }
 
   onShow = () => {
-    $('.post-grades-button-placeholder').show()
     if (this.startedInitializing) {
       return
     }
@@ -696,17 +663,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     } else {
       return $('#gradebook_grid').trigger('resize.fillWindowWithMe')
     }
-  }
-
-  addOverridesToPostGradesStore = (assignmentGroups: AssignmentGroup[]) => {
-    for (const group of assignmentGroups) {
-      for (const assignment of group.assignments) {
-        if (this.assignments[assignment.id]) {
-          this.assignments[assignment.id].overrides = assignment.overrides
-        }
-      }
-    }
-    this.props.postGradesStore.setGradeBookAssignments(this.assignments)
   }
 
   // dependencies - gridReady
@@ -772,25 +728,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   updateFilterAssignmentIds = () => {
     const filteredAssignments = this.filterAssignments(Object.values(this.assignments))
-    const assignmentIds: string[] = []
-
-    const filteredAssignmentIds = new Set(filteredAssignments.map(a => a.id))
-
-    filteredAssignments.forEach(assignment => {
-      assignmentIds.push(assignment.id)
-
-      if (assignment.peer_review_sub_assignment) {
-        const peerReviewId = assignment.peer_review_sub_assignment.id
-        const peerReviewExists = this.assignments[peerReviewId]
-        const peerReviewFiltered = filteredAssignmentIds.has(peerReviewId)
-
-        if (peerReviewExists && peerReviewFiltered) {
-          assignmentIds.push(peerReviewId)
-        }
-      }
-    })
-
-    this.filteredAssignmentIds = [...new Set(assignmentIds)]
+    this.filteredAssignmentIds = filteredAssignments.map(assignment => assignment.id)
   }
 
   // Assignment Group Data & Lifecycle Methods
@@ -829,27 +767,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
         this.assignments[assignment.id] = assignment
         if (!group.assignments.some(a => a.id === assignment.id)) {
           group.assignments.push(assignment)
-        }
-
-        if (
-          ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED &&
-          assignment.peer_review_sub_assignment &&
-          assignment.peer_reviews
-        ) {
-          const peerReview = {
-            ...assignment.peer_review_sub_assignment,
-            assignment_group: group,
-            assignment_group_id: assignment.assignment_group_id,
-            parent_assignment_id: assignment.id,
-            parent_assignment: assignment,
-          } as Assignment
-
-          this.addAssignmentColumnDefinition(peerReview)
-
-          this.assignments[peerReview.id] = peerReview
-          if (!group.assignments.some(a => a.id === peerReview.id)) {
-            group.assignments.push(peerReview)
-          }
         }
       })
     })
@@ -937,9 +854,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     this.initGrid()
     this.initHeader()
     this.gridReady.resolve(null)
-    if (this.options.post_grades_feature) {
-      this.addOverridesToPostGradesStore(this.props.sisOverrides)
-    }
   }
 
   setupGrading = (students: GradebookStudent[]): string[] => {
@@ -1200,23 +1114,19 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   filterAssignmentBySubmissionTypes = (assignment: Pick<Assignment, 'submission_types'>) => {
     const submissionType = '' + assignment.submission_types
-    return (
-      submissionType !== 'not_graded' && (submissionType !== 'attendance' || this.show_attendance)
-    )
+    return submissionType !== 'not_graded'
   }
-
   filterAssignmentByPublishedStatus = (assignment: Pick<Assignment, 'published'>) => {
     return assignment.published || this.gridDisplaySettings.showUnpublishedAssignments
   }
 
   filterAssignmentBySuppressStatus = (
-    assignment: Pick<Assignment, 'suppress_assignment'> & {parent_assignment?: Assignment},
+    assignment: Pick<Assignment, 'suppress_assignment'>,
   ) => {
     if (!window.ENV.SETTINGS?.suppress_assignments) {
       return true
     }
-    const isSuppressed =
-      assignment.suppress_assignment || assignment.parent_assignment?.suppress_assignment
+    const isSuppressed = assignment.suppress_assignment
 
     // Show assignments if either:
     // 1. The assignment is not suppressed, OR
@@ -1289,20 +1199,8 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   // Course Content Event Handlers
   handleSubmissionPostedChange = (
-    assignment: Pick<Assignment, 'anonymize_students' | 'id' | 'assignment_group_id'>,
+    assignment: Pick<Assignment, 'id'>,
   ) => {
-    let anonymousColumnIds
-    if (assignment.anonymize_students) {
-      anonymousColumnIds = [
-        getAssignmentColumnId(assignment.id),
-        getAssignmentGroupColumnId(assignment.assignment_group_id),
-        'total_grade',
-        'total_grade_override',
-      ]
-      if (anonymousColumnIds.indexOf(this.getSortRowsBySetting().columnId) >= 0) {
-        this.setSortRowsBySetting('student', 'sortable_name', 'ascending')
-      }
-    }
     this.gradebookGrid?.gridSupport?.columns.updateColumnHeaders([
       getAssignmentColumnId(assignment.id),
     ])
@@ -1563,7 +1461,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       this.submissionsForStudent(student),
       this.assignmentGroups,
       this.options.group_weighting_scheme,
-      this.options.grade_calc_ignore_unposted_anonymous_enabled,
       hasGradingPeriods ? this.gradingPeriodSet : undefined,
       hasGradingPeriods
         ? EffectiveDueDates.scopeToUser(this.effectiveDueDates, student.id)
@@ -1687,7 +1584,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     const currentSection = this.getFilterRowsBySetting('sectionId')
     if (currentSection !== sectionId) {
       this.setFilterRowsBySetting('sectionId', sectionId)
-      this.props.postGradesStore.setSelectedSection(sectionId)
       this.saveSettings()
     }
   }
@@ -1698,7 +1594,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       this.setFilterRowsBySetting('sectionIds', sectionIds)
       const sectionId = sectionIds.length > 0 ? sectionIds[sectionIds.length - 1] : null
       this.setFilterRowsBySetting('sectionId', sectionId)
-      this.props.postGradesStore.setSelectedSection(sectionId)
       this.saveSettings()
     }
   }
@@ -1950,49 +1845,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     })
   }
 
-  initPostGradesLtis = () => {
-    this.postGradesLtis = this.options.post_grades_ltis.map(lti => {
-      return {
-        id: lti.id,
-        name: lti.name,
-        onSelect: () => {
-          if (this.options.post_grades_enhanced_modal) {
-            this.setState({selectedLtiId: lti.id})
-          } else {
-            // DEPRECATE
-            const postGradesDialog = new PostGradesFrameDialog({
-              returnFocusTo: this.returnFocusTo,
-              baseUrl: lti.data_url,
-            })
-            // 10 ms delay left over from original coffeescript implementation
-            setTimeout(() => postGradesDialog.open(), 10)
-            handleExternalContentMessages({
-              service: 'external_tool_redirect',
-              ready: () => {
-                postGradesDialog.close()
-              },
-              cancel: () => {
-                postGradesDialog.close()
-              },
-            })
-          }
-        },
-      }
-    })
-  }
-
-  onSyncDialogClose = () => {
-    this.setState({selectedLtiId: null})
-  }
-
-  updatePostGradesFeatureButton = () => {
-    this.disablePostGradesFeature =
-      !this.props.postGradesStore.hasAssignments() || !this.props.postGradesStore.selectedSISId()
-    return this.gridReady.promise.then(() => {
-      this.renderActionMenu()
-    })
-  }
-
   initHeader = () => {
     this.renderGradebookMenus()
     this.renderFilters()
@@ -2198,7 +2050,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   getActionMenuProps = () => {
     let attachmentData: AttachmentData
-    const focusReturnPoint = this.props.actionMenuNode.querySelector('button')
     const actionMenuProps: ActionMenuProps = {
       gradebookIsEditable: this.options.gradebook_is_editable,
       contextAllowsGradebookUploads: this.options.context_allows_gradebook_uploads,
@@ -2206,17 +2057,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       showStudentFirstLastName: this.gridDisplaySettings.showSeparateFirstLastNames,
       currentUserId: this.props.currentUserId,
       gradebookExportUrl: this.options.export_gradebook_csv_url,
-      postGradesLtis: this.postGradesLtis,
-      postGradesFeature: {
-        enabled: this.options.post_grades_feature && !this.disablePostGradesFeature,
-        returnFocusTo: focusReturnPoint,
-        label: this.options.sis_name,
-        store: this.props.postGradesStore,
-      },
-      publishGradesToSis: {
-        isEnabled: this.options.publish_to_sis_enabled,
-        publishToSisUrl: this.options.publish_to_sis_url,
-      },
       gradingPeriodId: this.state.gradingPeriodId,
       getStudentOrder: this.getStudentOrder,
       getAssignmentOrder: this.getAssignmentOrder,
@@ -2278,12 +2118,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   renderGradebookSettingsModal = () => {
     const props: GradebookSettingsModalProps = {
-      anonymousAssignmentsPresent: some(
-        this.assignments,
-        (assignment: Pick<Assignment, 'anonymous_grading'>) => {
-          return assignment.anonymous_grading
-        },
-      ),
       courseId: this.options.context_id,
       courseFeatures: this.courseFeatures,
       courseSettings: this.courseSettings,
@@ -3402,15 +3236,11 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
     )
     return assignmentsToConsider.filter(assignment => {
       const submission = this.getSubmission(studentId, assignment.id)
-      // Ignore anonymous assignments when deciding whether to show the
-      // "hidden" icon, as including them could reveal which students have
-      // and have not been graded.
       // Ignore 'not_graded' assignments as they are not counted into the
       // student's grade, nor are they visible in the Gradebook.
       return (
         submission != null &&
         isPostable(submission) &&
-        !assignment.anonymize_students &&
         assignment.grading_type !== 'not_graded'
       )
     })
@@ -3784,7 +3614,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       isOpen: open,
       latePolicy: this.courseContent.latePolicy,
       locale: this.props.locale,
-      onAnonymousSpeedGraderClick: this.showAnonymousSpeedGraderAlertForURL,
       onClose: () => this.gradebookGrid?.gridSupport?.helper.focus(),
       onGradeSubmission: this.gradeSubmission,
       onStickerChange: this.handleStickerChanged,
@@ -3798,14 +3627,13 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       selectPreviousAssignment: () => this.loadTrayAssignment('previous'),
       selectNextStudent: () => this.loadTrayStudent('next'),
       selectPreviousStudent: () => this.loadTrayStudent('previous'),
-      showSimilarityScore: this.options.show_similarity_score,
       speedGraderEnabled: this.options.speed_grader_enabled,
       stickersEnabled: !!this.options.stickers_enabled,
       student: {
         id: student.id,
         name: htmlDecode(student.name),
         avatarUrl: htmlDecode(student.avatar_url),
-        gradesUrl: `${student.enrollments[0].grades.html_url}#tab-assignments`,
+        gradesUrl: student.enrollments[0].grades.html_url,
         isConcluded: Boolean(student.isConcluded),
       },
       submission: camelizeProperties(submission),
@@ -4180,7 +4008,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
 
   isGradeEditable = (studentId: string, assignmentId: string) => {
     const assignment = this.getAssignment(assignmentId)
-    if (assignment.has_sub_assignments || !this.isStudentGradeable(studentId)) {
+    if (!this.isStudentGradeable(studentId)) {
       return false
     }
     const submissionState = this.submissionStateMap.getSubmissionState({
@@ -4804,9 +4632,9 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       grade: string | null
       score: number | null
       valid: boolean
-      subAssignmentTag?: string
     },
     enterGradesAs?: string,
+    gradingRevision?: string,
   ) {
     const {userId, assignmentId} = submission
     const student = this.student(userId)
@@ -4820,7 +4648,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       userId,
       submission,
       enterGradesAs,
-      gradeInfo.subAssignmentTag,
+      gradingRevision ?? '0',
     )
       .then(response => {
         this.removePendingGradeInfo(submission)
@@ -4833,7 +4661,11 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       .catch(response => {
         this.removePendingGradeInfo(submission)
         this.updateRowCellsForStudentIds([userId])
-        $.flashError(I18n.t('There was a problem updating the submission.'))
+        if (isGradingConflict(response.response?.status, response.response?.data)) {
+          showGradingConflict(gradeInfo.excused ? 'EX' : String(submission.posted_grade ?? ''))
+        } else {
+          $.flashError(I18n.t('There was a problem updating the submission.'))
+        }
         if (this.getSubmissionTrayState().open) {
           this.renderSubmissionTray(student)
         }
@@ -4926,6 +4758,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
           submissionData,
           gradeInfo,
           gradeChangeOptions.enterGradesAs,
+          submission.gradingRevision,
         ).then(response => {
           const assignment = this.getAssignment(submission.assignmentId)
           const outlierScoreHelper = new OutlierScoreHelper(
@@ -4978,34 +4811,8 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       grade: submission.entered_grade,
       score: submission.entered_score,
       valid: true,
-      subAssignmentTag: submissionData?.subAssignmentTag,
     }
-    return this.apiUpdateSubmission(submissionData, gradeInfo)
-  }
-
-  renderAnonymousSpeedGraderAlert = (props: {
-    speedGraderUrl: string
-    onClose: () => void
-    initiallyOpen?: boolean
-  }) => {
-    renderComponent(AnonymousSpeedGraderAlert, this.props.anonymousSpeedGraderAlertNode, props)
-  }
-
-  showAnonymousSpeedGraderAlertForURL = (speedGraderUrl: string) => {
-    const props = {
-      speedGraderUrl,
-      onClose: this.hideAnonymousSpeedGraderAlert,
-      initiallyOpen: true,
-    }
-    this.renderAnonymousSpeedGraderAlert(props)
-  }
-
-  hideAnonymousSpeedGraderAlert = () => {
-    // React throws an error if we try to unmount while the event is being handled
-    return setTimeout(() => {
-      const node = this.props.anonymousSpeedGraderAlertNode
-      if (node) ReactDOM.unmountComponentAtNode(node)
-    }, 0)
+    return this.apiUpdateSubmission(submissionData, gradeInfo, undefined, submission.grading_revision)
   }
 
   requireStudentGroupForSpeedGrader = (
@@ -5020,8 +4827,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       this.getStudentGroupToShow() === '0'
     )
   }
-
-  showSimilarityScore = (_assignment?: Assignment) => !!this.options.show_similarity_score
 
   viewUngradedAsZero = () => {
     return !!(
@@ -5129,25 +4934,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       })
   }
 
-  sendMessageStudentsWho = ({
-    recipientsIds,
-    subject,
-    body,
-    mediaFile,
-    attachmentIds,
-  }: SendMessageArgs) => {
-    return MessageStudentsWhoHelper.sendMessageStudentsWho(
-      recipientsIds,
-      subject,
-      body,
-      `course_${this.options.context_id}`,
-      mediaFile,
-      attachmentIds,
-    )
-      .then(FlashAlert.showFlashSuccess(I18n.t('Message sent successfully')))
-      .catch(FlashAlert.showFlashError(I18n.t('There was an error sending the message')))
-  }
-
   destroy = () => {
     this._isMounted = false
     $(window).unbind('resize.fillWindowWithMe')
@@ -5234,11 +5020,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
       this.props.finalGradeOverrides
     ) {
       this.finalGradeOverrides?.setGrades(this.props.finalGradeOverrides)
-    }
-
-    // sis overrides
-    if (prevProps.sisOverrides !== this.props.sisOverrides) {
-      this.addOverridesToPostGradesStore(this.props.sisOverrides)
     }
 
     // modules
@@ -5486,11 +5267,7 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
           />
         </Portal>
         <Portal node={this.props.gradebookMenuNode}>
-          <GradebookMenu
-            courseUrl={this.options.context_url}
-            learningMasteryEnabled={this.options.outcome_gradebook_enabled}
-            variant="DefaultGradebook"
-          />
+          <GradebookMenu courseUrl={this.options.context_url} variant="DefaultGradebook" />
         </Portal>
         <ExportProgressBar
           exportState={this.state.exportState}
@@ -5678,13 +5455,6 @@ class Gradebook extends React.Component<GradebookProps, GradebookState> {
           </QueryClientProvider>
         )}
 
-        {this.options.post_grades_enhanced_modal && (
-          <PostGradesFrameModal
-            postGradesLtis={this.options.post_grades_ltis}
-            selectedLtiId={this.state.selectedLtiId}
-            onClose={this.onSyncDialogClose}
-          />
-        )}
       </>
     )
   }

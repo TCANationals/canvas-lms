@@ -21,7 +21,7 @@ import {fireEvent, render, screen, waitFor} from '@testing-library/react'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {setupServer} from 'msw/node'
 import {graphql, HttpResponse} from 'msw'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {ContextModuleProvider, contextModuleDefaultProps} from '../../hooks/useModuleContext'
 import ModuleActionMenu from '../ModuleActionMenu'
 import {MODULE_ITEMS, MODULE_ITEM_TITLES, MODULES} from '../../utils/constants'
@@ -70,7 +70,6 @@ const server = setupServer(
 import {
   handleDelete,
   handleDuplicate,
-  handleSendTo,
   handleCopyTo,
 } from '../../handlers/moduleActionHandlers'
 import {handleOpeningModuleUpdateTray} from '../../handlers/modulePageActionHandlers'
@@ -83,38 +82,6 @@ vi.mock('../../handlers/modulePageActionHandlers', async () => ({
 }))
 
 const setIsManagementContentTrayOpenMock = vi.fn()
-
-// External tool data to be provided through context
-const mockExternalTools = {
-  moduleGroupMenuTools: [
-    {
-      id: 'tool1',
-      title: 'External Tool 1',
-      base_url: 'https://example.com/tool1',
-    },
-  ],
-  moduleMenuModalTools: [
-    {
-      definition_type: 'ContextExternalTool',
-      definition_id: 'tool2',
-      name: 'External Tool 2',
-      placements: {
-        module_menu_modal: {
-          url: 'https://example.com/tool2',
-          title: 'External Tool 2',
-        },
-      },
-    },
-  ],
-  moduleMenuTools: [
-    {
-      id: 'tool3',
-      title: 'External Tool 3',
-      base_url: 'https://example.com/tool3',
-    },
-  ],
-  moduleIndexMenuModalTools: [],
-}
 
 const setUp = (permissions = {}, courseId = 'test-course-id', moduleId = 'test-module-id') => {
   // Set up query data for modules
@@ -185,7 +152,6 @@ const setUp = (permissions = {}, courseId = 'test-course-id', moduleId = 'test-m
       ...contextModuleDefaultProps.permissions,
       ...permissions,
     },
-    ...mockExternalTools,
   }
 
   return renderMenu({
@@ -214,7 +180,6 @@ const renderMenu = ({
           setIsMenuOpen={() => {}}
           id={moduleId}
           name="Test Module"
-          setIsDirectShareOpen={() => {}}
           setIsDirectShareCourseOpen={() => {}}
           setModuleAction={() => {}}
           setIsManageModuleContentTrayOpen={setIsManagementContentTrayOpenMock}
@@ -254,21 +219,8 @@ describe('ModuleActionMenu', () => {
       expect(screen.getByText('Assign To...')).toBeInTheDocument()
       expect(screen.getByText('Delete')).toBeInTheDocument()
       expect(screen.getByText('Duplicate')).toBeInTheDocument()
-      expect(screen.getByText('Send To...')).toBeInTheDocument()
+      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.getByText('Copy To...')).toBeInTheDocument()
-    })
-
-    it('renders external tool menu items', async () => {
-      setUp()
-      const menuButton = screen.getByRole('button', {name: 'Module Options'})
-      fireEvent.click(menuButton)
-
-      // Check that external tool menu items are rendered
-      await waitFor(() => {
-        expect(screen.getByText('External Tool 1')).toBeInTheDocument()
-      })
-      expect(screen.getByText('External Tool 2')).toBeInTheDocument()
-      expect(screen.getByText('External Tool 3')).toBeInTheDocument()
     })
 
     it('only renders edit menu items when user can only edit', async () => {
@@ -292,7 +244,6 @@ describe('ModuleActionMenu', () => {
       // Should not show delete, duplicate, or share items
       expect(screen.queryByText('Delete')).not.toBeInTheDocument()
       expect(screen.queryByText('Duplicate')).not.toBeInTheDocument()
-      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Copy To...')).not.toBeInTheDocument()
     })
 
@@ -317,7 +268,6 @@ describe('ModuleActionMenu', () => {
       expect(screen.queryByText('Move Module...')).not.toBeInTheDocument()
       expect(screen.queryByText('Assign To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Duplicate')).not.toBeInTheDocument()
-      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Copy To...')).not.toBeInTheDocument()
     })
 
@@ -342,11 +292,10 @@ describe('ModuleActionMenu', () => {
       expect(screen.queryByText('Move Module...')).not.toBeInTheDocument()
       expect(screen.queryByText('Assign To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Delete')).not.toBeInTheDocument()
-      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Copy To...')).not.toBeInTheDocument()
     })
 
-    it('only renders share menu items when user can direct share', async () => {
+    it('only renders Copy To when permitted', async () => {
       setUp({
         canEdit: false,
         canDelete: false,
@@ -356,11 +305,9 @@ describe('ModuleActionMenu', () => {
       const menuButton = screen.getByRole('button', {name: 'Module Options'})
       fireEvent.click(menuButton)
 
-      // Should show share items
       await waitFor(() => {
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
+        expect(screen.getByText('Copy To...')).toBeInTheDocument()
       })
-      expect(screen.getByText('Copy To...')).toBeInTheDocument()
 
       // Should not show other items
       expect(screen.queryByText('Edit')).not.toBeInTheDocument()
@@ -371,7 +318,7 @@ describe('ModuleActionMenu', () => {
       expect(screen.queryByText('Duplicate')).not.toBeInTheDocument()
     })
 
-    it('renders no menu items when user has no permissions', async () => {
+    it('renders no menu items when user has no permissions', () => {
       setUp({
         canEdit: false,
         canDelete: false,
@@ -381,13 +328,6 @@ describe('ModuleActionMenu', () => {
       const menuButton = screen.getByRole('button', {name: 'Module Options'})
       fireEvent.click(menuButton)
 
-      // Should still show external tool items
-      await waitFor(() => {
-        expect(screen.getByText('External Tool 1')).toBeInTheDocument()
-        expect(screen.getByText('External Tool 2')).toBeInTheDocument()
-        expect(screen.getByText('External Tool 3')).toBeInTheDocument()
-      })
-
       // Should not show any standard menu items
       expect(screen.queryByText('Edit')).not.toBeInTheDocument()
       expect(screen.queryByText('Move Contents...')).not.toBeInTheDocument()
@@ -395,7 +335,6 @@ describe('ModuleActionMenu', () => {
       expect(screen.queryByText('Assign To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Delete')).not.toBeInTheDocument()
       expect(screen.queryByText('Duplicate')).not.toBeInTheDocument()
-      expect(screen.queryByText('Send To...')).not.toBeInTheDocument()
       expect(screen.queryByText('Copy To...')).not.toBeInTheDocument()
     })
 
@@ -644,23 +583,6 @@ describe('ModuleActionMenu', () => {
           'test-course-id',
           expect.anything(),
         )
-      })
-    })
-
-    it('calls handleSendTo on send to', async () => {
-      setUp()
-      const menuButton = screen.getByRole('button', {name: 'Module Options'})
-      fireEvent.click(menuButton)
-
-      await waitFor(() => {
-        expect(screen.getByText('Send To...')).toBeInTheDocument()
-      })
-
-      const sendToMenuItem = screen.getByText('Send To...') as HTMLElement
-      fireEvent.click(sendToMenuItem)
-
-      await waitFor(() => {
-        expect(handleSendTo).toHaveBeenCalled()
       })
     })
 

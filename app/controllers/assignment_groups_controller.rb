@@ -104,19 +104,17 @@ class AssignmentGroupsController < ApplicationController
   # Returns the paginated list of assignment groups for the current context.
   # The returned groups are sorted by their position field.
   #
-  # @argument include[] [String, "assignments"|"discussion_topic"|"all_dates"|"assignment_visibility"|"overrides"|"submission"|"observed_users"|"can_edit"|"score_statistics"|"peer_review"]
-  #  Associations to include with the group. "discussion_topic", "all_dates", "can_edit",
+  # @argument include[] [String, "assignments"|"all_dates"|"assignment_visibility"|"overrides"|"submission"|"can_edit"|"score_statistics"]
+  #  Associations to include with the group. "all_dates", "can_edit",
   #  "assignment_visibility" & "submission" are only valid if "assignments" is also included.
   #  "score_statistics" requires that the "assignments" and "submission" options are included.
   #  The "assignment_visibility" option additionally requires that the Differentiated Assignments course feature be turned on.
-  #  If "observed_users" is passed along with "assignments" and "submission", submissions for observed users will also be included as an array.
-  #  The "peer_review" option requires that the Peer Review Grading course feature be turned on and that "assignments" is included.
   #
   # @argument assignment_ids[] [String]
   #  If "assignments" are included, optionally return only assignments having their ID in this array. This argument may also be passed as
   #  a comma separated string.
   #
-  # @argument exclude_assignment_submission_types[] [String, "online_quiz"|"discussion_topic"|"wiki_page"|"external_tool"]
+  # @argument exclude_assignment_submission_types[] [String, "online_quiz"]
   #  If "assignments" are included, those with the specified submission types
   #  will be excluded from the assignment groups.
   #
@@ -182,23 +180,13 @@ class AssignmentGroupsController < ApplicationController
       return render json: { message: t("Cannot move assignments due to closed grading periods") }, status: :unauthorized unless can_reorder_assignments?(assignments, @group)
 
       assignment_ids_to_update = assignments.where.not(assignment_group_id: @group.id).pluck(:id)
-      tags_to_update = []
       if assignment_ids_to_update.any?
         assignments.where(id: assignment_ids_to_update).update_all(assignment_group_id: @group.id, updated_at: Time.now.utc)
-        tags_to_update += MasterCourses::ChildContentTag.where(content_type: "Assignment", content_id: assignment_ids_to_update).to_a
-        Canvas::LiveEvents.delay_if_production.assignments_bulk_updated(assignment_ids_to_update)
       end
       quizzes = @context.active_quizzes.where(assignment_id: order)
       quiz_ids_to_update = quizzes.where.not(assignment_group_id: @group.id).pluck(:id)
       if quiz_ids_to_update.any?
         quizzes.where(id: quiz_ids_to_update).update_all(assignment_group_id: @group.id, updated_at: Time.now.utc)
-        tags_to_update += MasterCourses::ChildContentTag.where(content_type: "Quizzes::Quiz", content_id: quiz_ids_to_update).to_a
-      end
-      tags_to_update.each do |mc_tag|
-        unless mc_tag.downstream_changes.include?("assignment_group_id")
-          mc_tag.downstream_changes << "assignment_group_id"
-          mc_tag.save!
-        end
       end
 
       @group.assignments.first.update_order(order) unless @group.assignments.empty?
@@ -322,10 +310,9 @@ class AssignmentGroupsController < ApplicationController
   end
 
   def assignment_includes
-    includes = [:context, :external_tool_tag, { quiz: :context }]
+    includes = [:context, { quiz: :context }]
     includes += [:rubric_association] if !assignment_excludes.include?("rubric") || include_params.include?("has_rubric")
     includes += [:rubric] unless assignment_excludes.include?("rubric")
-    includes << :discussion_topic if include_params.include?("discussion_topic")
     includes << :active_assignment_overrides if include_overrides?
     includes
   end
@@ -359,8 +346,6 @@ class AssignmentGroupsController < ApplicationController
   end
 
   def index_groups_json(context, current_user, groups, assignments, submissions = {})
-    current_user_is_student = context.respond_to?(:user_is_student?) && context.user_is_student?(current_user)
-    can_include_assessment_requests = current_user_is_student && context.respond_to?(:feature_enabled?) && context.feature_enabled?(:assignments_2_student)
     all_submissions = submissions&.values&.flatten || []
     unless all_submissions.empty?
       preloaded_enrollments_by_user_id = context.enrollments
@@ -371,7 +356,6 @@ class AssignmentGroupsController < ApplicationController
 
     include_overrides = include_params.include?("overrides")
     include_score_statistics = include_params.include?("score_statistics")
-    include_assessment_requests = can_include_assessment_requests && include_params.include?("assessment_requests")
 
     assignments = assignments.to_a # just to be clear that we don't want to load this multiple times somehow
     assignments_by_group = assignments.group_by(&:assignment_group_id)
@@ -381,28 +365,17 @@ class AssignmentGroupsController < ApplicationController
       closed_grading_period_hash = in_closed_grading_period_hash(context, assignments)
     end
 
-    if assignments.any? && context.grants_any_right?(current_user, session, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
-      mc_status = setup_master_course_restrictions(assignments, context)
-    end
-
     overwritten_includes = Array(params[:include])
-    overwritten_includes -= ["assessment_requests"] unless can_include_assessment_requests
 
     ActiveRecord::Associations.preload(assignments, :post_policy)
-    Assignment.preload_unposted_anonymous_submissions(assignments)
 
     if include_params.include?("score_statistics")
       ActiveRecord::Associations.preload(assignments, :score_statistic)
     end
 
-    if include_params.include?("checkpoints")
-      ActiveRecord::Associations.preload(assignments, :sub_assignments)
-    end
-
     unless assignment_excludes.include?("attachments")
       Submission.bulk_load_attachments_and_previews(all_submissions)
     end
-    ActiveRecord::Associations.preload(all_submissions, :originality_reports)
 
     groups.map do |group|
       group.context = context
@@ -419,11 +392,8 @@ class AssignmentGroupsController < ApplicationController
         include_score_statistics:,
         submissions:,
         closed_grading_period_hash:,
-        master_course_status: mc_status,
-        include_assessment_requests:,
         preloaded_enrollments_by_user_id:
       }
-
       assignment_group_json(group, current_user, session, overwritten_includes, options)
     end
   end
@@ -459,7 +429,7 @@ class AssignmentGroupsController < ApplicationController
       groups,
       includes: assignment_includes,
       assignment_ids:
-    ).where("COALESCE(settings->'new_quizzes'->>'type', '') != 'ungraded_survey'")
+    )
 
     if value_to_boolean(params[:hide_zero_point_quizzes])
       assignments = assignments.not_hidden_in_gradebook
@@ -467,8 +437,7 @@ class AssignmentGroupsController < ApplicationController
 
     if params[:exclude_assignment_submission_types].present?
       exclude_types = params[:exclude_assignment_submission_types]
-      exclude_types = Array.wrap(exclude_types) &
-                      %w[online_quiz discussion_topic wiki_page external_tool]
+      exclude_types = Array.wrap(exclude_types) & %w[online_quiz]
       assignments = assignments.where.not(submission_types: exclude_types)
     end
 

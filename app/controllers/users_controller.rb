@@ -38,7 +38,7 @@
 #           "format": "int64"
 #         },
 #         "short_name": {
-#           "description": "A short name the user has selected, for use in conversations or other less formal places through the site.",
+#           "description": "A short name the user has selected, for use in less formal places through the site.",
 #           "example": "Shelly",
 #           "type": "string"
 #         },
@@ -55,58 +55,19 @@
 #       }
 #     }
 #
-# @model AnonymousUserDisplay
-#     {
-#       "id": "AnonymousUserDisplay",
-#       "description": "This mini-object is returned in place of UserDisplay when returning student data for anonymous assignments, and includes an anonymous ID to identify a user within the scope of a single assignment.",
-#       "properties": {
-#         "anonymous_id": {
-#           "description": "A unique short ID identifying this user within the scope of a particular assignment.",
-#           "example": "xn29Q",
-#           "type": "string"
-#         },
-#         "avatar_image_url": {
-#           "description": "A URL to retrieve a generic avatar.",
-#           "example": "https://en.gravatar.com/avatar/d8cb8c8cd40ddf0cd05241443a591868?s=80&r=g",
-#           "type": "string"
-#         },
-#         "display_name": {
-#           "description": "The anonymized display name for the student.",
-#           "example": "Student 2",
-#           "type": "string"
-#         }
-#       }
-#     }
 #
 #
 class UsersController < ApplicationController
-  include SearchHelper
   include SectionTabHelper
   include I18nUtilities
   include CustomColorHelper
   include DashboardHelper
   include Api::V1::Submission
-  include ObserverEnrollmentsHelper
-  include HorizonMode
 
-  skip_before_action :require_user, only: %i[avatar_image
-                                             create
-                                             create_self_registered_user
-                                             media_download
-                                             new
-                                             oauth_success
-                                             public_feed
-                                             report_avatar_image]
-  before_action :require_registered_user, only: [:delete_user_service,
-                                                 :create_user_service]
-  before_action :reject_student_view_student, only: %i[delete_user_service
-                                                       create_user_service
-                                                       user_dashboard
-                                                       masquerade]
-  skip_before_action :load_user, only: [:create_self_registered_user]
-  before_action :require_self_registration, only: %i[new create create_self_registered_user]
+  skip_before_action :require_user, only: :avatar_image
+  before_action :reject_student_view_student, only: %i[user_dashboard masquerade]
+  before_action :require_login_management, only: :create
   before_action :check_limited_access_for_students, only: %i[create_file set_custom_color]
-  before_action :load_canvas_career, only: %i[user_dashboard]
 
   MAX_UUIDS_IN_FILTER = 100
 
@@ -137,8 +98,6 @@ class UsersController < ApplicationController
       )
       @grades = grades_for_presenter(@presenter, @grading_periods)
       js_env({ grades_for_student_url: })
-
-      ActiveRecord::Associations.preload(@observed_enrollments, :course)
 
       @page_title = t(:page_title, "Grades")
       js_bundle :user_grades
@@ -173,77 +132,6 @@ class UsersController < ApplicationController
     render json: grade_data
   end
 
-  def oauth
-    unless feature_and_service_enabled?(params[:service])
-      flash[:error] = t("service_not_enabled", "That service has not been enabled")
-      return redirect_to(user_profile_url(@current_user))
-    end
-    return_to_url = params[:return_to] || user_profile_url(@current_user)
-    case params[:service]
-    when "google_drive"
-      redirect_uri = oauth_success_url(service: "google_drive")
-      session[:oauth_gdrive_nonce] = SecureRandom.hex
-      state = Canvas::Security.create_jwt(redirect_uri:, return_to_url:, nonce: session[:oauth_gdrive_nonce])
-      redirect_to GoogleDrive::Client.auth_uri(google_drive_client, state)
-    end
-  end
-
-  def oauth_success
-    oauth_request = nil
-    if params[:oauth_token]
-      oauth_request = OAuthRequest.where(token: params[:oauth_token], service: params[:service]).first
-    elsif params[:code] && params[:state] && params[:service] == "google_drive"
-
-      begin
-        drive = google_drive_client
-        drive.authorization.code = params[:code]
-        drive.authorization.fetch_access_token!
-
-        result = drive.get_about(fields: "user")
-
-        json = Canvas::Security.decode_jwt(params[:state])
-        render_unauthorized_action and return unless json["nonce"] && json["nonce"] == session[:oauth_gdrive_nonce]
-
-        session.delete(:oauth_gdrive_nonce)
-
-        if logged_in_user
-          UserService.register(
-            service: "google_drive",
-            service_domain: "drive.google.com",
-            token: drive.authorization.refresh_token,
-            secret: drive.authorization.access_token,
-            user: logged_in_user,
-            service_user_id: result.user.permission_id,
-            service_user_name: result.user.email_address
-          )
-        else
-          session[:oauth_gdrive_access_token] = drive.authorization.access_token
-          session[:oauth_gdrive_refresh_token] = drive.authorization.refresh_token
-        end
-
-        flash[:notice] = t("google_drive_added", "Google Drive account successfully added!")
-        return redirect_to(json["return_to_url"])
-      rescue Signet::AuthorizationError => e
-        Canvas::Errors.capture_exception(:oauth, e, :info)
-        flash[:error] = t("google_drive_authorization_failure", "Google Drive failed authorization for current user!")
-      rescue Google::Apis::Error => e
-        Canvas::Errors.capture_exception(:oauth, e, :warn)
-        flash[:error] = e.to_s
-      end
-      return redirect_to(@current_user ? user_profile_url(@current_user) : root_url)
-    end
-
-    if !oauth_request || (request.host_with_port == oauth_request.original_host_with_port && oauth_request.user != @current_user)
-      flash[:error] = t("oauth_fail", "OAuth Request failed. Couldn't find valid request")
-      redirect_to(@current_user ? user_profile_url(@current_user) : root_url)
-    elsif request.host_with_port != oauth_request.original_host_with_port
-      url = url_for request.parameters.merge(host: oauth_request.original_host_with_port, only_path: false)
-      redirect_to url
-    else
-      return_to(oauth_request.return_url, user_profile_url(@current_user))
-    end
-  end
-
   # @API List users in account
   # A paginated list of users associated with this account.
   #
@@ -260,7 +148,7 @@ class UsersController < ApplicationController
   # @argument enrollment_type [String]
   #   When set, only return users enrolled with the specified course-level base role.
   #   This can be a base role type of 'student', 'teacher',
-  #   'ta', 'observer', or 'designer'.
+  #   'ta', or 'designer'.
   #
   # @argument sort [String, "username"|"email"|"sis_id"|"integration_id"|"last_login"|"id"]
   #   The column to sort results by. For efficiency, use +id+ if you intend to retrieve
@@ -315,8 +203,6 @@ class UsersController < ApplicationController
                                      sort: params[:sort],
                                      enrollment_role_id: params[:role_filter_id],
                                      enrollment_type: params[:enrollment_type],
-                                     temporary_enrollment_recipients: value_to_boolean(params[:temporary_enrollment_recipients]),
-                                     temporary_enrollment_providers: value_to_boolean(params[:temporary_enrollment_providers]),
                                      include_deleted_users:
                                    })
       users = users.with_last_login if params[:sort] == "last_login"
@@ -338,7 +224,7 @@ class UsersController < ApplicationController
       includes.delete("ui_invoked")
     elsif params[:sort] == "id"
       # for a more efficient way to retrieve many pages in bulk
-      users = BookmarkedCollection.wrap(Plannable::Bookmarker.new(User, params[:order] == "desc", :id),
+      users = BookmarkedCollection.wrap(SortableBookmarker.new(User, params[:order] == "desc", :id),
                                         users,
                                         count_total_entries: false)
     end
@@ -404,91 +290,12 @@ class UsersController < ApplicationController
   end
 
   def user_dashboard
-    @current_user.reload if @domain_root_account&.feature_enabled?(:widget_dashboard) ||
-                            @domain_root_account&.feature_enabled?(:educator_dashboard)
-    observed_users_list = observed_users(@current_user, session)
-    if should_show_widget_dashboard?
-      js_bundle :widget_dashboard
-      css_bundle :dashboard_card
-
-      if should_show_educator_dashboard?
-        css_bundle :educator_dashboard
-        add_body_class "educator-dashboard"
-        educator_config = @current_user.educator_dashboard_config
-
-        # Widget composes announcement text across multiple courses. Scope the
-        # RCE JWT to the user (no single course/account @context is available)
-        # and pin heavy features off so the RCE runs in a lite, text-only mode.
-        js_env(rce_js_env_base(user: @current_user, context: @current_user))
-        js_env({
-                 RICH_CONTENT_CAN_UPLOAD_FILES: false,
-                 RICH_CONTENT_CAN_EDIT_FILES: false,
-                 RICH_CONTENT_FILES_TAB_DISABLED: true,
-                 RICH_CONTENT_INST_RECORD_TAB_DISABLED: true,
-                 RICH_CONTENT_AI_TEXT_TOOLS: false
-               },
-               overwrite: true)
-        js_env({ context_asset_string: @current_user.asset_string })
-
-        js_env({
-                 PREFERENCES: {
-                   dashboard_view: @current_user.dashboard_view(@domain_root_account),
-                   hide_dashcard_color_overlays: @current_user.preferences[:hide_dashcard_color_overlays],
-                   custom_colors: @current_user.custom_colors,
-                   learner_dashboard_tab_selection: @current_user.get_preference(:learner_dashboard_tab_selection) || "dashboard",
-                   widget_dashboard_config: educator_config
-                 },
-                 DASHBOARD_FEATURES: {
-                   platform_ui_unified_widgets_dashboard: Account.site_admin.feature_enabled?(:platform_ui_unified_widgets_dashboard),
-                   educator_dashboard: true
-                 }
-               })
-      else
-        observed_user = (@selected_observed_user && @selected_observed_user != @current_user) ? @selected_observed_user : nil
-        course_data_with_grades = fetch_courses_with_grades(observed_user)
-        widget_dashboard_config = @current_user.get_preference(:widget_dashboard_config) || {}
-
-        js_env({
-                 PREFERENCES: {
-                   dashboard_view: @current_user.dashboard_view(@domain_root_account),
-                   hide_dashcard_color_overlays: @current_user.preferences[:hide_dashcard_color_overlays],
-                   custom_colors: @current_user.custom_colors,
-                   learner_dashboard_tab_selection: @current_user.get_preference(:learner_dashboard_tab_selection) || "dashboard",
-                   widget_dashboard_config:
-                 },
-                 OBSERVED_USERS_LIST: observed_users_list,
-                 OBSERVED_USER_ID: observed_user&.id,
-                 CAN_ADD_OBSERVEE: @current_user
-                                   .profile
-                                   .tabs_available(@current_user, root_account: @domain_root_account)
-                                   .any? { |t| t[:id] == UserProfile::TAB_OBSERVEES },
-                 SHARED_COURSE_DATA: course_data_with_grades,
-                 WIDGET_DASHBOARD_DARK_MODE: !!@current_user&.preferences&.dig(:widget_dashboard_dark_mode),
-                 DASHBOARD_FEATURES: {
-                   widget_dashboard_dark_mode: @domain_root_account.feature_enabled?(:widget_dashboard_dark_mode),
-                   platform_ui_unified_widgets_dashboard: Account.site_admin.feature_enabled?(:platform_ui_unified_widgets_dashboard),
-                   educator_dashboard: false
-                 }
-               })
-      end
-      return render html: "", layout: true
-    end
-
-    # Use the legacy to do list for non-students until it is ready for other roles
-    if planner_enabled? && !@current_user.non_student_enrollment?
-      css_bundle :react_todo_sidebar
-    end
-    session.delete(:parent_registration) if session[:parent_registration]
     check_incomplete_registration
     get_context
-
-    load_dashboard_learning_agent_env
 
     # dont show crumbs on dashboard because it does not make sense to have a breadcrumb
     # trail back to home if you are already home
     clear_crumbs
-
-    @show_footer = true
 
     if %r{\A/dashboard\z}.match?(request.path)
       return redirect_to(dashboard_url, status: :moved_permanently)
@@ -497,9 +304,7 @@ class UsersController < ApplicationController
     disable_page_views if @current_pseudonym && @current_pseudonym.unique_id == "pingdom@instructure.com"
 
     # Reload user settings so we don't get a stale value for K5_USER when switching dashboards
-    # (skip if already reloaded above for widget_dashboard or educator_dashboard)
-    @current_user.reload unless @domain_root_account&.feature_enabled?(:widget_dashboard) ||
-                                @domain_root_account&.feature_enabled?(:educator_dashboard)
+    @current_user.reload
     k5_disabled = k5_disabled?
     k5_user = k5_user?(check_disabled: false)
     js_env({ K5_USER: k5_user && !k5_disabled }, overwrite: true)
@@ -511,44 +316,22 @@ class UsersController < ApplicationController
                hide_dashcard_color_overlays: @current_user.preferences[:hide_dashcard_color_overlays],
                custom_colors: @current_user.custom_colors
              },
-             STUDENT_PLANNER_ENABLED: planner_enabled?,
-             STUDENT_PLANNER_COURSES: planner_enabled? && map_courses_for_menu(@current_user.courses_with_primary_enrollment),
-             STUDENT_PLANNER_GROUPS: planner_enabled? && map_groups_for_planner(@current_user.current_groups),
              ALLOW_ELEMENTARY_DASHBOARD: k5_disabled && k5_user,
              CREATE_COURSES_PERMISSIONS: {
                PERMISSION: course_permissions[:can_create],
                RESTRICT_TO_MCC_ACCOUNT: course_permissions[:restrict_to_mcc],
                VIEWABLE_ACCOUNT_IDS: course_permissions[:viewable_account_ids],
-             },
-             OBSERVED_USERS_LIST: observed_users_list,
-             CAN_ADD_OBSERVEE: @current_user
-                               .profile
-                               .tabs_available(@current_user, root_account: @domain_root_account)
-                               .any? { |t| t[:id] == UserProfile::TAB_OBSERVEES }
+             }
            })
-
-    # prefetch dashboard cards with the right observer url param
-    if @current_user.roles(@domain_root_account).include?("observer")
-      @cards_prefetch_observed_param = @selected_observed_user&.id
-    end
 
     if k5_user?
       # things needed only for k5 dashboard
       # hide the grades tab if the user does not have active enrollments or if all enrolled courses have the tab hidden
       active_courses = Course.where(id: @current_user.enrollments.active_by_date.select(:course_id), homeroom_course: false)
-      calendar_contexts = @current_user.get_preference(:selected_calendar_contexts)
-      account_calendar_contexts = @current_user
-                                  .enabled_account_calendars
-                                  .select(&:enable_as_k5_account?)
-                                  .map { |a| { asset_string: a.asset_string, name: a.name } }
 
       js_env({
                HIDE_K5_DASHBOARD_GRADES_TAB: active_courses.empty? || active_courses.all? { |c| c.tab_hidden?(Course::TAB_GRADES) },
-               SELECTED_CONTEXT_CODES: calendar_contexts.is_a?(Array) ? calendar_contexts : [],
-               SELECTED_CONTEXTS_LIMIT: @domain_root_account.settings[:calendar_contexts_limit] || 10,
                INITIAL_NUM_K5_CARDS: Rails.cache.read(["last_known_k5_cards_count", @current_user.global_id].cache_key) || 5,
-               OPEN_TEACHER_TODOS_IN_NEW_TAB: @current_user.feature_enabled?(:open_todos_in_new_tab),
-               ACCOUNT_CALENDAR_CONTEXTS: account_calendar_contexts
              })
 
       css_bundle :k5_common, :k5_dashboard, :dashboard_card
@@ -560,46 +343,28 @@ class UsersController < ApplicationController
       js_bundle :dashboard
     end
 
-    @announcements = AccountNotification.for_user_and_account(@current_user, @domain_root_account)
     @pending_invitations = @current_user.cached_invitations(include_enrollment_uuid: session[:enrollment_uuid], preload_course: true)
 
-    if @current_user
-      content_for_head helpers.auto_discovery_link_tag(:atom, feeds_user_format_path(@current_user.feed_code, :atom), { title: t("user_atom_feed", "User Atom Feed (All Courses)") })
-    end
-
-    add_body_class "dashboard-is-planner" if show_planner?
   end
 
   def dashboard_stream_items
     cancel_cache_buster
 
-    @user = params[:observed_user_id].present? ? api_find(User, params[:observed_user_id]) : @current_user
-    @is_observing_student = @current_user != @user
-    course_ids = nil
-    if @is_observing_student
-      course_ids = @current_user.cached_course_ids_for_observed_user(@user)
-      return render_unauthorized_action unless course_ids.any?
-    end
-    courses = course_ids.present? ? api_find_all(Course, course_ids) : nil
-    @stream_items = @user.cached_recent_stream_items(contexts: courses)
+    @user = @current_user
+    @stream_items = @user.cached_recent_stream_items
 
     if stale?(etag: @stream_items)
-      @stream_items = @stream_items.reject { |i| i&.course&.horizon_course? && !i.course.grants_right?(@user, :read_as_admin) }
-      @stream_items = @stream_items.reject { |i| i.asset_type == "Conversation" } if @is_observing_student
       render partial: "shared/recent_activity", layout: false
     end
   end
 
   DASHBOARD_CARD_TABS = [
-    Course::TAB_DISCUSSIONS,
     Course::TAB_ASSIGNMENTS,
-    Course::TAB_ANNOUNCEMENTS,
     Course::TAB_FILES
   ].freeze
 
   def dashboard_cards
     opts = {}
-    opts[:observee_user] = User.find_by(id: params[:observed_user_id].to_i) || @current_user if params.key?(:observed_user_id)
     opts[:limit] = 50
     dashboard_courses = map_courses_for_menu(@current_user.menu_courses(nil, opts), tabs: DASHBOARD_CARD_TABS)
     published, unpublished = dashboard_courses.partition { |course| course[:published] }
@@ -619,7 +384,7 @@ class UsersController < ApplicationController
   def cached_submissions(user, upcoming_events)
     Rails.cache.fetch(["cached_user_submissions3", user].cache_key,
                       expires_in: 3.minutes) do
-      assignments = upcoming_events.select { |e| e.is_a?(Assignment) || e.is_a?(PeerReviewSubAssignment) }
+      assignments = upcoming_events.select { |e| e.is_a?(Assignment) }
       Shard.partition_by_shard(assignments) do |shard_assignments|
         Submission.active
                   .select(%i[id assignment_id score grade workflow_state updated_at])
@@ -641,22 +406,13 @@ class UsersController < ApplicationController
 
   def dashboard_sidebar
     GuardRail.activate(:secondary) do
-      @user = params[:observed_user_id].present? ? api_find(User, params[:observed_user_id]) : @current_user
-      @is_observing_student = @current_user != @user
-      course_ids = nil
-
-      if @is_observing_student
-        course_ids = @current_user.cached_course_ids_for_observed_user(@user)
-        return render_unauthorized_action unless course_ids.any?
-      end
-
-      if (!@user&.has_student_enrollment? || @user.non_student_enrollment?) && !@is_observing_student
-        # it's not even using any of this for students/observers observing students - it's just using planner now
+      @user = @current_user
+      if !@user&.has_student_enrollment? || @user.non_student_enrollment?
         prepare_current_user_dashboard_items
       end
 
       if (@show_recent_feedback = @user.student_enrollments.active.exists?)
-        @recent_feedback = @user.recent_feedback(course_ids:) || []
+        @recent_feedback = @user.recent_feedback || []
       end
     end
 
@@ -676,7 +432,7 @@ class UsersController < ApplicationController
         dashboard_view: @current_user.dashboard_view(@context)
       }
     elsif request.put?
-      valid_options = %w[activity cards planner]
+      valid_options = %w[activity cards]
 
       unless valid_options.include?(params[:dashboard_view])
         return render(json: { message: "Invalid Dashboard View Option" }, status: :bad_request)
@@ -705,7 +461,7 @@ class UsersController < ApplicationController
   #     'id': 1234,
   #     'title': 'Stream Item Subject',
   #     'message': 'This is the body text of the activity stream item. It is plain-text, and can be multiple paragraphs.',
-  #     'type': 'DiscussionTopic|Conversation|Message|Submission|Conference|Collaboration|AssessmentRequest...',
+  #     'type': 'DiscussionTopic|Message|Submission...',
   #     'read_state': false,
   #     'context_type': 'course', // course|group
   #     'course_id': 1,
@@ -714,48 +470,6 @@ class UsersController < ApplicationController
   #   }
   #
   # In addition, each item type has its own set of attributes available.
-  #
-  # DiscussionTopic:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'DiscussionTopic',
-  #     'discussion_topic_id': 1234,
-  #     'total_root_discussion_entries': 5,
-  #     'require_initial_post': true,
-  #     'user_has_posted': true,
-  #     'root_discussion_entries': {
-  #       ...
-  #     }
-  #   }
-  #
-  # For DiscussionTopic, the message is truncated at 4kb.
-  #
-  # Announcement:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'Announcement',
-  #     'announcement_id': 1234,
-  #     'total_root_discussion_entries': 5,
-  #     'require_initial_post': true,
-  #     'user_has_posted': null,
-  #     'root_discussion_entries': {
-  #       ...
-  #     }
-  #   }
-  #
-  # For Announcement, the message is truncated at 4kb.
-  #
-  # Conversation:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'Conversation',
-  #     'conversation_id': 1234,
-  #     'private': false,
-  #     'participant_count': 3,
-  #   }
   #
   # Message:
   #
@@ -769,35 +483,8 @@ class UsersController < ApplicationController
   # Submission:
   #
   # Returns an {api:Submissions:Submission Submission} with its Course and Assignment data.
-  #
-  # Conference:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'Conference',
-  #     'web_conference_id': 1234
-  #   }
-  #
-  # Collaboration:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'Collaboration',
-  #     'collaboration_id': 1234
-  #   }
-  #
-  # AssessmentRequest:
-  #
-  #   !!!javascript
-  #   {
-  #     'type': 'AssessmentRequest',
-  #     'assessment_request_id': 1234
-  #   }
   def activity_stream
     if @current_user
-      # this endpoint has undocumented params (context_code, submission_user_id and asset_type) to
-      # support submission comments in the conversations inbox.
-      # please replace this with a more reasonable solution at your earliest convenience
       opts = { paginate_url: :api_v1_user_activity_stream_url }
       opts[:asset_type] = params[:asset_type] if params.key?(:asset_type)
       opts[:context] = Context.find_by_asset_string(params[:context_code]) if params[:context_code]
@@ -818,12 +505,7 @@ class UsersController < ApplicationController
   # @example_response
   #   [
   #     {
-  #       "type": "DiscussionTopic",
-  #       "unread_count": 2,
-  #       "count": 7
-  #     },
-  #     {
-  #       "type": "Conversation",
+  #       "type": "Assignment",
   #       "unread_count": 0,
   #       "count": 3
   #     }
@@ -876,7 +558,6 @@ class UsersController < ApplicationController
     end
 
     current_course = Course.find_by(id: params[:current_course_id]) if params[:current_course_id].present?
-    MasterCourses::MasterTemplate.preload_is_master_course(@courses)
 
     render json: @courses.map { |c|
       {
@@ -889,292 +570,21 @@ class UsersController < ApplicationController
         account_name: c.enrollment_term.root_account.name,
         account_id: c.enrollment_term.root_account.id,
         start_at: datetime_string(c.start_at, :verbose, nil, shorten_midnight: true),
-        end_at: datetime_string(c.conclude_at, :verbose, nil, shorten_midnight: true),
-        blueprint: MasterCourses::MasterTemplate.is_master_course?(c)
+        end_at: datetime_string(c.conclude_at, :verbose, nil, shorten_midnight: true)
       }.merge(locale_dates_for(c, current_course))
     }
   end
 
-  include Api::V1::TodoItem
-
-  # @API List the TODO items
-  # A paginated list of the current user's list of todo items.
-  #
-  # @argument include[] [String, "ungraded_quizzes"|"grading_counts"]
-  #   "ungraded_quizzes":: Optionally include ungraded quizzes (such as practice quizzes and surveys) in the list.
-  #                        These will be returned under a +quiz+ key instead of an +assignment+ key in response elements.
-  #   "grading_counts":: Optionally include segmented submission counts on grading-type items:
-  #                      +on_time_needs_grading_count+, +late_needs_grading_count+,
-  #                      +resubmitted_needs_grading_count+, +submitted_submissions_count+, and
-  #                      +total_submissions_count+. Only honored when the account has the
-  #                      +educator_dashboard+ feature enabled; otherwise silently ignored.
-  #
-  # @argument course_ids[] [String]
-  #   Restrict results to todo items in the given courses. Accepts numeric IDs
-  #   and SIS IDs of the form +sis_course_id:foo+. Applies to grading, submitting,
-  #   checkpoint, and ungraded quiz items alike. Courses the user is not enrolled
-  #   in (or that cannot be resolved) are silently dropped. When the parameter is
-  #   present but no valid courses resolve, an empty list is returned rather than
-  #   the unfiltered list.
-  #
-  # There is a limit to the number of items returned.
-  #
-  # The `ignore` and `ignore_permanently` URLs can be used to update the user's
-  # preferences on what items will be displayed.
-  # Performing a DELETE request against the `ignore` URL will hide that item
-  # from future todo item requests, until the item changes.
-  # Performing a DELETE request against the `ignore_permanently` URL will hide
-  # that item forever.
-  #
-  # @example_response
-  #   [
-  #     {
-  #       'type': 'grading',        // an assignment that needs grading
-  #       'assignment': { .. assignment object .. },
-  #       'ignore': '.. url ..',
-  #       'ignore_permanently': '.. url ..',
-  #       'html_url': '.. url ..',
-  #       'needs_grading_count': 3, // number of submissions that need grading
-  #       'context_type': 'course', // course|group
-  #       'course_id': 1,
-  #       'group_id': null,
-  #     },
-  #     {
-  #       'type' => 'submitting',   // an assignment that needs submitting soon
-  #       'assignment' => { .. assignment object .. },
-  #       'ignore' => '.. url ..',
-  #       'ignore_permanently' => '.. url ..',
-  #       'html_url': '.. url ..',
-  #       'context_type': 'course',
-  #       'course_id': 1,
-  #     },
-  #     {
-  #       'type' => 'submitting',   // a quiz that needs submitting soon
-  #       'quiz' => { .. quiz object .. },
-  #       'ignore' => '.. url ..',
-  #       'ignore_permanently' => '.. url ..',
-  #       'html_url': '.. url ..',
-  #       'context_type': 'course',
-  #       'course_id': 1,
-  #     },
-  #   ]
-  def todo_items
-    GuardRail.activate(:secondary) do
-      bookmark = Plannable::Bookmarker.new(Assignment, false, [:due_at, :created_at], :id)
-      include_grading_counts = Array(params[:include]).include?("grading_counts")
-      # Assumes Shard.current == @current_user.shard (true for /self/todo).
-      # Cross-shard callers would need Shard.relative_id_for translation here.
-      course_ids_filter = api_find_all(Course, Array(params[:course_ids])).pluck(:id) if params.key?(:course_ids)
-      submitting_course_ids = course_ids_filter || @current_user.courses.pluck(:id)
-
-      grading_scope = @current_user.assignments_needing_grading(
-        scope_only: true,
-        course_ids: course_ids_filter
-      ).reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :discussion_topic, :quiz, :duplicate_of)
-      submitting_scope = @current_user
-                         .assignments_needing_submitting(
-                           include_ungraded: true,
-                           scope_only: true,
-                           course_ids: submitting_course_ids,
-                           include_concluded: false
-                         )
-                         .reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :discussion_topic, :quiz).eager_load(:duplicate_of)
-
-      grading_collection = BookmarkedCollection.wrap(bookmark, grading_scope)
-      grading_collection = BookmarkedCollection.filter(grading_collection) do |assignment|
-        assignment.context.grants_right?(@current_user, session, :manage_grades)
-      end
-      grading_collection = BookmarkedCollection.transform(grading_collection) do |a|
-        todo_item_json(a, @current_user, session, "grading", include_grading_counts:)
-      end
-      submitting_collection = BookmarkedCollection.wrap(bookmark, submitting_scope)
-      submitting_collection = BookmarkedCollection.transform(submitting_collection) do |a|
-        todo_item_json(a, @current_user, session, "submitting")
-      end
-      collections = [
-        ["grading", grading_collection],
-        ["submitting", submitting_collection]
-      ]
-
-      # Add discussion checkpoint assignments for courses with checkpoints enabled
-      course_ids_with_checkpoints = @current_user.course_ids_with_checkpoints_enabled
-      course_ids_with_checkpoints &= course_ids_filter if course_ids_filter
-      unless course_ids_with_checkpoints.empty?
-        sub_assignment_bookmark = Plannable::Bookmarker.new(SubAssignment, false, [:due_at, :created_at], :id)
-
-        # Add checkpoint assignments needing grading
-        checkpoint_grading_scope = @current_user.assignments_needing_grading(
-          scope_only: true,
-          is_sub_assignment: true,
-          course_ids: course_ids_filter
-        ).reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :discussion_topic, :duplicate_of)
-        checkpoint_grading_collection = BookmarkedCollection.wrap(sub_assignment_bookmark, checkpoint_grading_scope)
-        checkpoint_grading_collection = BookmarkedCollection.filter(checkpoint_grading_collection) do |assignment|
-          assignment.context.grants_right?(@current_user, session, :manage_grades)
-        end
-        checkpoint_grading_collection = BookmarkedCollection.transform(checkpoint_grading_collection) do |a|
-          todo_item_json(a, @current_user, session, "grading", include_grading_counts:)
-        end
-        collections << ["checkpoint_grading", checkpoint_grading_collection]
-
-        # Add checkpoint assignments needing submitting
-        checkpoint_submitting_scope = @current_user.assignments_needing_submitting(
-          include_ungraded: true,
-          scope_only: true,
-          course_ids: course_ids_with_checkpoints,
-          include_concluded: false,
-          is_sub_assignment: true
-        ).reorder(:due_at, :id).preload(:external_tool_tag, :rubric_association, :rubric, :discussion_topic).eager_load(:duplicate_of)
-        checkpoint_submitting_collection = BookmarkedCollection.wrap(sub_assignment_bookmark, checkpoint_submitting_scope)
-        checkpoint_submitting_collection = BookmarkedCollection.transform(checkpoint_submitting_collection) do |a|
-          todo_item_json(a, @current_user, session, "submitting")
-        end
-        collections << ["checkpoint_submitting", checkpoint_submitting_collection]
-      end
-
-      if Array(params[:include]).include? "ungraded_quizzes"
-        quizzes_bookmark = Plannable::Bookmarker.new(Quizzes::Quiz, false, [:due_at, :created_at], :id)
-        quizzes_scope = @current_user
-                        .ungraded_quizzes(
-                          needing_submitting: true,
-                          scope_only: true,
-                          course_ids: course_ids_filter
-                        )
-                        .reorder(:due_at, :id)
-        quizzes_collection = BookmarkedCollection.wrap(quizzes_bookmark, quizzes_scope)
-        quizzes_collection = BookmarkedCollection.transform(quizzes_collection) do |a|
-          todo_item_json(a, @current_user, session, "submitting")
-        end
-
-        collections << ["quizzes", quizzes_collection]
-      end
-
-      paginated_collection = BookmarkedCollection.merge(*collections)
-      todos = Api.paginate(paginated_collection, self, api_v1_user_todo_list_items_url)
-      render json: todos
-    end
-  end
-
-  # @API List counts for todo items
-  # Counts of different todo items such as the number of assignments needing grading as well as the number of assignments needing submitting.
-  #
-  # @argument include[] [String, "ungraded_quizzes"]
-  #   "ungraded_quizzes":: Optionally include ungraded quizzes (such as practice quizzes and surveys) in the list.
-  #                        These will be returned under a +quiz+ key instead of an +assignment+ key in response elements.
-  #
-  # There is a limit to the number of todo items this endpoint will count.
-  # It will only look at the first 100 todo items for the user. If the user has more than 100 todo items this count may not be reliable.
-  # The largest reliable number for both counts is 100.
-  #
-  # @example_response
-  #   {
-  #     needs_grading_count: 32,
-  #     assignments_needing_submitting: 10
-  #   }
-  def todo_item_count
-    GuardRail.activate(:secondary) do
-      grading = @current_user.submissions_needing_grading_count
-      submitting = @current_user.assignments_needing_submitting(include_ungraded: true, scope_only: true, limit: nil).size
-      if Array(params[:include]).include? "ungraded_quizzes"
-        submitting += @current_user.ungraded_quizzes(needing_submitting: true, scope_only: true, limit: nil).size
-      end
-      render json: { needs_grading_count: grading, assignments_needing_submitting: submitting }
-    end
-  end
-
   include Api::V1::Assignment
-  include Api::V1::CalendarEvent
-
-  # @API List upcoming assignments, calendar events
-  # A paginated list of the current user's upcoming events.
-  #
-  # @example_response
-  #   [
-  #     {
-  #       "id"=>597,
-  #       "title"=>"Upcoming Course Event",
-  #       "description"=>"Attendance is correlated with passing!",
-  #       "start_at"=>"2013-04-27T14:33:14Z",
-  #       "end_at"=>"2013-04-27T14:33:14Z",
-  #       "location_name"=>"Red brick house",
-  #       "location_address"=>"110 Top of the Hill Dr.",
-  #       "all_day"=>false,
-  #       "all_day_date"=>nil,
-  #       "created_at"=>"2013-04-26T14:33:14Z",
-  #       "updated_at"=>"2013-04-26T14:33:14Z",
-  #       "workflow_state"=>"active",
-  #       "context_code"=>"course_12938",
-  #       "child_events_count"=>0,
-  #       "child_events"=>[],
-  #       "parent_event_id"=>nil,
-  #       "hidden"=>false,
-  #       "url"=>"http://www.example.com/api/v1/calendar_events/597",
-  #       "html_url"=>"http://www.example.com/calendar?event_id=597&include_contexts=course_12938"
-  #     },
-  #     {
-  #       "id"=>"assignment_9729",
-  #       "title"=>"Upcoming Assignment",
-  #       "description"=>nil,
-  #       "start_at"=>"2013-04-28T14:47:32Z",
-  #       "end_at"=>"2013-04-28T14:47:32Z",
-  #       "all_day"=>false,
-  #       "all_day_date"=>"2013-04-28",
-  #       "created_at"=>"2013-04-26T14:47:32Z",
-  #       "updated_at"=>"2013-04-26T14:47:32Z",
-  #       "workflow_state"=>"published",
-  #       "context_code"=>"course_12942",
-  #       "assignment"=>{
-  #         "id"=>9729,
-  #         "name"=>"Upcoming Assignment",
-  #         "description"=>nil,
-  #         "points_possible"=>10,
-  #         "due_at"=>"2013-04-28T14:47:32Z",
-  #         "assignment_group_id"=>2439,
-  #         "automatic_peer_reviews"=>false,
-  #         "grade_group_students_individually"=>nil,
-  #         "grading_standard_id"=>nil,
-  #         "grading_type"=>"points",
-  #         "group_category_id"=>nil,
-  #         "lock_at"=>nil,
-  #         "peer_reviews"=>false,
-  #         "position"=>1,
-  #         "unlock_at"=>nil,
-  #         "course_id"=>12942,
-  #         "submission_types"=>["none"],
-  #         "needs_grading_count"=>0,
-  #         "html_url"=>"http://www.example.com/courses/12942/assignments/9729"
-  #       },
-  #       "url"=>"http://www.example.com/api/v1/calendar_events/assignment_9729",
-  #       "html_url"=>"http://www.example.com/courses/12942/assignments/9729"
-  #     }
-  #   ]
-  def upcoming_events
-    GuardRail.activate(:secondary) do
-      prepare_current_user_dashboard_items
-
-      events = @upcoming_events.map do |e|
-        event_json(e, @current_user, session)
-      end
-
-      render json: events
-    end
-  end
 
   # @API List Missing Submissions
   # A paginated list of past-due assignments for which the student does not have a submission.
-  # The user sending the request must either be the student, an admin or a parent observer using the parent app
+  # The user sending the request must be the student or an admin.
   #
   # @argument user_id
   #   the student's ID
   #
-  # @argument observed_user_id [String]
-  #   Return missing submissions for the given observed user. Must be accompanied by course_ids[].
-  #   The user making the request must be observing the observed user in all the courses specified by
-  #   course_ids[].
-  #
-  # @argument include[] [String, "planner_overrides"|"course"]
-  #   "planner_overrides":: Optionally include the assignment's associated planner override, if it exists, for the current user.
-  #                         These will be returned under a +planner_override+ key
+  # @argument include[] [String, "course"]
   #   "course":: Optionally include the assignments' courses
   #
   # @argument filter[] [String, "submittable"|"current_grading_period"]
@@ -1183,7 +593,7 @@ class UsersController < ApplicationController
   #
   # @argument course_ids[] [String]
   #   Optionally restricts the list of past-due assignments to only those associated with the specified
-  #   course IDs. Required if observed_user_id is passed.
+  #   course IDs.
   #
   # @returns [Assignment]
   def missing_submissions
@@ -1192,15 +602,6 @@ class UsersController < ApplicationController
       return unless authorized_action(user, @current_user, :read)
 
       included_course_ids = api_find_all(Course, Array(params[:course_ids])).pluck(:id)
-
-      if params.key?(:observed_user_id)
-        return render_unauthorized_action if included_course_ids.empty?
-
-        user = api_find(User, params[:observed_user_id])
-        valid_course_ids = @current_user.observer_enrollments.active.where(associated_user_id: params[:observed_user_id]).shard(@current_user).pluck(:course_id)
-        included_course_ids &= valid_course_ids
-        return render_unauthorized_action if included_course_ids.empty?
-      end
 
       filter = Array(params[:filter])
       only_submittable = filter.include?("submittable")
@@ -1225,30 +626,18 @@ class UsersController < ApplicationController
       assignments = Api.paginate(submissions, self, api_v1_user_missing_submissions_url).map(&:assignment)
 
       includes = Array(params[:include])
-      planner_overrides = includes.include?("planner_overrides")
       include_course = includes.include?("course")
       ActiveRecord::Associations.preload(assignments, :context) if include_course
       DatesOverridable.preload_override_data_for_objects(assignments)
 
       json = assignments.map do |as|
-        assmt_json = assignment_json(as, user, session, include_planner_override: planner_overrides)
+        assmt_json = assignment_json(as, user, session)
         assmt_json["course"] = course_json(as.context, user, session, [], nil) if include_course
         assmt_json
       end
 
       render json:
     end
-  end
-
-  def ignore_item
-    unless %w[grading submitting reviewing moderation].include?(params[:purpose])
-      return render(json: { ignored: false }, status: :bad_request)
-    end
-
-    @current_user.ignore_item!(ActiveRecord::Base.find_by_asset_string(params[:asset_string], ["Assignment", "AssessmentRequest", "Quizzes::Quiz", "SubAssignment", "PeerReviewSubAssignment"]),
-                               params[:purpose],
-                               permanent: params[:permanent] == "1")
-    render json: { ignored: true }
   end
 
   # @API Hide a stream item
@@ -1313,54 +702,6 @@ class UsersController < ApplicationController
     end
   end
 
-  def close_notification
-    @current_user.close_announcement(AccountNotification.find(params[:id]))
-    render json: @current_user
-  end
-
-  def delete_user_service
-    deleted = @current_user.user_services.find(params[:id]).destroy
-    if deleted.service == "google_drive"
-      Rails.cache.delete(["google_drive_tokens", @current_user].cache_key)
-    end
-    render json: { deleted: true }
-  end
-
-  ServiceCredentials = Struct.new(:service_user_name, :decrypted_password)
-
-  def create_user_service
-    user_name = params[:user_service][:user_name]
-    password = params[:user_service][:password]
-    service = ServiceCredentials.new(user_name, password)
-    if params[:user_service][:service] == "diigo"
-      Diigo::Connection.diigo_get_bookmarks(service)
-    else
-      return render json: { errors: true }, status: :bad_request
-    end
-    @service = UserService.register_from_params(@current_user, params[:user_service])
-    render json: @service
-  rescue => e
-    Canvas::Errors.capture_exception(:user_service, e)
-    render json: { errors: true }, status: :bad_request
-  end
-
-  def services
-    params[:service_types] ||= params[:service_type]
-    json = Rails.cache.fetch(["user_services", @current_user, params[:service_type]].cache_key) do
-      @services = @current_user.user_services
-      if params[:service_types]
-        @services = @services.of_type(params[:service_types]&.split(","))
-      end
-      @services.map { |s| s.as_json(only: %i[service_user_id service_user_url service_user_name service type id]) }
-    end
-    render json:
-  end
-
-  def bookmark_search
-    service = @current_user.user_services.where(type: "BookmarkService", service: params[:service_type]).first
-    render json: service&.find_bookmarks
-  end
-
   def show
     GuardRail.activate(:secondary) do
       # we _don't_ want to get context if the user is the context
@@ -1390,7 +731,7 @@ class UsersController < ApplicationController
                           .shard(@user)
                           .where("enrollments.workflow_state<>'deleted' AND courses.workflow_state<>'deleted'")
                           .eager_load(:course)
-                          .preload(:associated_user, :course_section, :enrollment_state, course: { enrollment_term: :enrollment_dates_overrides }).to_a
+                          .preload(:course_section, :enrollment_state, course: { enrollment_term: :enrollment_dates_overrides }).to_a
 
       # restrict course enrollments view for other users
       if @user != @current_user
@@ -1409,25 +750,10 @@ class UsersController < ApplicationController
           @body_classes << "full-width"
 
           js_permissions = {
-            can_view_user_generated_access_tokens: @user.grants_right?(@current_user, :view_user_generated_access_tokens),
             can_manage_sis_pseudonyms: @context_account.root_account.grants_right?(@current_user, :manage_sis),
             can_manage_user_details: @user.grants_right?(@current_user, :manage_user_details),
             can_manage_dsr_requests: @context_account.grants_right?(@current_user, :manage_dsr_requests)
           }
-          if @context_account.root_account.feature_enabled?(:temporary_enrollments)
-            js_permissions[:can_read_sis] = @context_account.grants_right?(@current_user, session, :read_sis)
-            js_permissions[:can_add_temporary_enrollments] = @context_account.grants_right?(@current_user, session, :temporary_enrollments_add)
-            js_permissions[:can_edit_temporary_enrollments] = @context_account.grants_right?(@current_user, session, :temporary_enrollments_edit)
-            js_permissions[:can_delete_temporary_enrollments] = @context_account.grants_right?(@current_user, session, :temporary_enrollments_delete)
-            js_permissions[:can_view_temporary_enrollments] =
-              @context_account.grants_any_right?(@current_user, session, *RoleOverride::MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS)
-            js_permissions[:can_allow_course_admin_actions] = @context_account.grants_right?(@current_user, session, :allow_course_admin_actions)
-            js_permissions[:can_add_ta] = @context_account.grants_right?(@current_user, session, :add_ta_to_course)
-            js_permissions[:can_add_student] = @context_account.grants_right?(@current_user, session, :add_student_to_course)
-            js_permissions[:can_add_teacher] = @context_account.grants_right?(@current_user, session, :add_teacher_to_course)
-            js_permissions[:can_add_designer] = @context_account.grants_right?(@current_user, session, :add_designer_to_course)
-            js_permissions[:can_add_observer] = @context_account.grants_right?(@current_user, session, :add_observer_to_course)
-          end
 
           timezones = I18nTimeZone.all.map { |tz| { name: tz.name, name_with_hour_offset: tz.to_s } }
           default_timezone_name = @domain_root_account.try(:default_time_zone)&.name || "Mountain Time (US & Canada)"
@@ -1435,7 +761,6 @@ class UsersController < ApplicationController
           js_env({
                    CONTEXT_USER_DISPLAY_NAME: @user.short_name,
                    USER_ID: @user.id,
-                   COURSE_ROLES: Role.course_role_data_for_account(@context_account, @current_user),
                    PERMISSIONS: js_permissions,
                    ROOT_ACCOUNT_ID: @context_account.root_account.id,
                    TIMEZONES: timezones,
@@ -1509,88 +834,6 @@ class UsersController < ApplicationController
     end
   end
 
-  def external_tool
-    timing_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    placement = :user_navigation
-    @tool = Lti::ToolFinder.from_id!(params[:id], @domain_root_account, placement:)
-    @opaque_id = @tool.opaque_identifier_for(@current_user, context: @domain_root_account)
-    @resource_type = "user_navigation"
-
-    success_url = user_profile_url(@current_user)
-    @return_url = named_context_url(@current_user, :context_external_content_success_url, "external_tool_redirect", { include_host: true })
-    @redirect_return = true
-    @context = @current_user
-    js_env({
-             redirect_return_success_url: success_url,
-             redirect_return_cancel_url: success_url
-           })
-
-    @lti_launch = @tool.settings["post_only"] ? Lti::Launch.new(post_only: true) : Lti::Launch.new
-    opts = {
-      resource_type: @resource_type,
-      link_code: @opaque_id,
-      domain: HostUrl.context_host(@domain_root_account, request.host)
-    }
-
-    @tool_form_id = random_lti_tool_form_id
-    js_env({ LTI_TOOL_FORM_ID: @tool_form_id })
-
-    variable_expander = Lti::VariableExpander.new(@domain_root_account, @context, self, {
-                                                    current_user: @current_user,
-                                                    current_pseudonym: @current_pseudonym,
-                                                    tool: @tool,
-                                                    placement:
-                                                  })
-    Canvas::LiveEvents.asset_access(@tool, "external_tools", @current_user.class.name, nil)
-    adapter = if @tool.use_1_3?
-                Lti::LtiAdvantageAdapter.new(
-                  tool: @tool,
-                  user: @current_user,
-                  context: @domain_root_account,
-                  return_url: @return_url,
-                  expander: variable_expander,
-                  include_storage_target: !in_lti_mobile_webview?,
-                  opts:
-                )
-              else
-                Lti::LtiOutboundAdapter.new(@tool, @current_user, @domain_root_account).prepare_tool_launch(@return_url, variable_expander, opts)
-              end
-
-    @lti_launch.params = adapter.generate_post_payload
-    @lti_launch.resource_url = @tool.login_or_launch_url(extension_type: placement)
-    @lti_launch.link_text = @tool.label_for(placement, I18n.locale)
-    @lti_launch.analytics_id = @tool.tool_id
-    Lti::LogService.new(tool: @tool, context: @domain_root_account, user: @current_user, session_id: session[:session_id], placement:, launch_type: :direct_link, launch_url: @lti_launch.resource_url).call
-
-    set_active_tab @tool.asset_string
-    add_crumb(@current_user.short_name, user_profile_path(@current_user))
-
-    @display_override = if @tool.extension_setting("user_navigation", "windowTarget") == "_blank"
-                          "borderless"
-                        end
-
-    render Lti::AppUtil.display_template(@tool.display_type(placement), display_override: @display_override)
-    timing_end = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    InstStatsd::Statsd.timing("lti.user_external_tool.request_time", timing_end - timing_start, tags: { lti_version: @tool.lti_version })
-  end
-
-  def new
-    return redirect_to(root_url) if @current_user
-
-    if @domain_root_account.feature_enabled?(:login_registration_ui_identity)
-      Rails.logger.debug "Redirecting to register_landing_path"
-      return redirect_to(register_landing_path)
-    end
-
-    run_login_hooks
-    @include_recaptcha = recaptcha_enabled?
-    js_env({
-             ACCOUNT: account_json(@domain_root_account, nil, session, ["registration_settings"]),
-             PASSWORD_POLICY: @domain_root_account.password_policy
-           })
-    render layout: "bare"
-  end
-
   include Api::V1::User
   include Api::V1::Avatar
   include Api::V1::Account
@@ -1598,17 +841,11 @@ class UsersController < ApplicationController
   # @API Create a user
   # Create and return a new user and pseudonym for an account.
   #
-  # [DEPRECATED (for self-registration only)] If you don't have the "Modify
-  # login details for users" permission, but self-registration is enabled
-  # on the account, you can still use this endpoint to register new users.
-  # Certain fields will be required, and others will be ignored (see below).
-  #
   # @argument user[name] [String]
   #   The full name of the user. This name will be used by teacher for grading.
-  #   Required if this is a self-registration.
   #
   # @argument user[short_name] [String]
-  #   User's name as it will be displayed in discussions, messages, and comments.
+  #   User's name as it will be displayed in messages and comments.
   #
   # @argument user[sortable_name] [String]
   #   User's name as used to sort alphabetically in lists.
@@ -1623,27 +860,21 @@ class UsersController < ApplicationController
   #   This is in RFC-5646 format.
   #
   # @argument user[terms_of_use] [Boolean]
-  #   Whether the user accepts the terms of use. Required if this is a
-  #   self-registration and this canvas instance requires users to accept
-  #   the terms (on by default).
-  #
+  #   Whether the user accepts the terms of use.
   #   If this is true, it will mark the user as having accepted the terms of use.
   #
   # @argument user[skip_registration] [Boolean]
   #   Automatically mark the user as registered.
   #
-  #   If this is true, it is recommended to set <tt>"pseudonym[send_confirmation]"</tt> to true as well.
-  #   Otherwise, the user will not receive any messages about their account creation.
   #
   #   The users communication channel confirmation can be skipped by setting
   #   <tt>"communication_channel[skip_confirmation]"</tt> to true as well.
   #
   # @argument pseudonym[unique_id] [Required, String]
-  #   User's login ID. If this is a self-registration, it must be a valid
-  #   email address.
+  #   User's login ID.
   #
   # @argument pseudonym[password] [String]
-  #   User's password. Cannot be set during self-registration.
+  #   User's password.
   #
   # @argument pseudonym[sis_user_id] [String]
   #   SIS ID for the user's account. To set this parameter, the caller must be
@@ -1654,24 +885,10 @@ class UsersController < ApplicationController
   #   manage SIS permissions. The Integration ID is a secondary
   #   identifier useful for more complex SIS integrations.
   #
-  # @argument pseudonym[send_confirmation] [Boolean]
-  #   Send user notification of account creation if true.
-  #   Automatically set to true during self-registration.
-  #
-  # @argument pseudonym[force_self_registration] [Boolean]
-  #   Send user a self-registration style email if true.
-  #   Setting it means the users will get a notification asking them
-  #   to "complete the registration process" by clicking it, setting
-  #   a password, and letting them in.  Will only be executed on
-  #   if the user does not need admin approval.
-  #   Defaults to false unless explicitly provided.
-  #
   # @argument pseudonym[authentication_provider_id] [String]
   #   The authentication provider this login is associated with. Logins
   #   associated with a specific provider can only be used with that provider.
-  #   Legacy providers (LDAP, CAS, SAML) will search for logins associated with
-  #   them, or unassociated logins. New providers will only search for logins
-  #   explicitly associated with them. This can be the integer ID of the
+  #   SAML can also match unassociated logins. Specify the integer ID of the
   #   provider, or the type of the provider (in which case, it will find the
   #   first matching provider).
   #
@@ -1691,8 +908,6 @@ class UsersController < ApplicationController
   #   Otherwise, the user must respond to a confirmation message to confirm the
   #   channel.
   #
-  #   If this is true, it is recommended to set <tt>"pseudonym[send_confirmation]"</tt> to true as well.
-  #   Otherwise, the user will not receive any messages about their account creation.
   #
   # @argument force_validations [Boolean]
   #   If true, validations are performed on the newly created user (and their associated pseudonym)
@@ -1708,72 +923,12 @@ class UsersController < ApplicationController
   #   This is commonly done with +user[skip_registration]+ and +communication_channel[skip_confirmation]+
   #   so that the default communication_channel is also restored.
   #
-  # @argument destination [URL]
-  #
-  #   If you're setting the password for the newly created user, you can provide this param
-  #   with a valid URL pointing into this Canvas installation, and the response will include
-  #   a destination field that's a URL that you can redirect a browser to and have the newly
-  #   created user automatically logged in. The URL is only valid for a short time, and must
-  #   match the domain this request is directed to, and be for a well-formed path that Canvas
-  #   can recognize.
-  #
-  # @argument initial_enrollment_type [String]
-  #   `observer` if doing a self-registration with a pairing code. This allows setting the
-  #   password during user creation.
-  #
-  # @argument pairing_code[code] [String]
-  #   If provided and valid, will link the new user as an observer to the student's whose
-  #   pairing code is given.
-  #
   # @returns User
   def create
     create_user
   end
 
-  # @API [DEPRECATED] Self register a user
-  # Self register and return a new user and pseudonym for an account.
-  #
-  # If self-registration is enabled on the account, you can use this
-  # endpoint to self register new users.
-  #
-  # @argument user[name] [Required, String]
-  #   The full name of the user. This name will be used by teacher for grading.
-  #
-  #
-  # @argument user[short_name] [String]
-  #   User's name as it will be displayed in discussions, messages, and comments.
-  #
-  # @argument user[sortable_name] [String]
-  #   User's name as used to sort alphabetically in lists.
-  #
-  # @argument user[time_zone] [String]
-  #   The time zone for the user. Allowed time zones are
-  #   {http://www.iana.org/time-zones IANA time zones} or friendlier
-  #   {http://api.rubyonrails.org/classes/ActiveSupport/TimeZone.html Ruby on Rails time zones}.
-  #
-  # @argument user[locale] [String]
-  #   The user's preferred language, from the list of languages Canvas supports.
-  #   This is in RFC-5646 format.
-  #
-  # @argument user[terms_of_use] [Required, Boolean]
-  #   Whether the user accepts the terms of use.
-  #
-  # @argument pseudonym[unique_id] [Required, String]
-  #   User's login ID. Must be a valid email address.
-  #
-  # @argument communication_channel[type] [String]
-  #   The communication channel type, e.g. 'email' or 'sms'.
-  #
-  # @argument communication_channel[address] [String]
-  #   The communication channel address, e.g. the user's email address.
-  #
-  # @returns User
-  def create_self_registered_user
-    create_user
-  end
-
   BOOLEAN_PREFS = %i[
-    manual_mark_as_read
     collapse_global_nav
     collapse_course_nav
     hide_dashcard_color_overlays
@@ -1781,16 +936,10 @@ class UsersController < ApplicationController
     comment_library_suggestions_enabled
     elementary_dashboard_disabled
     default_to_block_editor
-    widget_dashboard_user_preference
-    widget_dashboard_dark_mode
   ].freeze
 
   # @API Update user settings.
   # Update an existing user's settings.
-  #
-  # @argument manual_mark_as_read [Boolean]
-  #   If true, require user to manually mark discussion posts as read (don't
-  #   auto-mark as read).
   #
   # @argument release_notes_badge_disabled [Boolean]
   #   If true, hide the badge for new release notes.
@@ -1813,19 +962,11 @@ class UsersController < ApplicationController
   #   If true, will display the user's preferred class Canvas dashboard
   #   view instead of the canvas for elementary view.
   #
-  # @argument widget_dashboard_user_preference [Boolean]
-  #   If true, enables the widget dashboard for the user. Only applies
-  #   when the widget_dashboard feature is enabled at the account level.
-  #   Defaults to true when the feature becomes available.
-  #
-  # @argument widget_dashboard_dark_mode [Boolean]
-  #   If true, enables the dark color theme for the widget dashboard.
-  #
   # @example_request
   #
   #   curl 'https://<canvas>/api/v1/users/<user_id>/settings \
   #     -X PUT \
-  #     -F 'manual_mark_as_read=true'
+  #     -F 'collapse_global_nav=true'
   #     -H 'Authorization: Bearer <token>'
   def settings
     user = api_find(User, params[:id])
@@ -1835,13 +976,6 @@ class UsersController < ApplicationController
       return unless authorized_action(user, @current_user, :read)
 
       results = BOOLEAN_PREFS.index_with { |pref| !!user.preferences[pref] }
-
-      if params.key?(:include) && params[:include].include?("mobile_settings")
-        results[:pendo_mobile_teacher_api_key] = DynamicSettings.find(tree: :private)[:pendo_mobile_api_key_teacher, failsafe: nil]
-        results[:pendo_mobile_parent_api_key] = DynamicSettings.find(tree: :private)[:pendo_mobile_api_key_parent, failsafe: nil]
-        results[:pendo_mobile_student_api_key] = DynamicSettings.find(tree: :private)[:pendo_mobile_api_key_student, failsafe: nil]
-        results[:usage_metrics] = should_track_usage
-      end
 
       render json: results
     when request.put?
@@ -1887,13 +1021,9 @@ class UsersController < ApplicationController
                      settings
                      files
                      people
-                     announcements
                      grades
-                     discussions
                      syllabus
-                     collaborations
-                     import
-                     conferences]
+                     import]
 
     # Check if the page_name is valid
     unless valid_names.include?(params[:page_name])
@@ -1969,7 +1099,7 @@ class UsersController < ApplicationController
 
   # @API Update custom color
   # Updates a custom color for a user for a given context.  This allows
-  # colors for the calendar and elsewhere to be customized on a user basis.
+  # colors to be customized on a user basis.
   #
   # The asset string parameter should be in the format 'context_id', for example
   # 'course_42'
@@ -2190,7 +1320,7 @@ class UsersController < ApplicationController
   #   The full name of the user. This name will be used by teacher for grading.
   #
   # @argument user[short_name] [String]
-  #   User's name as it will be displayed in discussions, messages, and comments.
+  #   User's name as it will be displayed in messages and comments.
   #
   # @argument user[sortable_name] [String]
   #   User's name as used to sort alphabetically in lists.
@@ -2248,7 +1378,6 @@ class UsersController < ApplicationController
   #
   # @argument override_sis_stickiness [boolean]
   #   Default is true. If false, any fields containing “sticky” changes will not be updated.
-  #   See SIS CSV Format documentation for information on which fields can have SIS stickiness
   #
   # @example_request
   #
@@ -2448,48 +1577,6 @@ class UsersController < ApplicationController
     render json: { message: "All sessions terminated" }
   end
 
-  # @API Log users out of all mobile apps
-  #
-  # Permanently expires any active mobile sessions, forcing them to re-authorize.
-  #
-  # The route that takes a user id will expire mobile sessions for that user.
-  # The route that doesn't take a user id will expire mobile sessions for *all* users
-  # in the institution (except for account administrators if +skip_admins+ is given).
-  #
-  # @argument skip_admins [Optional, Boolean]
-  #  If true, will not expire mobile sessions for account administrators.
-  def expire_mobile_sessions
-    return unless authorized_action(@domain_root_account, @current_user, :manage_user_logins)
-
-    user = api_find(@domain_root_account.pseudonym_users, params[:id]) if params.key?(:id)
-    skip_admins = value_to_boolean(params[:skip_admins])
-    AccessToken.delay_if_production.invalidate_mobile_tokens!(@domain_root_account, user:, skip_admins:)
-
-    render json: { message: "All mobile sessions terminated" }
-  end
-
-  def media_download
-    fetcher = MediaSourceFetcher.new(CanvasKaltura::ClientV3.new)
-    extension = params[:type]
-    media_type = params[:media_type]
-    extension ||= params[:format] if media_type.nil?
-
-    url = fetcher.fetch_preferred_source_url(
-      media_id: params[:entryId],
-      file_extension: extension,
-      media_type:
-    )
-    if url
-      if params[:redirect] == "1"
-        redirect_to url
-      else
-        render json: { "url" => url }
-      end
-    else
-      render status: :not_found, plain: t("could_not_find_url", "Could not find download URL")
-    end
-  end
-
   def admin_merge
     @user = User.find(params[:user_id])
 
@@ -2563,6 +1650,8 @@ class UsersController < ApplicationController
 
   def report_avatar_image
     @user = User.find(params[:user_id])
+    return unless authorized_action(@user, @current_user, :api_show_user)
+
     key = "reported_#{@user.id}"
     unless session[key]
       session[key] = true
@@ -2577,29 +1666,6 @@ class UsersController < ApplicationController
       @user.avatar_state = params[:avatar][:state]
       @user.save
       render json: @user.as_json(include_root: false)
-    end
-  end
-
-  def public_feed
-    return unless get_feed_context(only: [:user])
-
-    title = "#{@context.name} Feed"
-    link = dashboard_url
-    id = user_url(@context)
-
-    @entries = []
-    cutoff = 1.week.ago
-    @context.courses.each do |context|
-      @entries.concat Assignments::ScopedToUser.new(context, @current_user, context.assignments.published.where("assignments.updated_at>?", cutoff)).scope
-      @entries.concat context.calendar_events.active.where("updated_at>?", cutoff)
-      @entries.concat(DiscussionTopic::ScopedToUser.new(context, @current_user, context.discussion_topics.published.where("discussion_topics.updated_at>?", cutoff)).scope.reject do |dt|
-        dt.locked_for?(@current_user, check_policies: true)
-      end)
-      @entries.concat WikiPages::ScopedToUser.new(context, @current_user, context.wiki_pages.published.where("wiki_pages.updated_at>?", cutoff)).scope
-    end
-
-    respond_to do |format|
-      format.atom { render plain: AtomFeedHelper.render_xml(title:, link:, id:, entries: @entries, include_context: true, context: @context) }
     end
   end
 
@@ -2686,8 +1752,6 @@ class UsersController < ApplicationController
   #
   # Enrollments:
   # All unique enrollments are moved to the destination_user.
-  # When there is an enrollment that would end up making it so that a user would
-  # be observing themselves, the enrollment is not moved over.
   # Everything that is tied to the from_user at the course level relating to the
   # enrollment is also moved to the destination_user.
   #
@@ -2699,24 +1763,7 @@ class UsersController < ApplicationController
   #
   # Other notes:
   # Access Tokens are moved on merge.
-  # Conversations are moved on merge.
   # Favorites are moved on merge.
-  # Courses will commonly use LTI tools. LTI tools reference the user with IDs
-  # that are stored on a user object. Merging users deletes one user and moves
-  # all records from the deleted user to the destination_user. These IDs are
-  # kept for all enrollments, group_membership, and account_users for the
-  # from_user at the time of the merge. When the destination_user launches an
-  # LTI tool from a course that used to be the from_user's, it doesn't appear as
-  # a new user to the tool provider. Instead it will send the stored ids. The
-  # destination_user's LTI IDs remain as they were for the courses that they
-  # originally had. Future enrollments for the destination_user will use the IDs
-  # that are on the destination_user object. LTI IDs that are kept and tracked
-  # per context include lti_context_id, lti_id and uuid. APIs that return the
-  # LTI ids will return the one for the context that it is called for, except
-  # for the user uuid. The user UUID will display the destination_users uuid,
-  # and when getting the uuid from an api that is in a context that was
-  # recorded from a merge event, an additional attribute is added as past_uuid.
-  #
   # When finding users by SIS ids in different accounts the
   # destination_account_id is required.
   #
@@ -2804,7 +1851,7 @@ class UsersController < ApplicationController
   # Enrollments:
   # All enrollments from the time of the merge will be moved back to where they
   # were. Enrollments created since the time of the merge that were created by
-  # sis_import will go to the user that owns that sis_id used for the import.
+  # SIS ID will go to the user that owns that sis_id used for the import.
   # Other new enrollments will remain on the destination_user.
   # Everything that is tied to the destination_user at the course level relating
   # to an enrollment is moved to the from_user. When both users are in the same
@@ -2819,9 +1866,7 @@ class UsersController < ApplicationController
   #
   # Other notes:
   # Access Tokens are moved back on split.
-  # Conversations are moved back on split.
   # Favorites that existing at the time of merge are moved back on split.
-  # LTI ids are restored to how they were prior to merge.
   #
   # @example_request
   #     curl https://<canvas>/api/v1/users/<user_id>/split \
@@ -2920,60 +1965,6 @@ class UsersController < ApplicationController
     render json: { invited_users:, errored_users: }
   end
 
-  # @API Get a Pandata Events jwt token and its expiration date
-  #
-  # Returns a jwt auth and props token that can be used to send events to
-  # Pandata.
-  #
-  # NOTE: This is currently only available to the mobile developer keys.
-  #
-  # @argument app_key [String]
-  #   The pandata events appKey for this mobile app
-  #
-  # @example_request
-  #     curl https://<canvas>/api/v1/users/self/pandata_events_token \
-  #          -X POST \
-  #          -H 'Authorization: Bearer <token>'
-  #          -F 'app_key=MOBILE_APPS_KEY' \
-  #
-  # @example_response
-  #   {
-  #     "url": "https://example.com/pandata/events"
-  #     "auth_token": "wek23klsdnsoieioeoi3of9deeo8r8eo8fdn",
-  #     "props_token": "paowinefopwienpfiownepfiownepfownef",
-  #     "expires_at": 1521667783000,
-  #   }
-  def pandata_events_token
-    dk_ids = Setting.get("pandata_events_token_allowed_developer_key_ids", "").split(",")
-    token_prefixes = Setting.get("pandata_events_token_prefixes", "ios,android").split(",")
-
-    unless @access_token
-      return render json: { message: "Access token required" }, status: :bad_request
-    end
-
-    unless dk_ids.include?(@access_token.global_developer_key_id.to_s)
-      return render json: { message: "Developer key not authorized" }, status: :forbidden
-    end
-
-    service = PandataEvents::CredentialService.new(app_key: params[:app_key], valid_prefixes: token_prefixes)
-    props_body = {
-      user_id: @current_user.global_id,
-      shard: @domain_root_account.shard.id,
-      root_account_id: @domain_root_account.local_id,
-      root_account_uuid: @domain_root_account.uuid
-    }
-
-    expires_at = 1.day.from_now
-    render json: {
-      url: PandataEvents.endpoint,
-      auth_token: service.auth_token(@current_user.global_id, expires_at:, cache: false),
-      props_token: service.token(props_body),
-      expires_at: expires_at.to_f * 1000
-    }
-  rescue PandataEvents::Errors::InvalidAppKey
-    render json: { message: "Invalid app key" }, status: :bad_request
-  end
-
   # @API Get a users most recently graded submissions
   # Returns a list of the user's most recently graded submissions.
   # @example_request
@@ -2998,7 +1989,7 @@ class UsersController < ApplicationController
       only_published_assignments = value_to_boolean(params[:only_published_assignments])
 
       # Plannable Bookmarker enables descending order
-      bookmarker = Plannable::Bookmarker.new(Submission, true, :graded_at, :id)
+      bookmarker = SortableBookmarker.new(Submission, true, :graded_at, :id)
       Shard.with_each_shard(@user.associated_shards) do
         submissions = if only_current_enrollments
                         Submission.joins(assignment: { course: :student_enrollments }).merge(Enrollment.current.for_user(@user))
@@ -3043,7 +2034,6 @@ class UsersController < ApplicationController
   def show_k5_dashboard
     # reload @current_user to make sure we get a current value for their :elementary_dashboard_disabled preference
     @current_user.reload
-    observed_users(@current_user, session) if @current_user.roles(@domain_root_account).include?("observer")
     render json: { show_k5_dashboard: k5_user?, use_classic_font: use_classic_font? }
   end
 
@@ -3058,16 +2048,6 @@ class UsersController < ApplicationController
     last_comment_dates = SubmissionCommentInteraction.in_course_between(course, teacher.id, ids)
     last_comment_dates.each do |(user_id, _author_id), date|
       next unless (student = data[user_id])
-
-      student[:last_interaction] = [student[:last_interaction], date].compact.max
-    end
-    scope = ConversationMessage
-            .joins(:conversation_message_participants)
-            .where("conversation_messages.author_id = ? AND conversation_message_participants.user_id IN (?) AND NOT conversation_messages.generated", teacher, ids)
-    # fake_arel can't pass an array in the group by through the scope
-    last_message_dates = scope.group(["conversation_message_participants.user_id", "conversation_messages.author_id"]).maximum(:created_at)
-    last_message_dates.each do |key, date|
-      next unless (student = data[key.first.to_i])
 
       student[:last_interaction] = [student[:last_interaction], date].compact.max
     end
@@ -3089,52 +2069,15 @@ class UsersController < ApplicationController
     Canvas::ICU.collate_by(data.values) { |e| e[:enrollment].user.sortable_name }
   end
 
-  def require_self_registration
+  def require_login_management
     get_context
-    @context = @domain_root_account || Account.default unless @context.is_a?(Account)
+    return head :forbidden unless @context.is_a?(Account)
+
     @context = @context.root_account
-    unless @context.grants_right?(@current_user, session, :manage_user_logins) ||
-           @context.self_registration_allowed_for?(params[:user] && params[:user][:initial_enrollment_type])
-      flash[:error] = t("no_self_registration", "Self registration has not been enabled for this account")
-      respond_to do |format|
-        format.html { redirect_to root_url }
-        format.json { render json: {}, status: :forbidden }
-      end
-      false
-    end
+    authorized_action(@context, @current_user, :manage_user_logins)
   end
 
   private
-
-  def load_dashboard_learning_agent_env
-    return unless @current_user
-    return unless @current_user.associated_root_accounts
-                               .any? { |a| a.feature_allowed?(:athena_learning_agent_button) }
-
-    has_flagged_course = Rails.cache.fetch_with_batched_keys(
-      "learning_agent_dashboard/v1",
-      batch_object: @current_user,
-      batched_keys: :enrollments,
-      expires_in: 5.minutes
-    ) do
-      @current_user.enrollments
-                   .active_by_date
-                   .where(type: "StudentEnrollment")
-                   .preload(:course)
-                   .any? { |e| e.course.feature_enabled?(:athena_learning_agent_button) }
-    end
-    load_learning_agent_env if has_flagged_course
-  end
-
-  def google_drive_client
-    settings = Canvas::Plugin.find(:google_drive).try(:settings) || {}
-    client_secrets = {
-      client_id: settings[:client_id],
-      client_secret: settings[:client_secret_dec],
-      redirect_uri: settings[:redirect_uri]
-    }.with_indifferent_access
-    GoogleDrive::Client.create(client_secrets)
-  end
 
   def generate_grading_period_id(period_id)
     # nil and '' will get converted to 0 in the .to_i call
@@ -3146,28 +2089,10 @@ class UsersController < ApplicationController
     render(json: { new_user_tutorial_statuses: { collapsed: user.new_user_tutorial_statuses } })
   end
 
-  def authenticate_observee
-    Pseudonym.authenticate(params[:observee] || {},
-                           [@domain_root_account.id] + @domain_root_account.trusted_account_ids)
-  end
-
   def grades_for_presenter(presenter, grading_periods)
     grades = {
-      student_enrollments: {},
-      observed_enrollments: {}
+      student_enrollments: {}
     }
-    grouped_observed_enrollments = presenter.observed_enrollments.group_by(&:course_id)
-    grouped_observed_enrollments.each do |course_id, enrollments|
-      grading_period_id = generate_grading_period_id(
-        grading_periods.dig(course_id, :selected_period_id)
-      )
-      grades[:observed_enrollments][course_id] = {}
-      grades[:observed_enrollments][course_id] = grades_from_enrollments(
-        enrollments,
-        grading_period_id:
-      )
-    end
-
     presenter.student_enrollments.each do |course, enrollment|
       grading_period_id = generate_grading_period_id(
         grading_periods.dig(course.id, :selected_period_id)
@@ -3182,24 +2107,10 @@ class UsersController < ApplicationController
     grades
   end
 
-  def grades_from_enrollments(enrollments, grading_period_id: nil)
-    grades = {}
-    opts = { grading_period_id: } if grading_period_id
-    enrollments.each do |enrollment|
-      grades[enrollment.user_id] = if enrollment.course.grants_any_right?(@user, :manage_grades, :view_all_grades)
-                                     enrollment.computed_current_score(opts)
-                                   else
-                                     enrollment.effective_current_score(opts)
-                                   end
-    end
-    grades
-  end
-
   def collected_grading_periods_for_presenter(presenter, course_id, grading_period_id)
-    observer_courses = presenter.observed_enrollments.map(&:course)
     student_courses = presenter.student_enrollments.map(&:first)
     teacher_courses = presenter.teacher_enrollments.map(&:course)
-    courses = observer_courses | student_courses | teacher_courses
+    courses = student_courses | teacher_courses
     grading_periods = {}
 
     courses.each do |course|
@@ -3262,18 +2173,11 @@ class UsersController < ApplicationController
     @user ||= @pseudonym&.user
     @user ||= @context.shard.activate { User.new }
 
-    use_pairing_code = params[:user] && params[:user][:initial_enrollment_type] == "observer" && @domain_root_account.self_registration?
     force_validations = value_to_boolean(params[:force_validations])
     manage_user_logins = @context.grants_right?(@current_user, session, :manage_user_logins)
-    self_enrollment = params[:self_enrollment].present?
-    allow_non_email_pseudonyms = (!force_validations && manage_user_logins) || (self_enrollment && params[:pseudonym_type] == "username")
-    require_password = self_enrollment && allow_non_email_pseudonyms
-    allow_password = require_password || manage_user_logins || use_pairing_code
-
-    notify_policy = Users::CreationNotifyPolicy.new(manage_user_logins, params[:pseudonym])
+    allow_non_email_pseudonyms = !force_validations && manage_user_logins
 
     includes = %w[locale uuid]
-
     cc_params = params[:communication_channel]
 
     if cc_params
@@ -3286,7 +2190,7 @@ class UsersController < ApplicationController
         role.grants_right?(@current_user, :manage_students)
       end
 
-      if can_manage_students || use_pairing_code
+      if can_manage_students
         skip_confirmation = value_to_boolean(cc_params[:skip_confirmation])
       end
 
@@ -3309,19 +2213,11 @@ class UsersController < ApplicationController
                             :short_name,
                             :sortable_name,
                             :time_zone,
-                            :show_user_services,
                             :avatar_image,
                             :subscribe_to_emails,
                             :locale,
                             :bio,
-                            :terms_of_use,
-                            :self_enrollment_code,
-                            :initial_enrollment_type)
-      if self_enrollment && user_params[:self_enrollment_code]
-        user_params[:self_enrollment_code].strip!
-      else
-        user_params.delete(:self_enrollment_code)
-      end
+                            :terms_of_use)
 
       @user.attributes = user_params
       accepted_terms = params[:user].delete(:terms_of_use)
@@ -3331,44 +2227,17 @@ class UsersController < ApplicationController
     @user.name ||= params[:pseudonym][:unique_id]
     skip_registration = manage_user_logins && value_to_boolean(params[:user].try(:[], :skip_registration))
     unless @user.registered?
-      @user.workflow_state = if require_password || skip_registration
-                               # no email confirmation required (self_enrollment_code and password
-                               # validations will ensure everything is legit)
-                               "registered"
-                             elsif notify_policy.is_self_registration? && @user.registration_approval_required?
-                               "pending_approval"
-                             else
-                               "pre_registered"
-                             end
+      @user.workflow_state = skip_registration ? "registered" : "pre_registered"
       @user.root_account_ids = [@domain_root_account.id]
     end
-    @recaptcha_errors = nil
     if force_validations || !manage_user_logins
       @user.require_acceptance_of_terms = @domain_root_account.terms_required?
       @user.require_presence_of_name = true
-      @user.require_self_enrollment_code = self_enrollment
       @user.validation_root_account = @domain_root_account
-      @recaptcha_errors = validate_recaptcha(params["g-recaptcha-response"])
-    end
-
-    @invalid_observee_creds = nil
-    @invalid_observee_code = nil
-    if @user.initial_enrollment_type == "observer"
-      @pairing_code = find_observer_pairing_code(params[:pairing_code]&.[](:code))
-      if @pairing_code.nil?
-        @invalid_observee_code = ObserverPairingCode.new
-        @invalid_observee_code.errors.add("code", "invalid")
-      else
-        @observee = @pairing_code.user
-        # If the user is using a valid pairing code, we don't need recaptcha
-        # Just clear out any errors it may have generated
-        @recaptcha_errors = nil
-      end
     end
 
     @pseudonym ||= @user.pseudonyms.build(account: @context)
     @pseudonym.account.email_pseudonyms = !allow_non_email_pseudonyms
-    @pseudonym.require_password = require_password
     # pre-populate the reverse association
     @pseudonym.user = @user
 
@@ -3379,12 +2248,6 @@ class UsersController < ApplicationController
                        end
     # don't require password_confirmation on api calls
     pseudonym_params[:password_confirmation] = pseudonym_params[:password] if api_request?
-    # don't allow password setting for new users that are not self-enrolling
-    # in a course (they need to go the email route)
-    unless allow_password
-      pseudonym_params.delete(:password)
-      pseudonym_params.delete(:password_confirmation)
-    end
     password_provided = @pseudonym.new_record? && pseudonym_params.key?(:password)
     if password_provided && @user.workflow_state == "pre_registered"
       @user.workflow_state = "registered"
@@ -3409,36 +2272,16 @@ class UsersController < ApplicationController
       @cc.confirmation_redirect = cc_confirmation_redirect
     end
 
-    save_user = @recaptcha_errors.nil? && @user.valid? && @pseudonym.valid? && (@invalid_observee_creds.nil? & @invalid_observee_code.nil?)
+    save_user = @user.valid? && @pseudonym.valid?
 
-    message_sent = User.transaction do
+    User.transaction do
       if save_user
-        # saving the user takes care of the @pseudonym and @cc, so we can't call
-        # save_without_session_maintenance directly. we don't want to auto-log-in
-        # unless the user is registered/pre_registered (if the latter, he still
-        # needs to confirm his email and set a password, otherwise he can't get
-        # back in once his session expires)
-        if @current_user
-          @pseudonym.send(:skip_session_maintenance=, true)
-        else # automagically logged in
-          PseudonymSession.new(@pseudonym).save unless @pseudonym.new_record?
-        end
-
+        @pseudonym.send(:skip_session_maintenance=, true)
         @user.save!
         # Explicitly save communication channel if it exists (especially when reactivating a retired CC)
         # @user.save! only auto-saves new associated records, not existing ones that were found and modified
         @cc.save! if @cc&.changed?
 
-        if @observee && !@user.as_observer_observation_links.where(user_id: @observee, root_account: @context).exists?
-          UserObservationLink.create_or_restore(student: @observee, observer: @user, root_account: @context)
-          @pairing_code&.destroy
-        end
-
-        if notify_policy.is_self_registration?
-          registration_params = params.fetch(:user, {}).merge(remote_ip: request.remote_ip, cookies:)
-          @user.new_registration(registration_params)
-        end
-        notify_policy.dispatch!(@user, @pseudonym, @cc) if @cc && !skip_confirmation
       end
     end
 
@@ -3446,44 +2289,15 @@ class UsersController < ApplicationController
       data = if api_request?
                user_json(@user, @current_user, session, includes)
              else
-               { user: @user, pseudonym: @pseudonym, channel: @cc, message_sent:, course: @user.self_enrollment_course }
+               { user: @user, pseudonym: @pseudonym, channel: @cc, message_sent: false }
              end
-
-      # if they passed a destination, and it matches the current canvas installation,
-      # add a session_token to it for the newly created user and return it
-      begin
-        if params[:destination] && password_provided &&
-           _routes.recognize_path(params[:destination]) &&
-           (uri = URI.parse(params[:destination])) &&
-           uri.host == request.host &&
-           uri.port == request.port
-
-          # add session_token to the query
-          qs = URI.decode_www_form(uri.query || "")
-          qs.delete_if { |(k, _v)| k == "session_token" }
-          qs << ["session_token", SessionToken.new(@pseudonym.id)]
-          uri.query = URI.encode_www_form(qs)
-
-          data["destination"] = uri.to_s
-        end
-      rescue ActionController::RoutingError, URI::InvalidURIError
-        # ignore
-      end
-
-      if !data.key?("destination") && (oauth = session[:oauth2])
-        provider = Canvas::OAuth::Provider.new(oauth[:client_id], oauth[:redirect_uri], oauth[:scopes], oauth[:purpose])
-        data["destination"] = Canvas::OAuth::Provider.confirmation_redirect(self, provider, @user).to_s
-      end
 
       render(json: data)
     else
       errors = {
         errors: {
           user: ::Api::Errors::Reporter.to_json(@user.errors)[:errors],
-          pseudonym: @pseudonym ? ::Api::Errors::Reporter.to_json(@pseudonym.errors)[:errors] : {},
-          observee: @invalid_observee_creds ? ::Api::Errors::Reporter.to_json(@invalid_observee_creds.errors)[:errors] : {},
-          pairing_code: @invalid_observee_code ? ::Api::Errors::Reporter.to_json(@invalid_observee_code.errors)[:errors] : {},
-          recaptcha: @recaptcha_valid ? nil : @recaptcha_errors
+          pseudonym: @pseudonym ? ::Api::Errors::Reporter.to_json(@pseudonym.errors)[:errors] : {}
         }
       }
       render json: errors, status: :bad_request
@@ -3509,32 +2323,6 @@ class UsersController < ApplicationController
     end
   end
 
-  def find_observer_pairing_code(pairing_code)
-    ObserverPairingCode.active.where(code: pairing_code).first
-  end
-
-  def validate_recaptcha(recaptcha_response)
-    # if there is no recaptcha key or recaptcha is disabled, don't do anything
-    return nil unless recaptcha_enabled?
-    # Authenticated API requests do not require a captcha
-    return nil unless @access_token.nil?
-
-    response = CanvasHttp.post("https://www.google.com/recaptcha/api/siteverify", form_data: {
-                                 secret: Rails.application.credentials.dig(:recaptcha_keys, :server_key),
-                                 response: recaptcha_response
-                               })
-
-    if response && response.code == "200"
-      parsed = JSON.parse(response.body)
-      return { errors: parsed["error-codes"] } unless parsed["success"]
-      return { errors: ["invalid-hostname"] } unless parsed["hostname"] == request.host
-
-      nil
-    else
-      raise "Error connecting to recaptcha #{response}"
-    end
-  end
-
   def locale_dates_for(course, current_course)
     return { start_at_locale: nil, end_at_locale: nil } unless current_course&.locale.present?
 
@@ -3544,145 +2332,5 @@ class UsersController < ApplicationController
         end_at_locale: datetime_string(course.conclude_at, :verbose, nil, shorten_midnight: true)
       }
     end
-  end
-
-  def fetch_courses_with_grades(observed_user = nil)
-    target_user = observed_user || @current_user
-
-    # Use menu_courses to get filtered course list (handles favorites, invited enrollments, etc.)
-    # Pass limit directly to menu_courses for thread-safe, request-isolated behavior
-    courses = target_user.menu_courses(nil, { observee_user: observed_user, limit: 50 })
-
-    return [] if courses.empty?
-
-    # Preload enrollments and scores for efficient querying
-    course_ids = courses.map(&:id)
-    enrollments_by_course = target_user.enrollments
-                                       .not_deleted
-                                       .shard(target_user.in_region_associated_shards)
-                                       .where(course_id: course_ids)
-                                       .preload(:scores, :enrollment_state, :course_section)
-                                       .index_by(&:course_id)
-
-    # Filter courses for grade widget display
-    # While menu_courses provides navigation courses (includes invited, homerooms, etc.),
-    # the grade widget should only show courses with active enrollments and meaningful grades
-    courses = courses.reject do |course|
-      enrollment = enrollments_by_course[course.id]
-
-      # Exclude if no enrollment
-      next true if enrollment.nil?
-
-      # Exclude if enrollment is invited/pending
-      next true if %w[invited creation_pending].include?(enrollment.workflow_state)
-
-      # Exclude if enrollment dates are in the past
-      next true if enrollment.respond_to?(:section_or_course_date_in_past?) && enrollment.section_or_course_date_in_past?
-
-      # Exclude homeroom courses (no grades to display)
-      next true if course.homeroom_course?
-
-      false
-    end
-
-    # For observers: only show courses where observer has enrollment linked to this specific student
-    if observed_user
-      observer_linked_course_ids = @current_user.cached_course_ids_for_observed_user(observed_user)
-      courses = courses.select { |c| observer_linked_course_ids.include?(c.id) }
-    end
-
-    return [] if courses.empty?
-
-    # Update course_ids after filtering
-    course_ids = courses.map(&:id)
-
-    # For observers, get observer's enrollments to check read_grades permission
-    observer_enrollments_by_course = if target_user.id == @current_user.id
-                                       {}
-                                     else
-                                       @current_user.enrollments
-                                                    .not_deleted
-                                                    .shard(@current_user.in_region_associated_shards)
-                                                    .where(
-                                                      course_id: course_ids,
-                                                      type: "ObserverEnrollment",
-                                                      associated_user_id: observed_user.id
-                                                    )
-                                                    .index_by(&:course_id)
-                                     end
-
-    course_data = courses.filter_map do |course|
-      enrollment = enrollments_by_course[course.id]
-      next unless enrollment
-
-      # Check grade visibility
-      can_read_grades = if target_user.id == @current_user.id
-                          !course.hide_final_grades? || course.grants_any_right?(@current_user, :view_all_grades, :manage_grades)
-                        else
-                          observer_enrollment = observer_enrollments_by_course[course.id]
-                          observer_enrollment&.grants_right?(@current_user, :read_grades) || course.grants_any_right?(@current_user, :view_all_grades, :manage_grades)
-                        end
-
-      # Get grade data if visible
-      display_grade = nil
-      grading_scheme = "percentage"
-      last_updated = nil
-
-      if can_read_grades
-        display_grade = enrollment.effective_current_score(course_score: true)
-        course_score = enrollment.find_score(course_score: true)
-        last_updated = course_score&.updated_at
-
-        if course.grading_standard_enabled? && course.grading_standard
-          grading_scheme = course.grading_standard.data
-        end
-      end
-
-      nickname = @current_user.course_nickname(course)
-      {
-        courseId: course.id.to_s,
-        courseCode: course.course_code || "N/A",
-        courseName: nickname || course.name,
-        originalName: course.name,
-        currentGrade: display_grade,
-        gradingScheme: grading_scheme,
-        lastUpdated: last_updated&.iso8601,
-        courseColor: @current_user.custom_colors[course.asset_string],
-        term: course.enrollment_term&.name,
-        image: course.image
-      }
-    end
-
-    course_data.sort_by { |course| course[:courseName].downcase }
-  end
-
-  def should_show_widget_dashboard?
-    return false if k5_user?
-
-    # Educators with the educator_dashboard flag bypass the widget_dashboard
-    # flag check — the educator_dashboard flag itself is their opt-in
-    return true if should_show_educator_dashboard?
-
-    # Single feature flag lookup to avoid redundant queries
-    flag = @domain_root_account&.lookup_feature_flag(:widget_dashboard)
-    return false unless flag&.enabled? || flag&.can_override?
-
-    # Check user preference (pass flag to avoid re-lookup)
-    return false unless @current_user.prefers_widget_dashboard?(@domain_root_account, flag)
-
-    if @current_user.observer_enrollments.active_or_pending.any?
-      # only show widget dashboard if observer is actively observing a student
-      return true if @selected_observed_user && @selected_observed_user != @current_user
-    elsif !@current_user.active_non_student_enrollment? && !@current_user.account_membership?
-      return true
-    end
-    false
-  end
-
-  def should_show_educator_dashboard?
-    return false if k5_user?
-    return false unless @domain_root_account&.feature_enabled?(:educator_dashboard)
-
-    @current_user.educator_dashboard_user?
   end
 end

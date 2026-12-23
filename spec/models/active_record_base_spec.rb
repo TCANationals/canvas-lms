@@ -388,10 +388,10 @@ describe ActiveRecord::Base do
       arr2 = ["4", "5;", nil, "string with \t tab and \n newline and slash \\"]
       now = Time.now.utc
       DeveloperKey.bulk_insert [
-        { name: "bulk_insert_1", workflow_state: "registered", redirect_uris: arr1, root_account_id: Account.default.id, created_at: now, updated_at: now },
-        { name: "bulk_insert_2", workflow_state: "registered", redirect_uris: arr2, root_account_id: Account.default.id, created_at: now, updated_at: now }
+        { name: "bulk_insert_1", workflow_state: "registered", allowed_audiences: arr1, root_account_id: Account.default.id, created_at: now, updated_at: now },
+        { name: "bulk_insert_2", workflow_state: "registered", allowed_audiences: arr2, root_account_id: Account.default.id, created_at: now, updated_at: now }
       ]
-      names = DeveloperKey.order(:name).pluck(:redirect_uris)
+      names = DeveloperKey.order(:name).pluck(:allowed_audiences)
       expect(names).to include(arr1.map(&:to_s))
       expect(names).to include(arr2)
     end
@@ -888,16 +888,15 @@ describe ActiveRecord::Base do
 
     it "does bare update for negated boolean condition" do
       assert_bare_update do
-        Assignment.where.not(grader_comments_visible_to_graders: true)
-                  .where.not(grader_names_visible_to_final_grader: true)
+        Assignment.where.not(omit_from_final_grade: true)
+                  .where.not(hide_in_gradebook: true)
                   .in_batches.update_all(
-                    grader_comments_visible_to_graders: true,
-                    grader_names_visible_to_final_grader: true
+                    omit_from_final_grade: true,
+                    hide_in_gradebook: true
                   )
       end
     end
   end
-
   describe "add_index" do
     it "raises an error on too long of name" do
       name = "some_really_long_name_" * 10
@@ -982,7 +981,7 @@ describe ActiveRecord::Base do
     it "does not reload the base association for polymorphic associations" do
       c = Course.create!(name: "some name")
       Course.where(id: c).update_all(name: "sadness")
-      expect(c.discussion_topics.temp_record.course.name).to eq c.name
+      expect(c.assignments.temp_record.context.name).to eq c.name
     end
   end
 

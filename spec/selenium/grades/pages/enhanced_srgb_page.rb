@@ -32,14 +32,6 @@ class EnhancedSRGB
       f('[data-testid="student_and_assignment_grade_input"]')
     end
 
-    def reply_to_topic_grade_input
-      f('[data-testid="student_and_reply_to_topic_assignment_grade_input"]')
-    end
-
-    def reply_to_entry_grade_input
-      f('[data-testid="student_and_reply_to_entry_assignment_grade_input"]')
-    end
-
     def submission_late_penalty_label
       f('[data-testid="submission_late_penalty_label"]')
     end
@@ -52,24 +44,8 @@ class EnhancedSRGB
       f('[data-testid="student_and_assignment_grade_select"]')
     end
 
-    def pass_fail_reply_to_topic_grade_select
-      f('[data-testid="student_and_reply_to_topic_assignment_grade_select"]')
-    end
-
-    def pass_fail_reply_to_entry_grade_select
-      f('[data-testid="student_and_reply_to_entry_assignment_grade_select"]')
-    end
-
     def out_of_text
       f('[data-testid="student_and_assignment_grade_out_of_text"]')
-    end
-
-    def out_of_text_reply_to_topic
-      f('[data-testid="student_and_reply_to_topic_assignment_grade_out_of_text"]')
-    end
-
-    def out_of_text_reply_to_entry
-      f('[data-testid="student_and_reply_to_entry_assignment_grade_out_of_text"]')
     end
 
     def excuse_checkbox
@@ -110,22 +86,6 @@ class EnhancedSRGB
 
     def submission_details_grade_input
       f('[data-testid="submission_details_grade_input"]')
-    end
-
-    def submission_details_reply_to_topic_assignment_grade_input
-      f('[data-testid="submission_details_reply_to_topic_assignment_grade_input"]')
-    end
-
-    def submission_details_reply_to_entry_assignment_grade_input
-      f('[data-testid="submission_details_reply_to_entry_assignment_grade_input"]')
-    end
-
-    def submission_details_reply_to_topic_assignment_grade_select
-      f('[data-testid="submission_details_reply_to_topic_assignment_grade_select"]')
-    end
-
-    def submission_details_reply_to_entry_assignment_grade_select
-      f('[data-testid="submission_details_reply_to_entry_assignment_grade_select"]')
     end
 
     def submission_details_assignment_name
@@ -324,18 +284,6 @@ class EnhancedSRGB
       f('[data-testid="assignment-min"]')
     end
 
-    def message_students_button
-      f('[data-testid="message-students-who-button"]')
-    end
-
-    def message_students_input
-      f('[data-testid="message-input"]')
-    end
-
-    def message_students_submit_button
-      f('[data-testid="send-message-button"]')
-    end
-
     def download_submissions_button
       f('[data-testid="download-all-submissions-button"]')
     end
@@ -375,16 +323,6 @@ class EnhancedSRGB
     def enter_grade(grade)
       replace_content(main_grade_input, grade)
       tab_out_of_input(main_grade_input)
-    end
-
-    def enter_reply_to_topic_grade(grade)
-      replace_content(reply_to_topic_grade_input, grade)
-      tab_out_of_input(reply_to_topic_grade_input)
-    end
-
-    def enter_reply_to_entry_grade(grade)
-      replace_content(reply_to_entry_grade_input, grade)
-      tab_out_of_input(reply_to_entry_grade_input)
     end
 
     def enter_override_grade(grade)

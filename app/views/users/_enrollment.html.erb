@@ -42,13 +42,6 @@
       style="word-break: break-word">
       <%= Enrollment.workflow_readable_type(enrollment.readable_state_based_on_date) %>,
       <%= t("Enrolled as: %{enrollment_type}", enrollment_type: enrollment.readable_role_name) %>
-      <% if enrollment.temporary_enrollment? && enrollment.start_at && enrollment.end_at %>
-        <%= t("| %{start_at} - %{end_at}", start_at: datetime_string(enrollment.start_at), end_at: datetime_string(enrollment.end_at)) %>
-        <%= t("| %{provider}", provider: enrollment.temporary_enrollment_source_user.name) %>
-      <% end %>
-      <% if enrollment.associated_user %>
-        <%= t('linked_to_user', '(Linked to %{user_name})', :user_name => enrollment.associated_user.name) %>
-      <% end %>
     </span>
   </a>
   <span style="float: <%= direction('right') %>; margin-<%= direction('right') %>: 5px; margin-top: 3px;">

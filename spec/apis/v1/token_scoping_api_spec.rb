@@ -41,8 +41,6 @@ describe "ApplicationController Token Scoping", type: :request do
         "url:PUT|/api/v1/courses/:course_id/quizzes/:id"
       ]
     end
-    let(:account) { course.account }
-    let(:developer_key) { account.developer_keys.create!(require_scopes: true, scopes: valid_scopes, name: "Test Developer Key") }
 
     before(:once) do
       course_with_teacher(user: user_with_pseudonym, active_all: true)
@@ -50,13 +48,30 @@ describe "ApplicationController Token Scoping", type: :request do
 
     before { enable_developer_key_account_binding!(developer_key) }
 
-    context "Verificient lti" do
+    context "with a scoped service token" do
       let(:access_token) do
         AccessToken.create!(
           user:,
           developer_key:,
           scopes: valid_scopes
         )
+      end
+
+      it "denies routes allowed by the key but not granted to the token" do
+        access_token.update!(scopes: ["url:GET|/api/v1/courses/:id"])
+        headers = { "Authorization" => "Bearer #{access_token.full_token}" }
+
+        get "/api/v1/courses/#{course.id}", headers: headers
+        expect(response).to have_http_status(:ok)
+
+        get "/api/v1/courses/#{course.id}/users", headers: headers
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it "denies all API access when the key requires scopes and none are granted" do
+        access_token.update!(scopes: [])
+        get "/api/v1/courses/#{course.id}", headers: { "Authorization" => "Bearer #{access_token.full_token}" }
+        expect(response).to have_http_status(:unauthorized)
       end
 
       it "validates access token" do

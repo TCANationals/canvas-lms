@@ -50,7 +50,7 @@ module Api::V1::User
     end
   end
 
-  def user_json(user, current_user, session, includes = [], context = @context, enrollments = nil, excludes = [], enrollment = nil, tool_includes: [], grading_period: nil)
+  def user_json(user, current_user, session, includes = [], context = @context, enrollments = nil, excludes = [], enrollment = nil, grading_period: nil)
     includes ||= []
     excludes ||= []
     api_json(user, current_user, session, API_USER_JSON_OPTS).tap do |json|
@@ -67,17 +67,12 @@ module Api::V1::User
         type = includes.include?("deleted_pseudonyms") ? :exact : :implicit
         pseudonym = SisPseudonym.for(user, sis_context, type:, require_sis: false, root_account: @domain_root_account, in_region: true, current_user:)
         enrollment_json_opts[:sis_pseudonym] = pseudonym if pseudonym&.sis_user_id
-        # the sis fields on pseudonym are poorly named -- sis_user_id is
-        # the id in the SIS import data, where on every other table
-        # that's called sis_source_id.
-
         if user_can_read_sis_data?(current_user, context)
           json[:sis_user_id] = pseudonym&.sis_user_id
           json[:integration_id] = pseudonym&.integration_id
         end
 
         if !excludes.include?("pseudonym") && user_json_is_admin?(context, current_user)
-          json[:sis_import_id] = pseudonym&.sis_batch_id if @domain_root_account.grants_right?(current_user, session, :manage_sis)
           json[:root_account] = HostUrl.context_host(pseudonym&.account) if include_root_account
 
           if pseudonym && context.grants_right?(current_user, session, :view_user_logins)
@@ -112,7 +107,7 @@ module Api::V1::User
       end
       # include a permissions check here to only allow teachers and admins
       # to see user email addresses.
-      if tool_includes.include?("email") || (includes.include?("email") && !excludes.include?("personal_info") && context.grants_right?(current_user, session, :read_email_addresses))
+      if (includes.include?("email") && !excludes.include?("personal_info") && context.grants_right?(current_user, session, :read_email_addresses))
         json[:email] = user.email
       end
 
@@ -167,22 +162,12 @@ module Api::V1::User
         json[:terms_of_use] = !!user.preferences[:accepted_terms]
       end
 
-      if includes.include?("custom_links")
-        json[:custom_links] = roster_user_custom_links(user)
-      end
-
       if includes.include?("time_zone")
         zone = user.time_zone || @domain_root_account.try(:default_time_zone) || Time.zone
         json[:time_zone] = zone.name
       end
 
-      if tool_includes.include?("lti_id") || includes.include?("lti_id")
-        json[:lti_id] = Lti::V1p1::Asset.old_id_for_user_in_context(user, context) || user.lti_context_id
-      end
-
       if includes.include?("uuid")
-        past_uuid = UserPastLtiId.uuid_for_user_in_context(user, context)
-        json[:past_uuid] = past_uuid unless past_uuid == user.uuid
         json[:uuid] = user.uuid
         json[:account_uuid] = @domain_root_account&.uuid
       end
@@ -208,7 +193,6 @@ module Api::V1::User
 
   # this mini-object is used for secondary user responses, when we just want to
   # provide enough information to display a user.
-  # for instance, discussion entries return this json as a sub-object.
   #
   # if parent_context is given, the html_url will be scoped to that context, so:
   #   /courses/X/users/Y
@@ -244,14 +228,6 @@ module Api::V1::User
     hash
   end
 
-  def anonymous_user_display_json(submission, assignment)
-    {
-      anonymous_id: submission.anonymous_id,
-      avatar_image_url: User.default_avatar_fallback,
-      display_name: assignment.anonymous_student_identities.dig(submission.user_id, :name)
-    }
-  end
-
   # optimization hint, currently user only needs to pull pseudonyms from the db
   # if a site admin is making the request or they can manage_students
   def user_json_is_admin?(context = @context, current_user = @current_user)
@@ -278,9 +254,6 @@ module Api::V1::User
                                 user_id
                                 course_id
                                 course_section_id
-                                associated_user_id
-                                temporary_enrollment_source_user_id
-                                temporary_enrollment_pairing_id
                                 limit_privileges_to_course_section
                                 workflow_state
                                 updated_at
@@ -290,12 +263,8 @@ module Api::V1::User
                                 type].freeze
 
   def enrollment_json(enrollment, user, session, includes: [], opts: {}, excludes: [])
-    only = API_ENROLLMENT_JSON_OPTS.dup
+    only = API_ENROLLMENT_JSON_OPTS
     only = only.without(:course_section_id) if excludes.include?("course_section_id")
-    temp_enrollments_enabled = enrollment.course.root_account.feature_enabled?(:temporary_enrollments)
-    unless temp_enrollments_enabled
-      only = only.without(:temporary_enrollment_source_user_id, :temporary_enrollment_pairing_id)
-    end
     api_json(enrollment, user, session, only:).tap do |json|
       json[:enrollment_state] = json.delete("workflow_state")
       if enrollment.course.workflow_state == "deleted" || enrollment.course_section.workflow_state == "deleted"
@@ -307,9 +276,6 @@ module Api::V1::User
         json[:last_activity_at] = enrollment.last_activity_at
         json[:last_attended_at] = enrollment.last_attended_at
         json[:total_activity_time] = enrollment.total_activity_time
-      end
-      if enrollment.root_account.grants_right?(user, session, :manage_sis)
-        json[:sis_import_id] = enrollment.sis_batch_id
       end
       if enrollment.student?
         json[:grades] = grades_hash(enrollment, user, includes, opts)
@@ -337,24 +303,9 @@ module Api::V1::User
       user_includes = includes & %w[avatar_url group_ids uuid email]
 
       json[:user] = user_json(enrollment.user, user, session, user_includes, @context, nil, []) if includes.include?(:user) && enrollment.user
-      if includes.include?("locked")
-        lockedbysis = enrollment.defined_by_sis?
-        lockedbysis &&= !enrollment.course.account.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis)
-        json[:locked] = lockedbysis
-      end
-      if includes.include?("observed_users") && enrollment.observer? && enrollment.associated_user && !enrollment.associated_user.deleted?
-        json[:observed_user] = user_json(enrollment.associated_user, user, session, user_includes, @context, enrollment.associated_user.not_ended_enrollments.all_student.shard(enrollment).where(course_id: enrollment.course_id), grading_period: opts[:grading_period])
-      end
+      json[:locked] = false if includes.include?("locked")
       if includes.include?("can_be_removed")
-        json[:can_be_removed] = (!enrollment.defined_by_sis? || context.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis)) &&
-                                enrollment.can_be_deleted_by(@current_user, @context, session)
-      end
-      if includes.include?("temporary_enrollment_providers") && enrollment.temporary_enrollment_source_user_id
-        provider = api_find(User, enrollment.temporary_enrollment_source_user_id)
-        json[:temporary_enrollment_provider] = user_json(provider, user, session, user_includes) unless provider.deleted?
-      end
-      if enrollment.temporary_enrollment? && temp_enrollments_enabled
-        json[:temporary_enrollment_display_state] = enrollment.temporary_enrollment_display_state
+        json[:can_be_removed] = enrollment.can_be_deleted_by(@current_user, @context, session)
       end
     end
   end
@@ -415,7 +366,6 @@ module Api::V1::User
 
     (user.id == enrollment.user_id && !course.hide_final_grades?) ||
       course.grants_any_right?(user, :manage_grades, :view_all_grades) ||
-      enrollment.user.grants_right?(user, :read_as_parent) ||
       (enrollment.grants_right?(user, :read_grades) && !course.hide_final_grades?)
   end
 

@@ -51,7 +51,6 @@ describe('assignToUtils', () => {
             visible_to_everyone: true,
             group_category_id: null,
             graded: true,
-            blueprint_date_locks: ['due_dates', 'availability_dates'],
             overrides: [],
           })
         }),
@@ -101,7 +100,6 @@ describe('assignToUtils', () => {
           moduleItemContentId: '1',
           pointsPossible: 10,
           moduleId: '1',
-          isCheckpointed: false,
           isGraded: true,
           cursor: null,
         },

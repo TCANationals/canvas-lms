@@ -28,8 +28,7 @@ module Factories
         course_code: opts[:course_code],
         account:,
         is_public: !!opts[:is_public],
-        enrollment_term_id: opts[:enrollment_term_id],
-        career_learning_library_only: opts[:career_learning_library_only] || false
+        enrollment_term_id: opts[:enrollment_term_id]
       )
       @course.offer! if opts[:active_course] || opts[:active_all]
       if opts[:active_all]
@@ -130,17 +129,6 @@ module Factories
 
   def course_with_teacher_logged_in(opts = {})
     course_with_teacher(opts)
-    user_session(@user)
-  end
-
-  def course_with_observer(opts = {})
-    course_with_user("ObserverEnrollment", opts)
-    @observer = @user
-    @enrollment
-  end
-
-  def course_with_observer_logged_in(opts = {})
-    course_with_observer(opts)
     user_session(@user)
   end
 

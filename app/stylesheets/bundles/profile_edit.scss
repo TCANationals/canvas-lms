@@ -49,57 +49,6 @@
   width: 100%;
 }
 
-#registered_services {
-  .service {
-    font-size: 1.2em;
-    padding: 2px;
-
-    .delete_service_link {
-      display: none;
-    }
-
-    &.service-hover {
-      background-color: #eee;
-      border-radius: 3px;
-    }
-
-    &.service-hover .delete_service_link {
-      display: inline;
-
-      img {
-        width: auto;
-        height: auto;
-      }
-    }
-
-    img {
-      width: 30px;
-      height: 30px;
-    }
-  }
-}
-
-li[id$=service_google_docs] {
-  display: none;
-}
-
-#unregistered_services {
-  .btn {
-    margin: 3px;
-    width: 150px;
-
-    img {
-      vertical-align: middle;
-      width: 30px;
-      height: 30px;
-    }
-  }
-
-  .service a {
-    text-align: direction(left);
-  }
-}
-
 .profile_pic {
   position: relative;
   float: direction(left);
@@ -121,27 +70,6 @@ li[id$=service_google_docs] {
 
   &:hover .icon-edit, &:focus .icon-edit {
     visibility: visible;
-  }
-}
-
-.services-cell {
-  @include desktop-only {
-    & {
-      vertical-align: top;
-      width: 50%;
-    }
-    &:first-of-type {
-      padding-#{direction(right)}: 20px;
-    }
-    &:last-of-type {
-      padding-#{direction(left)}: 20px;
-    }
-  }
-  @include mobile-only {
-    & {
-      width: 100%;
-      display: inline-block;
-    }
   }
 }
 
@@ -305,33 +233,12 @@ li[id$=service_google_docs] {
 
 }
 
-#disable_inbox {
-  vertical-align: top;
-}
-
 a.delete_key_link {
   color: $ic-color-medium-darker;
 }
 .avatar-preview .CanvasCropper {
   max-width: 270px;
-  max-height: 270px;
-  overflow: hidden;
-  .Cropper {
-    max-width: 100%;
-    max-height: 100%;
-  }
-  // this rule does 2 things
-  // 1. makes the cropper-box round
-  // 2. attaches a translucent box shadow that's large
-  //    enough to extend beyond the bounds of the total cropper
-  .Cropper-box {
-    box-shadow: 0px 0px 0px 270px rgba(0,0,0,.7);
-    border-radius: 50%;
-  }
-  // this rule makes the 4 translucent divs that react-cropper
-  // originally used to mask the image transparent, because we don't
-  // need it any more and don't want to double up the mask
-  div[class^="DraggableResizable-"] {
-    background-color: initial !important;
+  .ReactCrop {
+    max-height: 270px;
   }
 }

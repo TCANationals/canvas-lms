@@ -111,10 +111,6 @@
 #           "description": "the date the calling user completed the module (Optional; present only if the caller is a student or if the optional parameter 'student_id' is included)",
 #           "type": "datetime"
 #         },
-#         "publish_final_grade": {
-#           "description": "if the student's final grade for the course should be published to the SIS upon completion of this module",
-#           "type": "boolean"
-#         },
 #         "published": {
 #           "description": "(Optional) Whether this module is published. This field is present only if the caller has permission to view unpublished modules.",
 #           "type": "boolean",
@@ -124,9 +120,6 @@
 #     }
 #
 class ContextModulesApiController < ApplicationController
-  include HorizonMode
-
-  allow_public_horizon_access :index, :show
   before_action :require_context
   before_action :find_student, only: [:index, :show]
   include Api::V1::ContextModule
@@ -183,13 +176,7 @@ class ContextModulesApiController < ApplicationController
         opts[:search_term] = params[:search_term]
       end
 
-      if includes.include?("items") && @context.user_has_been_observer?(@student || @current_user)
-        opts[:observed_student_ids] = ObserverEnrollment.observed_student_ids(context, @student || @current_user)
-      end
-
       opts[:can_view_published] = @context.grants_right?(@student || @current_user, session, :read_as_admin)
-      opts[:can_have_estimated_time] = @context.horizon_course?
-      opts[:can_have_requirement_count] = @context.requirement_count_api_enabled?
       render json: modules_and_progressions.filter_map { |mod, prog| module_json(mod, @student || @current_user, session, prog, includes, opts) }
     end
   end
@@ -227,8 +214,6 @@ class ContextModulesApiController < ApplicationController
       prog = @student ? mod.evaluate_for(@student) : nil
 
       opts = { can_view_published: @context.grants_right?(@current_user, session, :read_as_admin) }
-      opts[:can_have_estimated_time] = @context.horizon_course?
-      opts[:can_have_requirement_count] = @context.requirement_count_api_enabled?
       render json: module_json(mod, @student || @current_user, session, prog, includes, opts)
     end
   end
@@ -339,10 +324,6 @@ class ContextModulesApiController < ApplicationController
   #   Prerequisite modules must precede this module (i.e. have a lower position
   #   value), otherwise they will be ignored
   #
-  # @argument module[publish_final_grade] [Boolean]
-  #   Whether to publish the student's final grade for the course upon
-  #   completion of this module.
-  #
   # @example_request
   #
   #     curl https://<canvas>/api/v1/courses/<course_id>/modules \
@@ -359,13 +340,10 @@ class ContextModulesApiController < ApplicationController
       return render json: { message: "missing module parameter" }, status: :bad_request unless params[:module]
       return render json: { message: "missing module name" }, status: :bad_request unless params[:module][:name].present?
 
-      module_parameters = params.require(:module).permit(:name, :unlock_at, :require_sequential_progress, :publish_final_grade)
+      module_parameters = params.require(:module).permit(:name, :unlock_at, :require_sequential_progress)
 
       @module = @context.context_modules.build(module_parameters)
 
-      if @context.requirement_count_api_enabled? && params[:module][:requirement_count]
-        @module.requirement_count = params[:module][:requirement_count]
-      end
       if (ids = params[:module][:prerequisite_module_ids])
         @module.prerequisites = ids.map { |id| "module_#{id}" }.join(",")
       end
@@ -400,10 +378,6 @@ class ContextModulesApiController < ApplicationController
   #   Prerequisite modules must precede this module (i.e. have a lower position
   #   value), otherwise they will be ignored
   #
-  # @argument module[publish_final_grade] [Boolean]
-  #   Whether to publish the student's final grade for the course upon
-  #   completion of this module.
-  #
   # @argument module[published] [Boolean]
   #   Whether the module is published and visible to students
   #
@@ -423,11 +397,8 @@ class ContextModulesApiController < ApplicationController
     if authorized_action(@module, @current_user, :update)
       return render json: { message: "missing module parameter" }, status: :bad_request unless params[:module]
 
-      module_parameters = params.require(:module).permit(:name, :unlock_at, :require_sequential_progress, :publish_final_grade)
+      module_parameters = params.require(:module).permit(:name, :unlock_at, :require_sequential_progress)
 
-      if @context.requirement_count_api_enabled? && params[:module][:requirement_count]
-        @module.requirement_count = params[:module][:requirement_count]
-      end
       if (ids = params[:module][:prerequisite_module_ids])
         module_parameters[:prerequisites] = if ids.blank?
                                               []

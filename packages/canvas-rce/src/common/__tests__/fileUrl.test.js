@@ -23,7 +23,6 @@ import {
   prepEmbedSrc,
   prepLinkedSrc,
 } from '../fileUrl'
-import RCEGlobals from '../../rce/RCEGlobals'
 
 describe('Common file url utils', () => {
   describe('absoluteToRelativeUrl', () => {
@@ -152,11 +151,6 @@ describe('Common file url utils', () => {
           href: '/files/17/download?download_frd=1&verifier=u17',
           uuid: 'xyzzy',
         }
-        RCEGlobals.getFeatures = jest.fn().mockReturnValue({file_verifiers_for_quiz_links: true})
-      })
-
-      afterEach(() => {
-        RCEGlobals.getFeatures.mockRestore()
       })
 
       it('skips swizzling the url if from a different host', () => {
@@ -165,19 +159,10 @@ describe('Common file url utils', () => {
         expect(result.href).toEqual(fileInfo.href)
       })
 
-      it('does not add file verifiers to Canvas file URLs if the origin is not Canvas and the feature flag is off', () => {
-        RCEGlobals.getFeatures = jest.fn().mockReturnValue({file_verifiers_for_quiz_links: false})
+      it('does not add file verifiers to Canvas file URLs if the origin is not Canvas', () => {
         fileInfo.href = 'http://instructure.com/files/17/download?download_frd=1'
         const result = fixupFileUrl('course', 2, fileInfo, 'http://instructure.com')
         expect(result.href).toEqual('http://instructure.com/courses/2/files/17?wrap=1')
-      })
-
-      it('adds file verifiers to all Canvas file URLs if the origin is not Canvas and the feature flag is on', () => {
-        fileInfo.href = 'http://instructure.com/files/17/download?download_frd=1'
-        const result = fixupFileUrl('course', 2, fileInfo, 'http://instructure.com')
-        expect(result.href).toEqual(
-          'http://instructure.com/courses/2/files/17?wrap=1&verifier=xyzzy',
-        )
       })
 
       it('transforms course file urls', () => {

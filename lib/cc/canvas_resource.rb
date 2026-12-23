@@ -20,17 +20,11 @@
 module CC
   module CanvasResource
     include ModuleMeta
-    include ExternalFeeds
     include AssignmentGroups
     include GradingStandards
     include LatePolicy
-    include LearningOutcomes
     include Rubrics
-    include Events
-    include CoursePaces
-    include BlueprintSettings
     include WebResources
-    include LtiContextControls
     include NavMenuLinks
 
     def add_canvas_non_cc_data
@@ -43,15 +37,10 @@ module CC
       resources = []
       resources << run_and_set_progress(:create_course_settings, nil, I18n.t("course_exports.errors.course_settings", "Failed to export course settings"), migration_id) if export_symbol?(:all_course_settings)
       resources << run_and_set_progress(:create_module_meta, nil, I18n.t("course_exports.errors.module_meta", "Failed to export module meta data"))
-      resources << run_and_set_progress(:create_course_paces, nil, I18n.t("Failed to export course paces"))
-      resources << run_and_set_progress(:create_external_feeds, nil, I18n.t("course_exports.errors.external_feeds", "Failed to export external feeds"))
       resources << run_and_set_progress(:create_assignment_groups, nil, I18n.t("course_exports.errors.assignment_groups", "Failed to export assignment groups"))
       resources << run_and_set_progress(:create_grading_standards, 20, I18n.t("course_exports.errors.grading_standards", "Failed to export grading standards"))
       resources << run_and_set_progress(:create_rubrics, nil, I18n.t("course_exports.errors.rubrics", "Failed to export rubrics"))
-      resources << run_and_set_progress(:create_learning_outcomes, nil, I18n.t("course_exports.errors.learning_outcomes", "Failed to export learning outcomes"))
       resources << run_and_set_progress(:files_meta_path, nil, I18n.t("course_exports.errors.file_meta", "Failed to export file meta data"))
-      resources << run_and_set_progress(:create_events, 25, I18n.t("course_exports.errors.events", "Failed to export calendar events"))
-      resources << run_and_set_progress(:add_lti_context_controls, nil, I18n.t("course_exports.errors.lti_context_controls", "Failed to export LTI context controls"))
       resources << run_and_set_progress(:add_late_policy, nil, I18n.t("course_exports.errors.late_policy", "Failed to export late policy")) if export_symbol?(:all_course_settings)
       resources << run_and_set_progress(:create_context_info, nil, I18n.t("Failed to export context info")) unless @content_export&.for_course_copy?
 
@@ -159,29 +148,14 @@ module CC
     end
 
     def tab_with_id_converted_to_migration_id(tab)
-      raw_tab_id = tab["id"]
-      migration_id =
-        case raw_tab_id
-        when /\Anav_menu_link_(\d+)\z/
-          return nil unless @course.root_account.feature_enabled?(:nav_menu_links)
+      return tab unless tab["id"].is_a?(String)
 
-          nav_menu_link = preloaded_nav_menu_links[$1.to_i]
-          return nil unless nav_menu_link
+      match = /\Anav_menu_link_(\d+)\z/.match(tab["id"])
+      return tab unless match
+      return nil unless @course.root_account.feature_enabled?(:nav_menu_links)
 
-          "nav_menu_link_#{create_key(nav_menu_link)}"
-        when String
-          # For historical reasons (to avoid any possible breaking changes)
-          # assume any other string is a ContextExternalTool.
-          tool_id = raw_tab_id.sub("context_external_tool_", "")
-          tool = Lti::ToolFinder.from_id(tool_id, @course, placement: :course_navigation)
-          tool && "context_external_tool_#{create_key(tool)}"
-        end
-
-      if migration_id
-        tab.merge("id" => migration_id)
-      else
-        tab
-      end
+      nav_menu_link = preloaded_nav_menu_links[match[1].to_i]
+      tab.merge("id" => "nav_menu_link_#{create_key(nav_menu_link)}") if nav_menu_link
     end
 
     def create_course_settings(migration_id, document = nil)
@@ -259,22 +233,11 @@ module CC
           c.allow_final_grade_override(@course.allow_final_grade_override?)
         end
 
-        c.enable_course_paces(@course.enable_course_paces)
 
         if @course.course_sections.active.count > 1
           c.hide_sections_on_course_users_page(@course.hide_sections_on_course_users_page)
         end
 
-        if @course.account.feature_enabled?(:default_discussion_options)
-          c.use_default_discussion_settings(@course.use_default_discussion_settings) unless @course.use_default_discussion_settings.nil?
-          if @course.default_discussion_settings.present?
-            c.default_discussion_settings do |dds|
-              @course.default_discussion_settings.each do |key, value|
-                dds.tag!(key, value)
-              end
-            end
-          end
-        end
       end
       course_file&.close
       rel_path

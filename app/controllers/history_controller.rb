@@ -36,7 +36,7 @@
 #           "type": "string"
 #         },
 #         "asset_icon": {
-#           "description": "The icon type shown for the item. One of 'icon-announcement', 'icon-assignment', 'icon-calendar-month', 'icon-discussion', 'icon-document', 'icon-download', 'icon-gradebook', 'icon-home', 'icon-message', 'icon-module', 'icon-outcomes', 'icon-quiz', 'icon-user', 'icon-syllabus'",
+#           "description": "The icon type shown for the item. One of 'icon-assignment', 'icon-calendar-month', 'icon-document', 'icon-download', 'icon-gradebook', 'icon-home', 'icon-message', 'icon-module', 'icon-outcomes', 'icon-quiz', 'icon-user', 'icon-syllabus'",
 #           "example": "icon-assignment",
 #           "type": "string"
 #         },

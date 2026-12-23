@@ -42,19 +42,12 @@ module Types
   class SubmissionType < ApplicationObjectType
     graphql_name "Submission"
 
-    include GraphQLHelpers::AnonymousGrading
-
     implements GraphQL::Types::Relay::Node
     implements Interfaces::TimestampInterface
     implements Interfaces::SubmissionInterface
     implements Interfaces::LegacyIDInterface
 
     connection_type_class TotalCountConnection
-
-    def initialize(object, context)
-      super
-      anonymous_grading_scoped_context(object)
-    end
 
     global_id_field :id
 
@@ -70,9 +63,6 @@ module Types
     field :redo_request, Boolean, null: true
 
     field :user_id, ID, null: true
-    def user_id
-      unless_hiding_user_for_anonymous_grading { object.user_id }
-    end
 
     field :enrollments_connection, EnrollmentType.connection_type, null: true
     def enrollments_connection
@@ -121,96 +111,6 @@ module Types
         end
 
         histories.map { |h| h.fetch(:model) }
-      end
-    end
-
-    field :lti_asset_reports_connection,
-          LtiAssetReportType.connection_type,
-          "Lti Asset Reports with active processors, with assets preloaded",
-          null: true do
-      argument :latest, Boolean, required: false, default_value: false, description: "When true, returns only the asset reports of the latest submission attempt (as students would see them)"
-    end
-    def lti_asset_reports_connection(latest: false)
-      load_association(:root_account).then do |root_account|
-        next unless root_account.feature_enabled?(:lti_asset_processor)
-        next if object.submission_type == "discussion_topic" && !root_account.feature_enabled?(:lti_asset_processor_discussions)
-
-        if object.assignment.context.grants_any_right?(current_user, :manage_grades, :view_all_grades)
-          Loaders::SubmissionLtiAssetReportsLoader.for(for_student: false, latest:).load(object.id)
-        else
-          Loaders::SubmissionLtiAssetReportsLoader.for(for_student: true, latest:).load(object.id)
-        end
-      end
-    end
-
-    field :sub_assignment_tag, String, null: true
-    def sub_assignment_tag
-      return object.assignment.sub_assignment_tag if object.assignment.is_a?(SubAssignment)
-
-      nil
-    end
-
-    field :audit_events_connection, AuditEventType.connection_type, null: true
-    def audit_events_connection
-      return unless object.assignment.context.grants_right?(current_user, :view_audit_trail)
-
-      scoped_ctx = context.scoped
-      Loaders::AuditEventsLoader.load(object.id).then do |audit_events|
-        # The current submission is required for resolving the AuditEvent > User > Role field, and
-        # as such, it needs to be passed down through the context. Although some AuditEvents may
-        # have a `null` value for `submission_id`, these events are still included in the results
-        # if their `assignment_id` matches. In this case, the calculation for the AuditEvent > User
-        # > Role field relies on the current submission to determine the correct role.
-        scoped_ctx.set!(:parent_submission, object)
-        audit_events
-      end
-    end
-
-    field :auto_grade_submission_issues, Types::EligibilityIssueType, null: true, description: "Issues related to the submission", deprecation_reason: "Use autoGradeEligibility instead"
-    def auto_grade_submission_issues
-      load_association(:course).then do |course|
-        next nil unless course.feature_enabled?(:project_lhotse)
-
-        GraphQLHelpers::AutoGradeEligibilityHelper.validate_submission(submission:).first
-      end
-    end
-
-    field :auto_grade_submission_errors, [String], null: false, description: "Errors related to the submission", deprecation_reason: "Use autoGradeEligibility instead"
-    def auto_grade_submission_errors
-      load_association(:course).then do |course|
-        next [] unless course.feature_enabled?(:project_lhotse)
-
-        GraphQLHelpers::AutoGradeEligibilityHelper.validate_submission(submission:).pluck(:message)
-      end
-    end
-
-    field :auto_grade_eligibility, Types::AutoGradeEligibilityType, null: true, description: "Eligibility for auto-grading"
-    def auto_grade_eligibility
-      load_association(:course).then do |course|
-        next nil unless course.feature_enabled?(:project_lhotse)
-
-        { issues: GraphQLHelpers::AutoGradeEligibilityHelper.validate_submission(submission:) }
-      end
-    end
-
-    field :provisional_grades_connection, Types::ProvisionalGradeType.connection_type, null: true
-    def provisional_grades_connection
-      load_association(:assignment).then do
-        if submission.assignment.moderated_grading?
-          # The current user is an admin or moderator
-          if submission.assignment.permits_moderation?(current_user)
-            # Load all provisional grades for the submission
-            # (admins/moderators can see all grades)
-            load_association(:provisional_grades)
-          elsif submission.assignment.moderation_graders.where(user: current_user).exists?
-            # For provisional graders, only load their own grades
-            Loaders::SubmissionLoaders::ProvisionalGradesLoader.for(current_user).load(submission.id)
-          else
-            nil
-          end
-        else
-          nil
-        end
       end
     end
 

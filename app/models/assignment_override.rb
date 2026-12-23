@@ -22,12 +22,11 @@ class AssignmentOverride < ApplicationRecord
   include Workflow
   include TextHelper
 
-  NOOP_MASTERY_PATHS = 1
 
   SET_TYPE_ADHOC = "ADHOC"
   SET_TYPE_COURSE_SECTION = "CourseSection"
   SET_TYPE_GROUP = "Group"
-  SET_TYPE_NOOP = "Noop"
+
   SET_TYPE_COURSE = "Course"
 
   simply_versioned keep: 10
@@ -40,15 +39,12 @@ class AssignmentOverride < ApplicationRecord
   belongs_to :quiz, class_name: "Quizzes::Quiz", inverse_of: :assignment_overrides
   belongs_to :context_module, inverse_of: :assignment_overrides
   belongs_to :wiki_page, inverse_of: :assignment_overrides
-  belongs_to :discussion_topic, inverse_of: :assignment_overrides
   belongs_to :attachment, inverse_of: :assignment_overrides
   belongs_to :set, polymorphic: %i[group course_section course], exhaustive: false
-  belongs_to :parent_override, class_name: "AssignmentOverride", optional: true
-  has_many :child_overrides, class_name: "AssignmentOverride", foreign_key: "parent_override_id", inverse_of: :parent_override, dependent: :destroy
   has_many :assignment_override_students, -> { where(workflow_state: "active") }, inverse_of: :assignment_override, dependent: :destroy, validate: false
   validates :assignment_version, presence: { if: :assignment }
   validates :title, :workflow_state, presence: true
-  validates :set_type, inclusion: ["CourseSection", "Group", "ADHOC", SET_TYPE_NOOP, "Course"]
+  validates :set_type, inclusion: ["CourseSection", "Group", "ADHOC", "Course"]
   validates :title, length: { maximum: maximum_string_length, allow_nil: true }
   concrete_set = ->(override) { %w[CourseSection Group Course].include?(override.set_type) }
 
@@ -61,12 +57,8 @@ class AssignmentOverride < ApplicationRecord
                                    if: ->(override) { override.context_module? && override.active? && concrete_set.call(override) } }
   validates :set_id, uniqueness: { scope: %i[wiki_page_id set_type workflow_state],
                                    if: ->(override) { override.wiki_page? && override.active? && concrete_set.call(override) } }
-  validates :set_id, uniqueness: { scope: %i[discussion_topic_id set_type workflow_state],
-                                   if: ->(override) { override.discussion_topic? && override.active? && concrete_set.call(override) } }
   validates :set_id, uniqueness: { scope: %i[attachment_id set_type workflow_state],
                                    if: ->(override) { override.attachment? && override.active? && concrete_set.call(override) } }
-
-  validate :validate_parent_override_for_sub_assignment
 
   before_create :set_root_account_id
 
@@ -98,7 +90,7 @@ class AssignmentOverride < ApplicationRecord
 
   validate do |record|
     if record.overridable.nil?
-      record.errors.add :base, "assignment, quiz, module, page, discussion, or file required"
+      record.errors.add :base, "assignment, quiz, module, page, or file required"
     end
   end
 
@@ -121,17 +113,17 @@ class AssignmentOverride < ApplicationRecord
   end
 
   validate do |record|
-    if record.due_at && (record.wiki_page || record.discussion_topic || record.attachment)
-      record.errors.add :due_at, "cannot be set for pages, discussions, or files"
+    if record.due_at && (record.wiki_page || record.attachment)
+      record.errors.add :due_at, "cannot be set for pages, or files"
     end
   end
 
   validate do |record|
-    association_count = [record.assignment, record.quiz, record.context_module, record.wiki_page, record.discussion_topic, record.attachment].compact.count
+    association_count = [record.assignment, record.quiz, record.context_module, record.wiki_page, record.attachment].compact.count
     has_assignment_and_quiz = association_count == 2 && record.assignment && record.quiz
     # assignment+quiz can be set simultaneously, but otherwise there should only be 1 association
     if association_count > 1 && !has_assignment_and_quiz
-      record.errors.add :base, "only one of assignment, quiz, module, page, discussion, or file may be set (except assignment and quiz may both be set)"
+      record.errors.add :base, "only one of assignment, quiz, module, page, or file may be set (except assignment and quiz may both be set)"
     end
   end
 
@@ -144,22 +136,11 @@ class AssignmentOverride < ApplicationRecord
 
   after_save :touch_assignment, if: :assignment
   after_save :update_grading_period_grades
-  after_save :update_due_date_smart_alerts, if: :update_cached_due_dates?
   after_commit :update_cached_due_dates
 
   def set_not_empty?
-    ["CourseSection", "Group", SET_TYPE_NOOP, "Course"].include?(set_type) ||
+    ["CourseSection", "Group", "Course"].include?(set_type) ||
       (set.any? && overridable.context.current_enrollments.where(user_id: set).exists?)
-  end
-
-  def validate_parent_override_for_sub_assignment
-    if assignment.is_a?(SubAssignment) || assignment.is_a?(PeerReviewSubAssignment)
-      if parent_override_id.blank?
-        errors.add(:parent_override_id, "must be present for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-      end
-    elsif parent_override_id.present?
-      errors.add(:parent_override_id, "can only be set for overrides belonging to SubAssignment or PeerReviewSubAssignment")
-    end
   end
 
   def update_grading_period_grades
@@ -218,23 +199,6 @@ class AssignmentOverride < ApplicationRecord
     end
   end
 
-  def update_due_date_smart_alerts
-    return unless assignment&.context&.active_now?
-    return if assignment&.workflow_state != "published"
-
-    if due_at.nil? || due_at < Time.zone.now
-      ScheduledSmartAlert.find_by(context_type: self.class.name, context_id: id, alert_type: :due_date_reminder)&.destroy
-    else
-      ScheduledSmartAlert.upsert(
-        context_type: self.class.name,
-        context_id: id,
-        alert_type: :due_date_reminder,
-        due_at:,
-        root_account_id:
-      )
-    end
-  end
-
   def touch_assignment
     return true if assignment.nil? || dont_touch_assignment
 
@@ -258,10 +222,6 @@ class AssignmentOverride < ApplicationRecord
     !!wiki_page_id
   end
 
-  def discussion_topic?
-    !!discussion_topic_id
-  end
-
   def attachment?
     !!attachment_id
   end
@@ -275,13 +235,11 @@ class AssignmentOverride < ApplicationRecord
   def destroy
     transaction do
       assignment_override_students.reload.destroy_all
-      child_overrides.reload.each(&:destroy)
       self.workflow_state = "deleted"
       default_values
       save!(validate: false)
     end
 
-    ScheduledSmartAlert.where(context_type: self.class.name, context_id: id).destroy_all
   end
 
   scope :active, -> { where(workflow_state: "active") }
@@ -331,9 +289,6 @@ class AssignmentOverride < ApplicationRecord
     set_type == "CourseSection"
   end
 
-  def mastery_paths?
-    set_type == SET_TYPE_NOOP && set_id == NOOP_MASTERY_PATHS
-  end
 
   # override set read accessor and set_id read/write accessors so that reading
   # set while set_type=ADHOC doesn't try and find the # ADHOC model
@@ -349,7 +304,7 @@ class AssignmentOverride < ApplicationRecord
   end
 
   # since we override `set`, we also need to override the implicitly generated polymorphic getters
-  # or else it will try to instantiate `ADHOC` or `Noop`
+  # or else it will try to instantiate `ADHOC`
   def course
     set if set_type == "Course"
   end
@@ -363,7 +318,7 @@ class AssignmentOverride < ApplicationRecord
   end
 
   def overridable
-    assignment || quiz || context_module || discussion_topic || wiki_page || attachment
+    assignment || quiz || context_module || wiki_page || attachment
   end
 
   def for_nonactive_enrollment?
@@ -418,6 +373,28 @@ class AssignmentOverride < ApplicationRecord
   end
 
   OVERRIDDEN_DATES = %i[due_at unlock_at lock_at].freeze
+
+  def self.common_dates_only?(object)
+    object.is_a?(Assignment) || object.is_a?(Quizzes::Quiz)
+  end
+
+  # Visibility can be restricted without creating a separate schedule. Even
+  # an identical copied date would diverge on the next edit of the base dates.
+  validate do
+    next unless AssignmentOverride.common_dates_only?(overridable)
+
+    OVERRIDDEN_DATES.each do |field|
+      value = self[field]
+      next unless self[:"#{field}_overridden"] || value
+
+      if value == overridable.public_send(field)
+        public_send(:"clear_#{field}_override")
+      else
+        errors.add(field, I18n.t("must match the common date. Set dates on the assignment or quiz, not on individual assignees."))
+      end
+    end
+  end
+
   OVERRIDDEN_DATES.each do |field|
     override field
   end
@@ -571,36 +548,4 @@ class AssignmentOverride < ApplicationRecord
     self.root_account_id = root_account_id unless self[:root_account_id]
   end
 
-  def sub_assignment_due_dates
-    child_overrides.active.preload(:assignment).map do |child|
-      {
-        sub_assignment_tag: child.assignment&.sub_assignment_tag,
-        due_at: child.due_at
-      }
-    end
-  end
-
-  def peer_review_override
-    return nil unless assignment
-
-    peer_review_sub = assignment.peer_review_sub_assignment
-    return nil unless peer_review_sub
-
-    peer_review_sub.active_assignment_overrides.find_by(parent_override_id: id)
-  end
-
-  def peer_review_dates_for_override(peer_review_overrides = nil)
-    peer_review_overrides ||= assignment&.peer_review_overrides_for_dates
-    return nil unless peer_review_overrides
-
-    peer_review_sub = peer_review_overrides[:peer_review_sub]
-    override = peer_review_overrides[:overrides][id]
-    source = override || peer_review_sub
-
-    {
-      due_at: source.due_at,
-      unlock_at: source.unlock_at,
-      lock_at: source.lock_at
-    }
-  end
 end

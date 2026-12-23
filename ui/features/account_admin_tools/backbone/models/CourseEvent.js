@@ -94,12 +94,6 @@ export default class CourseEvent extends Backbone.Model {
       case 'api':
         json.event_source_present = I18n.t('event_source.api', 'Api')
         break
-      case 'sis':
-        json.event_source_present = I18n.t('event_source.sis', 'SIS')
-        break
-      case 'blueprint_sync':
-        json.event_source_present = I18n.t('Blueprint Sync')
-        break
       default:
         json.event_source_present = json.event_source || I18n.t('blank_placeholder', '-')
     }
@@ -164,25 +158,16 @@ export default class CourseEvent extends Backbone.Model {
         return I18n.t('field_label.default_wiki_editing_roles', 'Default Wiki Editing Roles')
       case 'wiki_id':
         return I18n.t('field_label.wiki_id', 'Wiki Id')
-      case 'allow_student_organized_groups':
-        return I18n.t(
-          'field_label.allow_student_organized_groups',
-          'Allow Student Organized Groups',
-        )
       case 'course_code':
         return I18n.t('field_label.course_code', 'Course Code')
       case 'default_view':
         return I18n.t('field_label.default_view', 'Default View')
-      case 'abstract_course_id':
-        return I18n.t('field_label.abstract_course_id', 'Abstract Course Id')
       case 'root_account_id':
         return I18n.t('field_label.root_account_id', 'Root Account Id')
       case 'enrollment_term_id':
         return I18n.t('field_label.enrollment_term_id', 'Enrollment Term Id')
       case 'sis_source_id':
         return I18n.t('field_label.sis_source_id', 'SIS Source Id')
-      case 'sis_batch_id':
-        return I18n.t('field_label.sis_batch_id', 'SIS Batch Id')
       case 'open_enrollment':
         return I18n.t('field_label.open_enrollment', 'Open Enrollment')
       case 'storage_quota':
@@ -191,8 +176,6 @@ export default class CourseEvent extends Backbone.Model {
         return I18n.t('field_label.tab_configuration', 'Tab Configuration')
       case 'allow_wiki_comments':
         return I18n.t('field_label.allow_wiki_comments', 'Allow Wiki Comments')
-      case 'turnitin_comments':
-        return I18n.t('field_label.turnitin_comments', 'Turnitin Comments')
       case 'self_enrollment':
         return I18n.t('field_label.self_enrollment', 'Self Enrollment')
       case 'license':
@@ -222,18 +205,6 @@ export default class CourseEvent extends Backbone.Model {
         return I18n.t('field_label.hide_final_grade', 'Hide Final Grade')
       case 'hide_distribution_graphs':
         return I18n.t('field_label.hide_distribution_graphs', 'Hide Distribution Graphs')
-      case 'allow_student_discussion_topics':
-        return I18n.t(
-          'field_label.allow_student_discussion_topics',
-          'Allow Student Discussion Topics',
-        )
-      case 'allow_student_discussion_editing':
-        return I18n.t(
-          'field_label.allow_student_discussion_editing',
-          'Allow Student Discussion Editing',
-        )
-      case 'lock_all_announcements':
-        return I18n.t('field_label.lock_all_announcements', 'Lock All Announcements')
       case 'large_roster':
         return I18n.t('field_label.large_roster', 'Large Roster')
       case 'public_syllabus':

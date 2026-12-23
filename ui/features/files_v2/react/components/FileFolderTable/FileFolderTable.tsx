@@ -120,8 +120,6 @@ const FileFolderTable = ({
     switch (column.id) {
       case 'rights':
         return usageRightsRequiredForContext
-      case 'blueprint':
-        return !!ENV.BLUEPRINT_COURSES_DATA
       case 'permissions':
         return contextType !== 'group'
       default:

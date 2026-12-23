@@ -29,33 +29,17 @@ vi.mock('../queries/RubricFormQueries', async importOriginal => {
   }
 })
 
-const ROOT_OUTCOME_GROUP = {
-  id: '1',
-  title: 'Root Outcome Group',
-  vendor_guid: '12345',
-  subgroups_url: 'https://example.com/subgroups',
-  outcomes_url: 'https://example.com/outcomes',
-  can_edit: true,
-  import_url: 'https://example.com/import',
-  context_id: '1',
-  context_type: 'Account',
-  description: 'Root Outcome Group Description',
-  url: 'https://example.com/root',
-}
-
 describe('RubricForm canUseForGrading integration', () => {
   const renderComponent = (props?: Partial<RubricFormComponentProp>) => {
     return render(
       <MockedQueryProvider>
         <RubricForm
-          rootOutcomeGroup={ROOT_OUTCOME_GROUP}
           criterionUseRangeEnabled={false}
           canManageRubrics={true}
           onCancel={() => {}}
           onSaveRubric={() => {}}
           accountId="1"
           showAdditionalOptions={true}
-          aiRubricsEnabled={false}
           assignmentId="1"
           {...props}
         />
@@ -92,7 +76,6 @@ describe('RubricForm canUseForGrading integration', () => {
 
     expect(screen.queryByTestId('use-for-grading-checkbox')).not.toBeInTheDocument()
     expect(screen.queryByTestId('hide-score-total-checkbox')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('hide-outcome-results-checkbox')).not.toBeInTheDocument()
   })
 
   it('does not render RubricAssignmentSettings component when assignmentId is not provided', () => {
@@ -100,7 +83,6 @@ describe('RubricForm canUseForGrading integration', () => {
 
     expect(screen.queryByTestId('use-for-grading-checkbox')).not.toBeInTheDocument()
     expect(screen.queryByTestId('hide-score-total-checkbox')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('hide-outcome-results-checkbox')).not.toBeInTheDocument()
   })
 
   it('renders all checkboxes when canUseForGrading is true and all conditions are met', () => {
@@ -112,6 +94,5 @@ describe('RubricForm canUseForGrading integration', () => {
 
     expect(screen.getByTestId('use-for-grading-checkbox')).toBeInTheDocument()
     expect(screen.getByTestId('hide-score-total-checkbox')).toBeInTheDocument()
-    expect(screen.getByTestId('hide-outcome-results-checkbox')).toBeInTheDocument()
   })
 })

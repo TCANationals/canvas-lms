@@ -53,7 +53,7 @@ const RubricsTray = () => (
   >
     {I18n.t(`Rubrics can show students your expectations for assignment quality
     and how they'll be scored accordingly. Rubrics can be associated with
-    assignments, discussions, and quizzes. Use a rubric solely for grading,
+    assignments and quizzes. Use a rubric solely for grading,
     or create a non-scoring rubric specifically for assessment-based and
     outcome-based grading without points. Outcomes can be added as criteria
     items in rubrics.`)}

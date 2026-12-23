@@ -23,45 +23,9 @@ import type {
   ItemAssignToCardSpec,
   DateDetailsOverride,
   AssigneeOption,
-  PeerReviewOverride,
-  BackendDateDetailsOverride,
-  AssignmentWithPeerReviewPayload,
-  AssignmentOnlyOverride,
 } from '../react/Item/types'
 
 const I18n = createI18nScope('differentiated_modules')
-
-/**
- * Converts backend format (nested peer_review_dates object) to frontend format (flat fields).
- *
- * @param overrides - Array of assignment overrides from backend
- * @returns Array of overrides with flattened peer review fields
- *
- * @example
- * // Input (backend format):
- * { id: 123, peer_review_dates: { id: "456", due_at: "2024-01-20", unlock_at: "...", lock_at: "..." } }
- *
- * // Output (frontend format):
- * { id: 123, peer_review_override_id: "456", peer_review_due_at: "2024-01-20", ... }
- */
-export const flattenPeerReviewDates = (
-  overrides: BackendDateDetailsOverride[],
-): DateDetailsOverride[] =>
-  overrides.map(override => {
-    const {peer_review_dates, ...rest} = override
-
-    if (peer_review_dates) {
-      return {
-        ...rest,
-        peer_review_override_id: peer_review_dates.id,
-        peer_review_due_at: peer_review_dates.due_at,
-        peer_review_available_from: peer_review_dates.unlock_at,
-        peer_review_available_to: peer_review_dates.lock_at,
-      }
-    }
-
-    return rest
-  })
 
 export const setContainScrollBehavior = (element: HTMLElement | null) => {
   if (element !== null) {
@@ -142,87 +106,21 @@ export const generateAssignmentOverridesPayload = (
 
 /********************* Generating Date Details Payload *********************/
 
-export const getAssignmentOverride = (override: DateDetailsOverride): AssignmentOnlyOverride => {
-  // Keep all fields except peer review-specific ones
-  const {
-    peer_review_override_id,
-    peer_review_available_from,
-    peer_review_due_at,
-    peer_review_available_to,
-    peer_review_default_dates,
-    ...assignmentOverride
-  } = override
-
-  return assignmentOverride
-}
-
-export const markPeerReviewDefaultDates = (
-  overrides: DateDetailsOverride[],
-  defaultSectionId?: string | number,
-): DateDetailsOverride[] =>
-  overrides.map(override => {
-    // Only mark the default section as having default dates
-    // Do NOT mark course overrides - they should create peer review overrides
-    if (override.course_section_id === defaultSectionId?.toString() && !override.course_id) {
-      return {
-        ...override,
-        peer_review_default_dates: true,
-      }
-    }
-    return override
-  })
-
-export const getDefaultPeerReviewDates = (payload: DateDetailsOverride) => ({
-  unlock_at: payload.peer_review_available_from,
-  due_at: payload.peer_review_due_at,
-  lock_at: payload.peer_review_available_to,
-})
-
-export const getPeerReviewOverride = (override: DateDetailsOverride): PeerReviewOverride => ({
-  id: override.peer_review_override_id ?? undefined,
-  course_section_id: override.course_section_id ?? undefined,
-  student_ids: override.student_ids,
-  course_id: override.course_id ?? undefined,
-  group_id: override.group_id,
-  due_at: override.peer_review_due_at ?? null,
-  unlock_at: override.peer_review_available_from ?? null,
-  lock_at: override.peer_review_available_to ?? null,
-  unassign_item: override.unassign_item,
-})
-
-export const hasPeerReviewOverrideDates = (override: DateDetailsOverride) =>
-  override.peer_review_due_at != null ||
-  override.peer_review_available_from != null ||
-  override.peer_review_available_to != null
-
-export const getAssignmentAndPeerReviewOverrides = (
-  overrides: DateDetailsOverride[],
-): AssignmentWithPeerReviewPayload => {
-  const assignmentOverrides: AssignmentOnlyOverride[] = []
-  const peerReviewOverrides: PeerReviewOverride[] = []
-  let peerReview: AssignmentWithPeerReviewPayload['peerReview']
-
-  overrides.forEach(override => {
-    if (override.peer_review_default_dates) {
-      peerReview = getDefaultPeerReviewDates(override)
-    } else {
-      if (hasPeerReviewOverrideDates(override)) {
-        peerReviewOverrides.push(getPeerReviewOverride(override))
-      }
-    }
-    assignmentOverrides.push(getAssignmentOverride(override))
-  })
-
-  if (!peerReview) {
-    peerReview = {
-      due_at: null,
-      unlock_at: null,
-      lock_at: null,
-    }
+// The schedule is independent of visibility, even when there is no Everyone
+// assignee or all assignees are inherited from modules.
+export function commonDatesCard(
+  dates: Pick<ItemAssignToCardSpec, 'due_at' | 'unlock_at' | 'lock_at'>,
+): ItemAssignToCardSpec {
+  return {
+    key: 'common-dates',
+    isValid: true,
+    hasAssignees: true,
+    selectedAssigneeIds: [],
+    due_at: dates.due_at,
+    original_due_at: dates.due_at,
+    lock_at: dates.lock_at,
+    unlock_at: dates.unlock_at,
   }
-  peerReview.peer_review_overrides = peerReviewOverrides
-
-  return {assignmentOverrides, peerReview}
 }
 
 export const generateDateDetailsPayload = (
@@ -230,7 +128,6 @@ export const generateDateDetailsPayload = (
   hasModuleOverrides: boolean,
   deletedModuleAssignees: string[],
   existingUnassignedOverrides: DateDetailsOverride[] = [],
-  options?: {keepFlattenedFormat?: boolean},
 ) => {
   const overrideCards = getOverrideCards(cards)
   const everyoneCard = getEveryoneCard(cards)
@@ -243,22 +140,21 @@ export const generateDateDetailsPayload = (
     existingUnassignedOverrides,
   )
 
-  if (options?.keepFlattenedFormat || !ENV?.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED) {
-    payload.assignment_overrides = allOverrides
-    return payload
-  }
-
-  const {assignmentOverrides, peerReview} = getAssignmentAndPeerReviewOverrides(allOverrides)
-  payload.assignment_overrides = assignmentOverrides
-
-  if (peerReview) {
-    if (payload.peer_review) {
-      payload.peer_review.peer_review_overrides = peerReview.peer_review_overrides
-    } else {
-      payload.peer_review = peerReview
+  const schedule = cards.find(card => card.key === 'common-dates')
+  if (schedule) {
+    payload.due_at = schedule.due_at
+    payload.unlock_at = schedule.unlock_at
+    payload.lock_at = schedule.lock_at
+    for (const override of allOverrides) {
+      // An explicit null would clear the deadline rather than inherit it.
+      const visibility: Partial<DateDetailsOverride> = override
+      delete visibility.due_at
+      delete visibility.unlock_at
+      delete visibility.lock_at
     }
   }
 
+  payload.assignment_overrides = allOverrides
   return payload
 }
 
@@ -272,20 +168,6 @@ const defaultDateDetailsPayload = (
     payload.due_at = everyoneCard.due_at || null
     payload.unlock_at = everyoneCard.unlock_at || null
     payload.lock_at = everyoneCard.lock_at || null
-    payload.reply_to_topic_due_at = everyoneCard.reply_to_topic_due_at || null
-    payload.required_replies_due_at = everyoneCard.required_replies_due_at || null
-
-    if (
-      everyoneCard.peer_review_due_at ||
-      everyoneCard.peer_review_available_from ||
-      everyoneCard.peer_review_available_to
-    ) {
-      payload.peer_review = {
-        due_at: everyoneCard.peer_review_due_at || null,
-        unlock_at: everyoneCard.peer_review_available_from || null,
-        lock_at: everyoneCard.peer_review_available_to || null,
-      }
-    }
   }
   if (
     (everyoneCard !== undefined && !hasModuleOverrides) ||
@@ -338,7 +220,6 @@ const createAssignmentOverrides = (
     // included when generating the overrides depending on certain situations
     addStudentOverridesIfApplicable(overrides, card, isUpdatedModuleOverride)
     addCourseOverrideIfApplicable(overrides, card, hasModuleOverrides, isUpdatedModuleOverride)
-    addMasteryPathsOverrideIfApplicable(overrides, card)
   })
 
   // add any unassign_item overrides if present
@@ -398,16 +279,7 @@ const shouldCreateGroupOverride = (
   if (!hasModuleOverrides) return true
 
   const isDefaultGroupOverride = card.defaultOptions?.[0]?.includes(group)
-  const cardHasADate = Boolean(
-    card.due_at ||
-      card.unlock_at ||
-      card.lock_at ||
-      card.reply_to_topic_due_at ||
-      card.required_replies_due_at ||
-      card.peer_review_available_from ||
-      card.peer_review_due_at ||
-      card.peer_review_available_to,
-  )
+  const cardHasADate = Boolean(card.due_at || card.unlock_at || card.lock_at)
 
   return !isDefaultGroupOverride || cardHasADate
 }
@@ -526,22 +398,6 @@ const addCourseOverrideIfApplicable = (
   }
 }
 
-const addMasteryPathsOverrideIfApplicable = (
-  overrides: DateDetailsOverride[],
-  card: ItemAssignToCardSpec,
-) => {
-  if (card.selectedAssigneeIds.includes('mastery_paths')) {
-    const isAlreadyMasteryPath = card.defaultOptions?.[0]?.includes('Mastery Paths')
-    const overrideId = isAlreadyMasteryPath ? card.overrideId : undefined
-    const masteryPathsOverride = {
-      title: 'Mastery Paths',
-      noop_id: 1,
-      ...createOverride(overrideId, card),
-    }
-    overrides.push(masteryPathsOverride)
-  }
-}
-
 const findMatchingUnassignedStudentOverride = (
   existingUnassignedOverrides: DateDetailsOverride[],
   studentIds: string[],
@@ -576,8 +432,6 @@ const addUnassignStudentOverrides = (
     const studentOverride = {
       id: existingOverride?.id,
       due_at: null,
-      reply_to_topic_due_at: null,
-      required_replies_due_at: null,
       unlock_at: null,
       lock_at: null,
       student_ids: studentIds,
@@ -603,8 +457,6 @@ const addUnassignSectionOverrides = (
     const sectionOverride = {
       id: existingOverride?.id,
       due_at: null,
-      reply_to_topic_due_at: null,
-      required_replies_due_at: null,
       unlock_at: null,
       lock_at: null,
       course_section_id: section,
@@ -622,14 +474,8 @@ const createOverride = (
   return {
     id: overrideId,
     due_at: card.due_at,
-    reply_to_topic_due_at: card.reply_to_topic_due_at,
-    required_replies_due_at: card.required_replies_due_at,
     unlock_at: card.unlock_at,
     lock_at: card.lock_at,
-    peer_review_override_id: overrideId === undefined ? undefined : card.peer_review_override_id,
-    peer_review_available_from: card.peer_review_available_from,
-    peer_review_due_at: card.peer_review_due_at,
-    peer_review_available_to: card.peer_review_available_to,
     unassign_item: unassignItem,
   }
 }
@@ -639,7 +485,7 @@ const getEveryoneCard = (cards: ItemAssignToCardSpec[]) => {
 }
 
 const getOverrideCards = (cards: ItemAssignToCardSpec[]) => {
-  return cards.filter(card => card.key !== 'everyone') || []
+  return cards.filter(card => card.key !== 'everyone' && card.key !== 'common-dates')
 }
 
 const getAssigneesByType = (assignees: string[], type: string) => {
@@ -708,13 +554,9 @@ export function getOverriddenAssignees(overrides?: DateDetailsOverride[]) {
 export const itemTypeToApiURL = (courseId: string, itemType: ItemType, itemId: string) => {
   switch (itemType) {
     case 'assignment':
-    case 'lti-quiz':
       return `/api/v1/courses/${courseId}/assignments/${itemId}/date_details`
     case 'quiz':
       return `/api/v1/courses/${courseId}/quizzes/${itemId}/date_details`
-    case 'discussion':
-    case 'discussion_topic':
-      return `/api/v1/courses/${courseId}/discussion_topics/${itemId}/date_details`
     case 'page':
     case 'wiki_page':
       return `/api/v1/courses/${courseId}/pages/${itemId}/date_details`

@@ -53,23 +53,12 @@ export interface EnvContextModules {
         canManageSpeedGrader: boolean
       }
     | undefined
-  NEW_QUIZZES_BY_DEFAULT: boolean | undefined
-  NEW_QUIZZES_ENABLED: boolean | undefined
-  DEFAULT_POST_TO_SIS: boolean | undefined
-  MODULE_TOOLS: Record<string, unknown>
 
-  MASTER_COURSE_SETTINGS?: {
-    IS_MASTER_COURSE: boolean
-    IS_CHILD_COURSE: boolean
-    MASTER_COURSE_DATA_URL: string
-  }
-  PUBLISH_FINAL_GRADE: boolean
   HAS_GRADING_PERIODS?: boolean
   VALID_DATE_RANGE: {
     start_at: {date: string; date_context: string}
     end_at?: {date: string; date_context: string}
   }
-  POST_TO_SIS: boolean
   DEFAULT_DUE_TIME?: string
   FEATURE_MODULES_PERF?: boolean
   IS_STUDENT?: boolean
@@ -79,15 +68,6 @@ export interface EnvContextModules {
     MODULES_ARE_PAGINATED?: boolean
     PAGE_SIZE?: number
     SEAMLESS_EXTERNAL_URL_REDIRECT?: boolean
-  }
-  MODULES_OBSERVER_INFO?: {
-    isObserver: boolean
-    observedStudent: {id: string; name: string} | null
-    courseName: string
-  }
-  OBSERVER_OPTIONS?: {
-    OBSERVED_USERS_LIST: Array<{id: string; name: string; avatar_url?: string | null}>
-    CAN_ADD_OBSERVEE: boolean
   }
   CONTEXT_MODULES_HEADER_PROPS?: any
 }

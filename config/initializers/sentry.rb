@@ -74,7 +74,6 @@ Rails.configuration.to_prepare do
         ActionController::InvalidAuthenticityToken
         Delayed::Backend::JobExpired
         Folio::InvalidPage
-        Turnitin::Errors::SubmissionNotScoredError
         Rack::QueryParser::InvalidParameterError
         PG::UnableToSend
       ]
@@ -93,10 +92,6 @@ Rails.configuration.to_prepare do
   SentryExtensions::Settings.get("ignorable_errors", "").split(",").each do |error|
     SentryProxy.register_ignorable_error(error)
   end
-
-  # These errors can be caused by LTI tools.
-  SentryProxy.register_ignorable_error("Grade pass back failure")
-  SentryProxy.register_ignorable_error("Grade pass back unsupported")
 
   CanvasErrors.register!(:sentry_notification) do |exception, data, level|
     setting = SentryExtensions::Settings.get("sentry_error_logging_enabled", "true", skip_cache: data[:skip_setting_cache])

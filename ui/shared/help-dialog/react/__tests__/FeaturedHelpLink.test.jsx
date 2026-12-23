@@ -22,7 +22,7 @@ describe('FeaturedHelpLink', () => {
   const featuredLink = {
     id: 'search_the_canvas_guides',
     type: 'default',
-    available_to: ['user', 'student', 'teacher', 'admin', 'observer', 'unenrolled'],
+    available_to: ['user', 'student', 'teacher', 'admin', 'unenrolled'],
     text: 'Search the Canvas Guides',
     subtext: 'Find answers to common questions',
     url: 'https://community.canvaslms.test/t5/Canvas/ct-p/canvas',

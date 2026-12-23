@@ -93,8 +93,7 @@ class SubmissionSearch
       end
     end
 
-    search_scope = if can_manage_or_view_grades || @course.participating_observers.map(&:id).include?(@searcher.id)
-                     # a user with manage_grades, view_all_grades, or an observer can see other users' submissions
+    search_scope = if can_manage_or_view_grades
                      # TODO: may want to add a preloader for this
                      user_scope = filter_section_enrollment_states(allowed_users)
                      search_scope.where(user_id: user_scope.select(:id))
@@ -163,11 +162,7 @@ class SubmissionSearch
         end
     end
 
-    if @assignment.anonymize_students?
-      search_scope.order(Arel.sql("#{Submission.anonymous_id_order_clause} ASC"))
-    else
-      search_scope.order(:user_id)
-    end
+    search_scope.order(:user_id)
   end
 
   private
@@ -180,33 +175,25 @@ class SubmissionSearch
   end
 
   def order_by_needs_grading(search_scope:, direction:)
-    ComputedSubmissionColumnBuilder.add_needs_grading_column(search_scope, @searcher) => { scope:, column: needs_grading_column }
+    ComputedSubmissionColumnBuilder.add_needs_grading_column(search_scope) => { scope:, column: needs_grading_column }
     # students needing grading come first when sorting ascending, last when sorting descending
     direction = reverse_direction(direction)
     scope.order(Arel.sql("#{needs_grading_column} #{direction}"))
   end
 
   def order_by_submission_status(search_scope:, direction:)
-    priorities = { not_graded: 1, resubmitted: 2, not_submitted: 3, graded: 4, not_gradeable: 5, other: 6 }
+    priorities = { not_graded: 1, resubmitted: 2, not_submitted: 3, graded: 4, other: 5 }
     ComputedSubmissionColumnBuilder.add_submission_status_priority_column(
       search_scope,
-      @searcher,
       priorities
     ) => { scope:, column: status_priority_column }
     scope.order(Arel.sql("#{status_priority_column} #{direction}"))
   end
 
   def order_by_username(search_scope:, direction:, sortable_name: false)
-    if @assignment.anonymize_students? || @assignment.new_quizzes_anonymous_participants?
-      return order_by_anonymous_username(search_scope:, direction:)
-    end
 
     order_clause = sortable_name ? User.sortable_name_order_by_clause("users") : User.name_order_by_clause("users")
     search_scope.joins(:user).order(Arel.sql("#{order_clause} #{direction}"))
-  end
-
-  def order_by_anonymous_username(search_scope:, direction:)
-    search_scope.order(Arel.sql("#{Submission.anonymous_id_order_clause} #{direction}"))
   end
 
   def order_by_test_student(search_scope:, direction:)

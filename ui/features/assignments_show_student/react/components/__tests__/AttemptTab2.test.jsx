@@ -19,7 +19,6 @@
 import 'jquery'
 import * as uploadFileModule from '@canvas/upload-file'
 import AttemptTab from '../AttemptTab'
-import {EXTERNAL_TOOLS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import {act, fireEvent, render, waitFor} from '@testing-library/react'
 import {mockAssignmentAndSubmission} from '@canvas/assignments/graphql/studentMocks'
 import {MockedProvider} from '@apollo/client/testing'
@@ -42,15 +41,6 @@ vi.mock('@canvas/lazy-load', () => ({
   },
 }))
 
-const defaultMocks = (result = {data: {}}) => [
-  {
-    request: {
-      query: EXTERNAL_TOOLS_QUERY,
-      variables: {courseID: '1'},
-    },
-    result,
-  },
-]
 const CUSTOM_TIMEOUT_LIMIT = 1000
 describe('ContentTabs', () => {
   beforeAll(() => {
@@ -82,7 +72,7 @@ describe('ContentTabs', () => {
 
   const renderAttemptTab = async props => {
     const retval = render(
-      <MockedProvider mocks={defaultMocks()}>
+      <MockedProvider>
         <AttemptTab {...props} focusAttemptOnInit={false} />
       </MockedProvider>,
     )
@@ -107,7 +97,7 @@ describe('ContentTabs', () => {
           Assignment: {submissionTypes: ['online_text_entry', 'online_upload']},
         })
         const {getByTestId} = render(
-          <MockedProvider mocks={defaultMocks()}>
+          <MockedProvider>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </MockedProvider>,
         )
@@ -121,7 +111,7 @@ describe('ContentTabs', () => {
         })
 
         const {getAllByRole} = render(
-          <MockedProvider mocks={defaultMocks()}>
+          <MockedProvider>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </MockedProvider>,
         )
@@ -132,50 +122,13 @@ describe('ContentTabs', () => {
         expect(buttons[1]).toHaveTextContent('Upload')
       })
 
-      it('shows disabled buttons for the available submission types for observers', async () => {
-        const props = await mockAssignmentAndSubmission({
-          Assignment: {submissionTypes: ['online_text_entry', 'online_upload']},
-        })
-        const {getAllByRole} = render(
-          <MockedProvider mocks={defaultMocks()}>
-            <StudentViewContext.Provider
-              value={{allowChangesToSubmission: false, isObserver: true}}
-            >
-              <AttemptTab {...props} focusAttemptOnInit={false} />
-            </StudentViewContext.Provider>
-          </MockedProvider>,
-        )
-
-        const buttons = getAllByRole('button')
-        expect(buttons).toHaveLength(2)
-        expect(buttons[0]).toBeDisabled()
-        expect(buttons[1]).toBeDisabled()
-      })
-
-      it('displays "Available submission types" for observers', async () => {
-        const props = await mockAssignmentAndSubmission({
-          Assignment: {submissionTypes: ['online_text_entry', 'online_upload']},
-        })
-        const {getByText} = render(
-          <MockedProvider mocks={defaultMocks()}>
-            <StudentViewContext.Provider
-              value={{allowChangesToSubmission: false, isObserver: true}}
-            >
-              <AttemptTab {...props} focusAttemptOnInit={false} />
-            </StudentViewContext.Provider>
-          </MockedProvider>,
-        )
-
-        expect(getByText('Available submission types')).toBeInTheDocument()
-      })
-
       it('displays "Choose a submission type" for students', async () => {
         const props = await mockAssignmentAndSubmission({
           Assignment: {submissionTypes: ['online_text_entry', 'online_upload']},
         })
         const {getByText} = render(
-          <MockedProvider mocks={defaultMocks()}>
-            <StudentViewContext.Provider value={{allowChangesToSubmission: true, observer: false}}>
+          <MockedProvider>
+            <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
               <AttemptTab {...props} focusAttemptOnInit={false} />
             </StudentViewContext.Provider>
           </MockedProvider>,
@@ -204,7 +157,7 @@ describe('ContentTabs', () => {
         Assignment: {submissionTypes: ['online_text_entry', 'online_upload']},
       })
       const {getByRole} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab
             {...props}
             updateActiveSubmissionType={mockedUpdateActiveSubmissionType}
@@ -227,7 +180,7 @@ describe('ContentTabs', () => {
         Assignment: {submissionTypes: ['online_url']},
       })
       const {findByTestId} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab {...props} activeSubmissionType="online_url" focusAttemptOnInit={false} />
         </MockedProvider>,
       )
@@ -243,7 +196,7 @@ describe('ContentTabs', () => {
         },
       })
       const {queryByTestId} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab {...props} focusAttemptOnInit={false} />
         </MockedProvider>,
       )
@@ -260,7 +213,7 @@ describe('ContentTabs', () => {
         },
       })
       const {queryByTestId} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab {...props} focusAttemptOnInit={false} />
         </MockedProvider>,
       )
@@ -277,7 +230,7 @@ describe('ContentTabs', () => {
         },
       })
       const {queryByTestId} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <AttemptTab {...props} focusAttemptOnInit={false} />
         </MockedProvider>,
       )
@@ -319,7 +272,7 @@ describe('ContentTabs', () => {
       })
 
       const {getByText} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </StudentViewContext.Provider>
@@ -340,7 +293,7 @@ describe('ContentTabs', () => {
       })
 
       const {queryByText} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </StudentViewContext.Provider>
@@ -366,7 +319,7 @@ describe('ContentTabs', () => {
       })
 
       const {queryByText} = render(
-        <MockedProvider mocks={defaultMocks()}>
+        <MockedProvider>
           <StudentViewContext.Provider value={{allowChangesToSubmission: true}}>
             <AttemptTab {...props} focusAttemptOnInit={false} />
           </StudentViewContext.Provider>
@@ -596,77 +549,6 @@ describe('ContentTabs', () => {
 
       expect(progressBars[0]).toHaveAttribute('aria-valuetext', '10 percent')
       expect(progressBars[1]).toHaveAttribute('aria-valuetext', '20 percent')
-    })
-
-    function fireEventWithContentItem(contentItem) {
-      fireEvent(
-        window,
-        new MessageEvent('message', {
-          data: {
-            subject: 'LtiDeepLinkingResponse',
-            content_items: [contentItem],
-          },
-        }),
-      )
-    }
-
-    it('shows the URL of a file being uploaded if no name is present', async () => {
-      const progressHandlers = []
-
-      uploadFileModule.uploadFile.mockReset()
-      uploadFileModule.uploadFile.mockImplementationOnce((url, data, file, ajaxLib, onProgress) => {
-        progressHandlers.push(onProgress)
-        return Promise.resolve({id: '1', name: 'file1.pdf'})
-      })
-
-      const props = await generatePropsWithAttempt(0)
-      const {container, findAllByRole} = renderWithProps(props)
-
-      // It seems to be necessary to wait for something if the test is run in isolation
-      await waitFor(() => expect(container.querySelector('input[type="file"]')).toBeInTheDocument())
-
-      fireEventWithContentItem({url: 'http://localhost/some-lti-file', mediaType: 'plain/txt'})
-
-      progressHandlers[0]({loaded: 10, total: 100})
-
-      const progressBars = await findAllByRole('progressbar')
-      expect(progressBars).toHaveLength(1)
-
-      expect(progressBars[0]).toHaveAttribute('aria-valuetext', '10 percent')
-    })
-
-    it('uses "text" of the LTI content item as the file name for display and API calls', async () => {
-      const progressHandlers = []
-
-      uploadFileModule.uploadFile.mockReset()
-      uploadFileModule.uploadFile.mockImplementationOnce((url, data, file, ajaxLib, onProgress) => {
-        progressHandlers.push(onProgress)
-        return Promise.resolve({id: '1', name: 'file1.pdf'})
-      })
-
-      const props = await generatePropsWithAttempt(0)
-      const {container, findAllByRole} = renderWithProps(props)
-
-      // It seems to be necessary to wait for something if the test is run in isolation
-      await waitFor(() => expect(container.querySelector('input[type="file"]')).toBeInTheDocument())
-
-      fireEventWithContentItem({
-        url: 'http://localhost/some-lti-file',
-        text: 'x.pdf',
-        mediaType: 'plain/txt',
-      })
-
-      progressHandlers[0]({loaded: 10, total: 100})
-
-      const progressBars = await findAllByRole('progressbar')
-      expect(progressBars[0]).toHaveAttribute('aria-valuetext', '10 percent')
-
-      expect(uploadFileModule.uploadFile.mock.calls[0][1]).toEqual({
-        url: 'http://localhost/some-lti-file',
-        name: 'x.pdf',
-        content_type: 'plain/txt',
-        submit_assignment: false,
-      })
     })
   })
 })

@@ -29,7 +29,7 @@ const {canvasDir} = require('../params')
 const isProduction = process.env.NODE_ENV === 'production'
 const isDev = process.env.NODE_ENV === 'development'
 
-const {swc, css, fonts, handlebars, images, istanbul, graphql} = require('./webpack.rules')
+const {swc, css, fonts, handlebars, images, graphql} = require('./webpack.rules')
 
 const {
   buildCacheOptions,
@@ -195,7 +195,6 @@ module.exports = {
     },
 
     rules: [
-      process.env.CRYSTALBALL_MAP === '1' && istanbul, // adds ~20 seconds to build time
       css,
       images,
       fonts,

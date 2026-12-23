@@ -152,6 +152,6 @@ export function notifyTinyMCE() {
   if (editor) {
     // Mark the content as dirty to ensure TinyMCE knows it has changed
     editor.undoManager.add()
-    editor.fire('Change')
+    editor.dispatch('Change')
   }
 }

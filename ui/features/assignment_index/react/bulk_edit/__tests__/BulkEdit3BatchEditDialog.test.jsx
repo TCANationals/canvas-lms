@@ -98,7 +98,7 @@ describe('Assignment Bulk Edit Dates - Batch Edit Dialog', () => {
   })
 
   describe('Shift Dates', () => {
-    it('shifts dates for all selected assignments forward N days, including overrides', async () => {
+    it('shifts dates for all selected assignments forward N days', async () => {
       const {getByText, getByLabelText} = await renderOpenBatchEditDialog([0])
       fireEvent.change(getByLabelText('Days'), {target: {value: '2'}})
       fireEvent.click(getByText('Confirm'))
@@ -116,12 +116,6 @@ describe('Assignment Bulk Edit Dates - Batch Edit Dialog', () => {
               unlock_at: '2020-03-21T00:00:00.000Z',
               due_at: '2020-03-22T03:00:00.000Z',
               lock_at: '2020-04-13T00:00:00.000Z',
-            },
-            {
-              id: 'override_1',
-              unlock_at: '2020-03-31T00:00:00.000Z',
-              due_at: '2020-04-01T00:00:00.000Z',
-              lock_at: '2020-04-23T00:00:00.000Z',
             },
           ],
         },
@@ -158,12 +152,6 @@ describe('Assignment Bulk Edit Dates - Batch Edit Dialog', () => {
               due_at: null,
               lock_at: assignments[0].all_dates[0].lock_at,
             },
-            {
-              id: 'override_1',
-              unlock_at: assignments[0].all_dates[1].unlock_at,
-              due_at: null,
-              lock_at: assignments[0].all_dates[1].lock_at,
-            },
           ],
         },
       ])
@@ -189,12 +177,6 @@ describe('Assignment Bulk Edit Dates - Batch Edit Dialog', () => {
               due_at: assignments[0].all_dates[0].due_at,
               lock_at: null,
             },
-            {
-              id: 'override_1',
-              unlock_at: null,
-              due_at: assignments[0].all_dates[1].due_at,
-              lock_at: null,
-            },
           ],
         },
       ])
@@ -216,12 +198,6 @@ describe('Assignment Bulk Edit Dates - Batch Edit Dialog', () => {
           all_dates: [
             {
               base: true,
-              unlock_at: null,
-              due_at: null,
-              lock_at: null,
-            },
-            {
-              id: 'override_1',
               unlock_at: null,
               due_at: null,
               lock_at: null,

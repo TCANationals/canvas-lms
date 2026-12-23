@@ -27,8 +27,6 @@ import Backbone from '@canvas/backbone'
 import $ from 'jquery'
 import template from '../../jst/EditHeaderView.handlebars'
 import '@canvas/jquery/jquery.disableWhileLoading'
-import ConditionalReleaseTabs from '../../react/ConditionalReleaseTabs'
-import type {ConditionalReleaseTabsHandle} from '../../react/ConditionalReleaseTabs'
 import {shimGetterShorthand} from '@canvas/util/legacyCoffeesScriptHelpers'
 
 const I18n = createI18nScope('assignmentsEditHeaderView')
@@ -37,10 +35,6 @@ const I18n = createI18nScope('assignmentsEditHeaderView')
 extend(EditHeaderView, Backbone.View)
 
 function EditHeaderView() {
-  // @ts-expect-error
-  this.onShowErrors = this.onShowErrors.bind(this)
-  // @ts-expect-error
-  this.onGradingTypeUpdate = this.onGradingTypeUpdate.bind(this)
   // @ts-expect-error
   this.onDelete = this.onDelete.bind(this)
   // @ts-expect-error
@@ -54,7 +48,6 @@ EditHeaderView.prototype.template = template
 
 EditHeaderView.prototype.events = {
   'click .delete_assignment_link': 'onDelete',
-  'change #grading_type_selector': 'onGradingTypeUpdate',
 }
 
 // same getter pattern as used in AssignmentListItemView
@@ -67,29 +60,7 @@ EditHeaderView.prototype.messages = shimGetterShorthand(
   },
 )
 
-EditHeaderView.prototype.initialize = function (options: any) {
-  // @ts-expect-error
-  EditHeaderView.__super__.initialize.apply(this, arguments)
-  this.editView = options.views.edit_assignment_form
-  return this.editView.on('show-errors', this.onShowErrors)
-}
-
 EditHeaderView.prototype.afterRender = function () {
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    this._crTabsRef = React.createRef<ConditionalReleaseTabsHandle>()
-    const mountPoint = this.$el.find('#conditional-release-tabs-mount')[0]
-    if (mountPoint) {
-      render(
-        <ConditionalReleaseTabs
-          ref={this._crTabsRef}
-          onTabChange={() => this.editView.updateConditionalRelease()}
-        />,
-        mountPoint,
-        {sync: true},
-      )
-    }
-    this.toggleConditionalReleaseTab(this.model.gradingType())
-  }
   // EVAL-3711 Remove ICE feature flag
   if (ENV.FEATURES?.instui_nav) {
     render(
@@ -106,15 +77,7 @@ EditHeaderView.prototype.afterRender = function () {
 }
 
 EditHeaderView.prototype.canDelete = function () {
-  let ref
-  return (
-    (this.userIsAdmin || this.model.canDelete()) &&
-    !(
-      ((ref = ENV.MASTER_COURSE_DATA) != null ? ref.is_master_course_child_content : void 0) &&
-      // @ts-expect-error
-      ENV.MASTER_COURSE_DATA.restricted_by_master_course
-    )
-  )
+  return this.userIsAdmin || this.model.canDelete()
 }
 
 // @ts-expect-error
@@ -150,61 +113,19 @@ EditHeaderView.prototype.onDeleteSuccess = function () {
   return assignLocation(ENV.ASSIGNMENT_INDEX_URL)
 }
 
-// @ts-expect-error
-EditHeaderView.prototype.onGradingTypeUpdate = function (e) {
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED) {
-    return this.toggleConditionalReleaseTab(e.target.value)
-  }
-}
-
-// @ts-expect-error
-EditHeaderView.prototype.toggleConditionalReleaseTab = function (gradingType) {
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED && this._crTabsRef?.current) {
-    if (gradingType === 'not_graded') {
-      this._crTabsRef.current.setDisabledIndices([1])
-      this._crTabsRef.current.setActiveIndex(0)
-    } else {
-      this._crTabsRef.current.setDisabledIndices([])
-    }
-  }
-}
-
-// @ts-expect-error
-EditHeaderView.prototype.onShowErrors = function (errors) {
-  if (ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED && this._crTabsRef?.current) {
-    if (errors.conditional_release) {
-      this._crTabsRef.current.setActiveIndex(1)
-    } else {
-      this._crTabsRef.current.setActiveIndex(0)
-    }
-  }
-}
-
 EditHeaderView.prototype.renderHeaderTitle = function () {
-  return this.model.name()
-    ? this.model.isQuizLTIAssignment()
-      ? I18n.t('Edit Quiz')
-      : I18n.t('Edit Assignment')
-    : this.model.isQuizLTIAssignment()
-      ? I18n.t('Create Quiz')
-      : I18n.t('Create New Assignment')
+  return this.model.name() ? I18n.t('Edit Assignment') : I18n.t('Create New Assignment')
 }
 
 EditHeaderView.prototype.toJSON = function () {
-  let ref
   const json = this.model.toView()
   json.canDelete = this.canDelete()
   json.renderHeaderTitle = this.renderHeaderTitle()
-  json.CONDITIONAL_RELEASE_SERVICE_ENABLED = ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED
   json.courseId = ENV.COURSE_ID
   // EVAL-3711 Remove ICE feature flag
   json.instui_nav = ENV.FEATURES.instui_nav
   // @ts-expect-error
   json.showSpeedGraderLink = ENV.SHOW_SPEED_GRADER_LINK
-  json.is_locked =
-    ((ref = ENV.MASTER_COURSE_DATA) != null ? ref.is_master_course_child_content : void 0) &&
-    // @ts-expect-error
-    ENV.MASTER_COURSE_DATA.restricted_by_master_course
   return json
 }
 

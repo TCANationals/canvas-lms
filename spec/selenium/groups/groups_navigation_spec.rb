@@ -50,22 +50,15 @@ describe "group navigation" do
     end
 
     it "is able to change groups from a show page" do
-      @course.discussion_topics.create!(
-        title: "Ghost reporting.",
-        message: "Never know what hit them.",
-        group_category: @group_category
-      )
-
-      group_1_discussion = DiscussionTopic.where(context_id: @group_1.id)[0]
-      get "/groups/#{@group_1.id}/discussion_topics/#{group_1_discussion.id}"
+      page = @group_1.wiki_pages.create!(title: "Project")
+      get "/groups/#{@group_1.id}/pages/#{page.url}"
       force_click("[data-testid='group-selector']")
 
       fj("li:contains('group 2')").click
       # these 2 breadcrumbs also verify we did not get a routing error
       expect(fj("nav#breadcrumbs:contains('group 2')")).to be_present
-      expect(fj("nav#breadcrumbs:contains('Discussions')")).to be_present
+      expect(fj("nav#breadcrumbs:contains('Pages')")).to be_present
     end
-
     it "shows only active groups as sorted by name" do
       @group_zed.workflow_state = "deleted"
       @group_zed.save!

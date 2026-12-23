@@ -33,7 +33,6 @@ const fakeCourses = [
     id: '0',
     label: 'Mathmatics',
     term: 'Default term',
-    blueprint: true,
     end_at: '16 Oct 2024 at 0:00',
     start_at: '14 Oct 2024 at 0:00',
   },
@@ -41,7 +40,6 @@ const fakeCourses = [
     id: '1',
     label: 'Biology',
     term: 'Other term',
-    blueprint: false,
   },
 ]
 
@@ -68,7 +66,6 @@ const defaultEnv = {
   current_user: {
     id: '0',
   },
-  SHOW_BP_SETTINGS_IMPORT_OPTION: true,
   SHOW_SELECT: false,
 }
 
@@ -135,34 +132,6 @@ describe('CourseCopyImporter', () => {
     renderComponent()
     await userEvent.click(screen.getByTestId('clear-migration-button'))
     expect(onCancel).toHaveBeenCalled()
-  })
-
-  // The testing of onCancel and onSubmit above need the actual common migrator controls
-  // So instead of mocking it here and testing the prop being passed to the mock
-  // we're following the precedent and testing all the way to the child in this suite
-  it('Renders BP settings import option if appropriate', async () => {
-    const {findByText, getByText} = renderComponent()
-    await userEvent.type(screen.getByTestId('course-copy-select-course'), 'math')
-    await userEvent.click(await findByText('Mathmatics'))
-    await expect(await getByText('Import Blueprint Course settings')).toBeInTheDocument()
-  })
-
-  it('Does not renders BP settings import option when the destination course is marked ineligible', async () => {
-    fakeENV.setup({...defaultEnv, SHOW_BP_SETTINGS_IMPORT_OPTION: false})
-    const {findByText, queryByText} = renderComponent()
-    await userEvent.type(screen.getByTestId('course-copy-select-course'), 'math')
-    await waitFor(async () => {
-      await expect(findByText('Mathmatics')).resolves.toBeInTheDocument()
-    })
-    await userEvent.click(await findByText('Mathmatics'))
-    expect(queryByText('Import Blueprint Course settings')).toBeNull()
-  })
-
-  it('Does not render BP settings import option when the selected course is not a blueprint', async () => {
-    const {queryByText} = renderComponent()
-    await userEvent.type(screen.getByTestId('course-copy-select-course'), 'biol')
-    await userEvent.click(await screen.findByText('Biology'))
-    expect(queryByText('Import Blueprint Course settings')).toBeNull()
   })
 
   describe('Missing Policy Warning Modal', () => {

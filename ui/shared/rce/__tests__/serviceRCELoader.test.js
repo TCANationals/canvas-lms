@@ -160,23 +160,4 @@ describe('loadOnTarget', () => {
       RCELoader.loadOnTarget($textarea, {}, cb)
     })
   })
-
-  it('populates externalToolsConfig without context_external_tool_resource_selection_url', () => {
-    window.ENV = {
-      RICH_CONTENT_APP_HOST: 'http://rce.host',
-      RICH_CONTENT_SKIP_SIDEBAR: false,
-      context_asset_string: 'course_1',
-      JWT: 'jwt',
-      RICH_CONTENT_CAN_UPLOAD_FILES: true,
-      RICH_CONTENT_FILES_TAB_DISABLED: false,
-      active_context_tab: 'files',
-    }
-    const props = RCELoader.createRCEProps(mockTextarea, {})
-    expect(props.externalToolsConfig).toEqual({
-      isA2StudentView: undefined,
-      ltiIframeAllowances: undefined,
-      maxMruTools: undefined,
-      resourceSelectionUrlOverride: null,
-    })
-  })
 })

@@ -22,7 +22,6 @@ class AddExternalIdAndWorkflowStateToMediaTracks < ActiveRecord::Migration[8.0]
 
   def change
     change_table :media_tracks, bulk: true do |t|
-      t.string :external_id, limit: 255
       t.string :workflow_state, null: false, default: "ready", limit: 255
       t.check_constraint "workflow_state IN ('ready', 'failed', 'processing')", name: "chk_workflow_state_enum"
     end

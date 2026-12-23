@@ -33,20 +33,9 @@ describe Types::EnrollmentType do
     expect(enrollment_type.resolve("_id")).to eq enrollment.id.to_s
     expect(enrollment_type.resolve("type")).to eq "StudentEnrollment"
     expect(enrollment_type.resolve("state")).to eq "active"
-    expect(enrollment_type.resolve("sisImportId")).to eq enrollment.sis_batch_id
     expect(enrollment_type.resolve("limitPrivilegesToCourseSection")).to eq enrollment.limit_privileges_to_course_section
     expect(enrollment_type.resolve("startAt")).to eq enrollment.start_at.iso8601
     expect(enrollment_type.resolve("endAt")).to eq enrollment.end_at.iso8601
-  end
-
-  context "sisImportId returns" do
-    it "nil if current user has no permission :manage_sis" do
-      expect(enrollment_type.resolve("sisImportId")).to be_nil
-    end
-
-    it "sisImportId" do
-      expect(enrollment_type.resolve("sisImportId", current_user: @teacher)).to eq enrollment.sis_batch_id
-    end
   end
 
   context "enrollmentState returns" do
@@ -390,86 +379,27 @@ describe Types::EnrollmentType do
     end
   end
 
-  describe "associated_user" do
-    it "returns the associated user when one exists" do
-      observer = User.create!
-      observer_enrollment = observer_in_course(course: @course, user: observer)
-      observer_enrollment.update!(associated_user: @student)
-
-      tester = GraphQLTypeTester.new(observer_enrollment, current_user: @observer)
-      expect(tester.resolve("associatedUser { _id }")).to eq @student.id.to_s
-    end
-
-    it "returns nil when no associated user exists" do
-      expect(enrollment_type.resolve("associatedUser { _id }")).to be_nil
-    end
-  end
-
-  describe "non-anonymous grading" do
-    let(:context) { { hide_the_user_for_anonymous_grading: false } }
+  describe "enrollment details" do
     let(:enrollment_type) { GraphQLTypeTester.new(enrollment, current_user: @student) }
 
     it "returns user id" do
-      expect(enrollment_type.resolve("userId", context)).to eql @student.id.to_s
+      expect(enrollment_type.resolve("userId")).to eql @student.id.to_s
     end
 
     it "returns user" do
-      expect(enrollment_type.resolve("user { _id }", context)).to eql @student.id.to_s
+      expect(enrollment_type.resolve("user { _id }")).to eql @student.id.to_s
     end
 
     it "returns grades" do
-      expect(enrollment_type.resolve("grades { state }", context)).to eql "active"
+      expect(enrollment_type.resolve("grades { state }")).to eql "active"
     end
 
     it "returns course sections" do
-      expect(enrollment_type.resolve("section { _id }", context)).to eql enrollment.course_section.id.to_s
+      expect(enrollment_type.resolve("section { _id }")).to eql enrollment.course_section.id.to_s
     end
 
     it "returns _id" do
-      expect(enrollment_type.resolve("_id", context)).to eql enrollment.id.to_s
-    end
-
-    it "returns associated user" do
-      observer = User.create!
-      observer_enrollment = observer_in_course(course: @course, user: observer)
-      observer_enrollment.update!(associated_user: @student)
-
-      tester = GraphQLTypeTester.new(observer_enrollment, current_user: @observer)
-      expect(tester.resolve("associatedUser { _id }", context)).to eql @student.id.to_s
-    end
-  end
-
-  describe "anonymous grading" do
-    let(:context) { { hide_the_user_for_anonymous_grading: true } }
-    let(:enrollment_type) { GraphQLTypeTester.new(enrollment, current_user: @student) }
-
-    it "returns nil for the user id" do
-      expect(enrollment_type.resolve("userId", context)).to be_nil
-    end
-
-    it "returns nil for the user" do
-      expect(enrollment_type.resolve("user { _id }", context)).to be_nil
-    end
-
-    it "returns nil for grades" do
-      expect(enrollment_type.resolve("grades { state }", context)).to be_nil
-    end
-
-    it "returns nil for course sections" do
-      expect(enrollment_type.resolve("section { _id }", context)).to be_nil
-    end
-
-    it "returns nil for _id" do
-      expect(enrollment_type.resolve("_id", context)).to be_nil
-    end
-
-    it "returns nil for the associated user" do
-      observer = User.create!
-      observer_enrollment = observer_in_course(course: @course, user: observer)
-      observer_enrollment.update!(associated_user: @student)
-
-      tester = GraphQLTypeTester.new(observer_enrollment, current_user: @observer)
-      expect(tester.resolve("associatedUser { _id }", context)).to be_nil
+      expect(enrollment_type.resolve("_id")).to eql enrollment.id.to_s
     end
   end
 end

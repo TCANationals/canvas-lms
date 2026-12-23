@@ -29,7 +29,6 @@ import type {Submission} from '../../../../../api.d'
 
 // @ts-expect-error
 const unsubmittedSubmission: Submission = {
-  anonymous_id: 'dNq5T',
   assignment_id: '32',
   attempt: 1,
   cached_due_date: null,
@@ -45,7 +44,6 @@ const unsubmittedSubmission: Submission = {
   grading_period_id: '2',
   grading_type: 'points',
   gradingType: 'points',
-  has_originality_report: false,
   has_postable_comments: false,
   hidden: false,
   id: '160',
@@ -54,12 +52,10 @@ const unsubmittedSubmission: Submission = {
   missing: false,
   points_deducted: null,
   posted_at: null,
-  provisional_grade_id: '3',
   rawGrade: null,
   redo_request: false,
   score: null,
   seconds_late: 0,
-  similarityInfo: null,
   submission_comments: [],
   submission_type: 'online_text_entry',
   submitted_at: new Date(),
@@ -195,7 +191,7 @@ describe('maxAssignmentCount', () => {
           include: ['a', 'b'],
           override_assignment_dates: true,
           exclude_response_fields: ['c', 'd'],
-          exclude_assignment_submission_types: ['on_paper', 'discussion_topic'],
+          exclude_assignment_submission_types: ['on_paper', 'online_upload'],
           per_page: 10,
           assignment_ids: '1,2,3',
         },

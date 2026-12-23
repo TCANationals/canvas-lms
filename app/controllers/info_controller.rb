@@ -22,11 +22,9 @@ class InfoController < ApplicationController
   skip_before_action :check_pending_otp, only: %i[web_app_manifest]
   skip_before_action :load_account, only: %i[health_check readiness deep]
   skip_before_action :load_user, only: %i[health_check readiness deep browserconfig]
-  skip_before_action :require_user
-
-  def styleguide
-    render layout: "layouts/styleguide"
-  end
+  skip_before_action :require_user, only: %i[message_redirect help_links health_check health_prognosis
+                                             browserconfig test_error web_app_manifest readiness deep]
+  before_action(only: :shard_info) { require_site_admin_with_permission(:manage_site_settings) }
 
   def message_redirect
     m = AssetSignature.find_by_signature(Message, params[:id])
@@ -65,7 +63,7 @@ class InfoController < ApplicationController
     end
     # consul works; we don't really care about the result, but it should not error trying to
     # get the result
-    DynamicSettings.find(tree: :private)["enable_rack_brotli", failsafe: true]
+    DynamicSettings.find(tree: :private)["enable_rack_deflation", failsafe: true]
     # vault works; asserting a hash is returned that is not null
     !Canvas::Vault.read("#{Canvas::Vault.kv_mount}/data/secrets").nil? if Canvas::Vault
 
@@ -131,11 +129,6 @@ class InfoController < ApplicationController
     end
 
     render status: :not_found, template: "shared/errors/404_message"
-  end
-
-  def live_events_heartbeat
-    Canvas::LiveEvents.heartbeat
-    render plain: "heartbeat event sent at #{Time.now.utc.iso8601}"
   end
 
   def web_app_manifest

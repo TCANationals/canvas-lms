@@ -18,46 +18,32 @@
 
 import HelpDialog from '@canvas/help-dialog'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {sessionStoragePersister} from '@instructure/platform-query'
 import {Avatar} from '@instructure/ui-avatar'
-import {Badge} from '@instructure/ui-badge'
 import {IconButton} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
 import {
   IconAdminLine,
-  IconArrowEndSolid,
-  IconCalendarMonthLine,
   IconClockLine,
   IconCoursesLine,
   IconDashboardLine,
-  IconExternalLinkLine,
   IconGroupLine,
   IconHomeLine,
-  IconInboxLine,
   IconLockLine,
   IconQuestionLine,
   IconXLine,
 } from '@instructure/ui-icons'
-import {Img} from '@instructure/ui-img'
 import {Link} from '@instructure/ui-link'
 import {List} from '@instructure/ui-list'
-import {SVGIcon} from '@instructure/ui-svg-images'
 import {Text} from '@instructure/ui-text'
 import {ToggleDetails} from '@instructure/ui-toggle-details'
 import {View} from '@instructure/ui-view'
-import {useQuery} from '@tanstack/react-query'
-import {ExperienceSummary} from 'api'
 import {useMemo} from 'react'
 import AccountsList from './lists/AccountsList'
 import CoursesList from './lists/CoursesList'
 import GroupsList from './lists/GroupsList'
 import HistoryList from './lists/HistoryList'
 import ProfileTabsList from './lists/ProfileTabsList'
-import {useSwitchExperience} from './mutations/useSwitchExperience'
-import experienceSummaryQuery from './queries/experienceSummaryQuery'
-import {getUnreadCount} from './queries/unreadCountQuery'
-import {filterAndProcessTools, getExternalApps, type ProcessedTool} from './utils'
 
 const I18n = createI18nScope('MobileGlobalMenu')
 
@@ -67,9 +53,6 @@ type Props = {
 
 export default function MobileGlobalMenu(props: Props) {
   const showGroups = useMemo(() => Boolean(document.getElementById('global_nav_groups_link')), [])
-  const countsEnabled = Boolean(
-    window.ENV.current_user_id && !window.ENV.current_user?.fake_student,
-  )
   const k5User = window.ENV.K5_USER
   const showAdmin =
     window.ENV.current_user_is_admin ||
@@ -78,42 +61,6 @@ export default function MobileGlobalMenu(props: Props) {
     display_name: string
     avatar_image_url: string
   } = window.ENV.current_user
-
-  const {data: externalToolsData} = useQuery({
-    queryKey: ['external_tools'],
-    queryFn: getExternalApps,
-    staleTime: 2 * 60 * 1000, // two minutes,
-    enabled: true,
-    persister: sessionStoragePersister.persisterFn,
-  })
-  const processedTools = useMemo(
-    () => filterAndProcessTools(externalToolsData || []),
-    [externalToolsData],
-  )
-
-  const {data: unreadConversationsCount, isSuccess: unreadConversationsCountHasLoaded} = useQuery({
-    queryKey: ['unread_count', 'conversations'],
-    queryFn: getUnreadCount,
-    staleTime: 2 * 60 * 1000, // two minutes
-    enabled: countsEnabled && !ENV.current_user_disabled_inbox,
-    persister: sessionStoragePersister.persisterFn,
-  })
-
-  const {data: hasCareerEnrollment} = useQuery({
-    queryKey: ['experience_summary'],
-    queryFn: experienceSummaryQuery,
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    persister: sessionStoragePersister.persisterFn,
-    select: (data: ExperienceSummary) => {
-      const {available_apps} = data
-      return (
-        available_apps.includes('career_learner') ||
-        available_apps.includes('career_learning_provider')
-      )
-    },
-  })
-
-  const {mutate: switchExperience} = useSwitchExperience()
 
   return (
     <View
@@ -260,63 +207,6 @@ export default function MobileGlobalMenu(props: Props) {
         )}
 
         <List.Item>
-          <Link href="/calendar" isWithinText={false} display="block">
-            <Flex>
-              <Flex.Item width="3rem">
-                <IconCalendarMonthLine inline={false} size="small" />
-              </Flex.Item>
-              <Flex.Item>
-                <Text size="medium">{I18n.t('Calendar')}</Text>
-              </Flex.Item>
-            </Flex>
-          </Link>
-        </List.Item>
-
-        <List.Item>
-          <Link href="/inbox" isWithinText={false} display="block">
-            <Flex>
-              <Flex.Item width="3rem">
-                <IconInboxLine inline={false} size="small" />
-              </Flex.Item>
-              <Flex.Item>
-                <Text size="medium">{I18n.t('Inbox')}</Text>
-                {unreadConversationsCountHasLoaded && unreadConversationsCount > 0 && (
-                  <Badge standalone={true} margin="0 small" count={unreadConversationsCount} />
-                )}
-              </Flex.Item>
-            </Flex>
-          </Link>
-        </List.Item>
-
-        {processedTools.map((tool: ProcessedTool) => (
-          <List.Item key={tool.toolId}>
-            <Link href={tool.href || '#'} isWithinText={false} display="block">
-              <Flex>
-                <Flex.Item width="3rem">
-                  {tool.svgPath ? (
-                    <SVGIcon
-                      size="small"
-                      viewBox="0 0 64 64"
-                      title="svg-external-tool"
-                      color="auto"
-                    >
-                      <path d={tool.svgPath} />
-                    </SVGIcon>
-                  ) : tool.toolImg ? (
-                    <Img width="26px" height="26px" src={tool.toolImg} alt="" />
-                  ) : (
-                    <IconExternalLinkLine data-testid="IconExternalLinkLine" size="small" />
-                  )}
-                </Flex.Item>
-                <Flex.Item>
-                  <Text size="medium">{tool.label}</Text>
-                </Flex.Item>
-              </Flex>
-            </Link>
-          </List.Item>
-        ))}
-
-        <List.Item>
           <ToggleDetails
             iconPosition="end"
             fluidWidth={true}
@@ -357,30 +247,6 @@ export default function MobileGlobalMenu(props: Props) {
             </View>
           </ToggleDetails>
         </List.Item>
-
-        {hasCareerEnrollment && (
-          <List.Item>
-            <Link
-              href="/career"
-              isWithinText={false}
-              display="block"
-              role="button"
-              onClick={e => {
-                e.preventDefault()
-                switchExperience()
-              }}
-            >
-              <Flex>
-                <Flex.Item width="3rem">
-                  <IconArrowEndSolid inline={false} size="small" />
-                </Flex.Item>
-                <Flex.Item>
-                  <Text size="medium">{I18n.t('Canvas Career')}</Text>
-                </Flex.Item>
-              </Flex>
-            </Link>
-          </List.Item>
-        )}
       </List>
     </View>
   )

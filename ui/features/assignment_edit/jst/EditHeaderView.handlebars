@@ -48,29 +48,20 @@
                 </a>
               </li>
             {{/if}}
-            {{#unless is_locked}}
-              <li class="assignment-delete-container">
-              {{#if canDelete}}
-                <a href="#" class="delete_assignment_link">
-              {{else}}
-                <a href="#" class="delete_assignment_link disabled" aria-disabled=true>
-              {{/if}}
-                  <i class="icon-trash"></i>
-                  {{#t}}Delete{{/t}}
-                </a>
-              </li>
-            {{/unless}}
+            <li class="assignment-delete-container">
+            {{#if canDelete}}
+              <a href="#" class="delete_assignment_link">
+            {{else}}
+              <a href="#" class="delete_assignment_link disabled" aria-disabled=true>
+            {{/if}}
+                <i class="icon-trash"></i>
+                {{#t}}Delete{{/t}}
+              </a>
+            </li>
           </ul>
         </div>
       </div>
     </div>
 </div>
 
-{{#if CONDITIONAL_RELEASE_SERVICE_ENABLED}}
-    <div class='edit-assignment-header-cr'>
-        <div id="conditional-release-tabs-mount"></div>
-        <form id="edit_assignment_form" novalidate></form>
-    </div>
-{{else}}
-    <form id="edit_assignment_form" novalidate></form>
-{{/if}}
+<form id="edit_assignment_form" novalidate></form>

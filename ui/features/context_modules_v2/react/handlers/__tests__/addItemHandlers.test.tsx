@@ -25,7 +25,6 @@ import {
 } from '../addItemHandlers'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
-import {QuizEngine} from '../../utils/types'
 
 const server = setupServer()
 
@@ -48,7 +47,6 @@ describe('addItemHandlers', () => {
         'item[type]': 'assignment',
         'item[position]': 2,
         'item[indent]': 0,
-        quiz_lti: false,
         'content_details[]': 'items',
         type: 'assignment',
         new_tab: 0,
@@ -62,7 +60,6 @@ describe('addItemHandlers', () => {
         type: 'quiz',
         itemCount: 1,
         indentation: 0,
-        quizEngine: 'classic' as QuizEngine,
         textHeaderValue: 'Quiz',
         externalUrlName: 'External URL',
         externalUrlValue: 'https://example.com',
@@ -75,64 +72,8 @@ describe('addItemHandlers', () => {
         'item[type]': 'quiz',
         'item[position]': 2,
         'item[indent]': 0,
-        quiz_lti: false,
         'content_details[]': 'items',
         type: 'quiz',
-        new_tab: 0,
-        graded: 0,
-        _method: 'POST',
-      })
-    })
-
-    it('should prepare module item data for new quiz engine', () => {
-      const itemData = {
-        type: 'quiz',
-        itemCount: 1,
-        indentation: 0,
-        quizEngine: 'new' as QuizEngine,
-        textHeaderValue: 'Quiz',
-        externalUrlName: 'External URL',
-        externalUrlValue: 'https://example.com',
-        externalUrlNewTab: false,
-        selectedItem: null,
-        selectedTabIndex: 0,
-      }
-      const result = prepareModuleItemData('moduleId', itemData)
-
-      // The quiz_lti should be true for new quiz engine also item type should be 'assignment'
-      expect(result).toEqual({
-        'item[type]': 'assignment',
-        'item[position]': 2,
-        'item[indent]': 0,
-        quiz_lti: true,
-        'content_details[]': 'items',
-        type: 'assignment',
-        new_tab: 0,
-        graded: 0,
-        _method: 'POST',
-      })
-    })
-
-    it('should prepare module item data for discussion', () => {
-      const itemData = {
-        type: 'discussion',
-        itemCount: 1,
-        indentation: 0,
-        textHeaderValue: 'Discussion',
-        externalUrlName: 'External URL',
-        externalUrlValue: 'https://example.com',
-        externalUrlNewTab: false,
-        selectedItem: null,
-        selectedTabIndex: 0,
-      }
-      const result = prepareModuleItemData('moduleId', itemData)
-      expect(result).toEqual({
-        'item[type]': 'discussion',
-        'item[position]': 2,
-        'item[indent]': 0,
-        quiz_lti: false,
-        'content_details[]': 'items',
-        type: 'discussion',
         new_tab: 0,
         graded: 0,
         _method: 'POST',
@@ -156,7 +97,6 @@ describe('addItemHandlers', () => {
         'item[type]': 'page',
         'item[position]': 2,
         'item[indent]': 0,
-        quiz_lti: false,
         'content_details[]': 'items',
         type: 'page',
         new_tab: 0,
@@ -185,7 +125,6 @@ describe('addItemHandlers', () => {
         title: 'Text Sub Header',
         'item[position]': 2,
         'item[indent]': 0,
-        quiz_lti: false,
         'content_details[]': 'items',
         type: 'context_module_sub_header',
         new_tab: 0,
@@ -216,7 +155,6 @@ describe('addItemHandlers', () => {
         'item[indent]': 0,
         'item[new_tab]': '0',
         'item[url]': 'https://example.com',
-        quiz_lti: false,
         'content_details[]': 'items',
         type: 'external_url',
         new_tab: 0,
@@ -231,19 +169,18 @@ describe('addItemHandlers', () => {
     it('should build form data', () => {
       const type = 'assignment'
       const newItemName = 'New Assignment'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
+      const result = buildFormData(type, newItemName, '')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
       formData.append('assignment[title]', newItemName)
-      formData.append('assignment[post_to_sis]', 'false')
       expect(result).toEqual(formData)
     })
 
     it('should build form data for quiz', () => {
       const type = 'quiz'
       const newItemName = 'New Quiz'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
+      const result = buildFormData(type, newItemName, '')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
@@ -252,21 +189,10 @@ describe('addItemHandlers', () => {
       expect(result).toEqual(formData)
     })
 
-    it('should build form data for discussion', () => {
-      const type = 'discussion'
-      const newItemName = 'New Discussion'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
-      const formData = new FormData()
-      formData.append('item[id]', 'new')
-      formData.append('item[title]', newItemName)
-      formData.append('title', newItemName)
-      expect(result).toEqual(formData)
-    })
-
     it('should build form data for page', () => {
       const type = 'page'
       const newItemName = 'New Page'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
+      const result = buildFormData(type, newItemName, '')
       const formData = new FormData()
       formData.append('item[id]', 'new')
       formData.append('item[title]', newItemName)
@@ -274,65 +200,27 @@ describe('addItemHandlers', () => {
       expect(result).toEqual(formData)
     })
 
-    it('should build form data for classic quiz', () => {
-      const type = 'quiz'
-      const newItemName = 'Classic Quiz'
-      const result = buildFormData(type, newItemName, '', 'classic', false)
-      const formData = new FormData()
-      formData.append('item[id]', 'new')
-      formData.append('item[title]', newItemName)
-      formData.append('quiz[title]', newItemName)
-      formData.append('quiz[assignment_group_id]', '')
-      expect(result).toEqual(formData)
-    })
-
-    it('should build form data for new quiz engine', () => {
-      const type = 'quiz'
-      const newItemName = 'New Quiz'
-      const result = buildFormData(type, newItemName, '', 'new', false)
-      const formData = new FormData()
-      formData.append('item[id]', 'new')
-      formData.append('item[title]', newItemName)
-      formData.append('assignment[title]', newItemName)
-      formData.append('quiz_lti', '1')
-      formData.append('quiz[assignment_group_id]', '')
-      expect(result).toEqual(formData)
-    })
   })
 
   describe('createNewItemApiPath', () => {
     it('should return correct API path', () => {
       const type = 'assignment'
       const courseId = '1'
-      const result = createNewItemApiPath(type, courseId, 'classic')
+      const result = createNewItemApiPath(type, courseId)
       expect(result).toEqual('/courses/1/assignments')
     })
 
     it('should return correct API path for classic quiz engine', () => {
       const type = 'quiz'
       const courseId = '1'
-      const result = createNewItemApiPath(type, courseId, 'classic')
+      const result = createNewItemApiPath(type, courseId)
       expect(result).toEqual('/courses/1/quizzes')
-    })
-
-    it('should return correct API path for new quiz engine', () => {
-      const type = 'quiz'
-      const courseId = '1'
-      const result = createNewItemApiPath(type, courseId, 'new')
-      expect(result).toEqual('/courses/1/assignments')
-    })
-
-    it('should return correct API path for discussion', () => {
-      const type = 'discussion'
-      const courseId = '1'
-      const result = createNewItemApiPath(type, courseId, 'classic')
-      expect(result).toEqual('/api/v1/courses/1/discussion_topics')
     })
 
     it('should return correct API path for page', () => {
       const type = 'page'
       const courseId = '1'
-      const result = createNewItemApiPath(type, courseId, 'classic')
+      const result = createNewItemApiPath(type, courseId)
       expect(result).toEqual('/api/v1/courses/1/pages')
     })
   })
@@ -404,25 +292,9 @@ describe('addItemHandlers', () => {
       )
       server.listen()
 
-      const result = await createNewItem(type, courseId, '', newItemName, 'classic', false)
+      const result = await createNewItem(type, courseId, newItemName, '')
       expect(result).toEqual(responseData)
     })
 
-    it('should create new item for new quiz engine', async () => {
-      const courseId = '1'
-      const type = 'quiz'
-      const newItemName = 'New Quiz'
-      const responseData = {id: '123', title: newItemName}
-
-      server.use(
-        http.post('/courses/1/assignments', () => {
-          return HttpResponse.json({assignment: responseData})
-        }),
-      )
-      server.listen()
-
-      const result = await createNewItem(type, courseId, '', newItemName, 'new', false)
-      expect(result).toEqual(responseData)
-    })
   })
 })

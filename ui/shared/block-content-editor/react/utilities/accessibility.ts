@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 export const showScreenReaderAlert = (message: string): void => {
   // Delay ensures focus changes settle before announcing to screen readers

@@ -22,7 +22,7 @@ import {Responsive} from '@instructure/ui-responsive'
 import {canvas} from '@instructure/ui-themes'
 
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {Checkbox} from '@instructure/ui-checkbox'
 import {getFilesEnv} from '../../utils/filesEnvUtils'
 import {FileManagementProvider} from '../contexts/FileManagementContext'
@@ -44,7 +44,7 @@ import Breadcrumbs from './FileFolderTable/Breadcrumbs'
 import BulkActionButtons from './FileFolderTable/BulkActionButtons'
 import CurrentUploads from './FilesHeader/CurrentUploads'
 import CurrentDownloads from './FilesHeader/CurrentDownloads'
-import {NotFoundPage} from '@instructure/platform-generic-error-page'
+import {NotFoundPage} from '@canvas/generic-error-page'
 import {canvasNotFoundTranslations} from '@canvas/error-page-utils'
 import SVGWrapper from '@canvas/svg-wrapper'
 import {FilesGenericSessionExpired} from './FilesGenericSessionExpired'
@@ -163,9 +163,6 @@ const FilesApp = ({folders, isUserContext, size}: FilesAppProps) => {
     userCanAddFilesForContext || userCanEditFilesForContext || userCanDeleteFilesForContext
   const usageRightsRequiredForContext =
     filesEnv.contextFor({contextType, contextId})?.usage_rights_required || false
-  const fileIndexMenuTools =
-    filesEnv.contextFor({contextType, contextId})?.file_index_menu_tools || []
-  const fileMenuTools = filesEnv.contextFor({contextType, contextId})?.file_menu_tools || []
 
   const [selectionAnnouncement, setSelectionAnnouncement] = useState<string>('')
 
@@ -215,8 +212,6 @@ const FilesApp = ({folders, isUserContext, size}: FilesAppProps) => {
         showingAllContexts,
         currentFolder: currentFolderWrapper.current,
         rootFolder: folders[0],
-        fileIndexMenuTools,
-        fileMenuTools,
       }}
     >
       <RowFocusProvider value={{setRowToFocus, handleActionButtonRef}}>

@@ -18,28 +18,28 @@
 
 import React, {useState, useEffect} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import axios from '@canvas/axios'
 
 const I18n = createI18nScope('assignments_2_student_annotation')
 
 export default function StudentAnnotationAttempt(props) {
   const [iframeURL, setIframeURL] = useState(null)
-  const [fetchingCanvadocSession, setFetchingCanvadocSession] = useState(true)
+  const [fetchingDocumentPreview, setFetchingDocumentPreview] = useState(true)
   const [validResponse, setValidResponse] = useState(true)
 
   const isSubmitted = ['graded', 'submitted'].includes(props.submission.state)
 
   useEffect(() => {
     axios
-      .post('/api/v1/canvadoc_session', {
+      .post('/submission_documents', {
         submission_attempt:
           isSubmitted && props.submission.attempt !== 0 ? props.submission.attempt : 'draft',
         submission_id: props.submission._id,
       })
       .then(result => {
-        setIframeURL(result.data.canvadocs_session_url)
-        setFetchingCanvadocSession(false)
+        setIframeURL(result.data.document_preview_url)
+        setFetchingDocumentPreview(false)
         setValidResponse(true)
 
         if (!isSubmitted || props.submission.attempt === 0) {
@@ -53,20 +53,20 @@ export default function StudentAnnotationAttempt(props) {
         }
       })
       .catch(_error => {
-        setFetchingCanvadocSession(false)
+        setFetchingDocumentPreview(false)
         setValidResponse(false)
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSubmitted, props.submission.attempt])
 
   return (
-    <div data-testid="canvadocs-pane">
-      {fetchingCanvadocSession && <LoadingIndicator />}
+    <div data-testid="document-preview-pane">
+      {fetchingDocumentPreview && <LoadingIndicator />}
       {validResponse ? (
         <div className="ef-file-preview-stretch">
           <iframe
             src={iframeURL}
-            data-testid="canvadocs-iframe"
+            data-testid="document-preview-iframe"
             allowFullScreen={true}
             title={I18n.t('Document to annotate')}
             className="ef-file-preview-frame annotated-document-submission"

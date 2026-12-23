@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {SET_MODULE_ITEM_COMPLETION} from '@canvas/assignments/graphql/student/Mutations'
 import {SubmissionMocks} from '@canvas/assignments/graphql/student/Submission'
 import fakeENV from '@canvas/test-utils/fakeENV'
@@ -297,22 +297,6 @@ describe('SubmissionManager', () => {
         )
 
         expect(getByTestId('new-attempt-button')).toBeInTheDocument()
-      })
-
-      it('is not rendered for observers', async () => {
-        const props = await mockAssignmentAndSubmission({
-          Assignment: {
-            submissionTypes: ['online_text_entry'],
-          },
-          Submission: {...SubmissionMocks.submitted},
-        })
-        const {queryByTestId} = renderInContext(
-          {allowChangesToSubmission: false, isObserver: true},
-          <MockedProvider>
-            <SubmissionManager {...props} />
-          </MockedProvider>,
-        )
-        expect(queryByTestId('new-attempt-button')).not.toBeInTheDocument()
       })
 
       it('is not rendered if changes cannot be made to the submission', async () => {

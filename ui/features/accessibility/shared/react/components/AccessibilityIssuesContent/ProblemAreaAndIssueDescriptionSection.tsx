@@ -34,8 +34,6 @@ interface ProblemAreaAndIssueDescriptionSectionProps {
   previewRef: React.RefObject<PreviewHandle>
   selectedScan: AccessibilityResourceScan
   selectedIssue: AccessibilityIssue
-  onOpenPage: () => void
-  onEditPage: () => void
   onStaleConflict: () => void
   onRescan: () => void
 }
@@ -77,8 +75,6 @@ export const ProblemAreaAndIssueDescriptionSection = ({
   previewRef,
   selectedScan,
   selectedIssue,
-  onOpenPage,
-  onEditPage,
   onStaleConflict,
   onRescan,
 }: ProblemAreaAndIssueDescriptionSectionProps) => {
@@ -128,7 +124,6 @@ export const ProblemAreaAndIssueDescriptionSection = ({
             target="_blank"
             iconPlacement="end"
             renderIcon={<IconExternalLinkLine size="x-small" />}
-            onClick={onOpenPage}
           >
             {I18n.t('Open Page')}
             <ScreenReaderContent>{I18n.t('- Opens in a new tab.')}</ScreenReaderContent>
@@ -143,7 +138,6 @@ export const ProblemAreaAndIssueDescriptionSection = ({
             target="_blank"
             iconPlacement="end"
             renderIcon={<IconExternalLinkLine size="x-small" />}
-            onClick={onEditPage}
           >
             {I18n.t('Edit Page')}
             <ScreenReaderContent>{I18n.t('- Opens in a new tab.')}</ScreenReaderContent>

@@ -231,18 +231,8 @@ module WikiAndTinyCommon
     wait_for_rce
   end
 
-  def visit_new_announcement_page(course)
-    get "/courses/#{course.id}/discussion_topics/new?is_announcement=true"
-    wait_for_rce
-  end
-
   def visit_new_assignment_page(course)
     get "/courses/#{course.id}/assignments/new"
-    wait_for_rce
-  end
-
-  def visit_new_discussion_page(course)
-    get "/courses/#{course.id}/discussion_topics/new"
     wait_for_rce
   end
 
@@ -272,14 +262,6 @@ module WikiAndTinyCommon
 
   def quiz_id_path(course, quiz)
     "/courses/#{course.id}/quizzes/#{quiz.id}"
-  end
-
-  def announcement_id_path(course, announcement)
-    "/courses/#{course.id}/discussion_topics/#{announcement.id}"
-  end
-
-  def discussion_id_path(course, discussion)
-    "/courses/#{course.id}/discussion_topics/#{discussion.id}"
   end
 
   def module_id_path(course, module_obj)

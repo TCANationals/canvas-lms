@@ -33,39 +33,4 @@ module SubmittableHelper
     end
     true
   end
-
-  def apply_assignment_parameters(assignment_params, submittable)
-    # handle creating/deleting assignment
-    if assignment_params
-      if assignment_params.key?(:set_assignment) &&
-         !value_to_boolean(assignment_params[:set_assignment])
-        if submittable.assignment&.grants_right?(@current_user, session, :update)
-          assignment = submittable.assignment
-          submittable.assignment = nil
-          submittable.save!
-          assignment.send(:"#{submittable.class.name.underscore}=", nil)
-          assignment.destroy
-        end
-
-      elsif (@assignment = submittable.assignment ||
-                           submittable.restore_old_assignment ||
-                           (submittable.assignment = @context.assignments.build)
-            ) && @assignment.grants_right?(@current_user, session, :update)
-        unless submittable.try(:group_category_id) || @assignment.has_submitted_submissions?
-          assignment_params[:group_category_id] = nil
-        end
-        assignment_params[:published] = submittable.published?
-        assignment_params[:name] = submittable.title
-
-        submittable.assignment = @assignment
-        submittable.sync_assignment
-        submittable.save_without_broadcasting!
-
-        assignment_params.delete("anonymous_peer_reviews")
-        update_api_assignment(@assignment.reload, assignment_params, @current_user, @context)
-
-        submittable.save!
-      end
-    end
-  end
 end

@@ -19,10 +19,8 @@
 #
 class RubricCriterion < ApplicationRecord
   include Canvas::SoftDeletable
-  include Trackable
 
   belongs_to :rubric, inverse_of: :rubric_criteria
-  belongs_to :learning_outcome, optional: true
   belongs_to :created_by, class_name: "User"
   belongs_to :deleted_by, class_name: "User"
 

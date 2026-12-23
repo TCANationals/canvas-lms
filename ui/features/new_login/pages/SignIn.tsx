@@ -16,9 +16,9 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {assignLocation, windowPathname} from '@canvas/util/globalUtils'
+import {assignLocation} from '@canvas/util/globalUtils'
 import {Button} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {Heading} from '@instructure/ui-heading'
@@ -28,16 +28,13 @@ import {useNewLogin, useNewLoginData} from '../context'
 import {ROUTES} from '../routes/routes'
 import {performSignIn} from '../services'
 import {
-  ActionPrompt,
   ForgotPasswordLink,
   LoginTroubleLink,
   MessageAlert,
   OtherWaysToLogin,
   RememberMeCheckbox,
-  SSOButtons,
 } from '../shared'
 import {createErrorMessage} from '../shared/helpers'
-import {SelfRegistrationType} from '../types'
 import OtpForm from './OtpForm'
 
 const I18n = createI18nScope('new_login')
@@ -46,12 +43,10 @@ const SignIn = () => {
   const {isUiActionPending, otpRequired, rememberMe, setIsUiActionPending, setOtpRequired} =
     useNewLogin()
   const {
-    authProviders,
     discoveryEnabled,
     invalidLoginFaqUrl,
     isPreviewMode,
     loginHandleName,
-    selfRegistrationType,
     customMessageLogin,
   } = useNewLoginData()
 
@@ -129,10 +124,7 @@ const SignIn = () => {
     setIsUiActionPending(true)
 
     try {
-      const loginApiEndpoint = windowPathname().startsWith(ROUTES.LDAP)
-        ? ROUTES.LDAP
-        : ROUTES.SIGN_IN
-      const response = await performSignIn(username, password, rememberMe, loginApiEndpoint)
+      const response = await performSignIn(username, password, rememberMe, ROUTES.SIGN_IN)
 
       if (response.status === 200) {
         if (response.data?.otp_required) {
@@ -140,7 +132,7 @@ const SignIn = () => {
         } else if (response.data?.location) {
           isRedirectingRef.current = true
           // location is always present for successful logins, including:
-          // standard logins, cross-account redirects, OAuth flows,
+          // standard logins, cross-account redirects,
           // course-based logins, and registration confirmations
           assignLocation(response.data.location)
         } else {
@@ -177,17 +169,6 @@ const SignIn = () => {
           {I18n.t('Welcome to Canvas')}
         </Heading>
 
-        {selfRegistrationType && (
-          <Flex.Item data-testid="self-registration-prompt" overflowX="visible" overflowY="visible">
-            <ActionPrompt
-              variant={
-                selfRegistrationType === SelfRegistrationType.ALL
-                  ? 'createAccount'
-                  : 'createParentAccount'
-              }
-            />
-          </Flex.Item>
-        )}
       </Flex>
 
       {customMessageLogin && <MessageAlert message={customMessageLogin} />}
@@ -252,15 +233,10 @@ const SignIn = () => {
         </Flex>
       </form>
 
-      {authProviders && authProviders.length > 0 && (
-        <SSOButtons>
-          {discoveryEnabled && (
-            <Flex.Item align="center" overflowX="visible" overflowY="visible">
-              {/* /login hard-redirects server-side to the correct branded login */}
-              <OtherWaysToLogin url="/login" />
-            </Flex.Item>
-          )}
-        </SSOButtons>
+      {discoveryEnabled && (
+        <Flex.Item align="center" overflowX="visible" overflowY="visible">
+          <OtherWaysToLogin url="/login" />
+        </Flex.Item>
       )}
     </Flex>
   )

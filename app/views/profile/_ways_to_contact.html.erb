@@ -61,9 +61,7 @@
               <a href="<%= registration_confirmation_url(c.confirmation_code) %>" class="confirm_channel_link no-hover" aria-label="<%= t('titles.confirm_email_address_aria_label', "Confirm Email Address") %>"><i class="icon-check standalone-icon" alt="<%= t('titles.confirm_email_address_alt', "Confirm Email Address") %>" title="<%= t('titles.confirm_email_address', "Confirm Email Address") %>"></i></a>
           <% end %>
           <% if @user_data[:can_edit_channels] %>
-            <% unless !@domain_root_account.edit_institution_email? && c.imported? %>
-              <a href="<%= communication_channel_url(c.id) %>" class="delete_channel_link no-hover" aria-label="<%= t("Remove email address") %>" ><i class="icon-trash standalone-icon" alt="<%= t("Remove email address") %>" title="<%= t("Remove email address") %>"></i></a>
-            <% end %>
+            <a href="<%= communication_channel_url(c.id) %>" class="delete_channel_link no-hover" aria-label="<%= t("Remove email address") %>" ><i class="icon-trash standalone-icon" alt="<%= t("Remove email address") %>" title="<%= t("Remove email address") %>"></i></a>
             <span class="screenreader-only cant_delete_default_text"><%= t("You cannot remove your default email address") %></span>
           <% end %>
           <% if c.active? && @domain_root_account.feature_enabled?(:self_service_user_merge) && c.has_merge_candidates? %>
@@ -121,10 +119,10 @@
     <% @other_channels.each do |c| %>
       <tr class="channel <%= "unconfirmed" if c.state == :unconfirmed %> pseudonym_<%= c.pseudonym_id %>" id="channel_<%= c.id %>">
         <td>
-          <% if c.path_type == 'push' || (c.path_type == 'sms' && c.state != :unconfirmed) %>
-            <div class="path contact_channel_path ellipsis"><%= c.path_description %></div>
+          <% if c.path_type == 'sms' && c.state != :unconfirmed %>
+            <div class="path contact_channel_path ellipsis"><%= c.path %></div>
           <% else %>
-            <a href="#" class="path contact_channel_path ellipsis"><%= c.path_description %></a>
+            <a href="#" class="path contact_channel_path ellipsis"><%= c.path %></a>
           <% end %>
         </td>
         <td><%= c.path_type %></td>

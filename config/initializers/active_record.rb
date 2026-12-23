@@ -102,11 +102,6 @@ class ActiveRecord::Base
     end
   end
 
-  def feed_code
-    id = try(:uuid) || self.id
-    "#{self.class.reflection_type_name}_#{id}"
-  end
-
   def self.global_id?(id)
     !!id && id.to_i > Shard::IDS_PER_SHARD
   end
@@ -507,7 +502,7 @@ class ActiveRecord::Base
     case name
     when "Assignment"
       # Let's be consistent with the way AR handles things by default for STI. If name is "Assignment"
-      # we'll fetch the Assignment or SubAssignment through its base class (AbstractAssignment).
+      # we'll fetch the Assignment through its base class (AbstractAssignment).
       super("AbstractAssignment")
     else
       super

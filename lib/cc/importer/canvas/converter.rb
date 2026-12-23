@@ -23,13 +23,9 @@ module CC::Importer::Canvas
     include CourseSettings
     include WikiConverter
     include AssignmentConverter
-    include TopicConverter
-    include ToolProfileConverter
     include WebcontentConverter
     include QuizConverter
     include MediaTrackConverter
-    include LtiResourceLinkConverter
-    include LtiContextControlConverter
 
     MANIFEST_FILE = "imsmanifest.xml"
 
@@ -40,7 +36,6 @@ module CC::Importer::Canvas
       @resources = {}
       @resource_nodes_for_flat_manifest = {}
       @canvas_converter = true
-      @is_discussion_checkpoints_enabled = settings[:is_discussion_checkpoints_enabled] || false
     end
 
     # exports the package into the intermediary json
@@ -58,56 +53,20 @@ module CC::Importer::Canvas
       set_progress(20)
       @course[:assignments] = convert_canvas_assignments
       set_progress(30)
-      @course[:discussion_topics], @course[:announcements] = convert_topics_and_announcements
-      set_progress(40)
-      lti = CC::Importer::BLTIConverter.new
-      res = lti.get_blti_resources(@manifest)
-      @course[:external_tools] = lti.convert_blti_links(res, self)
-      @course[:lti_context_controls] = convert_lti_context_controls(settings_doc(LTI_CONTEXT_CONTROLS))
-      set_progress(50)
-      @course[:tool_profiles] = convert_tool_profiles
-      set_progress(52)
       @course[:file_map] = create_file_map
       set_progress(60)
       @course[:all_files_zip] = package_course_files
       set_progress(70)
       @course[:media_tracks] = convert_media_tracks(settings_doc(MEDIA_TRACKS))
       set_progress(71)
-      @course[:lti_resource_links] = convert_lti_resource_links
-      set_progress(72)
-      convert_quizzes if Qti.qti_enabled?
+      convert_quizzes
       set_progress(80)
-
-      read_external_content
-
-      # for master course sync
-      @course[:deletions] = @settings[:deletions] if @settings[:deletions].present?
 
       # close up shop
       save_to_file
       set_progress(90)
       delete_unzipped_archive
       @course
-    end
-
-    def read_external_content
-      folder = @package_root.item_path(EXTERNAL_CONTENT_FOLDER)
-      return unless File.directory?(folder)
-
-      external_content = {}
-      Dir["#{folder}/**/**"].each do |path|
-        next if File.directory?(path)
-
-        service_key = File.basename(path, ".json")
-        json = File.read(path)
-        begin
-          data = JSON.parse(json)
-          external_content[service_key] = data
-        rescue JSON::ParserError => e
-          Canvas::Errors.capture_exception(:external_content_migration, e, :info)
-        end
-      end
-      @course[:external_content] = external_content
     end
   end
 end

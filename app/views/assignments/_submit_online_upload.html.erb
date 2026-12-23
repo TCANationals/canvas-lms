@@ -19,7 +19,6 @@
 <%= form_tag(context_url(@context, :controller => :submissions, :assignment_id => @assignment.id, :action => :create), {:id => "submit_online_upload_form", :class => "submit_assignment_form", :multipart => true }) do %>
     <%= hidden_field :submission, :submission_type, :value => "online_upload" %>
     <%= hidden_field :submission, :attachment_ids, :value => "", :id => "submission_attachment_ids" %>
-    <%= hidden_field :submission, :eula_agreement_timestamp, :id => "eula_agreement_timestamp" %>
     <table class="formtable" style="width: 100%;">
       <tr>
         <td colspan="2">
@@ -66,13 +65,6 @@
         </tr>
         <%= render :partial => "group_comment" %>
       <% end %>
-      <% if @assignment.turnitin_enabled? %>
-        <%= render :partial => "turnitin" %>
-      <% end %>
-      <% if @assignment.vericite_enabled? %>
-        <%= render :partial => "vericite" %>
-      <% end %>
-      <%= render partial: 'assignments/eula_checkbox', locals: { eula_url: eula_url, type: 'online_upload' } %>
       <tr>
         <td colspan="2" class='button-container'>
           <button type="button" class='cancel_button btn'><%= t '#buttons.cancel', "Cancel" %></button>

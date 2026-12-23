@@ -22,7 +22,6 @@ import type {RubricAssessmentData} from '@canvas/rubrics/react/types/rubric'
 import {
   mapRubricAssessmentDataUnderscoredKeysToCamelCase,
   mapRubricUnderscoredKeysToCamelCase,
-  type RubricOutcomeUnderscore,
   type RubricUnderscoreType,
 } from '@canvas/rubrics/react/utils'
 import {Transition} from '@instructure/ui-motion'
@@ -30,14 +29,10 @@ import {View} from '@instructure/ui-view'
 import {RubricAssessmentContainerWrapper} from '@canvas/rubrics/react/RubricAssessment'
 
 const convertSubmittedAssessment = (assessments: RubricAssessmentData[]): any => {
-  const {assessment_user_id, anonymous_id, assessment_type} = ENV.RUBRIC_ASSESSMENT ?? {}
+  const {assessment_user_id, assessment_type} = ENV.RUBRIC_ASSESSMENT ?? {}
 
   const data: {[key: string]: string | undefined | number} = {}
-  if (assessment_user_id) {
-    data['rubric_assessment[user_id]'] = assessment_user_id
-  } else {
-    data['rubric_assessment[anonymous_id]'] = anonymous_id
-  }
+  data['rubric_assessment[user_id]'] = assessment_user_id
 
   data['rubric_assessment[assessment_type]'] = assessment_type
 
@@ -58,14 +53,12 @@ const convertSubmittedAssessment = (assessments: RubricAssessmentData[]): any =>
 type RubricAssessmentWrapperProps = {
   currentUserId: string
   rubric: RubricUnderscoreType
-  rubricOutcomeData?: RubricOutcomeUnderscore[]
   onDismiss: () => void
   onSave: (assessmentData: any) => void
 }
 export default ({
   currentUserId,
   rubric,
-  rubricOutcomeData,
   onDismiss,
   onSave,
 }: RubricAssessmentWrapperProps) => {
@@ -84,7 +77,7 @@ export default ({
     onSave(data)
   }
 
-  const mappedRubric = mapRubricUnderscoredKeysToCamelCase(rubric, rubricOutcomeData)
+  const mappedRubric = mapRubricUnderscoredKeysToCamelCase(rubric)
   const mappedAssessmentData = mapRubricAssessmentDataUnderscoredKeysToCamelCase(
     studentAssessment?.data ?? [],
   )
@@ -93,9 +86,6 @@ export default ({
     selfAssessment && selfAssessment.data
       ? mapRubricAssessmentDataUnderscoredKeysToCamelCase(selfAssessment.data)
       : undefined
-
-  const isPeerReview = studentAssessment?.assessment_type === 'peer_review'
-  const rubricAssessmentData = isPeerReview ? [] : mappedAssessmentData
 
   return (
     <Transition
@@ -111,12 +101,11 @@ export default ({
           currentUserId={currentUserId}
           hidePoints={rubricHidePoints}
           isPreviewMode={false}
-          isPeerReview={false}
           isFreeFormCriterionComments={mappedRubric?.freeFormCriterionComments ?? false}
           isStandaloneContainer={true}
           ratingOrder={mappedRubric?.ratingOrder ?? 'descending'}
           rubricTitle={rubric.title}
-          rubricAssessmentData={rubricAssessmentData}
+          rubricAssessmentData={mappedAssessmentData}
           rubricSavedComments={rubricSavedComments}
           selfAssessment={mappedSelfAssessment}
           selfAssessmentDate={selfAssessment?.updated_at}

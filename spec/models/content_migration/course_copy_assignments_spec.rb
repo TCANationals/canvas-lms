@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "course_copy_helper"
-require_relative "../../lti2_spec_helper"
 
 describe ContentMigration do
   context "course copy assignments" do
@@ -83,36 +82,18 @@ describe ContentMigration do
       end
     end
 
-    it "links assignments to account rubrics and outcomes" do
-      account = @copy_from.account
-      lo = create_outcome(account)
-
-      rub = Rubric.new(context: account)
-      rub.data = [
-        {
-          points: 3,
-          description: "Outcome row",
-          id: 1,
-          ratings: [{ points: 3, description: "Rockin'", criterion_id: 1, id: 2 }],
-          learning_outcome_id: lo.id
-        }
-      ]
-      rub.save!
-
-      from_assign = @copy_from.assignments.create!(title: "some assignment")
-      rub.associate_with(from_assign, @copy_from, purpose: "grading")
-
+    it "copies an account rubric into the contest with its rating scale" do
+      create_rubric_asmnt(@copy_from.account)
       run_course_copy
 
-      to_assign = @copy_to.assignments.first
-      expect(to_assign.rubric).to eq rub
-
-      expect(to_assign.learning_outcome_alignments.map(&:learning_outcome_id)).to eq [lo.id].sort
+      rubric = @copy_to.assignments.find_by!(migration_id: mig_id(@assignment)).rubric
+      expect(rubric.context).to eq @copy_to
+      expect(rubric.data.first[:description]).to eq @rubric.data.first[:description]
+      expect(rubric.data.first[:ratings].pluck(:points)).to eq [5.5, 0]
     end
 
     it "does not overwrite assignment points possible on import" do
-      @course = @copy_from
-      outcome_with_rubric
+      rubric_model(context: @copy_from)
       from_assign = @copy_from.assignments.create! title: "some assignment"
       @rubric.associate_with(from_assign, @copy_from, purpose: "grading", use_for_grading: true)
       from_assign.update_attribute(:points_possible, 1)
@@ -127,48 +108,14 @@ describe ContentMigration do
       expect(to_assign.reload.points_possible).to eq 1
     end
 
-    it "copies rubric outcomes in selective copy" do
-      @course = @copy_from
-      outcome_with_rubric
+    it "keeps the rating scale in selective copies" do
+      rubric_model(context: @copy_from)
       from_assign = @copy_from.assignments.create! title: "some assignment"
       @rubric.associate_with(from_assign, @copy_from, purpose: "grading")
       @cm.copy_options = { assignments: { mig_id(from_assign) => true } }
       run_course_copy
-      to_assign = @copy_to.assignments.where(migration_id: mig_id(from_assign)).first!
-      to_outcomes = to_assign.rubric.learning_outcome_alignments.map { |a| a.learning_outcome.migration_id }
-      expect(to_outcomes).to eql [mig_id(@outcome)]
-    end
-
-    it "copies rubric outcomes (even if in a group) in selective copy" do
-      @course = @copy_from
-      outcome_group_model(context: @copy_from)
-      outcome_with_rubric
-      from_assign = @copy_from.assignments.create! title: "some assignment"
-      @rubric.associate_with(from_assign, @copy_from, purpose: "grading")
-
-      @cm.copy_options = { assignments: { mig_id(from_assign) => true } }
-
-      run_course_copy
-
-      to_assign = @copy_to.assignments.where(migration_id: mig_id(from_assign)).first!
-      to_outcomes = to_assign.rubric.learning_outcome_alignments.map { |a| a.learning_outcome.migration_id }
-      expect(to_outcomes).to eql [mig_id(@outcome)]
-    end
-
-    it "links account rubric outcomes (even if in a group) in selective copy" do
-      @course = @copy_from
-      outcome_group_model(context: @copy_from)
-      outcome_with_rubric(outcome_context: @copy_from.account)
-      from_assign = @copy_from.assignments.create! title: "some assignment"
-      @rubric.associate_with(from_assign, @copy_from, purpose: "grading")
-
-      @cm.copy_options = { assignments: { mig_id(from_assign) => true } }
-
-      run_course_copy
-
-      to_assign = @copy_to.assignments.where(migration_id: mig_id(from_assign)).first!
-      to_outcomes = to_assign.rubric.learning_outcome_alignments.map(&:learning_outcome)
-      expect(to_outcomes).to eql [@outcome]
+      rubric = @copy_to.assignments.find_by!(migration_id: mig_id(from_assign)).rubric
+      expect(rubric.data.first[:ratings].pluck(:points)).to eq @rubric.data.first[:ratings].pluck(:points)
     end
 
     it "links assignments to assignment groups when copying all assignments" do
@@ -228,46 +175,22 @@ describe ContentMigration do
     end
 
     it "copies assignment attributes" do
-      assignment_model(course: @copy_from, points_possible: 0, submission_types: "file_upload", grading_type: "points")
-      @assignment.turnitin_enabled = true
-      @assignment.vericite_enabled = true
-      @assignment.vericite_settings = {
-        originality_report_visibility: "after_grading",
-        exclude_quoted: "1",
-        exclude_self_plag: "0",
-        store_in_index: "1"
-      }
-      @assignment.peer_reviews = true
-      @assignment.peer_review_count = 2
-      @assignment.automatic_peer_reviews = true
-      @assignment.anonymous_peer_reviews = true
+      assignment_model(course: @copy_from, points_possible: 0, submission_types: "online_upload", grading_type: "points")
       @assignment.allowed_extensions = ["doc", "xls"]
       @assignment.position = 2
       @assignment.muted = true
       @assignment.hide_in_gradebook = true
       @assignment.omit_from_final_grade = true
       @assignment.only_visible_to_overrides = true
-      @assignment.post_to_sis = true
       @assignment.allowed_attempts = 10
 
       @assignment.save!
 
-      expect_any_instantiation_of(@copy_to).to receive(:turnitin_enabled?).at_least(1).and_return(true)
-      expect_any_instantiation_of(@copy_to).to receive(:vericite_enabled?).at_least(1).and_return(true)
-
-      attrs = %i[turnitin_enabled
-                 vericite_enabled
-                 turnitin_settings
-                 peer_reviews
-                 automatic_peer_reviews
-                 anonymous_peer_reviews
-                 grade_group_students_individually
+      attrs = %i[grade_group_students_individually
                  allowed_extensions
                  position
-                 peer_review_count
                  hide_in_gradebook
                  omit_from_final_grade
-                 post_to_sis
                  allowed_attempts]
 
       run_course_copy
@@ -294,21 +217,10 @@ describe ContentMigration do
       expect(new_assignment.post_policy).to be_post_manually
     end
 
-    it "always sets a moderated assignment to post manually" do
-      @copy_to.enable_feature!(:moderated_grading)
-      assignment_model(course: @copy_from, points_possible: 40, moderated_grading: true, grader_count: 2)
-      @assignment.post_policy.update!(post_manually: false)
-
-      run_course_copy
-
-      new_assignment = @copy_to.assignments.find_by(migration_id: mig_id(@assignment))
-      expect(new_assignment.post_policy).to be_post_manually
-    end
-
     it "unsets allowed extensions" do
       assignment_model(course: @copy_from,
                        points_possible: 40,
-                       submission_types: "file_upload",
+                       submission_types: "online_upload",
                        grading_type: "points",
                        allowed_extensions: ["txt", "doc"])
 
@@ -332,7 +244,7 @@ describe ContentMigration do
       expect(group.name).to eq "Imported Assignments" # hi
       group.destroy # bye
 
-      assign2 = @copy_from.assignments.create!
+      assign2 = @copy_from.assignments.create!(title: "Second assignment")
       run_export_and_import do |export|
         export.selected_content = { "assignments" => { mig_id(assign2) => "1" } }
       end
@@ -344,7 +256,7 @@ describe ContentMigration do
 
     describe "allowed_attempts copying" do
       it "copies nil over properly" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
+        assignment_model(course: @copy_from, points_possible: 40, submission_types: "online_upload", grading_type: "points")
         @assignment.allowed_attempts = nil
         @assignment.save!
 
@@ -354,7 +266,7 @@ describe ContentMigration do
       end
 
       it "copies -1 over properly" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
+        assignment_model(course: @copy_from, points_possible: 40, submission_types: "online_upload", grading_type: "points")
         @assignment.allowed_attempts = -1
         @assignment.save!
 
@@ -364,48 +276,13 @@ describe ContentMigration do
       end
 
       it "copies values > 0 over properly" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
+        assignment_model(course: @copy_from, points_possible: 40, submission_types: "online_upload", grading_type: "points")
         @assignment.allowed_attempts = 3
         @assignment.save!
 
         run_course_copy
         new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).last
         expect(new_assignment.allowed_attempts).to eq(3)
-      end
-    end
-
-    it "copies other feature-dependent assignment attributes (if enabled downstream)" do
-      assignment_model(course: @copy_from)
-      @assignment.moderated_grading = true
-      @assignment.grader_count = 2
-      @assignment.grader_comments_visible_to_graders = true
-      @assignment.anonymous_grading = true
-      @assignment.graders_anonymous_to_graders = true
-      @assignment.grader_names_visible_to_final_grader = true
-      @assignment.anonymous_instructor_annotations = true
-      @assignment.save!
-
-      run_course_copy
-
-      new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-      [:moderated_grading, :anonymous_grading].each do |attr|
-        expect(new_assignment.send(attr)).to be false
-      end
-
-      @copy_to.enable_feature!(:moderated_grading)
-      @copy_to.enable_feature!(:anonymous_marking)
-
-      run_course_copy
-
-      new_assignment.reload
-      %i[moderated_grading
-         grader_count
-         grader_comments_visible_to_graders
-         anonymous_grading
-         graders_anonymous_to_graders
-         grader_names_visible_to_final_grader
-         anonymous_instructor_annotations].each do |attr|
-        expect(new_assignment.send(attr)).to eq @assignment.send(attr)
       end
     end
 
@@ -518,26 +395,10 @@ describe ContentMigration do
       end
     end
 
-    it "does not copy turnitin/vericite_enabled if it's not enabled on the copyee's account" do
-      assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
-      @assignment.turnitin_enabled = true
-      @assignment.vericite_enabled = true
-      @assignment.save!
-
-      expect_any_instantiation_of(@copy_to).to receive(:turnitin_enabled?).at_least(1).and_return(false)
-      expect_any_instantiation_of(@copy_to).to receive(:vericite_enabled?).at_least(1).and_return(false)
-
-      run_course_copy
-
-      new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-      expect(new_assignment[:turnitin_enabled]).to be_falsey
-      expect(new_assignment[:vericite_enabled]).to be_falsey
-    end
-
     it "copies group assignment setting" do
       assignment_model(course: @copy_from,
                        points_possible: 40,
-                       submission_types: "file_upload",
+                       submission_types: "online_upload",
                        grading_type: "points")
 
       group_category = @copy_from.group_categories.create!(name: "category")
@@ -549,18 +410,6 @@ describe ContentMigration do
       new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
       expect(new_assignment).to be_has_group_category
       expect(new_assignment.group_category.name).to eq "Project Groups"
-    end
-
-    it "does not copy peer_reviews_assigned" do
-      assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
-      @assignment.peer_reviews_assigned = true
-
-      @assignment.save!
-
-      run_course_copy
-
-      new_assignment = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-      expect(new_assignment.peer_reviews_assigned).to be_falsey
     end
 
     it "includes implied objects for context modules" do
@@ -575,12 +424,6 @@ describe ContentMigration do
       mod1.add_item({ id: att.id, type: "attachment" })
       mod1.add_item({ title: "Example 1", type: "external_url", url: "http://a.example.com/" })
       mod1.add_item type: "context_module_sub_header", title: "Sub Header"
-      tool = @copy_from.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      tool2 = @copy_from.context_external_tools.create!(name: "b", url: "http://www.instructure.com", consumer_key: "12345", shared_secret: "secret")
-      mod1.add_item type: "context_external_tool", id: tool.id, url: tool.url
-      topic = @copy_from.discussion_topics.create!(title: "topic")
-      topic2 = @copy_from.discussion_topics.create!(title: "topic2")
-      mod1.add_item type: "discussion_topic", id: topic.id
       quiz = @copy_from.quizzes.create!(title: "quiz")
       quiz2 = @copy_from.quizzes.create!(title: "quiz2")
       mod1.add_item type: "quiz", id: quiz.id
@@ -600,25 +443,17 @@ describe ContentMigration do
 
       mod1_copy = @copy_to.context_modules.where(migration_id: mig_id(mod1)).first
       expect(mod1_copy).not_to be_nil
-      if Qti.qti_enabled?
-        expect(mod1_copy.content_tags.count).to eq 8
-      else
-        expect(mod1_copy.content_tags.count).to eq 7
-      end
+      expect(mod1_copy.content_tags.count).to eq 6
 
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt1)).first).not_to be_nil
       expect(@copy_to.wiki_pages.where(migration_id: mig_id(page)).first).not_to be_nil
       expect(@copy_to.attachments.where(migration_id: mig_id(att)).first).not_to be_nil
-      expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool)).first).not_to be_nil
-      expect(@copy_to.discussion_topics.where(migration_id: mig_id(topic)).first).not_to be_nil
-      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first).not_to be_nil if Qti.qti_enabled?
+      expect(@copy_to.quizzes.where(migration_id: mig_id(quiz)).first).not_to be_nil
 
       expect(@copy_to.context_modules.where(migration_id: mig_id(mod2)).first).to be_nil
       expect(@copy_to.assignments.where(migration_id: mig_id(asmnt2)).first).to be_nil
       expect(@copy_to.attachments.where(migration_id: mig_id(att2)).first).to be_nil
       expect(@copy_to.wiki_pages.where(migration_id: mig_id(page2)).first).to be_nil
-      expect(@copy_to.context_external_tools.where(migration_id: mig_id(tool2)).first).to be_nil
-      expect(@copy_to.discussion_topics.where(migration_id: mig_id(topic2)).first).to be_nil
       expect(@copy_to.quizzes.where(migration_id: mig_id(quiz2)).first).to be_nil
     end
 
@@ -672,15 +507,6 @@ describe ContentMigration do
         @quiz.assignment.copied = true
         @quiz.assignment.freeze_on_copy = true
         @quiz.save!
-        @topic = @copy_from.discussion_topics.build(title: "topic")
-        assignment = @copy_from.assignments.build(submission_types: "discussion_topic", title: @topic.title)
-        assignment.infer_times
-        assignment.saved_by = :discussion_topic
-        assignment.copied = true
-        assignment.freeze_on_copy = true
-        @topic.assignment = assignment
-        @topic.save
-
         @admin = account_admin_user
       end
 
@@ -690,9 +516,8 @@ describe ContentMigration do
 
         run_course_copy
 
-        expect(@copy_to.assignments.count).to eq(Qti.qti_enabled? ? 3 : 2)
-        expect(@copy_to.quizzes.count).to eq 1 if Qti.qti_enabled?
-        expect(@copy_to.discussion_topics.count).to eq 1
+        expect(@copy_to.assignments.count).to eq(2)
+        expect(@copy_to.quizzes.count).to eq 1
         expect(@cm.content_export.error_messages).to eq []
       end
 
@@ -702,16 +527,14 @@ describe ContentMigration do
 
         run_course_copy
 
-        expect(@copy_to.assignments.count).to eq(Qti.qti_enabled? ? 3 : 2)
-        expect(@copy_to.quizzes.count).to eq 1 if Qti.qti_enabled?
-        expect(@copy_to.discussion_topics.count).to eq 1
+        expect(@copy_to.assignments.count).to eq(2)
+        expect(@copy_to.quizzes.count).to eq 1
         expect(@cm.content_export.error_messages).to eq []
       end
 
       it "does not copy for teacher" do
         warnings = [
           "The assignment \"lock locky\" could not be copied because it is locked.",
-          "The topic \"topic\" could not be copied because it is locked.",
           "The quiz \"quiz\" could not be copied because it is locked."
         ]
 
@@ -719,7 +542,6 @@ describe ContentMigration do
 
         expect(@copy_to.assignments.count).to eq 0
         expect(@copy_to.quizzes.count).to eq 0
-        expect(@copy_to.discussion_topics.count).to eq 0
         expect(@cm.content_export.error_messages.sort).to eq(warnings.sort.map { |w| [w, nil] })
       end
 
@@ -728,8 +550,7 @@ describe ContentMigration do
         @asmnt.copied = false
         @asmnt.save!
 
-        warnings = ["The topic \"topic\" could not be copied because it is locked.",
-                    "The quiz \"quiz\" could not be copied because it is locked."]
+        warnings = ["The quiz \"quiz\" could not be copied because it is locked."]
 
         run_course_copy(warnings)
 
@@ -877,326 +698,6 @@ describe ContentMigration do
         expect(@copy_to.assignments.count).to be 1
         expect(@copy_to.assignments.first.grading_standard).to be_nil
         expect(unrelated_grading_standard.reload.title).not_to eql gs.title
-      end
-    end
-
-    describe "assignment overrides" do
-      before :once do
-        @assignment = @copy_from.assignments.create!(title: "ovrdn")
-      end
-
-      it "copies only noop overrides" do
-        @copy_from.conditional_release = true
-        @copy_from.save!
-        assignment_override_model(assignment: @assignment, set_type: "ADHOC")
-        assignment_override_model(assignment: @assignment,
-                                  set_type: AssignmentOverride::SET_TYPE_NOOP,
-                                  set_id: AssignmentOverride::NOOP_MASTERY_PATHS,
-                                  title: "Tag 1")
-        assignment_override_model(assignment: @assignment,
-                                  set_type: AssignmentOverride::SET_TYPE_NOOP,
-                                  set_id: nil,
-                                  title: "Tag 2")
-        @assignment.only_visible_to_overrides = true
-        @assignment.save!
-        run_course_copy
-        to_assignment = @copy_to.assignments.first
-        expect(to_assignment.only_visible_to_overrides).to be_truthy
-        expect(to_assignment.assignment_overrides.length).to eq 2
-        expect(to_assignment.assignment_overrides.detect { |o| o.set_id == 1 }.title).to eq "Tag 1"
-        expect(to_assignment.assignment_overrides.detect { |o| o.set_id.nil? }.title).to eq "Tag 2"
-      end
-
-      it "ignores conditional release noop overrides if feature is not enabled in destination" do
-        assignment_override_model(assignment: @assignment,
-                                  set_type: AssignmentOverride::SET_TYPE_NOOP,
-                                  set_id: AssignmentOverride::NOOP_MASTERY_PATHS)
-        @assignment.only_visible_to_overrides = true
-        @assignment.save!
-
-        run_course_copy
-        to_assignment = @copy_to.assignments.first
-        expect(to_assignment.only_visible_to_overrides).to be_falsey
-        expect(to_assignment.assignment_overrides.length).to eq 0
-      end
-
-      it "copies dates" do
-        @copy_from.conditional_release = true
-        @copy_from.save!
-        due_at = 1.hour.from_now.round
-        assignment_override_model(assignment: @assignment,
-                                  set_type: "Noop",
-                                  set_id: 1,
-                                  title: "Tag 1",
-                                  due_at:)
-        run_course_copy
-        to_override = @copy_to.assignments.first.assignment_overrides.first
-        expect(to_override.title).to eq "Tag 1"
-        expect(to_override.due_at).to eq due_at
-        expect(to_override.due_at_overridden).to be true
-        expect(to_override.unlock_at_overridden).to be false
-      end
-
-      it "preserves only_visible_to_overrides for page assignments" do
-        account = Account.default
-        account.settings[:conditional_release] = { value: true }
-        account.save!
-        a1 = assignment_model(context: @copy_from, title: "a1", submission_types: "wiki_page", only_visible_to_overrides: true)
-        a1.build_wiki_page(title: a1.title, context: a1.context).save!
-        a2 = assignment_model(context: @copy_from, title: "a2", submission_types: "wiki_page", only_visible_to_overrides: false)
-        a2.build_wiki_page(title: a2.title, context: a2.context).save!
-        run_course_copy
-        a1_to = @copy_to.assignments.find_by(migration_id: mig_id(a1))
-        expect(a1_to.only_visible_to_overrides).to be true
-        a2_to = @copy_to.assignments.find_by(migration_id: mig_id(a2))
-        expect(a2_to.only_visible_to_overrides).to be false
-      end
-
-      it "preserves assignment_overrides for page assignments" do
-        account = Account.default
-        account.settings[:conditional_release] = { value: true }
-        account.save!
-        a1 = assignment_model(context: @copy_from, title: "a1", submission_types: "wiki_page")
-        a1.build_wiki_page(title: a1.title, context: a1.context).save!
-        a2 = assignment_model(context: @copy_from, title: "a2", submission_types: "wiki_page")
-        a2.build_wiki_page(title: a2.title, context: a2.context).save!
-        assignment_override_model(assignment: a1, set_type: "Noop", title: "A1")
-        assignment_override_model(assignment: a2, set_type: "Noop", title: "A2")
-        run_course_copy
-
-        a1_to = @copy_to.assignments.find_by(migration_id: mig_id(a1))
-        expect(a1_to.assignment_overrides.length).to eq 1
-        expect(a1_to.assignment_overrides.first.title).to eq "A1"
-        a2_to = @copy_to.assignments.find_by(migration_id: mig_id(a2))
-        expect(a2_to.assignment_overrides.length).to eq 1
-        expect(a2_to.assignment_overrides.first.title).to eq "A2"
-      end
-
-      it "ignores page assignments if mastery paths is not enabled in destination" do
-        a1 = assignment_model(context: @copy_from, title: "a1", submission_types: "wiki_page", only_visible_to_overrides: true)
-        a1.build_wiki_page(title: a1.title, context: a1.context).save!
-        run_course_copy
-        page_to = @copy_to.wiki_pages.find_by(migration_id: mig_id(a1.wiki_page))
-        expect(page_to.assignment).to be_nil
-        expect(@copy_to.assignments.where(migration_id: mig_id(a1)).exists?).to be false
-      end
-    end
-
-    context "lti 2 external tools" do
-      include_context "lti2_spec_helper"
-
-      let(:assignment) { @copy_from.assignments.create!(name: "test assignment") }
-      let(:resource_link_id) { assignment.lti_context_id }
-      let(:custom_data) { { "setting_one" => "value one" } }
-      let(:custom_parameters) { { "param_one" => "param value one" } }
-      let(:tool_settings) do
-        Lti::ToolSetting.create!(
-          tool_proxy:,
-          resource_link_id:,
-          context: assignment.course,
-          custom: custom_data,
-          custom_parameters:,
-          product_code: tool_proxy.product_family.product_code,
-          vendor_code: tool_proxy.product_family.vendor_code
-        )
-      end
-
-      before do
-        allow(Lti::ToolProxy).to receive(:find_active_proxies_for_context_by_vendor_code_and_product_code) do
-          Lti::ToolProxy.where(id: tool_proxy.id)
-        end
-        product_family.update!(
-          product_code: "product_code",
-          vendor_code: "vendor_code"
-        )
-        tool_proxy.update!(
-          resources: [resource_handler],
-          context: @copy_to
-        )
-        tool_settings
-        AssignmentConfigurationToolLookup.create!(
-          assignment:,
-          tool_id: message_handler.id,
-          tool_type: "Lti::MessageHandler",
-          tool_product_code: product_family.product_code,
-          tool_vendor_code: product_family.vendor_code
-        )
-      end
-
-      it "creates tool settings for associated plagiarism tools" do
-        expect { run_course_copy }.to change { Lti::ToolSetting.count }.from(1).to(2)
-      end
-
-      it "sets the context of the tool setting to the new course" do
-        run_course_copy
-        expect(Lti::ToolSetting.last.context).to eq @copy_to
-      end
-
-      it "sets the custom field of the new tool setting" do
-        run_course_copy
-        expect(Lti::ToolSetting.last.custom).to eq custom_data
-      end
-
-      it "sets the custom parameters of the new tool setting" do
-        run_course_copy
-        expect(Lti::ToolSetting.last.custom_parameters).to eq custom_parameters
-      end
-    end
-
-    context "lti 1.3 line items" do
-      let(:developer_key) { DeveloperKey.create!(account: @course.root_account) }
-
-      context "with one coupled and one coupled line item" do
-        let(:tool) { external_tool_model(context: @course.root_account, opts: { use_1_3: true, developer_key: }) }
-        let(:tag) { ContentTag.new(content: tool, url: tool.url, context: assignment) }
-        let(:assignment) do
-          @copy_from.assignments.create!(
-            name: "test assignment",
-            submission_types: "external_tool",
-            points_possible: 10
-          )
-        end
-
-        before do
-          assignment.update!(external_tool_tag: tag)
-          Lti::LineItem.create_line_item! assignment, nil, tool, {
-            tag: "tag2",
-            resource_id: "resource_id2",
-            extensions: { foo: "bar" },
-            label: "abc",
-            score_maximum: 123,
-          }
-        end
-
-        it "copies both coupled and uncoupled line items" do
-          run_course_copy
-          line_items = @copy_to.assignments.last.line_items
-          expect(line_items.where(coupled: true).pluck(
-                   :tag, :resource_id, :extensions, :label, :score_maximum
-                 )).to eq([
-                            [nil, nil, {}, "test assignment", 10],
-                          ])
-          expect(line_items.where(coupled: false).pluck(
-                   :tag, :resource_id, :extensions, :label, :score_maximum
-                 )).to eq([
-                            ["tag2", "resource_id2", { "foo" => "bar" }, "abc", 123],
-                          ])
-        end
-
-        context "when content tag has external_data" do
-          let(:ext_data) { { "key" => "https://canvas.instructure.com/lti/mastery_connect_assessment" } }
-          let(:tag) do
-            super().tap do |t|
-              t.external_data = ext_data
-              t.save!
-            end
-          end
-
-          it "copies external_data" do
-            run_course_copy
-            a_to = @copy_to.assignments.where(migration_id: mig_id(assignment)).first
-            expect(a_to.external_tool_tag.external_data).to eq ext_data
-          end
-        end
-
-        context "when content tag has link_settings" do
-          let(:link_settings) { { selection_height: 456, selection_width: 789 } }
-          let(:tag) do
-            super().tap do |t|
-              t.link_settings = link_settings
-              t.save!
-            end
-          end
-
-          it "copies link_settings" do
-            run_course_copy
-            a_to = @copy_to.assignments.where(migration_id: mig_id(assignment)).first
-            expect(a_to.external_tool_tag.link_settings).to eq link_settings.stringify_keys
-          end
-        end
-      end
-
-      context "with one uncoupled line item (submission_types=none)" do
-        let(:developer_key) { DeveloperKey.create!(account: @course.root_account) }
-        let(:assignment) do
-          @course.assignments.create!(
-            name: "test assignment",
-            submission_types: "none"
-          )
-        end
-
-        before do
-          Lti::LineItem.create_line_item! assignment, nil, nil, {
-            tag: "tag2",
-            resource_id: "resource_id2",
-            extensions: { foo: "bar" },
-            label: "abc",
-            score_maximum: 123,
-            client_id: developer_key.global_id,
-          }
-        end
-
-        it "copies the line item" do
-          run_course_copy
-          line_items = @copy_to.assignments.last.line_items
-          expect(line_items.pluck(
-                   :tag, :resource_id, :extensions, :label, :score_maximum
-                 )).to eq([
-                            ["tag2", "resource_id2", { "foo" => "bar" }, "abc", 123],
-                          ])
-        end
-      end
-    end
-
-    context "post_to_sis" do
-      before do
-        @course.root_account.enable_feature!(:new_sis_integrations)
-        @course.root_account.settings[:sis_syncing] = true
-        @course.root_account.settings[:sis_require_assignment_due_date] = true
-        @course.root_account.save!
-      end
-
-      it "does not break trying to copy over an assignment with required due dates but only specified via overrides" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
-        assignment_override_model(assignment: @assignment, set_type: "CourseSection", set_id: @copy_from.default_section.id, due_at: 1.day.from_now)
-        @assignment.only_visible_to_overrides = true
-        @assignment.post_to_sis = true
-        @assignment.due_at = nil
-        @assignment.save!
-
-        run_course_copy(["The Sync to SIS setting could not be enabled for the assignment \"#{@assignment.title}\" without a due date."])
-
-        a_to = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-        expect(a_to.post_to_sis).to be false
-        expect(a_to).to be_valid
-      end
-
-      it "does not break trying to copy over a graded discussion assignment with required due dates but only specified via overrides" do
-        graded_discussion_topic(context: @copy_from)
-        assignment_override_model(assignment: @assignment, set_type: "CourseSection", set_id: @copy_from.default_section.id, due_at: 1.day.from_now)
-        @assignment.only_visible_to_overrides = true
-        @assignment.post_to_sis = true
-        @assignment.due_at = nil
-        @assignment.save!
-
-        run_course_copy(["The Sync to SIS setting could not be enabled for the assignment \"#{@assignment.title}\" without a due date."])
-
-        topic_to = @copy_to.discussion_topics.where(migration_id: mig_id(@topic)).first
-        expect(topic_to).to be_valid
-        expect(topic_to.assignment.post_to_sis).to be false
-      end
-
-      it "is able to copy post_to_sis" do
-        assignment_model(course: @copy_from, points_possible: 40, submission_types: "file_upload", grading_type: "points")
-        @assignment.post_to_sis = true
-        @assignment.due_at = 1.day.from_now
-        @assignment.save!
-
-        run_course_copy
-
-        a_to = @copy_to.assignments.where(migration_id: mig_id(@assignment)).first
-        expect(a_to.post_to_sis).to be true
-        expect(a_to).to be_valid
       end
     end
   end

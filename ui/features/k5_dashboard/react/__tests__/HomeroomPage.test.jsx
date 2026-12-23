@@ -37,9 +37,7 @@ describe('HomeroomPage', () => {
     visible: true,
     createPermission: 'admin',
     restrictCourseCreation: false,
-    loadingAnnouncements: false,
     loadingCards: false,
-    homeroomAnnouncements: [],
     ...overrides,
   })
 
@@ -57,16 +55,6 @@ describe('HomeroomPage', () => {
     server.resetHandlers()
     fakeEnv.teardown()
     vi.clearAllMocks()
-  })
-
-  it('shows loading skeletons while loading for announcements and cards', () => {
-    const {getAllByTestId, getByText} = render(
-      <HomeroomPage {...getProps()} loadingAnnouncements={true} loadingCards={true} />,
-    )
-
-    const skeletons = getAllByTestId('skeletonShimmerBox')
-    expect(skeletons[0]).toBeInTheDocument()
-    expect(getByText('Loading Announcement Content')).toBeInTheDocument()
   })
 
   it('shows loading skeletons while loading based off ENV variable', () => {

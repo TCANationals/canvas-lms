@@ -422,7 +422,6 @@ describe "assignment groups" do
         f("#assignment_name").send_keys("edited")
 
         expect(f("#assignment_group_id")).not_to be_disabled
-        expect(f("#assignment_peer_reviews")).not_to be_disabled
         expect(f("#assignment_description")).not_to be_disabled
         click_option("#assignment_group_id", "other")
       end

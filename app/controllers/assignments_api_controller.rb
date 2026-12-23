@@ -22,29 +22,6 @@
 #
 # API for accessing assignment information.
 #
-# @model ExternalToolTagAttributes
-#     {
-#       "id": "ExternalToolTagAttributes",
-#       "description": "",
-#       "properties": {
-#         "url": {
-#           "description": "URL to the external tool",
-#           "example": "http://instructure.com",
-#           "type": "string"
-#         },
-#         "new_tab": {
-#           "description": "Whether or not there is a new tab for the external tool",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "resource_link_id": {
-#           "description": "the identifier for this tool_tag",
-#           "example": "ab81173af98b8c33e66a",
-#           "type": "string"
-#         }
-#       }
-#     }
-#
 # @model LockInfo
 #     {
 #       "id": "LockInfo",
@@ -115,16 +92,6 @@
 #           "example": "crit1",
 #           "type": "string"
 #         },
-#         "learning_outcome_id": {
-#           "description": "(Optional) The id of the learning outcome this criteria uses, if any.",
-#           "example": "1234",
-#           "type": "string"
-#         },
-#         "vendor_guid": {
-#           "description": "(Optional) The 3rd party vendor's GUID for the outcome this criteria references, if any.",
-#           "example": "abdsfjasdfne3jsdfn2",
-#           "type": "string"
-#         },
 #         "description": {
 #           "example": "Criterion 1",
 #           "type": "string"
@@ -181,46 +148,6 @@
 #           "description": "The lock date for the assignment. Must be after the due date if there is a due date.",
 #           "example": "2013-08-31T23:59:00-06:00",
 #           "type": "datetime"
-#         }
-#       }
-#     }
-#
-# @model TurnitinSettings
-#     {
-#       "id": "TurnitinSettings",
-#       "description": "",
-#       "properties": {
-#         "originality_report_visibility": {
-#           "example": "after_grading",
-#           "type": "string"
-#         },
-#         "s_paper_check": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "internet_check": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "journal_check": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "exclude_biblio": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "exclude_quoted": {
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "exclude_small_matches_type": {
-#           "example": "percent",
-#           "type": "string"
-#         },
-#         "exclude_small_matches_value": {
-#           "example": 50,
-#           "type": "integer"
 #         }
 #       }
 #     }
@@ -356,11 +283,6 @@
 #           "example": 2,
 #           "type": "integer"
 #         },
-#         "due_date_required": {
-#           "description": "Boolean flag indicating whether the assignment requires a due date based on the account level setting",
-#           "example": true,
-#           "type": "boolean"
-#         },
 #         "allowed_extensions": {
 #           "description": "Allowed file extensions, which take effect if submission_types includes 'online_upload'.",
 #           "example": ["docx", "ppt"],
@@ -372,56 +294,13 @@
 #           "example": 15,
 #           "type": "integer"
 #         },
-#         "turnitin_enabled": {
-#           "description": "Boolean flag indicating whether or not Turnitin has been enabled for the assignment. NOTE: This flag will not appear unless your account has the Turnitin plugin available",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "vericite_enabled": {
-#           "description": "Boolean flag indicating whether or not VeriCite has been enabled for the assignment. NOTE: This flag will not appear unless your account has the VeriCite plugin available",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "turnitin_settings": {
-#           "description": "Settings to pass along to turnitin to control what kinds of matches should be considered. originality_report_visibility can be 'immediate', 'after_grading', 'after_due_date', or 'never' exclude_small_matches_type can be null, 'percent', 'words' exclude_small_matches_value: - if type is null, this will be null also - if type is 'percent', this will be a number between 0 and 100 representing match size to exclude as a percentage of the document size. - if type is 'words', this will be number > 0 representing how many words a match must contain for it to be considered NOTE: This flag will not appear unless your account has the Turnitin plugin available",
-#           "$ref": "TurnitinSettings"
-#         },
 #         "grade_group_students_individually": {
 #           "description": "If this is a group assignment, boolean flag indicating whether or not students will be graded individually.",
 #           "example": false,
 #           "type": "boolean"
 #         },
-#         "external_tool_tag_attributes": {
-#           "description": "(Optional) assignment's settings for external tools if submission_types include 'external_tool'. Only url and new_tab are included (new_tab defaults to false).  Use the 'External Tools' API if you need more information about an external tool.",
-#           "$ref": "ExternalToolTagAttributes"
-#         },
-#         "peer_reviews": {
-#           "description": "Boolean indicating if peer reviews are required for this assignment",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "automatic_peer_reviews": {
-#           "description": "Boolean indicating peer reviews are assigned automatically. If false, the teacher is expected to manually assign peer reviews.",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "peer_review_count": {
-#           "description": "Integer representing the amount of reviews each user is assigned. NOTE: This key is NOT present unless you have automatic_peer_reviews set to true.",
-#           "example": 0,
-#           "type": "integer"
-#         },
-#         "peer_reviews_assign_at": {
-#           "description": "String representing a date the reviews are due by. Must be a date that occurs after the default due date. If blank, or date is not after the assignment's due date, the assignment's due date will be used. NOTE: This key is NOT present unless you have automatic_peer_reviews set to true.",
-#           "example": "2012-07-01T23:59:00-06:00",
-#           "type": "datetime"
-#         },
-#         "intra_group_peer_reviews": {
-#           "description": "Boolean representing whether or not members from within the same group on a group assignment can be assigned to peer review their own group's work",
-#           "example": "false",
-#           "type": "boolean"
-#         },
 #         "group_category_id": {
-#           "description": "The ID of the assignment’s group set, if this is a group assignment. For group discussions, set group_category_id on the discussion topic, not the linked assignment.",
+#           "description": "The ID of the assignment’s group set, if this is a group assignment.",
 #           "example": 1,
 #           "type": "integer"
 #         },
@@ -444,11 +323,6 @@
 #           "example": 1,
 #           "type": "integer"
 #         },
-#         "post_to_sis": {
-#           "example": true,
-#           "type" : "boolean",
-#           "description" : "(optional, present if Sync Grades to SIS feature is enabled)"
-#         },
 #         "integration_id": {
 #           "example": "12341234",
 #           "type" : "string",
@@ -465,18 +339,16 @@
 #           "type": "number"
 #         },
 #         "submission_types": {
-#           "description": "the types of submissions allowed for this assignment list containing one or more of the following: 'discussion_topic', 'online_quiz', 'on_paper', 'none', 'external_tool', 'online_text_entry', 'online_url', 'online_upload', 'media_recording', 'student_annotation'",
+#           "description": "the types of submissions allowed for this assignment list containing one or more of the following: 'online_quiz', 'on_paper', 'none', 'online_text_entry', 'online_url', 'online_upload', 'media_recording', 'student_annotation'",
 #           "example": ["online_text_entry"],
 #           "type": "array",
 #           "items": {"type": "string"},
 #           "allowableValues": {
 #             "values": [
-#               "discussion_topic",
 #               "online_quiz",
 #               "on_paper",
 #               "not_graded",
 #               "none",
-#               "external_tool",
 #               "online_text_entry",
 #               "online_url",
 #               "online_upload",
@@ -547,10 +419,6 @@
 #           "example": false,
 #           "type": "boolean"
 #         },
-#         "discussion_topic": {
-#           "description": "(Optional) the DiscussionTopic associated with the assignment, if applicable",
-#           "$ref": "DiscussionTopic"
-#         },
 #         "freeze_on_copy": {
 #           "description": "(Optional) Boolean indicating if assignment will be frozen when it is copied. NOTE: This field will only be present if the AssignmentFreezer plugin is available for your account.",
 #           "example": false,
@@ -562,7 +430,7 @@
 #           "type": "boolean"
 #         },
 #         "frozen_attributes": {
-#           "description": "(Optional) Array of frozen attributes for the assignment. Only account administrators currently have permission to change an attribute in this list. Will be empty if no attributes are frozen for this assignment. Possible frozen attributes are: title, description, lock_at, points_possible, grading_type, submission_types, assignment_group_id, allowed_extensions, group_category_id, notify_of_update, peer_reviews NOTE: This field will only be present if the AssignmentFreezer plugin is available for your account.",
+#           "description": "(Optional) Array of frozen attributes for the assignment. Only account administrators currently have permission to change an attribute in this list. Will be empty if no attributes are frozen for this assignment. Possible frozen attributes are: title, description, lock_at, points_possible, grading_type, submission_types, assignment_group_id, allowed_extensions, group_category_id, notify_of_update NOTE: This field will only be present if the AssignmentFreezer plugin is available for your account.",
 #           "example": ["title"],
 #           "type": "array",
 #           "items": {"type": "string"}
@@ -607,41 +475,6 @@
 #           "example": true,
 #           "type": "boolean"
 #         },
-#         "moderated_grading": {
-#           "description": "Boolean indicating if the assignment is moderated.",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "grader_count": {
-#           "description": "The maximum number of provisional graders who may issue grades for this assignment. Only relevant for moderated assignments. Must be a positive value, and must be set to 1 if the course has fewer than two active instructors. Otherwise, the maximum value is the number of active instructors in the course minus one, or 10 if the course has more than 11 active instructors.",
-#           "example": 3,
-#           "type": "integer"
-#         },
-#         "final_grader_id": {
-#           "description": "The user ID of the grader responsible for choosing final grades for this assignment. Only relevant for moderated assignments.",
-#           "example": 3,
-#           "type": "integer"
-#         },
-#         "grader_comments_visible_to_graders": {
-#           "description": "Boolean indicating if provisional graders' comments are visible to other provisional graders. Only relevant for moderated assignments.",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "graders_anonymous_to_graders": {
-#           "description": "Boolean indicating if provisional graders' identities are hidden from other provisional graders. Only relevant for moderated assignments with grader_comments_visible_to_graders set to true.",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "grader_names_visible_to_final_grader": {
-#           "description": "Boolean indicating if provisional grader identities are visible to the final grader. Only relevant for moderated assignments.",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "anonymous_grading": {
-#           "description": "Boolean indicating if the assignment is graded anonymously. If true, graders cannot see student identities.",
-#           "example": true,
-#           "type": "boolean"
-#         },
 #         "allowed_attempts": {
 #           "description": "The number of submission attempts a student can make for this assignment. -1 is considered unlimited.",
 #           "example": 2,
@@ -657,12 +490,12 @@
 #           "$ref": "ScoreStatistic"
 #         },
 #         "can_submit": {
-#           "description": "(Optional) If retrieving a single assignment and 'can_submit' is included in the 'include' parameter, flags whether user has the right to submit the assignment (i.e. checks enrollment dates, submission types, locked status, attempts remaining, etc...). Including 'can submit' automatically includes 'submission' in the include parameter. Not available when observed_users are included.",
+#           "description": "(Optional) If retrieving a single assignment and 'can_submit' is included in the 'include' parameter, flags whether user has the right to submit the assignment (i.e. checks enrollment dates, submission types, locked status, attempts remaining, etc...). Including 'can submit' automatically includes 'submission' in the include parameter.",
 #           "example": true,
 #           "type": "boolean"
 #         },
 #         "ab_guid": {
-#           "description": "(Optional) The academic benchmark(s) associated with the assignment or the assignment's rubric. Only included if 'ab_guid' is included in the 'include' parameter.",
+#           "description": "(Optional) The academic benchmark(s) associated with the assignment. Only included if 'ab_guid' is included in the 'include' parameter.",
 #           "example": ["ABCD","EFGH"],
 #           "type": "array",
 #           "items": {"type": "string"}
@@ -670,11 +503,6 @@
 #         "annotatable_attachment_id": {
 #           "description": "The id of the attachment to be annotated by students. Relevant only if submission_types includes 'student_annotation'.",
 #           "type": "integer"
-#         },
-#         "anonymize_students": {
-#           "description": "(Optional) Boolean indicating whether student names are anonymized",
-#           "example": false,
-#           "type": "boolean"
 #         },
 #         "require_lockdown_browser": {
 #           "description": "(Optional) Boolean indicating whether the Respondus LockDown Browser® is required for this assignment.",
@@ -691,23 +519,8 @@
 #           "example": false,
 #           "type": "boolean"
 #         },
-#         "anonymous_peer_reviews": {
-#           "description": "Boolean indicating whether peer reviews are anonymous.",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "anonymous_instructor_annotations": {
-#           "description": "Boolean indicating whether instructor anotations are anonymous.",
-#           "example": false,
-#           "type": "boolean"
-#         },
 #         "graded_submissions_exist": {
 #           "description": "Boolean indicating whether this assignment has graded submissions.",
-#           "example": false,
-#           "type": "boolean"
-#         },
-#         "is_quiz_assignment": {
-#           "description": "Boolean indicating whether this is a quiz lti assignment.",
 #           "example": false,
 #           "type": "boolean"
 #         },
@@ -731,20 +544,10 @@
 #           "example": 4,
 #           "type": "integer"
 #         },
-#         "original_lti_resource_link_id": {
-#           "description": "If this assignment is a duplicate, it is the original assignment's lti_resource_link_id",
-#           "example": 4,
-#           "type": "integer"
-#         },
 #         "original_assignment_name": {
 #           "description": "If this assignment is a duplicate, it is the original assignment's name",
 #           "example": "some assignment",
 #           "type": "string"
-#         },
-#         "original_quiz_id": {
-#           "description": "If this assignment is a duplicate, it is the original assignment's quiz_id",
-#           "example": 4,
-#           "type": "integer"
 #         },
 #         "workflow_state": {
 #           "description": "String indicating what state this assignment is in.",
@@ -772,28 +575,24 @@
 #     }
 #
 class AssignmentsApiController < ApplicationController
-  include HorizonMode
 
-  allow_public_horizon_access :index, :show
   before_action :require_context
   before_action :require_user_visibility, only: [:user_index]
   include Api::V1::Assignment
   include Api::V1::Submission
   include Api::V1::AssignmentOverride
-  include Api::V1::Quiz
   include Api::V1::Progress
   include Api::V1::AccessibilityResourceScan
 
   # @API List assignments
   # Returns the paginated list of assignments for the current course or assignment group.
-  # @argument include[] [String, "submission"|"assignment_visibility"|"all_dates"|"overrides"|"observed_users"|"can_edit"|"score_statistics"|"ab_guid"]
+  # @argument include[] [String, "submission"|"assignment_visibility"|"all_dates"|"overrides"|"can_edit"|"score_statistics"|"ab_guid"]
   #   Optional information to include with each assignment:
   #   submission:: The current user's current +Submission+
   #   assignment_visibility:: An array of ids of students who can see the assignment
   #   all_dates:: An array of +AssignmentDate+ structures, one for each override, and also a +base+ if the assignment has an "Everyone" / "Everyone Else" date
   #   overrides:: An array of +AssignmentOverride+ structures
-  #   observed_users:: An array of submissions for observed users
-  #   can_edit:: an extra Boolean value will be included with each +Assignment+ (and +AssignmentDate+ if +all_dates+ is supplied) to indicate whether the caller can edit the assignment or date. Moderated grading and closed grading periods may restrict a user's ability to edit an assignment.
+  #   can_edit:: an extra Boolean value will be included with each +Assignment+ (and +AssignmentDate+ if +all_dates+ is supplied) to indicate whether the caller can edit the assignment or date. Closed grading periods may restrict a user's ability to edit an assignment.
   #   score_statistics:: An object containing min, max, and mean score on this assignment. This will not be included for students if there are less than 5 graded assignments or if disabled by the instructor. Only valid if 'submission' is also included.
   #   ab_guid:: An array of guid strings for academic benchmarks
   # @argument search_term [String]
@@ -807,11 +606,6 @@ class AssignmentsApiController < ApplicationController
   # @argument assignment_ids[] if set, return only assignments specified
   # @argument order_by [String, "position"|"name"|"due_at"]
   #   Determines the order of the assignments. Defaults to "position".
-  # @argument post_to_sis [Boolean]
-  #   Return only assignments that have post_to_sis set or not set.
-  # @argument new_quizzes [Boolean]
-  #   Return only New Quizzes assignments
-  # @returns [Assignment]
   def index
     GuardRail.activate(:secondary) do
       error_or_array = get_assignments(@current_user)
@@ -833,30 +627,15 @@ class AssignmentsApiController < ApplicationController
 
   # @API Duplicate assignment
   #
-  # Duplicate an assignment and return a json based on result_type argument.
-  #
-  # @argument result_type [String, "Quiz"]
-  #   Optional information:
-  #   When the root account has the feature `newquizzes_on_quiz_page` enabled
-  #   and this argument is set to "Quiz" the response will be serialized into a
-  #   {file:quizzes.html#Quiz quiz format};
-  #   When this argument isn't specified the response will be serialized into an
-  #   assignment format;
+  # Duplicate an assignment.
   #
   # @example_request
   #     curl -X POST -H 'Authorization: Bearer <token>' \
   #     https://<canvas>/api/v1/courses/123/assignments/123/duplicate
   #
-  # @example_request
-  #     curl -X POST -H 'Authorization: Bearer <token>' \
-  #     https://<canvas>/api/v1/courses/123/assignments/123/duplicate?result_type=Quiz
-  #
   # @returns Assignment
   def duplicate
-    # see private methods for definitions
-    old_assignment = old_assignment_for_duplicate
-    target_assignment = target_assignment_for_duplicate
-    target_course = target_course_for_duplicate
+    old_assignment = @context.active_assignments.find_by(id: params[:assignment_id])
 
     if !old_assignment || old_assignment.workflow_state == "deleted"
       return render json: { error: t("assignment does not exist") }, status: :bad_request
@@ -868,71 +647,15 @@ class AssignmentsApiController < ApplicationController
 
     return unless authorized_action(old_assignment, @current_user, :create)
 
-    if target_course.present?
-      return unless authorized_action(target_course, @current_user, :manage_assignments_add)
-    end
+    return unless authorized_action(@context, @current_user, :manage_assignments_add)
 
-    new_assignment = old_assignment.duplicate(
-      user: @current_user,
-      # in case of failure retry, just reuse the title of failed assignment
-      # otherwise, we will have "assignment copy copy..." with multiple retries
-      copy_title: failure_retry? ? target_assignment.title : nil,
-      target_context: course_copy_retry? ? target_course : nil
-    )
-
-    # if duplicated assignment is expected to be in a different course (course copy)
-    # set context and assignment_group
-    if course_copy_retry?
-      new_assignment.context = target_course
-      new_assignment.assignment_group = target_assignment.assignment_group
-      set_assignment_asset_map(new_assignment) if new_assignment.quiz_lti?
-    else
-      new_assignment.resource_map = Assignment::DUPLICATED_IN_CONTEXT
-    end
-
-    is_blueprint_retry = (target_assignment.migration_id || "").start_with?("mastercourse_") &&
-                         target_assignment.workflow_state == "failed_to_duplicate"
-
-    # Specify the updating user to ensure that audit events are created
-    # for anonymous or moderated assignments (we need to do it before the
-    # insert_at since that could save the record)
+    new_assignment = old_assignment.duplicate(user: @current_user)
     new_assignment.updating_user = @current_user
-    new_assignment.insert_at(target_assignment.position + 1)
-    if is_blueprint_retry
-      new_assignment.migration_id = target_assignment.migration_id
-      set_assignment_asset_map(new_assignment) if new_assignment.quiz_lti?
-    end
+    new_assignment.insert_at(old_assignment.position + 1)
     new_assignment.save!
 
-    if is_blueprint_retry
-      target_content_tag = ContentTag.unscoped.where(context_id: target_assignment.id, context_type: "Assignment").first
-      new_content_tag =  ContentTag.unscoped.where(context_id: new_assignment.id, context_type: "Assignment").first
-      if target_content_tag
-        target_content_tag.migration_id = nil
-        target_content_tag.save!
-        mc_cctt = MasterCourses::ChildContentTag.unscoped.where(content_type: "ContentTag", content_id: target_content_tag.id).first&.dup
-        if mc_cctt
-          mc_cctt.content_id = new_content_tag.id
-          mc_cctt.save!
-        end
-      end
-      if new_content_tag
-        new_content_tag.migration_id = target_assignment.migration_id
-        new_content_tag.workflow_state = "active"
-        new_content_tag.save!
-      end
-      mc_ccta = MasterCourses::ChildContentTag.unscoped.where(content_type: "Assignment", content_id: target_assignment.id).first&.dup
-      if mc_ccta
-        mc_ccta.content_id = new_assignment.id
-        mc_ccta.save!
-      end
-      target_assignment.migration_id = nil
-      target_assignment.save!
-
-      target_assignment.restore_module_content_tags_to(new_assignment:)
-    end
     positions_in_group = Assignment.active.where(
-      assignment_group_id: target_assignment.assignment_group_id
+      assignment_group_id: old_assignment.assignment_group_id
     ).pluck("id", "position")
     positions_hash = {}
     positions_in_group.each do |id_pos_pair|
@@ -940,60 +663,13 @@ class AssignmentsApiController < ApplicationController
     end
 
     if new_assignment
-      assignment_topic = target_assignment.discussion_topic
-      if assignment_topic&.pinned && !assignment_topic&.position.nil?
-        new_assignment.discussion_topic.insert_at(assignment_topic.position + 1)
-      end
-      # return assignment json based on requested result type
-      # Serializing an assignment into a quiz format is required by N.Q Quiz shells on Quizzes Page
-      result_json = if use_quiz_json?
-                      quiz_json(new_assignment, @context, @current_user, session, {}, QuizzesNext::QuizSerializer)
-                    else
-                      # Include the updated positions in the response so the frontend can
-                      # update them appropriately
-                      assignment_json(new_assignment, @current_user, session)
-                    end
+      result_json = assignment_json(new_assignment, @current_user, session)
 
       result_json["new_positions"] = positions_hash
       render json: result_json
     else
       render json: { error: t("cannot save new assignment") }, status: :bad_request
     end
-  end
-
-  def retry_alignment_clone
-    old_assignment = old_assignment_for_duplicate
-    target_assignment = target_assignment_for_duplicate
-    target_course = target_course_for_duplicate
-    unless target_assignment.workflow_state == "failed_to_clone_outcome_alignment"
-      render json: { error: t("invalid status") }, status: :bad_request
-      return
-    end
-    target_assignment.workflow_state = "outcome_alignment_cloning"
-    target_assignment.duplication_started_at = Time.zone.now
-    target_assignment.save!
-
-    begin
-      OutcomesService::Service.start_outcome_alignment_service_clone(
-        target_course,
-        original_assignment_id: old_assignment.id,
-        copied_assignment_id: target_assignment.id,
-        new_context_id: target_course.id,
-        original_context_id: old_assignment.context.id
-      )
-    rescue => e
-      Rails.logger.error("Failed to retry outcome alignment service clone: #{e.message}")
-      target_assignment.workflow_state = "failed_to_clone_outcome_alignment"
-      target_assignment.save!
-    end
-
-    result_json = if use_quiz_json?
-                    quiz_json(target_assignment, @context, @current_user, session, {}, QuizzesNext::QuizSerializer)
-                  else
-                    assignment_json(target_assignment, @current_user, session)
-                  end
-    result_json["new_positions"] = { target_assignment.id => target_assignment.position }
-    render json: result_json
   end
 
   def get_assignments(user)
@@ -1018,16 +694,6 @@ class AssignmentsApiController < ApplicationController
         end
       end
 
-      scope = scope.where(post_to_sis: value_to_boolean(params[:post_to_sis])) if params[:post_to_sis]
-
-      if params[:new_quizzes]
-        scope = scope.type_quiz_lti
-      end
-
-      if params[:exclude_checkpoints]
-        scope = scope.where.not(has_sub_assignments: true)
-      end
-
       if params[:assignment_ids]
         if params[:assignment_ids].length > Api::MAX_PER_PAGE
           return render json: { message: "Request contains too many assignment_ids.  Limit #{Api::MAX_PER_PAGE}" }, status: :bad_request
@@ -1041,7 +707,7 @@ class AssignmentsApiController < ApplicationController
       when "due_at"
         context.shard.activate do
           scope = if @context.grants_right?(user, :read_as_admin)
-                    scope.with_latest_due_date.reorder(Arel.sql("latest_due_date, #{Assignment.best_unicode_collation_key("assignments.title")}, assignment_groups.position, assignments.position, assignments.id"))
+                    scope.reorder(Arel.sql("assignments.due_at, #{Assignment.best_unicode_collation_key("assignments.title")}, assignment_groups.position, assignments.position, assignments.id"))
                   else
                     scope.with_user_due_date(user).reorder(Arel.sql("submissions.cached_due_date, #{Assignment.best_unicode_collation_key("assignments.title")}, assignment_groups.position, assignments.position, assignments.id"))
                   end
@@ -1101,24 +767,7 @@ class AssignmentsApiController < ApplicationController
         ActiveRecord::Associations.preload(assignments, :score_statistic)
       end
 
-      if include_params.include?("ab_guid")
-        ActiveRecord::Associations.preload(assignments, rubric: { learning_outcome_alignments: :learning_outcome })
-      end
-
-      if include_params.include?("checkpoints")
-        ActiveRecord::Associations.preload(assignments, :sub_assignments)
-      end
-
-      mc_status = setup_master_course_restrictions(assignments, context)
-
       DatesOverridable.preload_override_data_for_objects(assignments)
-
-      if @context.feature_enabled?(:peer_review_allocation_and_grading)
-        # Only preload for Assignment instances since SubAssignment and PeerReviewSubAssignment
-        # cannot have AssessmentRequests
-        assignment_instances = assignments.grep(Assignment)
-        Assignment.preload_peer_review_submissions(assignment_instances) if assignment_instances.any?
-      end
 
       # Prewarm the request cache for needs_grading_count so that assignment_json
       # can read results without triggering per-assignment queries.
@@ -1150,9 +799,7 @@ class AssignmentsApiController < ApplicationController
                         preloaded_user_content_attachments: preloaded_attachments,
                         include_can_edit: include_params.include?("can_edit"),
                         include_score_statistics: include_params.include?("score_statistics"),
-                        include_ab_guid: include_params.include?("ab_guid"),
-                        master_course_status: mc_status,
-                        include_checkpoints: include_params.include?("checkpoints"))
+                        include_ab_guid: include_params.include?("ab_guid"))
       end
     end
   end
@@ -1175,14 +822,10 @@ class AssignmentsApiController < ApplicationController
 
   # @API Get a single assignment
   # Returns the assignment with the given id.
-  # @argument include[] [String, "submission"|"assignment_visibility"|"overrides"|"observed_users"|"can_edit"|"score_statistics"|"ab_guid"|"peer_review"]
+  # @argument include[] [String, "submission"|"assignment_visibility"|"overrides"|"can_edit"|"score_statistics"|"ab_guid"]
   #   Associations to include with the assignment. The "assignment_visibility" option
-  #   requires that the Differentiated Assignments course feature be turned on. If
-  #   "observed_users" is passed, submissions for observed users will also be included.
+  #   requires that the Differentiated Assignments course feature be turned on.
   #   For "score_statistics" to be included, the "submission" option must also be set.
-  #   The "peer_review" option returns peer review sub assignment data if it exists, regardless
-  #   of the Peer Review Allocation and Grading feature state. If no peer review sub assignment
-  #   exists, the feature must be enabled to receive a null value; otherwise the key is omitted.
   # @argument override_assignment_dates [Boolean]
   #   Apply assignment overrides to the assignment, defaults to true.
   # @argument needs_grading_count_by_section [Boolean]
@@ -1222,19 +865,10 @@ class AssignmentsApiController < ApplicationController
         include_can_edit: included_params.include?("can_edit"),
         include_score_statistics: included_params.include?("score_statistics"),
         include_can_submit: included_params.include?("can_submit"),
-        include_webhook_info: included_params.include?("webhook_info"),
         include_ab_guid: included_params.include?("ab_guid"),
-        include_checkpoints: included_params.include?("checkpoints"),
-        include_peer_review: included_params.include?("peer_review"),
       }
 
-      result_json = if use_quiz_json?
-                      quiz_json(@assignment, @context, @current_user, session, {}, QuizzesNext::QuizSerializer)
-                    else
-                      assignment_json(@assignment, @current_user, session, options)
-                    end
-
-      render json: result_json
+      render json: assignment_json(@assignment, @current_user, session, options)
     end
   end
 
@@ -1248,7 +882,7 @@ class AssignmentsApiController < ApplicationController
   #   The position of this assignment in the group when displaying
   #   assignment lists.
   #
-  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"discussion_topic"|"external_tool"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
+  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
   #   List of supported submission types for the assignment.
   #   Unless the assignment is allowing online submissions, the array should
   #   only have one element.
@@ -1258,7 +892,6 @@ class AssignmentsApiController < ApplicationController
   #     "none"
   #     "on_paper"
   #     "discussion_topic"
-  #     "external_tool"
   #
   #   If you are allowing online submissions, you can have one or many
   #   allowed submission types:
@@ -1266,7 +899,7 @@ class AssignmentsApiController < ApplicationController
   #     "online_upload"
   #     "online_text_entry"
   #     "online_url"
-  #     "media_recording" (Only valid when the Kaltura plugin is enabled)
+  #     "media_recording"
   #     "student_annotation"
   #
   # @argument assignment[allowed_extensions][] [String]
@@ -1275,37 +908,11 @@ class AssignmentsApiController < ApplicationController
   #   Example:
   #     allowed_extensions: ["docx","ppt"]
   #
-  # @argument assignment[turnitin_enabled] [Boolean]
-  #   Only applies when the Turnitin plugin is enabled for a course and
-  #   the submission_types array includes "online_upload".
-  #   Toggles Turnitin submissions for the assignment.
-  #   Will be ignored if Turnitin is not available for the course.
-  #
-  # @argument assignment[vericite_enabled] [Boolean]
-  #   Only applies when the VeriCite plugin is enabled for a course and
-  #   the submission_types array includes "online_upload".
-  #   Toggles VeriCite submissions for the assignment.
-  #   Will be ignored if VeriCite is not available for the course.
-  #
-  # @argument assignment[turnitin_settings]
-  #   Settings to send along to turnitin. See Assignment object definition for
-  #   format.
-  #
   # @argument assignment[integration_data]
   #   Data used for SIS integrations. Requires admin-level token with the "Manage SIS" permission. JSON string required.
   #
   # @argument assignment[integration_id]
   #   Unique ID from third party integrations
-  #
-  # @argument assignment[peer_reviews] [Boolean]
-  #   If submission_types does not include external_tool,discussion_topic,
-  #   online_quiz, or on_paper, determines whether or not peer reviews
-  #   will be turned on for the assignment.
-  #
-  # @argument assignment[automatic_peer_reviews] [Boolean]
-  #   Whether peer reviews will be assigned automatically by Canvas or if
-  #   teachers must manually assign peer reviews. Does not apply if peer reviews
-  #   are not enabled.
   #
   # @argument assignment[notify_of_update] [Boolean]
   #   If true, Canvas will send a notification to students in the class
@@ -1320,10 +927,6 @@ class AssignmentsApiController < ApplicationController
   #   students individually. If false, Canvas will apply the assignment's
   #   score to each member of the group. If true, the teacher can manually
   #   assign scores to each member of the group.
-  #
-  # @argument assignment[external_tool_tag_attributes]
-  #   Hash of external tool parameters if submission_types is ["external_tool"].
-  #   See Assignment object definition for format.
   #
   # @argument assignment[points_possible] [Float]
   #   The maximum points possible on the assignment.
@@ -1373,43 +976,6 @@ class AssignmentsApiController < ApplicationController
   # @argument assignment[hide_in_gradebook] [Boolean]
   #   Whether this assignment is shown in the gradebook.
   #
-  # @argument assignment[quiz_lti] [Boolean]
-  #   Whether this assignment should use the Quizzes 2 LTI tool. Sets the
-  #   submission type to 'external_tool' and configures the external tool
-  #   attributes to use the Quizzes 2 LTI tool configured for this course.
-  #   Has no effect if no Quizzes 2 LTI tool is configured.
-  #
-  # @argument assignment[moderated_grading] [Boolean]
-  #   Whether this assignment is moderated.
-  #
-  # @argument assignment[grader_count] [Integer]
-  #  The maximum number of provisional graders who may issue grades for this
-  #  assignment. Only relevant for moderated assignments. Must be a positive
-  #  value, and must be set to 1 if the course has fewer than two active
-  #  instructors. Otherwise, the maximum value is the number of active
-  #  instructors in the course minus one, or 10 if the course has more than 11
-  #  active instructors.
-  #
-  # @argument assignment[final_grader_id] [Integer]
-  #  The user ID of the grader responsible for choosing final grades for this
-  #  assignment. Only relevant for moderated assignments.
-  #
-  # @argument assignment[grader_comments_visible_to_graders] [Boolean]
-  #  Boolean indicating if provisional graders' comments are visible to other
-  #  provisional graders. Only relevant for moderated assignments.
-  #
-  # @argument assignment[graders_anonymous_to_graders] [Boolean]
-  #  Boolean indicating if provisional graders' identities are hidden from
-  #  other provisional graders. Only relevant for moderated assignments.
-  #
-  # @argument assignment[graders_names_visible_to_final_grader] [Boolean]
-  #  Boolean indicating if provisional grader identities are visible to the
-  #  the final grader. Only relevant for moderated assignments.
-  #
-  # @argument assignment[anonymous_grading] [Boolean]
-  #  Boolean indicating if the assignment is graded anonymously. If true,
-  #  graders cannot see student identities.
-  #
   # @argument assignment[allowed_attempts] [Integer]
   #   The number of submission attempts allowed for this assignment. Set to -1 for unlimited attempts.
   #
@@ -1417,33 +983,6 @@ class AssignmentsApiController < ApplicationController
   #   The Attachment ID of the document being annotated.
   #
   #   Only applies when submission_types includes "student_annotation".
-  #
-  # @argument assignment[asset_processors][] [Array]
-  #   Document processors for this assignment. New document processors can only be added
-  #   via the interactive LTI Deep Linking flow (in a browser), not via API token or JWT authentication.
-  #   Deletion of document processors (passing an empty array) is allowed via API.
-  #
-  # @argument assignment[peer_review][points_possible] [Float]
-  #   The maximum points possible for peer reviews.
-  #
-  # @argument assignment[peer_review][grading_type] ["pass_fail"|"percent"|"letter_grade"|"gpa_scale"|"points"]
-  #  The strategy used for grading peer reviews.
-  #  Defaults to "points" if this field is omitted.
-  #
-  # @argument assignment[peer_review][due_at] [DateTime]
-  #   The day/time the peer reviews are due. Must be between the lock dates if there are lock dates.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-20T12:10:00Z.
-  #
-  # @argument assignment[peer_review][lock_at] [DateTime]
-  #   The day/time the peer reviews are locked after. Must be after the due date if there is a due date.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-25T12:10:00Z.
-  #
-  # @argument assignment[peer_review][unlock_at] [DateTime]
-  #   The day/time the peer reviews are unlocked. Must be before the due date if there is a due date.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-15T12:10:00Z.
-  #
-  # @argument assignment[peer_review][peer_review_overrides][] [AssignmentOverride]
-  #   List of overrides for the peer reviews.
   #
   # @returns Assignment
   def create
@@ -1458,11 +997,7 @@ class AssignmentsApiController < ApplicationController
                                      @context,
                                      calculate_grades: params.delete(:calculate_grades))
 
-      opts = {
-        include_peer_review: @assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-      }
-
-      render_create_or_update_result(result, opts)
+      render_create_or_update_result(result)
     end
   rescue ActiveRecord::RecordNotUnique => e
     message = if e.message.include?("sis_source_id")
@@ -1482,7 +1017,7 @@ class AssignmentsApiController < ApplicationController
   #   The position of this assignment in the group when displaying
   #   assignment lists.
   #
-  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"discussion_topic"|"external_tool"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
+  # @argument assignment[submission_types][] [String, "online_quiz"|"none"|"on_paper"|"online_upload"|"online_text_entry"|"online_url"|"media_recording"|"student_annotation"]
   #   Only applies if the assignment doesn't have student submissions.
   #
   #   List of supported submission types for the assignment.
@@ -1493,8 +1028,6 @@ class AssignmentsApiController < ApplicationController
   #     "online_quiz"
   #     "none"
   #     "on_paper"
-  #     "discussion_topic"
-  #     "external_tool"
   #
   #   If you are allowing online submissions, you can have one or many
   #   allowed submission types:
@@ -1502,7 +1035,7 @@ class AssignmentsApiController < ApplicationController
   #     "online_upload"
   #     "online_text_entry"
   #     "online_url"
-  #     "media_recording" (Only valid when the Kaltura plugin is enabled)
+  #     "media_recording"
   #     "student_annotation"
   #
   # @deprecated_argument assignment[submission_types][] [String] NOTICE 2021-02-18 EFFECTIVE 2021-05-26
@@ -1514,22 +1047,6 @@ class AssignmentsApiController < ApplicationController
   #   Example:
   #     allowed_extensions: ["docx","ppt"]
   #
-  # @argument assignment[turnitin_enabled] [Boolean]
-  #   Only applies when the Turnitin plugin is enabled for a course and
-  #   the submission_types array includes "online_upload".
-  #   Toggles Turnitin submissions for the assignment.
-  #   Will be ignored if Turnitin is not available for the course.
-  #
-  # @argument assignment[vericite_enabled] [Boolean]
-  #   Only applies when the VeriCite plugin is enabled for a course and
-  #   the submission_types array includes "online_upload".
-  #   Toggles VeriCite submissions for the assignment.
-  #   Will be ignored if VeriCite is not available for the course.
-  #
-  # @argument assignment[turnitin_settings]
-  #   Settings to send along to turnitin. See Assignment object definition for
-  #   format.
-  #
   # @argument assignment[sis_assignment_id]
   #   The sis id of the Assignment
   #
@@ -1538,16 +1055,6 @@ class AssignmentsApiController < ApplicationController
   #
   # @argument assignment[integration_id]
   #   Unique ID from third party integrations
-  #
-  # @argument assignment[peer_reviews] [Boolean]
-  #   If submission_types does not include external_tool,discussion_topic,
-  #   online_quiz, or on_paper, determines whether or not peer reviews
-  #   will be turned on for the assignment.
-  #
-  # @argument assignment[automatic_peer_reviews] [Boolean]
-  #   Whether peer reviews will be assigned automatically by Canvas or if
-  #   teachers must manually assign peer reviews. Does not apply if peer reviews
-  #   are not enabled.
   #
   # @argument assignment[notify_of_update] [Boolean]
   #   If true, Canvas will send a notification to students in the class
@@ -1562,10 +1069,6 @@ class AssignmentsApiController < ApplicationController
   #   students individually. If false, Canvas will apply the assignment's
   #   score to each member of the group. If true, the teacher can manually
   #   assign scores to each member of the group.
-  #
-  # @argument assignment[external_tool_tag_attributes]
-  #   Hash of external tool parameters if submission_types is ["external_tool"].
-  #   See Assignment object definition for format.
   #
   # @argument assignment[points_possible] [Float]
   #   The maximum points possible on the assignment.
@@ -1619,37 +1122,6 @@ class AssignmentsApiController < ApplicationController
   # @argument assignment[hide_in_gradebook] [Boolean]
   #   Whether this assignment is shown in the gradebook.
   #
-  # @argument assignment[moderated_grading] [Boolean]
-  #   Whether this assignment is moderated.
-  #
-  # @argument assignment[grader_count] [Integer]
-  #  The maximum number of provisional graders who may issue grades for this
-  #  assignment. Only relevant for moderated assignments. Must be a positive
-  #  value, and must be set to 1 if the course has fewer than two active
-  #  instructors. Otherwise, the maximum value is the number of active
-  #  instructors in the course minus one, or 10 if the course has more than 11
-  #  active instructors.
-  #
-  # @argument assignment[final_grader_id] [Integer]
-  #  The user ID of the grader responsible for choosing final grades for this
-  #  assignment. Only relevant for moderated assignments.
-  #
-  # @argument assignment[grader_comments_visible_to_graders] [Boolean]
-  #  Boolean indicating if provisional graders' comments are visible to other
-  #  provisional graders. Only relevant for moderated assignments.
-  #
-  # @argument assignment[graders_anonymous_to_graders] [Boolean]
-  #  Boolean indicating if provisional graders' identities are hidden from
-  #  other provisional graders. Only relevant for moderated assignments.
-  #
-  # @argument assignment[graders_names_visible_to_final_grader] [Boolean]
-  #  Boolean indicating if provisional grader identities are visible to the
-  #  the final grader. Only relevant for moderated assignments.
-  #
-  # @argument assignment[anonymous_grading] [Boolean]
-  #  Boolean indicating if the assignment is graded anonymously. If true,
-  #  graders cannot see student identities.
-  #
   # @argument assignment[allowed_attempts] [Integer]
   #   The number of submission attempts allowed for this assignment. Set to -1 or null for
   #   unlimited attempts.
@@ -1659,39 +1131,8 @@ class AssignmentsApiController < ApplicationController
   #
   #   Only applies when submission_types includes "student_annotation".
   #
-  # @argument assignment[asset_processors][] [Array]
-  #   Document processors for this assignment. New document processors can only be added
-  #   via the interactive LTI Deep Linking flow (in a browser), not via API token or JWT authentication.
-  #   Deletion of document processors (passing an empty array) is allowed via API.
-  #
   # @argument assignment[force_updated_at] [Boolean]
   #   If true, updated_at will be set even if no changes were made.
-  #
-  # @argument assignment[peer_review][points_possible] [Float]
-  #   The maximum points possible for peer reviews.
-  #
-  # @argument assignment[peer_review][grading_type] ["pass_fail"|"percent"|"letter_grade"|"gpa_scale"|"points"]
-  #  The strategy used for grading peer reviews.
-  #  Defaults to "points" if this field is omitted.
-  #
-  # @argument assignment[peer_review][due_at] [DateTime]
-  #   The day/time the peer reviews are due. Must be between the lock dates if there are lock dates.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-20T12:10:00Z.
-  #
-  # @argument assignment[peer_review][lock_at] [DateTime]
-  #   The day/time the peer reviews are locked after. Must be after the due date if there is a due date.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-25T12:10:00Z.
-  #
-  # @argument assignment[peer_review][unlock_at] [DateTime]
-  #   The day/time the peer reviews are unlocked. Must be before the due date if there is a due date.
-  #   Accepts times in ISO 8601 format, e.g. 2025-08-15T12:10:00Z.
-  #
-  # @argument assignment[peer_review][peer_review_overrides][] [AssignmentOverride]
-  #   List of overrides for the peer reviews.
-  #   When updating overrides:
-  #   - Include "id" to update an existing override
-  #   - Omit "id" to create a new override
-  #   - Omit an override from the list to delete it
   #
   # @returns Assignment
   def update
@@ -1709,10 +1150,7 @@ class AssignmentsApiController < ApplicationController
 
       track_update_metrics(@assignment, params[:assignment])
 
-      @assignment.skip_downstream_changes! if params[:skip_downstream_changes].present?
       result = update_api_assignment(@assignment, params.require(:assignment), @current_user, @context, opts)
-
-      opts[:include_peer_review] = @assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
       render_create_or_update_result(result, opts)
     end
   end
@@ -1722,13 +1160,8 @@ class AssignmentsApiController < ApplicationController
   # Update due dates and availability dates for multiple assignments in a course.
   #
   # Accepts a JSON array of objects containing two keys each: +id+, the assignment id,
-  # and +all_dates+, an array of +AssignmentDate+ structures containing the base and/or override
-  # dates for the assignment, as returned from the {api:AssignmentsApiController#index List assignments}
-  # endpoint with +include[]=all_dates+.
-  #
-  # This endpoint cannot create or destroy assignment overrides; any existing assignment overrides
-  # that are not referenced in the arguments will be left alone. If an override is given, any dates
-  # that are not supplied with it will be defaulted. To clear a date, specify null explicitly.
+  # and +all_dates+, an array containing one common +AssignmentDate+ with +base+ set to true.
+  # To clear a date, specify null explicitly.
   #
   # All referenced assignments will be validated before any are saved. A list of errors will
   # be returned if any provided dates are invalid, and no changes will be saved.
@@ -1745,9 +1178,6 @@ class AssignmentsApiController < ApplicationController
   #              "all_dates": [{
   #                "base": true,
   #                "due_at": "2020-08-29T23:59:00-06:00"
-  #              }, {
-  #                "id": 2,
-  #                "due_at": "2020-08-30T23:59:00-06:00"
   #              }]
   #            }]' \
   #        -H "Content-Type: application/json" \
@@ -1829,8 +1259,7 @@ class AssignmentsApiController < ApplicationController
     # teacher, ta
     return if @context.grants_right?(@current_user, :view_all_grades) && @context.students_visible_to(@current_user).include?(@user)
 
-    # self, observer
-    authorized_action(@user, @current_user, %i[read_as_parent read])
+    authorized_action(@user, @current_user, :read)
   end
 
   def needs_grading_permission?
@@ -1845,57 +1274,6 @@ class AssignmentsApiController < ApplicationController
     end
 
     changing_grade_attr && @assignment.submissions.graded.exists?
-  end
-
-  # old_assignment is the assignement we want to copy from
-  def old_assignment_for_duplicate
-    @_old_assignment_for_duplicate ||= begin
-      assignment_id = params[:assignment_id]
-      @context.active_assignments.find_by(id: assignment_id)
-    end
-  end
-
-  # target assignment is:
-  #   - used to postion newly created assignments
-  #   - an assignment(failed to duplicate) in target course (course/assignment copy)
-  #   - different from old_assignment, in case of "Retry" in course/assignment copy
-  #   - same as old_assignment for the initial try of duplicating
-  # in a failure retry, we place a new assignment next to the failed assignments
-  # in an initial dup request, a new assignment will be placed next to old_assignment
-  def target_assignment_for_duplicate
-    target_assignment_id = params[:target_assignment_id]
-    return old_assignment_for_duplicate if target_assignment_id.blank?
-
-    @target_assignment_for_duplicate ||= target_course_for_duplicate.active_assignments.find_by(id: target_assignment_id)
-  end
-
-  # target course is:
-  #   - the course in which an assignment is duplicated
-  #   - different from @context, in case of "Retry" in course copy
-  #   - the same @course for assignment copy
-  def target_course_for_duplicate
-    target_course_id = params[:target_course_id]
-    return @context if target_course_id.blank?
-
-    @target_course_for_duplicate ||= Course.find_by(id: target_course_id)
-  end
-
-  def failure_retry?
-    target_assignment_for_duplicate != old_assignment_for_duplicate
-  end
-
-  def course_copy_retry?
-    target_course_for_duplicate != @context
-  end
-
-  def use_quiz_json?
-    params[:result_type] == "Quiz" && @context.root_account.feature_enabled?(:newquizzes_on_quiz_page)
-  end
-
-  def set_assignment_asset_map(assignment)
-    assignment.shard.activate do
-      assignment.resource_map = ContentMigration.find_most_recent_by_course_ids(@context.global_id, assignment.context.global_id)&.asset_map_url
-    end
   end
 
   def track_update_metrics(assignment, _params)

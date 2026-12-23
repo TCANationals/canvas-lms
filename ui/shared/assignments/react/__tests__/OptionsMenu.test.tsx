@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {render, screen, waitFor} from '@testing-library/react'
+import {render, screen} from '@testing-library/react'
 import {
   mockAssignment,
   mockDeleteAssignmentSuccess,
@@ -106,52 +106,6 @@ describe('Options Menu', () => {
       const {getByTestId, queryByTestId} = setUp({type: 'create'})
       getByTestId('assignment-options-button').click()
       expect(queryByTestId('reupload-submissions-option')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('peer review option', () => {
-    it('renders when peer reviews are required and in saved view', () => {
-      const {getByTestId} = setUp({})
-      getByTestId('assignment-options-button').click()
-      expect(getByTestId('peer-review-option')).toBeInTheDocument()
-    })
-
-    it('does not render when peer reviews are not required and in saved view', () => {
-      const {getByTestId, queryByTestId} = setUp({}, {peerReviews: {enabled: false}})
-      getByTestId('assignment-options-button').click()
-      expect(queryByTestId('peer-review-option')).not.toBeInTheDocument()
-    })
-
-    it('does not render when in edit view', () => {
-      const {getByTestId, queryByTestId} = setUp({type: 'edit'})
-      getByTestId('assignment-options-button').click()
-      expect(queryByTestId('peer-review-option')).not.toBeInTheDocument()
-    })
-
-    it('does not render when in create view', () => {
-      const {getByTestId, queryByTestId} = setUp({type: 'create'})
-      getByTestId('assignment-options-button').click()
-      expect(queryByTestId('peer-review-option')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('send to option', () => {
-    it('renders in saved view', () => {
-      const {getByTestId} = setUp()
-      getByTestId('assignment-options-button').click()
-      expect(getByTestId('send-to-option')).toBeInTheDocument()
-    })
-
-    it('does not render in edit view', () => {
-      const {getByTestId, queryByTestId} = setUp({type: 'edit'})
-      getByTestId('assignment-options-button').click()
-      expect(queryByTestId('send-to-option')).not.toBeInTheDocument()
-    })
-
-    it('does not render in create view', () => {
-      const {getByTestId, queryByTestId} = setUp({type: 'create'})
-      getByTestId('assignment-options-button').click()
-      expect(queryByTestId('send-to-option')).not.toBeInTheDocument()
     })
   })
 

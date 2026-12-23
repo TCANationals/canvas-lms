@@ -73,11 +73,8 @@ describe Quizzes::Quiz do
         :disable_timer_autosubmission,
         :could_be_locked,
         :anonymous_submissions,
-        :require_lockdown_browser,
-        :require_lockdown_browser_for_results,
         :one_question_at_a_time,
         :cant_go_back,
-        :require_lockdown_browser_monitor,
         :only_visible_to_overrides,
         :one_time_results,
         :show_correct_answers_last_attempt
@@ -90,11 +87,8 @@ describe Quizzes::Quiz do
         disable_timer_autosubmission: nil,
         could_be_locked: nil,
         anonymous_submissions: nil,
-        require_lockdown_browser: nil,
-        require_lockdown_browser_for_results: nil,
         one_question_at_a_time: nil,
         cant_go_back: nil,
-        require_lockdown_browser_monitor: nil,
         only_visible_to_overrides: nil,
         one_time_results: nil,
         show_correct_answers_last_attempt: nil
@@ -114,11 +108,8 @@ describe Quizzes::Quiz do
         disable_timer_autosubmission: false,
         could_be_locked: false,
         anonymous_submissions: false,
-        require_lockdown_browser: false,
-        require_lockdown_browser_for_results: false,
         one_question_at_a_time: false,
         cant_go_back: false,
-        require_lockdown_browser_monitor: false,
         only_visible_to_overrides: false,
         one_time_results: false,
         show_correct_answers_last_attempt: false
@@ -133,17 +124,13 @@ describe Quizzes::Quiz do
     end
 
     it "saves boolean attributes as true if they are set to true" do
-      allow(Quizzes::Quiz).to receive(:lockdown_browser_plugin_enabled?).and_return(true)
       @quiz.update!(
         shuffle_answers: true,
         disable_timer_autosubmission: true,
         could_be_locked: true,
         anonymous_submissions: true,
-        require_lockdown_browser: true,
-        require_lockdown_browser_for_results: true,
         one_question_at_a_time: true,
         cant_go_back: true,
-        require_lockdown_browser_monitor: true,
         only_visible_to_overrides: true,
         one_time_results: true,
         show_correct_answers_last_attempt: true,
@@ -197,29 +184,6 @@ describe Quizzes::Quiz do
       expect(quiz).to receive(:generate_quiz_data).once
       quiz.publish!
       expect(quiz.workflow_state).to eq "available"
-    end
-  end
-
-  describe "#anonymize_students?" do
-    before(:once) do
-      @quiz = @course.quizzes.build
-      @assignment = @course.assignments.build
-    end
-
-    it "returns false if there is no assignment" do
-      expect(@quiz).not_to be_anonymize_students
-    end
-
-    it "returns true if the assignment anonymizes students" do
-      @quiz.assignment = @assignment
-      allow(@assignment).to receive(:anonymize_students?).and_return(true)
-      expect(@quiz).to be_anonymize_students
-    end
-
-    it "returns false if the assignment does not anonymize students" do
-      @quiz.assignment = @assignment
-      allow(@assignment).to receive(:anonymize_students?).and_return(false)
-      expect(@quiz).not_to be_anonymize_students
     end
   end
 
@@ -299,33 +263,6 @@ describe Quizzes::Quiz do
         expect(@quiz.quiz_submissions.first.submission).to be_nil
         expect(@quiz.assignment).to be_nil
         expect(Submission.count).to eq(0)
-      end
-    end
-
-    context "with course paces" do
-      before do
-        create_quiz_with_submission(quiz_type: "assignment")
-        @course.enable_course_paces = true
-        @course.save!
-        @course_pace = course_pace_model(course: @course)
-        @module = @course.context_modules.create!(name: "some module")
-        @tag = @module.add_item(type: "quiz", id: @quiz.id)
-        @module.save!
-        @quiz.reload
-        # Reset progresses to verify progresses are added during tests
-        Progress.destroy_all
-      end
-
-      it "runs update_course_pace_module_items on content tags when an assignment is created" do
-        expect(Progress.last).to be_nil
-        @quiz.update(assignment: @course.assignments.create!)
-        expect(Progress.last.context).to eq(@course_pace)
-      end
-
-      it "runs update_course_pace_module_items on content tags when an assignment is removed" do
-        expect(Progress.last).to be_nil
-        @quiz.update(quiz_type: "practice_quiz")
-        expect(Progress.last.context).to eq(@course_pace)
       end
     end
   end
@@ -784,35 +721,6 @@ describe Quizzes::Quiz do
     expect(possible).to eq 9.9
   end
 
-  describe "learning outcome results" do
-    before :once do
-      build_course_quiz_questions_and_a_bank
-      @quiz.generate_quiz_data(persist: true)
-      @sub = @quiz.generate_submission(@user)
-      @sub.submission_data = {}
-      answer_a_question(@q1, @sub)
-      answer_a_question(@q2, @sub, correct: false)
-      Quizzes::SubmissionGrader.new(@sub).grade_submission
-      @quiz.reload
-    end
-
-    it "destroys results if the quiz_type becomes practice_quiz" do
-      @quiz.quiz_type = "practice_quiz"
-      expect do
-        @quiz.save!
-      end.to change { LearningOutcomeResult.active.count }.by(-1)
-    end
-
-    it "restores results if the quiz_type changes from practice_quiz" do
-      @quiz.quiz_type = "practice_quiz"
-      @quiz.save!
-      @quiz.quiz_type = "assignment"
-      expect do
-        @quiz.save!
-      end.to change { LearningOutcomeResult.active.count }.by(1)
-    end
-  end
-
   describe "#generate_submission" do
     it "generates a valid submission for a given user" do
       u = User.create!(name: "some user")
@@ -1116,57 +1024,6 @@ describe Quizzes::Quiz do
       expect(texts.member?("gq2")).to be_truthy
       expect(texts.member?("qq1")).to be_truthy
     end
-  end
-
-  it "ignores lockdown-browser setting if that plugin is not enabled" do
-    q = @course.quizzes.build(title: "some quiz")
-    q1 = @course.quizzes.build(title: "some quiz", require_lockdown_browser: true, require_lockdown_browser_for_results: false, require_lockdown_browser_monitor: false)
-    q2 = @course.quizzes.build(title: "some quiz", require_lockdown_browser: true, require_lockdown_browser_for_results: true, require_lockdown_browser_monitor: true)
-
-    # first, disable any lockdown browsers that might be configured already
-    Canvas::Plugin.all_for_tag(:lockdown_browser).each { |p| p.settings[:enabled] = false }
-
-    # nothing should be restricted
-    expect(Quizzes::Quiz.lockdown_browser_plugin_enabled?).to be_falsey
-    [q, q1, q2].product(%i[require_lockdown_browser require_lockdown_browser? require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?])
-               .each { |qs| expect(qs[0].send(qs[1])).to be_falsey }
-
-    # register a plugin
-    Canvas::Plugin.register(:example_spec_lockdown_browser, :lockdown_browser, {
-                              settings: { enabled: false }
-                            })
-
-    # nothing should change yet
-    expect(Quizzes::Quiz.lockdown_browser_plugin_enabled?).to be_falsey
-    [q, q1, q2].product(%i[require_lockdown_browser require_lockdown_browser? require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?])
-               .each { |qs| expect(qs[0].send(qs[1])).to be_falsey }
-
-    # now actually enable the plugin
-    setting = PluginSetting.create!(name: "example_spec_lockdown_browser")
-    setting.settings = { enabled: true }
-    setting.save!
-
-    # now the restrictions should take effect
-    expect(Quizzes::Quiz.lockdown_browser_plugin_enabled?).to be_truthy
-    %i[require_lockdown_browser require_lockdown_browser? require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?]
-      .each { |s| expect(q.send(s)).to be_falsey }
-    [:require_lockdown_browser, :require_lockdown_browser?]
-      .each { |s| expect(q1.send(s)).to be_truthy }
-    %i[require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?]
-      .each { |s| expect(q1.send(s)).to be_falsey }
-    %i[require_lockdown_browser require_lockdown_browser? require_lockdown_browser_for_results require_lockdown_browser_for_results? require_lockdown_browser_monitor require_lockdown_browser_monitor?]
-      .each { |s| expect(q2.send(s)).to be_truthy }
-  end
-
-  it "does not report LDB to be required for viewing results if LDB is not required to take the quiz" do
-    expect(Quizzes::Quiz).to receive(:lockdown_browser_plugin_enabled?).twice.and_return(true)
-
-    q = @course.quizzes.build
-    q.require_lockdown_browser_for_results = true
-    expect(q.require_lockdown_browser_for_results).to be_falsey
-    q.require_lockdown_browser = true
-    q.require_lockdown_browser_for_results = true
-    expect(q.require_lockdown_browser_for_results).to be_truthy
   end
 
   describe "non_shuffled_questions" do
@@ -2496,44 +2353,6 @@ describe Quizzes::Quiz do
           expect(@quiz.grants_right?(@student2, :submit)).to be false
         end
       end
-
-      context "observer" do
-        before do
-          @observer = User.create
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active", allow_multiple_enrollments: true)
-        end
-
-        context "with students" do
-          it "shows the quiz if there is an override" do
-            @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-            expect(@quiz.visible_to_user?(@observer)).to be_truthy
-          end
-
-          it "hides the quiz there is no override" do
-            @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-            expect(@quiz.visible_to_user?(@observer)).to be_falsey
-          end
-
-          it "shows the quiz if it is not only visible to overrides" do
-            @quiz.only_visible_to_overrides = false
-            @quiz.save!
-            @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-            expect(@quiz.visible_to_user?(@observer)).to be_truthy
-          end
-        end
-
-        context "without students" do
-          it "shows the quiz" do
-            expect(@quiz.visible_to_user?(@observer)).to be_truthy
-          end
-        end
-
-        context "teacher" do
-          it "shows the quiz" do
-            expect(@quiz.visible_to_user?(@teacher)).to be_truthy
-          end
-        end
-      end
     end
 
     context "visible_students_with_da" do
@@ -2578,23 +2397,14 @@ describe Quizzes::Quiz do
   context "due_between_with_overrides" do
     before :once do
       @quiz = @course.quizzes.create!(title: "some quiz", quiz_type: "survey", due_at: 1.day.ago)
-
-      override = @quiz.assignment_overrides.build
-      override.due_at = 1.day.from_now
-      override.due_at_overridden = true
-      override.title = "override"
-      override.save!
+      @quiz.assignment_overrides.create!(set: @course.default_section)
     end
 
     it "returns quizzes due between the given dates" do
       expect(@course.quizzes.due_between_with_overrides(2.days.ago, Time.zone.now)).to include(@quiz)
     end
 
-    it "returns quizzes with overrides between the given dates" do
-      expect(@course.quizzes.due_between_with_overrides(Time.zone.now, 2.days.from_now)).to include(@quiz)
-    end
-
-    it "excludes quizzes that don't meet either criterion" do
+    it "excludes quizzes due outside the range" do
       expect(@course.quizzes.due_between_with_overrides(1.hour.ago, 1.hour.from_now)).not_to include(@quiz)
     end
   end
@@ -2611,133 +2421,12 @@ describe Quizzes::Quiz do
       expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq @quiz.due_at
     end
 
-    it "returns correct due date when user does not have an override" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      override = @quiz.assignment_overrides.build
-      override.due_at = 2.days.from_now
-      override.due_at_overridden = true
-      override.title = "section override"
-      override.set = section
-      override.save!
+    it "restricts visibility while retaining the common due date" do
+      @quiz.update!(due_at: 1.day.from_now, only_visible_to_overrides: true)
+      expect(@course.quizzes.ungraded_with_user_due_date(@student)).not_to include(@quiz)
+
+      create_adhoc_override_for_assignment(@quiz, @student)
       expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq @quiz.due_at
-    end
-
-    it "returns correct due date when user has an override and there is an everyone else date" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override = @quiz.assignment_overrides.build
-      override.due_at = 2.days.from_now
-      override.due_at_overridden = true
-      override.title = "section override"
-      override.set = section
-      override.save!
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq override.due_at
-    end
-
-    it "returns correct due date when user has an override and there is not an everyone else date" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.only_visible_to_overrides = true
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override = @quiz.assignment_overrides.build
-      override.due_at = 2.days.from_now
-      override.due_at_overridden = true
-      override.title = "section override"
-      override.set = section
-      override.save!
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq override.due_at
-    end
-
-    it "returns nil due date when an override has a nil due date that overrides the everyone else date" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override = @quiz.assignment_overrides.build
-      override.due_at = nil
-      override.due_at_overridden = true
-      override.title = "section override"
-      override.set = section
-      override.save!
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to be_nil
-    end
-
-    it "returns nil due date when an override has a nil due date and another override has a due date" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override1 = @quiz.assignment_overrides.build
-      override1.due_at = 2.days.from_now
-      override1.due_at_overridden = true
-      override1.title = "section override"
-      override1.set = section
-      override1.save!
-      override2 = @quiz.assignment_overrides.build
-      override2.due_at = nil
-      override2.due_at_overridden = true
-      override2.title = "adhoc override"
-      override2.set_type = "ADHOC"
-      AssignmentOverrideStudent.create!(user: @student, assignment_override: override2)
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to be_nil
-    end
-
-    it "returns latest due date when user has two (or more) overridden due dates" do
-      @quiz.due_at = 1.day.from_now
-      @quiz.save!
-      section = @course.course_sections.create!
-      student_in_section(section, user: @student)
-      override1 = @quiz.assignment_overrides.build
-      override1.due_at = 2.days.from_now
-      override1.due_at_overridden = true
-      override1.title = "section override"
-      override1.set = section
-      override1.save!
-      override2 = @quiz.assignment_overrides.build
-      override2.due_at = 3.days.from_now
-      override2.due_at_overridden = true
-      override2.title = "adhoc override"
-      override2.set_type = "ADHOC"
-      AssignmentOverrideStudent.create!(user: @student, assignment_override: override2)
-      expect(@course.quizzes.ungraded_with_user_due_date(@student).find(@quiz)[:user_due_date]).to eq override2.due_at
-    end
-  end
-
-  context "need_submitting_info" do
-    before(:once) do
-      @quiz1 = @course.quizzes.create!
-      @quiz2 = @course.quizzes.create!
-      @quiz3 = @course.quizzes.create!
-      student_in_course active_all: true
-      sub2 = @quiz2.quiz_submissions.build(user: @student)
-      sub2.workflow_state = "preview"
-      sub2.save!
-      sub3 = @quiz3.quiz_submissions.build(user: @student)
-      sub3.workflow_state = "complete"
-      sub3.save!
-    end
-
-    it "includes quizzes without complete submissions" do
-      quizzes = @course.quizzes.need_submitting_info(@student, 10)
-      expect(quizzes).to include @quiz1
-      expect(quizzes).to include @quiz2
-      expect(quizzes).not_to include @quiz3
-    end
-
-    it "respects limit" do
-      expect(@course.quizzes.need_submitting_info(@student, 1).length).to be 1
-    end
-  end
-
-  describe "#anonymous_grading?" do
-    it "returns the value of anonymous_submissions" do
-      quiz = @course.quizzes.create!(title: "hello", anonymous_submissions: true)
-      expect(quiz.anonymous_grading?).to be true
     end
   end
 
@@ -2770,10 +2459,4 @@ describe Quizzes::Quiz do
     end
   end
 
-  describe "Horizon course" do
-    it "does not allow classic quiz creation" do
-      allow(@course).to receive(:horizon_course?).and_return(true)
-      expect { @course.quizzes.create!(title: "test", workflow_state: "available") }.to raise_error(ActiveRecord::RecordInvalid)
-    end
-  end
 end

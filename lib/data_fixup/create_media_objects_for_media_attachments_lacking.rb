@@ -24,8 +24,6 @@ module DataFixup::CreateMediaObjectsForMediaAttachmentsLacking
     { AssessmentQuestion => :question_data },
     { Assignment => :description },
     { Course => :syllabus_body },
-    { DiscussionTopic => :message },
-    { DiscussionEntry => :message },
     { Quizzes::Quiz => :description },
     { Quizzes::QuizQuestion => :question_data },
     { Submission => :body },
@@ -55,11 +53,7 @@ module DataFixup::CreateMediaObjectsForMediaAttachmentsLacking
       # The reason we may be looking at everything *again* is because we keep trying to ensure matching via migration id, so we have to keep
       # establishing links via migration id until *something* has a media id somehow
       parent_id = all_candidates.find do |_attachment_id, mig_ids| # this attachment_id is actually used at try(:first), but it's marked _ so my IDE doesn't bother me
-        if a.migration_id.include?("mastercourse_")
-          mig_ids.select { |mig_id| mig_id.include? a.migration_id.split("_").last }
-        else
-          mig_ids.include? a.migration_id
-        end
+        mig_ids.include? a.migration_id
       end.try(:first)
     else
       # If we don't have an all_candidates variable in-memory we're at least for now still looking just at:

@@ -1264,10 +1264,6 @@ cy:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "IDs Tymor Ymrestru"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Cymedroli e-Bortffolio"
-      page_title: "Cymedroli e-Bortffolio"
-      title: "Cymedroli e-Bortffolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1644,7 +1640,6 @@ cy:
         enable_alerts: "Negeseuon Hysbysu (beta)"
         enable_content_a11y_checker: "Gwiriwr Hygyrchedd Cynnwys"
         enable_course_catalog: "Dangos rhestr o gyrsiau y gellir chwilio drwyddi yn y cyfrif gwraidd hwn, gyda’r fflag \"Cynnwys y cwrs hwn yn y mynegai o gyrsiau cyhoeddus\" wedi’i galluogi."
-        enable_eportfolios: e-Bortffolios
         enable_fullstory: "Caniatáu tracio gyda FullStory"
         enable_google_analytics: "Caniatáu tracio gyda Google Analytics"
         enable_inbox_auto_response: "Galluogi Ateb Awtomatig i'r Blwch Derbyn"
@@ -2447,7 +2442,6 @@ cy:
   add_recipient_s_by_42f57d3a: "Ychwanegu derbynwyr yn ôl"
   add_remove_in_courses_d65aaee3: "ychwanegu / tynnu mewn cyrsiau"
   add_remove_in_courses_fa1c9081: "Ychwanegu / Tynnu mewn cyrsiau"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Ychwanegu, tynnu neu aildrefnu adrannau ar gyfer y portffolio hwn"
   add_requirement_357585bc: "Ychwanegu Gofyniad"
   add_review_2fb1590c: "Ychwanegu Adolygiad"
   add_role_3dc4d273: "Ychwanegu Rôl"
@@ -2629,8 +2623,6 @@ cy:
   administration_nickname_f45ea9a3: "Llysenw Gweinyddol:"
   administrative_links_816228e2: "Dolenni Gweinyddol"
   administrator_f325c186: Gweinyddwr
-  administrators_and_author_only_flagged_as_possible_42345cba: "Gweinyddwyr a'r awdur yn unig (wedi'i fflagio fel sbam posib)"
-  administrators_and_author_only_marked_as_spam_184becce: "Gweinyddwyr a'r awdur yn unig (wedi'i farcio fel sbam)"
   admins_3e1dce15: Gweinyddwyr
   admins_add_remove_26811ce5: "Gweinyddwyr - ychwanegu / tynnu"
   advanced_36b35b8: Uwch
@@ -3751,7 +3743,6 @@ cy:
       Yn gadael i ddefnyddiwr weld trafodaethau cwrs.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Yn gadael i ddefnyddiwr weld y ddolen Trafodaethau yn y ddewislen Crwydro’r Cwrs."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Yn gadael i ddefnyddiwr weld y ddolen Trafodaethau yn y ddewislen Crwydro’r Cwrs. Yn gadael i ddefnyddiwr weld trafodaethau cwrs."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Yn gadael i ddefnyddiwr weld y dudalen Cymedroli e-Bortffolio a rheoli cynnwys sbam yr e-Bortffolio."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Yn gadael i ddefnyddiwr weld dolen y Nodiadau Cyfadran yn y ddewislen Crwydro’r Safle Cyfan."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Yn gadael i ddefnyddiwr weld tudalennau hafan grŵp pob grŵp myfyrwyr. Yn gadael i fyfyrwyr gael mynediad at grwpiau myfyrwyr eraill o fewn set grŵp gan ddefnyddio dolen uniongyrchol."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -3789,12 +3780,9 @@ cy:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Mae hyn yn caniatáu i ddefnyddwyr ddefnyddio'r nodwedd Gofyn i'ch Data yn Mewnwelediadau Deallus."
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Yn gadael i ddefnyddwyr gael mynediad at y nodwedd Gofyn i’ch Data yn y Mewnwelediadau Deallus."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Yn gadael i ddefnyddwyr ychwanegu disgrifiad cyfeillgar at ddeilliannau ar gyfer y wedd myfyriwr a rhiant yn y Llyfr Graddau Meistroli Dysgu Myfyriwr"
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Yn gadael i ddefnyddwyr ychwanegu ymrestriad dros dro gyda dyddiad cychwyn, dyddiad gorffen, a rôl"
   allows_users_to_add_conferences_from_the_calendar_f36c5008: "Yn gadael i ddefnyddwyr ychwanegu cynadleddau o’r calendr"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Yn gadael i ddefnyddwyr ychwanegu adnoddau LTI gyda’r math gosodiad conference_selection"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Yn gadael i ddefnyddwyr archifo deilliannau a grwpiau deilliannau sydd ddim yn cael eu defnyddio mwyach."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Yn gadael i ddefnyddwyr ddileu ymrestriad dros dro"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Yn gadael i ddefnyddwyr olygu ymrestriad dros dro sydd eisoes yn bodoli"
   allows_users_to_edit_conferences_2d3c960c: "Yn gadael i ddefnyddiwr olygu Cynadleddau."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Mae'n gadael i ddefnyddwyr alluogi'r opsiwn \"Lansio SpeedGrader Hidlo yn ôl Grŵp Myfyrwyr\" ar gyfer cyrsiau ar y dudalen gosodiadau cwrs. Pan fo'n weithredol a bod grŵp myfyrwyr wedi cael ei ddewis yn y Llyfr Graddau Newydd, bydd SpeedGrader ond yn llwytho myfyrwyr yn y grŵp dan sylw."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Yn caniatáu i ddefnyddwyr alluogi'r trawsgrifiad cylchol ar gyfer cyfryngau Canvas a gofyn am destunau capsiwn ar gyfer cyfryngau a ychwanegir at gynnwys RCE."
@@ -4742,13 +4730,6 @@ cy:
   assign_module_to_individuals_or_sections_bd638c03: "Neilltuo modiwl i unigolion neu adrannau."
   assign_reviews_3fb2932a: "Neilltuo Adolygiadau"
   assign_reviews_on_date_7e48ec50: "Dyrannu Adolygiadau ar y Dyddiad"
-  assign_temporary_enrollments_bdaaa58a: "Neilltuo ymrestriadau dros dro"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Neilltuo ymrestriadau dros dro i %{recipient}"
-    other: "Neilltuo ymrestriadau dros dro i %{count} ddefnyddwyr"
-    zero: "Neilltuo ymrestriadau dros dro i %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "Neilltuo ymrestriadau dros dro i %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Neilltuo ymrestriadau dros dro i %{recipient}"
   assign_this_assignment_ac3ca379: "Neilltuo’r Aseiniad Hwn"
   assign_this_module_a4685e57: "Neilltuo’r modiwl hwn"
   assign_this_quiz_e7d789f: "Neilltuo’r Cwis hwn"
@@ -6209,12 +6190,9 @@ cy:
   bold_34b9d97e: Trwm
   bolivia_591_9b8a7a5c: "Bolifia (+591)"
   bookmark_bank_46d729be: "Nod tudalen %{bank}"
-  bookmark_id_4dbb3ed3: "ID Nod tudalen"
   bookmark_service: 
     default_title: "Dim Teitl"
   bookmarking_for_enrollments_index_api_840be156: "Nod tudalen ar gyfer API Mynegai Ymrestriadau"
-  bookmarks_5b5b81c9: "Nodau tudalen"
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Nodau tudalen wedi’u cadw gan yr unigolyn yn Canvas."
   boone_assignment_submission_87d53fc0: "Cyflwyniad Aseiniad Boone"
   border_5b08b06d: Bordor
   bosnian_6603d3e6: Bosniaidd
@@ -6987,7 +6965,6 @@ cy:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "Bydd canslo’r ymgais hon yn dileu unrhyw waith a wnaed yn yr ymgais hon yn barhaol. Ydych chi eisiau parhau a dileu eich gwaith?"
   cancelled_move_of_item_6fc9a757: "Wedi canslo symud %{item}"
   cannot_access_group_in_concluded_course_90a8db52: "Does dim modd cael mynediad at grŵp mewn cwrs sydd wedi’i ddirwyn i ben"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Dim modd ychwanegu ymrestriad dros dro at gwrs sydd wedi dod i ben"
   cannot_add_role_name_name_already_in_use_a523639c: "Methu ychwanegu enw rôl %{name}: yn cael ei ddefnyddio’n barod"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Does dim modd ychwanegu adran at drafodaeth sydd ddim yn benodol i adran"
   cannot_autograde_at_this_time_a146ad9d: "Does dim modd graddio’n awtomatig ar hyn o bryd"
@@ -7018,7 +6995,6 @@ cy:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Does dim modd newid dyddiad diystyru sydd o fewn cyfnod graddio sydd wedi dod i ben"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Does dim modd newid y dyddiad erbyn i ddyddiad sydd o fewn cyfnod graddio sydd wedi dod i ben"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Does dim modd newid dyddiad erbyn sydd o fewn cyfnod graddio sydd wedi dod i ben"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Dim modd creu ymrestriad dros dro gyda rôl anweithredol"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "yn methu creu grŵp apwyntiadau ar gyfer cwrs Canvas Career"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "yn methu creu grŵp apwyntiadau ar gyfer cwrs sydd wedi’i ddirwyn i ben"
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "yn methu creu grŵp apwyntiadau ar gyfer cwrs Horizon"
@@ -7970,7 +7946,6 @@ cy:
   collapse_threads_ef7ca000: "Crebachu Edeifion"
   collapse_tutorial_tray_66ee7dc1: "Crebachu ardal tiwtorial"
   collapsed_510aa02a: "Wedi crebachu"
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Casglu adnoddau e-Bortffolio. Fe allai hyn gymryd ychydig bach o amser os oes llawer o ffeiliau yn eich e-Bortffolio."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Casgliad o welliannau ymatebol drwy Canvas"
   colombia_57_c6c75620: "Colombia (+57)"
   color_a363e1b0: Lliw
@@ -8427,7 +8402,6 @@ cy:
   configure_tool_app_3b1bb50b: "Ffurfweddu Ap %{tool}?"
   configure_toolname_app_651371be: "Ffurfweddu Ap %{toolName}"
   confirm_6556b3a6: Cadarnhau
-  confirm_as_spam_2f8b7105: "Cadarnhau fel Sbam"
   confirm_changes_fe60b7ff: "Cadarnhau Newidiadau"
   confirm_communication_channel_81c48d08: "Cadarnhau Sianel Gyfathrebu"
   confirm_contact_method_29d6fe4b: "Cadarnhau dull cysylltu"
@@ -10004,20 +9978,11 @@ cy:
     two: "%{count} newid heb eu cadw"
   count_unsynced_changes_1fc147e5: "%{count} Newidiadau Heb eu Cysoni"
   count_users_374d6e47: "(%{count} Defnyddiwr)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "Mae un defnyddiwr yn barod i gael ymrestriadau dros dro wedi’u neilltuo iddo."
-    other: "Mae %{count} defnyddiwr yn barod i gael ymrestriadau dros dro wedi’u neilltuo iddynt."
-    zero: "Nid oes defnyddwyr yn barod, dewiswch ddefnyddiwr o’r dyblygiadau isod."
   count_users_available_e7f67e76: 
     many: "%{count} defnyddiwr ar gael"
     one: "1 defnyddiwr ar gael"
     other: "%{count} defnyddiwr ar gael"
     two: "%{count} defnyddiwr ar gael"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    many: "Bydd defnyddwyr %{count} yn derbyn ymrestriadau dros dro o %{user}"
-    one: "Bydd %{enroll} yn derbyn ymrestriadau dros dro o %{user}"
-    other: "Bydd defnyddwyr %{count} yn derbyn ymrestriadau dros dro o %{user}"
-    two: "Bydd defnyddwyr %{count} yn derbyn ymrestriadau dros dro o %{user}"
   count_weeks_11fbd2dc: 
     many: "%{count} wythnos"
     one: "1 wythnos"
@@ -11055,16 +11020,12 @@ cy:
   create_a_parent_account_d2234b14: "Creu cyfrif rhiant"
   create_a_student_account_1d21a00: "Creu Cyfrif Myfyriwr"
   create_a_teacher_account_212622b9: "Creu Cyfrif Athro"
-  create_a_temporary_enrollment_167f05f1: "Creu Ymrestriad Dros Dro"
-  create_a_temporary_enrollment_43de562a: "Creu ymrestriad dros dro"
-  create_a_temporary_enrollment_for_name_2c9828f7: "Creu Ymrestriad Dros Dro ar gyfer %{name}"
   create_account_263ec6: "Creu Cyfrif"
   create_ai_experience_940a7936: "Creu Profiad AI"
   create_ai_rubric_93a23236: "Creu Cyfarwyddyd Sgorio gydag AI"
   create_allocation_rules_for_peer_reviews_821e718c: "Creu Rheolau Dyrannu ar gyfer Adolygiadau gan Gyd-fyfyrwyr"
   create_an_account_b6439234: "creu cyfrif."
   create_an_ba36d171: Creu
-  create_an_eportfolio_1841e34a: "Creu e-Bortffolio"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Gallwch greu a gweinyddu arolygon a chwisiau ar-lein - rhai â gradd a rhai heb radd."
   create_and_edit_line_items_cacad0fa: "Creu a Golygu Eitemau Llinell"
   create_and_edit_scores_4177662c: "Creu a Golygu Sgôr"
@@ -11157,10 +11118,6 @@ cy:
   create_subject_86de5618: "Creu Pwnc"
   create_tag_b0b3d96f: "Creu tag"
   create_teacher_account_a7ea06e7: "Creu Cyfrif Athro"
-  create_temporary_enrollment_3d4eaa33: "Creu Ymrestriad Dros Dro"
-  create_temporary_enrollment_68eff9e8: "Creu ymrestriad dros dro"
-  create_temporary_enrollment_based_on_name_5291381e: "Creu ymrestriad dros dro yn seiliedig ar %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Creu par ymrestriad dros dro yn seiliedig ar %{name}"
   create_theme_based_on_40651ed3: "Creu thema ar sail"
   create_theme_based_on_name_7b1bd318: "Creu thema ar sail %{name}"
   create_update_delete_ab4ba2f4: "creu / diweddaru / dileu"
@@ -11201,7 +11158,6 @@ cy:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Ar hyn o bryd, nid yw creu grŵp yn cael ei drin yn y llif aseiniadau newydd. Mynd i'r hen dudalen aseiniadau?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Os byddwch chi’n creu proses allgludo cyflwyniad, gallwch lwytho ffeil zip i lawr o’r holl aseiniadau rydych wedi’u cyflwyno yn eich cyrsiau presennol a’ch cyrsiau blaenorol. Fe allai fod yn ffeil fawr, felly mae’n bosib y bydd hyn yn cymryd ychydig bach o amser. Gallwch adael y dudalen a dod yn ôl rywbryd eto."
   creating_conference_95b59116: "Wrthi’n creu cynhadledd"
-  creating_eportfolio_1df183f3: "Creu e-Bortffolio"
   creating_folder_fcac662b: "Creu ffolder"
   creating_group_17bd69ce: "Wrthi’n creu grŵp"
   creating_key_8a026e61: "Creu Allwedd"
@@ -11257,7 +11213,6 @@ cy:
     copy_course: "Copïo Cwrs"
     developer_keys: "Allweddi Datblygwyr"
     discussions: Trafodaethau
-    eportfolio_welcome: "Croeso i’ch e-Bortffolio"
     error_reports: "Adroddiadau ynghylch Gwallau"
     files: Ffeiliau
     grades: Graddau
@@ -11980,7 +11935,6 @@ cy:
       Fel arfer, mae ffeil gyflwyno yn cael ei dileu os ydy’r myfyriwr wedi postio deunydd amhriodol neu breifat.
       
       Nid oes modd dadwneud hyn. Ydych chi’n siŵr eich bod eisiau dileu %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Bydd dileu defnyddiwr yn dinistrio eu e-Bortffolios. Neu, mae modd marcio e-Bortffolios fel 'sbam' neu 'diogel' i newid a ydynt yn weladwy ai peidio."
   deleting_allocations_4a3b4f82: "Wrthi’n dileu dyraniadau"
   deleting_app_9b50f706: "Wrthi’n Dileu Ap"
   deleting_assignment_22d5851d: "Wrthi'n dileu aseiniad"
@@ -12822,7 +12776,6 @@ cy:
   displayname_loading_in_progress_2be325fd: "%{displayName} yn llwytho"
   displayname_loading_pending_3aa2723e: "%{displayName} llwytho ar y gweill"
   displayname_loading_success_8177d735: "%{displayName} llwytho’n llwyddiannus"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Yn arddangos botwm er mwyn lansio'r Asiant Dysgu mewn tab ar wahân."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Dangos dolen arolwg ar gyfer Cyfieithu Trafodaeth a Mewnwelediadau Trafodaeth"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Yn dangos conffeti ar gyfer athrawon sy’n rhedeg y dilysydd dolenni ar
@@ -13849,7 +13802,6 @@ cy:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: "Yn gwella darllenadwyedd testun i ddefnyddwyr â dyslecsia"
   enroll_in_a_course_301c4edd: "Ymrestru ar Gwrs"
   enroll_in_subject_9c1f1c18: "Ymrestru ar Bwnc"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "Bydd %{enroll} yn derbyn ymrestriadau dros dro o %{user}"
   enrolled_a6a517cd: "Wedi ymrestru"
   enrolled_as_272da3b9: "Wedi ymrestru fel"
   enrolled_as_enrollment_type_a008e44a: "Wedi ymrestru fel: %{enrollment_type}"
@@ -14060,20 +14012,14 @@ cy:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Rhowch y meysydd neu’r pynciau yr hoffech i’r crynodeb ganolbwyntio arnynt"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Rhowch y dyddiad rydych am ei weld."
   enter_the_description_91ececc1: "Rhowch y disgrifiad"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Rhowch gyfeiriad e-bost y defnyddiwr rydych am ei gofrestru dros dro"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Rhowch gyfeiriadau e-bost y defnyddwyr rydych am eu cofrestru dros dro"
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Rhowch gyfeiriadau e-bost y defnyddwyr rydych am eu hychwanegu, wedi’u gwahanu gydag atalnodau neu doriadau llinell"
   enter_the_grade_41d5c97d: "Rhowch y radd"
   enter_the_high_water_mark_value_optional_2308ae75: "Rhowch y gwerth marc dŵr uchel (dewisol)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Rhowch y dynodydd ar gyfer y terfyn (e.e., UTID, ID cleient)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Rhowch ID mewngofnodi y defnyddiwr rydych am ei gofrestru dros dro"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Rhowch IDs mewngofnodi’r defnyddwyr rydych am eu hychwanegu, wedi’u gwahanu gydag atalnodau neu doriadau llinell"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Rhowch ID mewngofnodi y defnyddwyr rydych am eu cofrestru dros dro"
   enter_the_name_c86bd140: "Rhowch yr enw"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Rhowch y gwerth cyfradd all-lif (dewisol)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Rhowch ID SIS y defnyddiwr rydych am ei gofrestru dros dro"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Rhowch IDs SIS y defnyddwyr rydych am eu hychwanegu, wedi’u gwahanu gydag atalnodau neu doriadau llinell"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Rhowch ID SIS y defnyddwyr rydych am eu cofrestru dros dro"
   enter_the_title_for_your_ai_experience_36d96509: "Rhowch y teitl ar gyfer eich profiad AI"
   enter_url_e8bb8a33: "Rhoi URL"
   enter_user_id_e36217a2: "Rhowch ID defnyddiwr"
@@ -14094,277 +14040,6 @@ cy:
   environment_68aed6d3: Amgylchedd
   environment_confirmation_2f5e2438: "Cadarnhad Amgylchedd"
   environment_confirmation_for_featureoption_839839c6: "Cadarnhad Amgylchedd ar gyfer %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Wedi gorffen golygu"
-      manage_sections: "Rheoli Adrannau"
-    confirm_delete_message: "Ydych chi’n siŵr eich bod am ddileu’r neges hon?"
-    confirm_delete_page: "Dileu’r dudalen hon a’i holl gynnwys?"
-    confirm_delete_section: "Dileu’r adran hon a’i holl dudalennau?"
-    default_description: "Dyma fy ngwaith %{assignment} ar gyfer %{course}."
-    eportfolio_settings: "Gosodiadau e-Bortffolio"
-    errors: 
-      compiling: "Gwall wrth roi’ch e-Bortffolio at ei gilydd.  Rhowch gynnig arall arni rywbryd eto."
-      missing_file: "Dewiswch ffeil"
-      name_required: "Mae’n rhaid rhoi enw"
-      name_too_long: "Mae’r enw yn rhy hir"
-      section_name_invalid: "Dydy Enw’r adran ddim yn ddilys"
-      section_name_too_long: "Mae Enw’r adran yn rhy hir"
-      upload_failed: "Wedi methu llwytho i fyny."
-    first_category: Hafan
-    first_entry: 
-      content: "Heb roi dim byd eto"
-      title: Croeso
-    titles: 
-      add_submission: "Ychwanegu Tudalen ar gyfer Cyflwyniad"
-      download_eportfolio: "Llwytho e-Bortffolio i lawr"
-      section_list: "Llusgwch i drefnu, Cliciwch i olygu"
-  eportfolio_3c009f9c: e-Bortffolio
-  eportfolio_categories: 
-    default_name: "Tudalen Newydd"
-    errors: 
-      missing_page: "Doedd dim modd dod o hyd i’r dudalen honno"
-  eportfolio_category: 
-    default_section: "Enw’r Adran"
-  eportfolio_deprecation_notice_be0d441e: "Hysbysiad Anghymeradwyo e-Bortffolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Heb ganfod"
-    notices: 
-      missing_page: "Doedd dim modd dod o hyd i’r dudalen honno"
-  eportfolio_entry: 
-    atom_author: "Cofnod e-Bortffolio"
-    click_through: "Cliciwch i weld cynnwys y dudalen"
-    default_content: "Does dim cynnwys wedi’i ychwanegu eto"
-    default_name: "Enw’r Dudalen"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Cymedroli e-Bortffolio"
-  eportfolio_moderation_feb0ffd3: "Cymedroli e-Bortffolio"
-  eportfolio_moderation_legacy_8aba311: "Cymedroli e-Bortffolio (Hen)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Adroddiad Ebortffolio"
-  eportfolio_settings_75ba1f9a: "Gosodiadau e-Bortffolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Ffeil/Delwedd wedi’i llwytho i fyny"
-        html: "Cynnwys wedi’i Blannu/HTML"
-        rich_text: "Cynnwys Testun Cyfoethog"
-        submission: "Cyflwyniad Cwrs"
-    crumb: e-Bortffolios
-    edit_link_text: "%{edit_icon} Golygu’r dudalen hon"
-    eportfolio: 
-      entry_count: 
-        many: "*%{count}* tudalen"
-        one: "*1* dudalen"
-        other: "*%{count}* tudalen"
-        two: "*%{count}* tudalen"
-      updated_at: "diweddarwyd ddiwethaf %{updated_at}"
-    help_link_text: "%{help_icon} Sut mae...?"
-    manage_pages_link_text: "Trefnu/Rheoli Tudalennau"
-    manage_sections_link_text: "Trefnu Adrannau"
-    notices: 
-      created: "Wedi llwyddo i greu e-Bortffolio"
-      deleted: "Wedi llwyddo i ddileu e-Bortffolio"
-      updated: "Wedi llwyddo i ddiweddaru e-Bortffolio"
-      zipping: "Yn dal i gywasgu ffeil..."
-    page_list: 
-      buttons: 
-        done_editing: "Wedi gorffen golygu"
-      headers: 
-        page_list: "Tudalennau ar gyfer yr adran hon"
-      links: 
-        add_page: "Ychwanegu tudalen arall"
-      titles: 
-        manage_pages: "Ychwanegu, tynnu neu aildrefnu tudalennau ar gyfer yr adran hon"
-    page_section: 
-      links: 
-        download_attachment: "Cliciwch yma i lwytho i lawr *%{attachment}*"
-      rich_text: 
-        default_content: "Dim byd wedi’i roi hyd yma"
-      section_types: 
-        attachment: "Ffeil/Delwedd wedi’i llwytho i fyny"
-        html: "Cynnwys wedi’i Blannu/HTML"
-        rich_text: "Cynnwys Testun Cyfoethog"
-        submission: "Cyflwyniad Cwrs"
-      titles: 
-        delete_section: "Dileu’r adran hon"
-        move_section: "Gallwch lusgo i aildrefnu’r adrannau"
-    page_section_static: 
-      headers: 
-        submission: "%{assignment} myfyriwr, wedi’i greu %{created_date}"
-      links: 
-        download_attachment: "Cliciwch yma i lwytho i lawr *%{attachment}*"
-        submission_url: "Gweld yr URL sydd wedi’i gyflwyno ar gyfer yr aseiniad hwn"
-      not_rendered: "Roedd cyflwyniad yn arfer bod yma, ond doedd dim modd dod o hyd iddo neu doedd dim modd delio â’r math o gyflwyniad i’w allgludo."
-      rich_text: 
-        default_content: "Dim byd wedi’i roi hyd yma"
-    show: 
-      add_submission: "I wneud tudalen newydd ar gyfer y cyflwyniad hwn, dewiswch adran a rhoi enw’r dudalen newydd."
-      attachment_count: 
-        many: "%{count} Atodiad"
-        one: "1 Atodiad"
-        other: "%{count} Atodiad"
-        two: "%{count} Atodiad"
-      buttons: 
-        add_comment: "Ychwanegu Sylw"
-        add_page: "Ychwanegu Tudalen"
-        delete: "Dileu e-Bortffolio"
-        keep_editing: "Dal ati i olygu"
-        preview: Rhagolwg
-        save_page: "Cadw Tudalen"
-        select_submission: "Dewiswch Gyflwyniad"
-        update_eportfolio: "Diweddaru e-Bortffolio"
-        upload_file: "Dewis Ffeil/Llwytho Ffeil i Fyny"
-      current_pages: "Tudalennau presennol"
-      delete_confirm: 
-        many: "Mae gennych chi %{count} tudalen yn yr e-Bortffolio hwn ar hyn o bryd. Ydych chi’n siŵr eich bod am ddileu’r e-Bortffolio i gyd?"
-        one: "Mae gennych chi 1 dudalen yn yr e-Bortffolio hwn ar hyn o bryd. Ydych chi’n siŵr eich bod am ddileu’r e-Bortffolio i gyd?"
-        other: "Mae gennych chi %{count} tudalen yn yr e-Bortffolio hwn ar hyn o bryd. Ydych chi’n siŵr eich bod am ddileu’r e-Bortffolio i gyd?"
-        two: "Mae gennych chi %{count} tudalen yn yr e-Bortffolio hwn ar hyn o bryd. Ydych chi’n siŵr eich bod am ddileu’r e-Bortffolio i gyd?"
-      headers: 
-        add_content: "Ychwanegu Cynnwys"
-        export_progress: "Wrthi’n casglu adnoddau ar gyfer e-Bortffolio - fe allai hyn gymryd ychydig bach o amser os oes llawer o ffeiliau yn eich e-Bortffolio."
-        private_eportfolio: "Mae’ch e-Bortffolio yn breifat"
-        public_eportfolio: "Mae’ch e-Bortffolio yn gyhoeddus"
-        recent_submissions: "Cyflwyniadau Diweddar"
-        welcome: "Croeso i’ch e-Bortffolio"
-      headings: 
-        page_comments: "Sylwadau ar Dudalen"
-      labels: 
-        add_comment: "Ychwanegu Sylw Newydd"
-        allow_comments: "Caniatáu sylwadau ar y dudalen hon"
-        choose_submission: "Dewiswch gyflwyniad i’w blannu ar y dudalen hon"
-        eportfolio_name: "Enw’r e-Bortffolio"
-        file_select: "Dewis ffeil i’w chynnwys ar y dudalen hon"
-        file_upload: "Neu llwythwch ffeil newydd i fyny"
-        html_content: "Mae angen i chi gopïo a gludo’ch cod HTML yn y blwch isod"
-        loading_submission: "Llwytho Cyflwyniad"
-        make_public: "Gwneud yn gyhoeddus"
-        page_name: "Enw’r Dudalen"
-        section: Adran
-        show_comments: "Gwneud sylwadau’n gyhoeddus"
-        uploading_file: "Wrthi’n llwytho i fyny"
-      links: 
-        back: "Yn ôl i’r Dangosfwrdd Portffolio"
-        choose_submission: "Cyflwyniad Cwrs"
-        delete: "Dileu’r e-Bortffolio hwn"
-        download_eportfolio: "Gallwch lwytho cynnwys yr e-Bortffolio hwn i lawr fel ffeil zip"
-        download_file: "Cliciwch yma i lwytho i lawr %{filename}"
-        file_uload: "Ffeil/Delwedd wedi’i llwytho i fyny"
-        html_content: "Cynnwys wedi’i Blannu/HTML"
-        portfolio: "Mynd i’r e-Bortffolio ei hun"
-        rich_content: "Cynnwys Testun Cyfoethog"
-        share: "Gallwch gopïo a gludo’r ddolen hon er mwyn i bobl eraill allu cael mynediad at eich e-Bortffolio preifat:"
-        view_original: "Gweld y ffeil wreiddiol"
-        wizard: "Dewin Dechrau Arni"
-      login_required: "Mae’n rhaid i chi *fewngofnodi* er mwyn gwneud sylwadau ar y dudalen hon."
-      new_section: "Adran Newydd"
-      no_comments: "Dim Sylwadau"
-      no_files: "Dim ffeiliau wedi’u llwytho i fyny"
-      no_submissions: "Heb ddod o hyd i gyflwyniadau"
-      private_comments: "Ar hyn o bryd, dim ond chi sy’n gallu gweld y sylwadau ar gyfer y dudalen hon. Os ydych chi’n dymuno, gallwch wneud y sylwadau’n gyhoeddus drwy *newid gosodiadau'r dudalen hon*."
-      private_eportfolio: "Mae hynny’n golygu na fydd pobl yn gallu dod o hyd iddo, na’i weld hyd yn oed, heb gael caniatâd. Byddwch chi’n gallu ei weld, gan mai’ch portffolio chi yw hwn. Ond os ydych chi eisiau gadael i unrhyw arall ei weld, bydd angen i chi gopïo a rhannu’r ddolen arbennig hon er mwyn iddyn nhw allu gweld eich portffolio:"
-      public_eportfolio: "Mae hynny’n golygu bod unrhyw un sy’n gwybod beth yw cyfeiriad eich portffolio yn gallu ei weld. Gallwch wneud eich portffolio’n breifat drwy *newid gosodiadau’ch portffolio*."
-      recent_submissions: "Cliciwch unrhyw gyflwyniad i’w ychwanegu at dudalen newydd yn eich e-Bortffolio."
-      titles: 
-        already_used: "Mae’r cyflwyniad hwn wedi’i gynnwys yn barod yn eich portffolio"
-        feed: "Crynodeb Atom - e-Bortffolio"
-        view_submission: "Gweld y Cyflwyniad"
-      welcome: "Os mai dyma’r tro cyntaf i chi fod yma, efallai y byddwch chi am ddefnyddio’r dewin er mwyn beth yw’r ffordd orau o ddechrau arni. Fel arall, fe allwch chi ychwanegu cyflwyniadau diweddar yn rhwydd, neu fynd yn syth i’r portffolio."
-      write_only_comments: "Mae sylwadau’r dudalen hon yn breifat. Fe allwch chi wneud sylwadau, ond dim ond perchennog y portffolio fydd yn gallu eu gweld."
-    show_me: "dangos i mi"
-    static_page: 
-      created_with_canvas: "Crëwyd gyda Canvas"
-      headers: 
-        page_comments: "Sylwadau ar Dudalen"
-      links: 
-        skip_navigation: "Anwybyddu’r ddewislen crwydro"
-      logo: logo
-    title: "%{portfolio_name} Crynodeb"
-    titles: 
-      feed: "Crynodeb Atom - e-Bortffolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Creu e-Bortffolio"
-      defaults: 
-        eportfolio_name: "Fy Mhortffolio i"
-      headers: 
-        add_eportfolio: "Creu e-Bortffolio"
-        eportfolios: e-Bortffolios
-        my_eportfolios: "Fy e-Bortffolios i"
-        what: "Beth ydy e-Bortffolio?"
-      labels: 
-        eportfolio_name: "Enw’r e-Bortffolio"
-        make_public: "Gwneud yn gyhoeddus"
-      links: 
-        create: "Creu e-Bortffolio"
-      page_title: "Fy e-Bortffolios i"
-      what: 
-        details: |-
-            Mewn e-Bortffolio, gallwch ddangos a thrafod y cyflwyniadau a’r profiadau
-            arwyddocaol rydych chi’n dod ar eu traws yn ystod eich proses
-            ddysgu. Gallwch ddefnyddio e-Bortffolio i wneud y canlynol: 
-            
-            * Dangos y papurau rydych chi’n falch ohonyn nhw i bobl heblaw eich addysgwr
-            * Sôn am yr holl feddwl a gwaith a wnaethoch chi wrth weithio ar eich cyflwyniadau ar gyfer y dosbarth
-            * Gweld darlun cyffredinol o’ch profiad addysgol drwyddo draw
-            * Rhannu'ch gwaith â ffrindiau, darpar gyflogwyr ac ati
-            
-            Mae e-Bortffolios yn gallu bod yn gyhoeddus er mwyn i bawb eu gweld, neu’n breifat i ddim ond y rheini
-            sydd wedi cael caniatâd gennych chi. Fe allwch chi newid y gosodiad hwnnw unrhyw bryd.
-            
-            Ydych chi’n barod i ddechrau?
-        details1: |-
-            Mewn e-Bortffolio, gallwch ddangos a thrafod y cyflwyniadau a’r profiadau arwyddocaol
-            rydych chi’n dod ar eu traws yn ystod eich proses ddysgu. Gallwch ddefnyddio
-            e-Bortffolio i wneud y canlynol: 
-            
-            * Dangos y papurau rydych chi’n falch ohonyn nhw i bobl heblaw eich addysgwr
-            * Sôn am yr holl feddwl a gwaith a wnaethoch chi wrth weithio ar eich cyflwyniadau ar gyfer y dosbarth
-            * Gweld darlun cyffredinol o’ch profiad addysgol drwyddo draw
-            * Rhannu'ch gwaith â ffrindiau, darpar gyflogwyr ac ati
-            
-            Mae e-Bortffolios yn gallu bod yn gyhoeddus er mwyn i bawb eu gweld, neu’n breifat i ddim ond y rheini
-            sydd wedi cael caniatâd gennych chi. Fe allwch chi newid y gosodiad hwnnw unrhyw bryd.
-            
-            Barod i ddechrau arni? Cliciwch y botwm.
-    wizard_box: 
-      finish: 
-        body: "Barod i ddechrau arni? Gallwch ddod yn ôl at y dewin hwn o unrhyw dudalen drwy glicio’r ddolen \"%{help_link_text}\" yn y fan honno."
-      headers: 
-        finish: "Ewch amdani!"
-        getting_started: "Dechrau arni"
-        instructions: "Defnyddio e-Bortffolio"
-        introduction: Cyflwyniad
-        page_content: "Cynnwys Tudalen"
-        pages: "Tudalennau Adran"
-        sections: "Adrannau Portffolio"
-        settings: "Gosodiadau e-Bortffolio"
-        submissions: "Ychwanegu Cyflwyniadau"
-      introduction: 
-        body: "Mae e-Bortffolios yn lle i chi ddangos eich gwaith. Maen nhw wedi’u rhannu’n adrannau a thudalennau. Mae’r rhestr o adrannau i’w gweld ar hyd ochr chwith y ffenestr (%{showme1}). Mae pob adran yn gallu cynnwys mwy nag un dudalen, sy’n ymddangos ar ochr dde’r ffenestr (%{showme2})."
-      links: 
-        portfolio: "Gweld y Portffolio"
-      page_content: 
-        body1: "Bydd pob ymwelydd yn gweld yr un cynnwys â chi ar y dudalen.  I olygu’r cynnwys hwn, cliciwch y ddolen \"%{edit_link_text}\" (%{showme}) a bydd y dudalen yn newid i’r modd golygu."
-        body2: "Rydych chi wrthi’n golygu! Gallwch ailenwi’r dudalen neu newid yr opsiynau ar gyfer gwneud sylwadau (%{showme1}) os ydych chi’n dymuno. Gallwch gadw, canslo neu weld rhagolwg o’ch newidiadau ar unrhyw bryd drwy glicio’r botwm ar yr ochr dde (%{showme2})."
-        body3: "Mae’r cynnwys wedi’i rannu’n isadrannau, gyda border dotiog o amgylch pob isadran. Gallwch ddileu neu olygu cynnwys isadran drwy glicio’r eiconau %{edit_icon} neu %{delete_icon} yng nghornel dde uchaf yr isadran."
-        body4: "I ychwanegu isadrannau newydd, gallwch ganfod a chlicio’r math o gynnwys rydych am ei ychwanegu yn y rhestr opsiynau ar ochr dde’r dudalen (%{showme})."
-      pages: 
-        body1: "Mae adrannau’n cynnwys mwy nag un dudalen. Gallwch weld y rhestr o dudalennau ar gyfer yr adran bresennol ar ochr dde’r ffenestr (%{showme1}). I drefnu neu olygu tudalen, cliciwch y %{manage_pages}."
-        body2: "Gallwch ailenwi unrhyw adran trwy glicio \"Ailenwi\", aildrefnu adrannau trwy glicio \"Symud i...\", neu ddileu adrannau trwy glicio \"Dileu\" yn y ddewislen naid."
-      sections: 
-        body1: "Mae’r adrannau wedi’u rhestru ar hyd ochr chwith y ffenestr (%{showme1}). Mae pob adran yn gallu cynnwys mwy nag un dudalen. I drefnu neu olygu adran, cliciwch %{manage_sections}."
-        body2: "Gallwch ailenwi unrhyw adran trwy glicio \"Ailenwi\", aildrefnu adrannau trwy glicio \"Symud i...\", neu ddileu adrannau trwy glicio \"Dileu\" yn y ddewislen naid."
-      settings: 
-        body: "I newid gosodiadau’ch e-Bortffolio, cliciwch y ddolen \"Gosodiadau e-Bortffolio\" (%{showme}). Gallwch ailenwi’r portffolio, a’i newid i fod yn gyhoeddus neu’n breifat. Dim ond y rheini a fydd yn cael caniatâd gennych chi fydd yn gallu gweld portffolios preifat."
-      submissions: 
-        body1: "Efallai i chi sylwi bod rhestr o gyflwyniadau diweddar ar gyfer eich dosbarthiadau yn ymddangos ar waelod y dudalen hon (%{showme}). Ar y dudalen hon, gallwch ychwanegu cyflwyniadau’n rhwydd at dudalennau newydd yn eich portffolio. Cliciwch y cyflwyniad rydych am ei ychwanegu, a bydd blwch deialog syml yn ymddangos."
-        body2: "Gwych! I orffen y broses o ychwanegu’r cyflwyniad, bydd angen i chi ddewis ym mha adran rydych am ychwanegu’r cyflwyniad, ac enwi’r dudalen. Ar ôl clicio \"Ychwanegu Tudalen\", byddwch chi’n cael eich arwain at dudalen newydd er mwyn i chi allu ei golygu’n fanylach os byddwch chi’n dymuno."
-  eportfolios_f6dc4579: e-Bortffolios
-  eportfolios_legacy_38b70d54: "eBortffolios (Hen)"
-  eportfolios_will_be_sunset_fef453e7: "Bydd e-Bortffolios yn Fachlud"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Allgludo ePub"
   epub_exports_3822c3f8: "Allgludo ePub"
@@ -15066,10 +14741,6 @@ cy:
   failed_to_create_page_76bba4d7: "Wedi methu creu tudalen"
   failed_to_create_rate_limit_setting_f5edf2ec: "Wedi methu creu gosodiad terfyn"
   failed_to_create_section_94e3dc58: "Wedi methu creu'r adran"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Wedi methu creu pâr ymrestriad dros dro"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Wedi methu creu pâr ymrestriad dros dro oherwydd gwall anhysbys"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Wedi methu creu ymrestriad dros dro, rhowch gynnig arall arni rywbryd eto"
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "Wedi methu creu ymrestriad dros dro, rhowch gynnig arall arni."
   failed_to_create_to_do_item_please_try_again_38b4b19: "Wedi methu creu eitem i’w gwneud. Rhowch gynnig arall arni."
   failed_to_create_webhook_b766cf5c: "Wedi methu creu bachyn gwe."
   failed_to_cross_list_section_4162b0b3: "Wedi methu dadrestru adran"
@@ -15099,8 +14770,6 @@ cy:
   failed_to_delete_role_label_27959de3: "Wedi methu dileu rôl %{label}"
   failed_to_delete_section_152a9f09: "Wedi methu dileu’r adran"
   failed_to_delete_selected_pages_26fa87db: "Wedi methu dileu’r tudalennau sydd wedi’u dewis"
-  failed_to_delete_temporary_enrollment_a448a32a: "Wedi methu dileu ymrestriad dros dro"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Wedi methu dileu ymrestriad dros dro oherwydd gwall anhysbys"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "Wedi methu dileu’r eitem dan sylw. Rhowch gynnig arall arni."
   failed_to_delete_to_do_64edff49: "Wedi methu dileu tasg i’w gwneud"
   failed_to_download_jwks_from_url_7401e843: "Wedi methu llwytho JWKS i lawr o %{url}"
@@ -15124,14 +14793,11 @@ cy:
   failed_to_fetch_matching_products_2c135237: "Wedi methu nôl cynnyrch sy’n cyfateb"
   failed_to_fetch_migration_issues_data_a896da98: "Wedi methu nôl data problemau mudo."
   failed_to_fetch_quizzes_6a469b90: "Wedi methu nôl y cwisiau"
-  failed_to_fetch_temporary_enrollment_data_9422003: "Wedi methu nôl data ymrestriadau dros dro"
   failed_to_gather_and_compress_files_7fab00aa: "Wedi methu casglu a chywasgu ffeiliau."
   failed_to_generate_alt_text_a7d0e8ef: "Wedi methu creu testun amgen."
   failed_to_generate_criteria_2cc9e8a7: "Wedi methu creu’r maen prawf"
   failed_to_get_image_4129d48c: "Wedi methu cael y ddelwedd"
   failed_to_get_new_activity_17e7ec7c: "Wedi methu nôl gweithgarwch newydd"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Wedi methu cael ymrestriadau dros dro ar gyfer y darparwr"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Wedi methu cael ymrestriadau dros dro ar gyfer y derbynnydd"
   failed_to_ignore_assignment_46565fa3: "Wedi methu anwybyddu aseiniad"
   failed_to_import_media_objects_4c1fcb4f: "Wedi methu mewngludo gwrthrychau cyfryngau"
   failed_to_import_some_lti_resource_links_ab124c3f: "Wedi methu mewngludo rhai dolenni adnoddau LTI"
@@ -15173,8 +14839,6 @@ cy:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Wedi methu llwytho'r wybodaeth CSP, rhowch gynnig ar adnewyddu'r dudalen."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Wedi methu llwytho ffurfweddiad y dudalen ddarganfod. Caewch ef i lawr a rhowch gynnig arall arni."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Wedi methu llwytho apiau prosesu dogfennau: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Wedi methu llwytho tudalennau e-Bortffolio"
-  failed_to_load_eportfolio_sections_45b98e4: "Wedi methu llwytho’r adrannau e-Bortffolio"
   failed_to_load_events_in_important_dates_2195b227: "Wedi methu llwytho digwyddiadau mewn dyddiadau pwysig."
   failed_to_load_external_feeds_7ac8411d: "Wedi methu llwytho crynodebau allanol"
   failed_to_load_folder_data_6008cdcc: "Wedi methu llwytho data ffolderi."
@@ -15244,8 +14908,6 @@ cy:
   failed_to_retrieve_folder_information_7eebdc0c: "Wedi methu nôl gwybodaeth y ffeil"
   failed_to_retrieve_history_67e65267: "Wedi methu nôl yr hanes"
   failed_to_retrieve_page_list_a425e67e: "Wedi methu nôl rhestr tudalennau."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Wedi methu nôl pâr ymrestriad dros dro oherwydd gwall anhysbys"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Wedi methu nôl pâr ymrestriad dros dro"
   failed_to_revert_account_please_try_again_6ef1f42c: "Wedi methu mynd yn ôl i’r cyfrif. Rhowch gynnig arall arni."
   failed_to_revert_sub_account_please_try_again_5451d2ef: "Wedi methu mynd yn ôl i’r is-gyfrif. Rhowch gynnig arall arni."
   failed_to_save_ai_experience_error_ae7e1de2: "Wedi methu cadw'r Profiad AI: %{error}"
@@ -15301,7 +14963,6 @@ cy:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Wedi methu diweddaru gosodiadau polisi cyflwyniadau coll."
   failed_to_update_page_23766e21: "Wedi methu diweddaru tudalen"
   failed_to_update_permission_33c493f: "Wedi methu diweddaru hawl"
-  failed_to_update_portfolio_be886af7: "Wedi methu diweddaru’r portffolio"
   failed_to_update_publication_date_83c5b171: "Wedi methu diweddaru dyddiad cyhoeddiad"
   failed_to_update_rate_limit_setting_84699fff: "Wedi methu diweddaru gosodiad terfyn"
   failed_to_update_remediation_status_4f55598f: "Wedi methu diweddaru statws adferiad"
@@ -15653,9 +15314,6 @@ cy:
       bookmark_search: "Chwilio am nod tudalen: %{service_name}"
   find_8d605019: Canfod
   find_a_course_94301b4d: "Dod o hyd i gwrs"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Dod o hyd i dderbynydd Ymrestriadau Dros Dro"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "Dod o hyd i dderbynydd ymrestriadau dros dro o %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "Dod o hyd i aseinî ymrestriadau dros dro o %{name}"
   find_an_existing_grading_scheme_d836ea: "Dod o hyd i gynllun graddau sy’n bodoli’n barod"
   find_an_outcome_919328e6: "Dod o hyd i ddeilliant"
   find_and_replace_rce_plugin_23b67e6c: "Canfod a Chyfnewid Ategyn RCE"
@@ -15680,8 +15338,6 @@ cy:
       find_outcome: "Dod o hyd i ddeilliant"
   find_outcome_746cc57e: "Dod o hyd i ddeilliant"
   find_questions_4930b38f: "Dod o hyd i gwestiynau"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "Dod o hyd i dderbynwyr ymrestriadau dros dro o %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Dod o hyd i dderbynwyr Ymrestriadau Dros Dro"
   find_role_7a6fb821: "Canfod Rôl"
   find_rubric_98ba2ce: "Dod o hyd i gyfarwyddyd sgorio"
   find_training_resources_and_more_help_f148612c: "Dod o hyd i Adnoddau Hyfforddi a Rhagor o Help"
@@ -15727,9 +15383,7 @@ cy:
       pan fydd llif dirprwy yn datgodio paramedrau SAMLRequest. Heb eu trwsio, bydd arwyddion plws
       mewn data wedi’i amgodio base64 yn cael eu dehongli fel bylchau, gan achosi gwallau SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Yn trwsio’r dodwr polisïau coll i fewnosod cofnodion i Hanes Llyfr Graddau ar gyfer pob cyflwyniad wedi’i farcio ar goll."
-  flagged_as_possible_spam_ebbc4683: "Wedi'i fflagio fel sbam posib"
   flags_ce30e8e3: Fflagiau
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Yn fflagio cynnwys e-Bortffolio newydd sy'n cynnwys geiriau penodol fel sbam posib, ac yn gadael i weinyddwyr gadarnhau e-Bortffolios sydd wedi'u fflagio neu eu marcio'n ddiogel."
   flags_tab_updates_c4c209f1: "Diweddariadau’r tab fflagiau"
   flash_6afbf65a: Flash
   flash_ab3ad95e: fflash
@@ -19540,7 +19194,6 @@ cy:
   learner_passport_prototype_1c3446b3: "Prototeip Pasbort Defnyddiwr"
   learner_passport_prototype_r2_98517178: "Prototeip Pasbort Defnyddiwr R2"
   learner_preview_562438f0: "Rhagolwr Dysgwr"
-  learning_agent_button_5b3f09c8: "Botwm Asiant Dysgu"
   learning_analytics_beta_view_46deb4c8: "Dadansoddiadau Dysgu (Beta) - gweld"
   learning_design_7a7cac04: "Dylunio Dysgu"
   learning_design_7dd0a932: "Dylunio dysgu"
@@ -19850,7 +19503,6 @@ cy:
   list_of_observers_for_student_name_807daf97: "Rhestr o arsyllwr ar gyfer %{student_name}"
   list_of_pages_9ff8fb4c: "Rhestr o dudalennau"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Rhestr o Ffugenwau i gael adroddiad ar gyfer"
-  list_of_sections_for_eportfolio_32b7de2e: "Rhestr o adrannau ar gyfer %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Rhestr o fyfyrwyr ac arsyllwyr"
   list_of_the_currently_attainable_trophies_959b2518: "Rhestr o’r tlysau sydd o fewn cyrraedd ar hyn o bryd"
   list_structure_c06aa051: "Strwythur rhestr"
@@ -19966,8 +19618,6 @@ cy:
   loading_document_processing_apps_9baa554e: "Wrthi’n llwytho apiau prosesu dogfennau..."
   loading_enrollment_form_2af5d9d3: "Wrthi’n llwytho’r ffurflen ymrestru"
   loading_enrollments_4fe0d951: "Wrthi’n llwytho ymrestriadau"
-  loading_eportfolio_pages_2d306be2: "Wrthi’n llwytho tudalennau e-Bortffolio"
-  loading_eportfolio_sections_a273b6c0: "Wrthi’n llwytho'r adrannau e-Bortffolio"
   loading_external_tool_d839042c: "Wrthi’n Llwytho Adnodd Allanol"
   loading_f99d93d4: "...Wrthi’n llwytho"
   loading_feature_options_82e07ee4: "Wrthi’n llwytho opsiynau nodwedd"
@@ -20490,8 +20140,6 @@ cy:
   manage_lti_8fcdc6ba: "Rheoli LTI"
   manage_module_name_dfe16816: "Rheoli %{module_name}"
   manage_name_7f55f792: "Rheoli %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "Rheoli Darparwyr Ymrestriadau Dros Dro %{name}"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "Rheoli Derbynwyr Ymrestriadau Dros Dro %{name}"
   manage_options_for_name_83278ad0: "Rheoli opsiynau ar gyfer %{name}"
   manage_pages_4d2adeb6: "Rheoli Tudalennau"
   manage_profile_pictures_40c958ce: "Rheoli lluniau proffil"
@@ -20508,9 +20156,6 @@ cy:
   manage_subject_coursecontext_2328e1ff: "Rheoli Pwnc: %{courseContext}"
   manage_subject_f9835769: "Rheoli Pwnc"
   manage_tags_51a9d0fd: "Rheoli Tagiau"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Rheoli Darparwyr Ymrestriadau Dros Dro ar gyfer %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Rheoli Derbynwyr Ymrestriadau Dros Dro ar gyfer %{name}"
-  manage_temporary_enrollments_4c4f21ef: "Rheoli Ymrestriadau Dros Dro"
   manage_update_23de23a1: "Rheoli Diweddaru"
   manage_update_for_toolname_f8e3b2fb: "Rheoli diweddaru ar gyfer %{toolName}"
   manage_usage_rights_c5a8c216: "Rheoli Hawliau Defnyddio"
@@ -20552,8 +20197,6 @@ cy:
   mark_as_public_3657dec: "Marciwch fel Cyhoeddus"
   mark_as_read_47ec83dd: "Marcio eu bod wedi’u darllen"
   mark_as_read_e7de2ce3: "Marcio eu bod wedi’u darllen"
-  mark_as_safe_c01fea35: "Marcio yn Ddiogel"
-  mark_as_spam_9c613d87: "Marcio fel sbam"
   mark_as_unread_4a413c41: "Marcio eu bod heb eu darllen"
   mark_as_unread_4ded3977: "Marcio eu bod heb eu darllen"
   mark_done_9d81bcd9: "Marcio eu bod wedi’u gwneud"
@@ -20566,10 +20209,6 @@ cy:
   mark_title_as_incomplete_71140b5e: "Marcio %{title} fel heb ei gwblhau"
   mark_title_as_read_5e567e94: "Marcio %{title} fel wedi’i ddarllen"
   mark_title_as_unread_6cad1599: "Marcio %{title} fel heb ei ddarllen"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Wedi'i farcio yn ddiogel': Mae gweinyddwr wedi adolygu'r e-Bortffolio hwn ac wedi'i farcio yn ddiogel. Mae ei gynulleidfa wreiddiol yn gallu ei weld."
-  marked_as_safe_f7f953df: "Wedi'i farcio yn ddiogel"
-  marked_as_spam_ab87846d: "Wedi'i farcio fel sbam"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Wedi'i farcio fel sbam': Mae gweinyddwr wedi adolygu'r e-Bortffolio hwn ac wedi'i farcio fel sbam. Dim ond yr awdur gwreiddiol a gweinyddwyr sy'n gallu ei weld."
   marked_done_9fd646f: "Wedi'u marcio eu bod wedi’u gwneud"
   marked_incomplete_1bfc7235: "Wedi’i farcio heb ei gwblhau"
   master_lock_590266b6: "Y Prif Glo"
@@ -23258,7 +22897,6 @@ cy:
   name_is_currently_status_9065c996: "*mae enw* yn **statws**ar hyn o bryd."
   name_is_locked_click_to_unlock_7aad9928: "%{name} wedi’i gloi. Cliciwch i'w ddatgloi"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} wedi’i gloi. Cliciwch i'w ddatgloi."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "Mae %{name} yn barod i gael ymrestriadau dros dro wedi’u neilltuo iddo."
   name_is_required_4341f774: "Mae’n rhaid rhoi enw"
   name_is_required_ba379522: "Mae’n rhaid rhoi enw"
   name_is_required_cec146b: "Rhaid rhoi enw."
@@ -23293,8 +22931,6 @@ cy:
   name_removed_1db8aca8: "Wedi tynnu %{name}"
   name_reply_to_topic_65235b4a: "%{name} (Ateb Pwnc)"
   name_required_replies_cc3fc744: "%{name} (Atebion Gofynnol)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "Darparwyr Ymrestriadau Dros Dro %{name}"
-  name_s_temporary_enrollment_recipients_2af382a9: "Derbynwyr Ymrestriadau Dros Dro %{name}"
   name_selected_843590e9: "Wedi dewis %{name}"
   name_successfully_moved_to_foldername_90eec95f: "%{name} wedi symud yn llwyddiannus i %{folderName}."
   name_template_8bfc30ec: "%{name} templed."
@@ -23350,8 +22986,6 @@ cy:
   needs_grading_9143d47c: "Angen ei raddio"
   needs_review_39ceb97a: "Angen Adolygu"
   needs_review_3e62bc4c: "Angen ei adolygu"
-  needs_review_flagged_as_possible_spam_233657fb: "Angen ei adolygu: wedi'i fflagio fel sbam posib"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Angen ei adolygu: wedi'i fflagio fel sbam posib': Mae systemau Instructure wedi nodi'r e-Bortffolio hwn fel sbam posib, ac mae angen cael ei adolygu gan weinyddwr. Dim ond yr awdur gwreiddiol a gweinyddwyr sy'n gallu ei weld."
   negative_points_fda45730: "Pwyntiau negyddol"
   nepali_911f1072: Nepaleg
   netherlands_31_63e4f1b9: "Yr Iseldiroedd (+31)"
@@ -23840,7 +23474,6 @@ cy:
   no_teacher_interaction_de8d91bc: "Dim rhyngweithio ag Athro"
   no_template_accounts_in_this_region_5e84955d: "Dim cyfrifon templed yn y rhanbarth hwn"
   no_template_selected_f59e797: "Dim Templed wedi’i ddewis"
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "Dim ymrestriadau Dros Dro, cliciwch i greu un"
   no_terms_eab5ee7b: "Dim Tymhorau"
   no_text_8ecc1274: "Dim testun"
   no_time_limit_for_long_running_conferences_d49fdfad: "Dim cyfyngiad amser (ar gyfer cynadleddau hir)"
@@ -24655,8 +24288,6 @@ cy:
   only_csv_files_are_supported_e1ad5270: "Does dim modd delio â ffeiliau ar wahân i ffeiliau CSV."
   only_graders_can_like_fe2a2f09: "Dim ond graddwyr sy’n gallu hoffi"
   only_impact_if_enrollments_selected_676f3bf8: "(Dim ond yn cael ei effeithio os yw ymrestriadau wedi eu dewis)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Dim ond cynnwys eBortffolios gan ddefnyddwyr heb ymrestriadau"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Dim ond cynnwys eBortffolios sydd wedi cael eu tynnu"
   only_most_recent_grading_period_shown_f1ad6458: "*Dim ond y cyfnod graddio diweddaraf sy’n ymddangos."
   only_needed_if_enrollments_selected_ee620ce3: "Dim ond eu hangen os yw ymrestriadau wedi eu dewis"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "dim ond ObserverEnrollments all fod â associated_user_id"
@@ -24676,7 +24307,6 @@ cy:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Dim ond \"tid+oid\", \"sub\", neu \"oid\" a gefnogir gan y tenant \"microsoft\""
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Dim ond artiffactau sydd wedi mynd heibio i’r diwrnod cyflwyno"
   only_us_mobile_numbers_are_supported_7ce4295d: "Dim ond rhifau ffôn symudol UDA y mae modd delio â nhw"
-  only_users_with_no_enrollments_c636e6f9: "Dim ond defnyddwyr heb ymrestriadau"
   oops_something_went_wrong_importing_name_d382cac1: "Wps! Aeth rhywbeth o’i le wrth fewngludo \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Wps! Aeth rhywbeth o’i le wrth glonio aliniadau o \"%{originalAssignmentName}\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Wps! Aeth rhywbeth o’i le wrth glonio aliniadau o \"%{original_assignment_name}\""
@@ -25153,11 +24783,6 @@ cy:
   package_export_from_d6e2b073: "Allgludo pecyn o"
   page_50c4823d: Tudalen
   page_bulk_deleting_74860a80: "Dileu Swp o Dudalennau"
-  page_comment: 
-    default_user_name: Dienw
-  page_comments: 
-    errors: 
-      create_failed: "Wedi methu creu sylw"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Anfonwyd cynnwys y dudalen i’r model er mwyn llunio deunydd astudio."
   page_duration_7b562e65: "Amser Parhad y Dudalen"
   page_editor_9023aaa1: "Golygydd Tudalen"
@@ -25577,9 +25202,6 @@ cy:
     send_messages: "Anfon negeseuon at aelodau unigol o’r cwrs"
     send_messages_all: "Anfon negeseuon at y dosbarth cyfan"
     share_banks_with_subaccounts: "Rhannu banciau eitemau gydag is-gyfrifon"
-    temporary_enrollments_add: "Ychwanegu ymrestriadau dros dro"
-    temporary_enrollments_delete: "Dileu ymrestriadau dros dro"
-    temporary_enrollments_edit: "Golygu ymrestriadau dros dro"
     undelete_courses: "Dad-ddileu cyrsiau"
     unified_tool_id_bulk_load: "ID Adnodd Unedig – Llwytho fesul Swmp (Pwynt gorffen Defnyddiwr Gwasanaeth)"
     users_facilitators: "Defnyddwyr - Hwyluswyr"
@@ -26442,31 +26064,11 @@ cy:
   pointsprefix_points_pointsinputvalue_out_of_totalp_c3cc9125: "%{pointsPrefix} Pwynt %{pointsInputValue} o %{totalPointsValue}"
   poland_48_e77cc14d: "Gwlad Pwyl (+48)"
   polish_4cf2ecaf: Pwyleg
-  poll_sessions_516c4c26: "Sesiynau Pôl"
-  pollchoices_f1cd038c: "Dewisiadau Pôl"
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Mae’n rhaid rhoi cwrs."
-      validations: 
-        section_belongs_to_course: "Dydy'r adran honno o’r cwrs ddim yn perthyn i’r cwrs presennol."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Dydy'r dewis hwnnw o’r pôl ddim yn perthyn i’r pôl presennol."
-        poll_is_published: "Dydy'r sesiwn pôl hon ddim ar agor ar gyfer cyflwyno."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "ond yn gallu cyflwyno un dewis fesul sesiwn pôl."
-  polls_d8096fb7: Polau
-  pollsubmissions_ce0ef4d: "Cyflwyniadau Pôl"
   poor_1150a0f8: Gwael
   poor_score_715306e2: "Sgôr wael"
   pop_up_message_content_60c9e87c: "Cynnwys Neges Naid"
   popover_dialog_example_f949d4ac: "Enghraifft o Ddialog Ffenestr Naid"
   port_75f69d1: Porth
-  portfolio_name_f0750b27: "Enw’r portffolio"
   portuguese_9c212cf4: Portiwgaleg
   portuguese_brazil_6bbcfe6e: "Portiwgaleg (Brasil)"
   portuguese_portugal_36d33e6c: "Portiwgaleg (Portiwgal)"
@@ -27016,7 +26618,6 @@ cy:
   provider_attribute_b1cad655: "Priodoledd Darparwr"
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "Darparwr yn gorfodi MFA *Wrth fewngofnodi trwy’r Darparwr hwn, bydd canvas yn hepgor gorfodi MFA. Dim ond os ydy’r Darparwr eisoes wedi sicrhau MFA cyn SSO i mewn i Canvas y dylid defnyddio hwn.*"
   provider_icon_5064fa6e: "Eicon Darparwr"
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "Darparwr ymrestriad dros dro, cliciwch i olygu"
   provides_a_button_which_navigates_straight_to_the__5891d96a: "Yn darparu botwm sy’n mynd yn syth i’r sgrin Adeiladu yn y ddewislen cibab ar gyfer eitemau Cwisiau Newydd ar y dudalen Modiwlau."
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "Yn darparu botwm sy’n mynd yn syth i’r sgrin Adeiladu yn y ddewislen cibab ar gyfer eitemau Cwisiau Newydd ar y dudalen Modiwlau, y dudalen Aseiniadau, a’r dudalen Cwisiau."
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "Rhoi fflag ar yr Allwedd Datblygwr i gefnogi Cynnwys Paramedrau ar geisiadau API"
@@ -28810,7 +28411,6 @@ cy:
       two: "%{count} adran"
   recipient_is_required_b827adc4: "Mae angen derbynnydd"
   recipient_name_93fa7115: "Enw’r Derbynnydd"
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "Derbynnydd ymrestriad dros dro, cliciwch i olygu"
   recipients_a69b5e55: "Derbynwyr:"
   recipients_restricted_by_role_22c4c843: "Derbynwyr wedi’u cyfyngu yn ôl rôl"
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "Derbynwyr: Myfyrwyr sydd heb ymuno â grŵp"
@@ -29649,9 +29249,6 @@ cy:
       manage_site_settings: "Rheoli gosodiadau ategion ac ar draws y safle"
       manage_storage_quotas: "Rheoli cwotâu storio"
       manage_students: "Ychwanegu/tynnu myfyrwyr ar gyfer y cwrs"
-      manage_temp_enroll_add: "Ychwanegu ymrestriadau dros dro"
-      manage_temp_enroll_delete: "Dileu ymrestriadau dros dro"
-      manage_temp_enroll_edit: "Golygu ymrestriadau dros dro"
       manage_user_logins: "Addasu manylion mewngofnodi defnyddwyr"
       manage_user_notes: "Rheoli cofnodion nodiadau cyfadran"
       manage_user_observers: "Rheoli arsyllwyr ar gyfer defnyddwyr"
@@ -29670,9 +29267,6 @@ cy:
       send_messages_all: "Anfon negeseuon at y dosbarth cyfan"
       share_banks_with_subaccounts: "Rhannu banciau eitemau gydag is-gyfrifon"
       suspend_accounts: "Atal cyfrifon"
-      temporary_enrollments_add: "Ychwanegu ymrestriadau dros dro"
-      temporary_enrollments_delete: "Dileu ymrestriadau dros dro"
-      temporary_enrollments_edit: "Golygu ymrestriadau dros dro"
       undelete_courses: "Dad-ddileu cyrsiau"
       view_all_grades: "Gweld pob gradd"
       view_analytics: "Dadansoddi - gweld tudalennau"
@@ -31786,7 +31380,6 @@ cy:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Dangos blwch ticio sy’n gadael i weinyddwr cyfrif gyhoeddi cyrsiau yn
       awtomatig ar ôl cysylltu a chysoni â chwrs glasbrint
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Dangos hysbysiad anghymeradwyo ar dudalennau e-Bortffolio i ddefnyddwyr mewn cyfrifol lle mae e- Bortffolios wedi’u galluogi"
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Dangos rhestr o dudalennau diweddar yn Newislen Crwydro'r Safle Cyfan Canvas"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Dangos hysbysiadau gwirio mynediad wrth olygu."
   show_account_calendar_for_name_c79359a0: "Dangos calendr cyfrif ar gyfer %{name}"
@@ -31885,8 +31478,6 @@ cy:
   show_only_disabled_calendars_cb8e2bdc: "Dangos calendrau wedi’u hanalluogi yn unig"
   show_only_enabled_calendars_8caef0df: "Dangos calendrau wedi’u galluogi yn unig"
   show_only_public_courses_517ad255: "Dangos cyrsiau cyhoeddus yn unig"
-  show_only_temporary_enrollment_providers_f25e70b9: "Dangos darparwyr ymrestriadau dros dro yn unig"
-  show_only_temporary_enrollment_recipients_620b3174: "Dangos derbynwyr ymrestriadau dros dro yn unig"
   show_originality_report_to_students_be22f5ee: "Dangos adroddiad gwreiddioldeb i’r myfyrwyr"
   show_outcome_distribution_a2c0d80: "Dangos Dosbarthiad Canlyniadau"
   show_outcome_information_db2c0c3f: "Dangos gwybodaeth deilliant"
@@ -33444,7 +33035,6 @@ cy:
     conferences: Cynadleddau
     course_paces: "Cyflymder y Cwrs"
     discussions: Trafodaethau
-    eportfolios: e-Bortffolios
     files: Ffeiliau
     grades: Graddau
     groups: Grwpiau
@@ -33565,25 +33155,7 @@ cy:
   template_name_fba74b9c: "Enw Templed"
   template_quick_look_734f92bc: "Templed: Golwg Sydyn"
   templates_4ca13d07: Templedi
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Ymrestru defnyddiwr i gwrs dros dro. Mae’r ymrestriad dros dro hwn yn cael ei baru ag ymrestriad arall yn y cwrs."
-  temporarily_enroll_name_8acb66ce: "Ymrestru %{name} dros dro"
   temporary_9c54e959: "Dros dro:"
-  temporary_active_94fbe167: "dros dro - gweithredol"
-  temporary_completed_983c2f4b: "dros dro - cwblhawyd"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Ymrestru Dros Dro %{enrollmentType} ar gyfer %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Dolenni opsiwn ymrestriad dros dro"
-  temporary_enrollment_pairings_56f35f5c: "Parau Ymrestru Dros Dro"
-  temporary_enrollment_status_5df96f90: "Statws ymrestru dros dro"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Wedi llwyddo i greu ymrestriad dros dro."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "Wedi llwyddo i ddiweddaru ymrestriad dros dro."
-  temporary_enrollments_add_373181b7: "Ymrestriadau Dros Dro - ychwanegu"
-  temporary_enrollments_delete_52ffaae4: "Ymrestriadau Dros Dro - dileu"
-  temporary_enrollments_edit_67c01325: "Ymrestriadau Dros Dro - golygu"
-  temporary_enrollments_f0937c5a: "Ymrestriadau Dros Dro"
-  temporary_enrollments_were_successfully_created_7e0f3178: "Wedi llwyddo i greu ymrestriadau dros dro."
-  temporary_future_170e2ced: "dros dro - dyfodol"
-  temporary_inactive_3ff93d03: "dros dro - anweithredol"
-  temporary_rolename_c67d0df4: "Dros dro: %{roleName}"
   tenant_d2a41f78: Tenant
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Tenant ar goll neu sync wedi’i analluogi. Gwiriwch y gosodiadau integreiddio Microsoft Sync ar gyfer y cwrs a’r cyfrif."
   tenant_name_e174f404: "Enw Tenant"
@@ -33994,7 +33566,6 @@ cy:
   the_entry_was_successfully_marked_as_read_2b1f714: "Y cofnod wedi ei farcio ei fod wedi’i ddarllen"
   the_entry_was_successfully_marked_as_unread_177d264: "Y cofnod heb ei farcio ei fod wedi’i ddarllen"
   the_entry_was_successfully_updated_e6eb3b86: "Wedi llwyddo i ddiweddaru’r cofnod."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Mae’r nodwedd e-Bortffolios wedi’i gynllunio ar gyfer anghymeradwyo. Mae’n syniad da allgludo neu fudo unrhyw gynnwys pwysig. Cadwch lygad am nodiadau rhyddhau sydd ar y gweill i gael gweld llinellau amser a dewisiadau amgen."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Olrhain pentwr gwall, os oes un"
   the_event_was_successfully_created_31326d98: "Wedi llwyddo i greu’r digwyddiad"
   the_event_was_successfully_updated_45944cd7: "Wedi llwyddo i ddiweddaru’r digwyddiad"
@@ -34256,7 +33827,6 @@ cy:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "Bu gwall wrth gysoni ac ni chafodd ei gwblhau"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "Doedd dim modd galluogi'r gosodiad Cysoni i SIS ar gyfer aseiniad \"%{assignment_name}\" heb ddyddiad erbyn."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Doedd dim modd creu tîm oherwydd does gan y grŵp Microsoft ddim perchnogion. Gallai hwn fod yn wall dros dro: ceisiwch gysoni eto, ac os bydd y broblem yn parhaau, cysylltwch â'r adran gymorth."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "Dim ond rhwng y dyddiadau cychwyn a gorffen a ddewiswyd wrth wneud yr ymrestriad dros dro y mae modd i ddefnyddiwr sydd wedi’i ymrestru dros dro weld a chymryd rhan mewn cwrs."
   the_term_for_export_data_5aad7a0a: "Tymor data allgludo"
   the_term_for_grade_export_data_d55a6be7: "Tymor data allgludo graddau"
   the_term_has_ended_for_this_course_f0ab367: "Mae’r tymor wedi gorffen ar gyfer y cwrs hwn"
@@ -34285,7 +33855,6 @@ cy:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "Yr url y gallai defnyddiwr â’r hawliau priodol ei ddefnyddio i esgus mai ef yw’r defnyddiwr sy’n riportio ar yr un dudalen er mwyn ceisio atgynhyrchu’r broblem"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "URL y dudalen roedd y defnyddiwr yn ei defnyddio pan gofnododd y gwall"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "Mae’r cyflwyniad URL naill ai ar goll neu’n annilys."
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: "Mae’r defnyddiwr isod yn barod i gael ymrestriadau dros dro wedi’u neilltuo iddo."
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "Gall y defnyddiwr ail-ddilysu ar unwaith i gael mynediad at Canvas eto os oes ganddo fanylion adnabod dilys. Does dim modd dad-wneud hyn. Bydd angen i'r defnyddiwr ail-awdurdodi pob integreiddiad yn unigol i adfer mynediad."
   the_user_found_matches_the_provider_please_search__60e29949: "Mae’r defnyddiwr sydd wedi'i ganfod yn cyfateb â’r darparwr. Chwiliwch am ddefnyddiwr derbyn newydd."
   the_user_found_matches_the_provider_please_search__7a2c46b8: "Mae’r defnyddiwr sydd wedi'i ganfod yn cyfateb â’r darparwr. Chwiliwch am ddefnyddiwr gwahanol."
@@ -34419,7 +33988,6 @@ cy:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Gwall wrth wirio statws cyhoeddi’r cynllun."
   there_was_an_error_creating_a_new_filter_e93bb765: "Gwall wrth greu hidlydd newydd."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Gwall wrth greu'r ffolder. Rhowch gynnig arall arni."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Gwall wrth greu’ch e-Bortffolio."
   there_was_an_error_deleting_appname_14c734ab: "Gwall wrth ddileu “%{appName}”"
   there_was_an_error_deleting_name_aa3050e5: "Gwall wrth ddileu “%{name}”"
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Gwall wrth ddileu'r eithriad. Os bydd y gwall yn parhau, cysylltwch â’r adran gymorth."
@@ -34705,10 +34273,6 @@ cy:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Dim ond ar gyfer Tagiau Gwahaniaethol y mae'r pwynt gorffen hwn yn gweithio"
   this_endpoint_requires_a_post_request_7007a8dd: "Mae angen cais POST ar gyfer y pwynt gorffen hwn"
   this_environment_is_currently_being_updated_with_a_235f1875: "Mae’r amgylchedd hwn wrthi’n cael ei ddiweddaru gyda chopi o’r data cynhyrchu diweddaraf. Dewch yn ôl wedyn."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Mae'r e-Bortffolio hwn wedi'i fflagio fel sbam posib. Nes ei fod wedi cael ei adolygu gan weinyddwr, dim ond chi fydd yn gallu ei weld. Cysylltwch â gweinyddwr os oes gennych chi unrhyw gwestiynau."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Mae'r e-Bortffolio hwn wedi'i nodi fel sbam posib. Dim ond gweinyddwyr a'r awdur sy'n gallu ei weld ar hyn o bryd. Os ydych chi'n siŵr nad sbam yw'r cynnwys hwn, gallwch ei farcio yn ddiogel. Fel arall, gallwch ei gadarnhau fel sbam."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Mae'r e-Bortffolio hwn wedi cael ei farcio fel sbam, a dim ond chi sy'n gallu ei weld. Cysylltwch â gweinyddwr os oes gennych chi unrhyw gwestiynau."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Mae'r e-Bortffolio hwn wedi'i nodi fel sbam. Dim ond gweinyddwyr a'r awdur sy'n gallu ei weld ar hyn o bryd. Os ydych chi'n siŵr nad sbam yw'r cynnwys hwn, gallwch ei farcio yn ddiogel."
   this_event_b437db90: "Y digwyddiad hwn"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Mae’r eithriad hon yn etifeddu argaeledd y rhiant ac nid yw’n cael unrhyw effaith."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Mae’r nodwedd hon yn ychwanegu dyddiadau cychwyn, gorffen, ac erbyn cyfnodau graddio i’r hidlydd cyfnodau graddio."
@@ -35070,7 +34634,6 @@ cy:
   this_report_gives_information_about_api_requests_t_6d59d572: "Mae'r adroddiad hwn yn rhoi gwybodaeth am geisiadau API sydd heb bennyn Defnyddiwr-Asiant. Mae'r ceisiadau hyn wedi'u rhwystro yn Beta ar hyn o bryd, ac mae gorfodi ar y gweill o ran Profi a Chynhyrchu - cymerwch gip ar *Log Newid API* i weld yr union ddyddiadau."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Mae'r adroddiad hwn yn amlinellu Cais Manwl am Wasanaeth manwl (DSR) ynghylch LMS Canvas. Pwrpas y ddogfen hon yw darparu trosolwg cynhwysfawr o'r cais, gan sicrhau bod gan yr holl randdeiliaid perthnasol ddealltwriaeth glir o arteffactau a chwmpas yr adroddiad."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Mae'r adroddiad hwn yn darparu rhestr o’r holl Allweddi Datblygwyr sydd ar gael i’r sefydliad. Gellir gosod yr allweddi hyn yn uniongyrchol yn y cyfrif gwraidd y mae’r adroddiad yn cael ei redeg ohono neu gellir ei etifeddu o gyfrifon gwraidd rhiant. Gall Allweddi Datblygwyr fod yn allweddi API neu LTI."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Mae’r adroddiad hwn yn darparu pob eBortffolio gweithredol ar gyfer y sefydliad presennol. Yn opsiynol dewiswch ‘Dim ond cynnwys eBortffolios gan ddefnyddwyr heb ymrestriadau’ i leihau cwmpas y canlyniadau eBortffolio i’r defnyddwyr hynny heb ymrestriadau Gallwch chi hefyd redeg yr adroddiad gyda ‘Cynnwys Gwrthrychau wedi’u Dileu’ i gynnwys dim ond yr eBortffolios hynny sydd wedi cael eu tynnu."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Mae’r adroddiad hwn yn darparu tryloywder o ran mynediad cyflogeion Instructure at y cyfrif. Mae hawl mynediad yn gadael i gyflogai Instructure gael mynediad at y cyfrif am gyfnod penodol (ee: wrth gynorthwyo’r cyfrif neu ymateb i ddigwyddiad). Os bydd yr hawl yn dod i ben, rhaid i gyflogeion adnewyddu eu hawl cyn cael mynediad at y cyfrif drwy’r rhyngwyneb defnyddiwr neu API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Mae'r adroddiad hwn yn dangos pob deilliant dysgu sy’n bodoli yn y cyfrif hwn. Bydd gan y ffeil csv a gaiff ei chreu yn sgil hynny un rhes am bob deilliant, a bydd yn dangos yr holl briodoleddau cysylltiedig ar gyfer pob deilliant."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -35172,7 +34735,6 @@ cy:
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: "Dydy’r defnyddiwr hwn ddim wedi derbyn y gwahoddiad ar gyfer y cwrs eto"
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: "Dydy’r defnyddiwr hwn ddim yn gallu cael mynediad at y cwrs ar hyn o bryd"
   this_user_is_currently_not_able_to_access_the_cour_b17d5df1: "\"Dydy’r defnyddiwr hwn ddim yn gallu cael mynediad at y cwrs ar hyn o bryd\""
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: "Mae’r defnyddiwr hwn yn barod i gael ymrestriadau dros dro wedi’u neilltuo iddo."
   this_user_performed_actions_while_anonymous_was_of_2f3c1de1: "Gweithredodd y defnyddiwr hwn pan roedd dienw wedi’i ddiffodd"
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "Gweithgaredd diwethaf y defnyddiwr hwn ar y cwrs oedd %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: "Nid yw data ymweliadau a thudalennau’r defnyddiwr hwn ar gael i’w allgludo."
@@ -36992,7 +36554,6 @@ cy:
   update_rating_6d29c2ef: "Diweddaru Sgôr"
   update_report_7623967f: "Diweddaru’r adroddiad"
   update_settings_9b422d0f: "Diweddaru Gosodiadau"
-  update_settings_for_portfolioname_1e2d7e97: "Diweddaru Gosodiadau ar gyfer %{portfolioName}"
   update_summary_d6b180ff: "Crynodeb Diweddariad"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Diweddaru’r botwm lansio math o gyflwyniad aseiniad"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -37037,7 +36598,6 @@ cy:
   updating_app_9d772fe4: "Wrthi’ Diweddaru Ap"
   updating_avatar_5c194b5c: "Wrthi’n diweddaru’r afatar"
   updating_discussion_failed_aadb2d35: "Wedi methu diweddaru trafodaeth"
-  updating_eportfolio_settings_e0bf211f: "Wrthi’n diweddau gosodiadau e-Bortffolio"
   updating_page_a12b22e9: "Wrthi’n diweddaru’r dudalen"
   updating_password_82362751: "Wrthi’n diweddaru’r cyfrinair..."
   updating_publication_date_62cc1622: "Wrthi’n diweddaru dyddiad cyhoeddiad"
@@ -37528,7 +37088,6 @@ cy:
   username_could_not_be_found_6c3e8383: "Doedd dim modd dod o hyd i’r enw defnyddiwr"
   username_is_required_b2706c6b: "Angen enw defnyddiwr."
   username_must_be_max_characters_or_fewer_60fb777f: "Rhaid i enw defnyddiwr gynnwys %{max} nod neu lai."
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "Ymrestriad Dros Dro %{userName} %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}* wedi’i gadw!"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}* wedi’i gadw! Fe ddylai gael neges e-bost i gadarnhau yn fuan."
   users: 
@@ -37785,7 +37344,6 @@ cy:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Mae defnyddwyr bellach yn gallu gosod dyddiad erbyn diofyn cwrs mewn munudau."
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Mae defnyddwyr yn dal yn gallu aildrefnu a chuddio dolenni personol heb yr hawl hon."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Mae defnyddwyr yn dal yn gallu aildrefnu dolenni personol heb yr hawl hon."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Mae modd i ddefnyddwyr ymrestru defnyddiwr arall mewn cwrs dros dro. Mae’r defnyddiwr sydd wedi’i neilltuo yn cael ei dynnu o'r cwrs pan fo’r ymrestriad yn dod i ben."
   users_create_dsr_export_9b00fc85: "Defnyddwyr - creu ffeiliau allgludo DSR"
   users_d1b60cb0: Defnyddwyr
   users_designers_22195c6f: "Defnyddwyr - Dylunwyr"
@@ -37807,7 +37365,6 @@ cy:
   users_successfully_added_to_the_course_fc06253: "Wedi llwyddo i ychwanegu defnyddwyr at y cwrs."
   users_tas_27117894: "Defnyddwyr - Cynorthwywyr Dysgu"
   users_teachers_a5d5d1af: "Defnyddwyr - Athrawon"
-  users_temporary_enrollments_88c4b8da: "Defnyddwyr - Ymrestriadau Dros Dro"
   users_view_list_861c7a3f: "Defnyddwyr - gweld rhestr"
   users_view_login_ids_a2e6a85: "Defnyddwyr - gweld manylion mewngofnodi"
   users_view_primary_email_address_14f4978f: "Defnyddwyr - gweld prif gyfeiriad e-bost"

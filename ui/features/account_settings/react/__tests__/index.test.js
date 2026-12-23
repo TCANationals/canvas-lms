@@ -28,7 +28,6 @@ const server = setupServer(
       inherited: false,
       effective_whitelist: [],
       current_account_whitelist: [],
-      tools_whitelist: {},
     }),
   ),
 )

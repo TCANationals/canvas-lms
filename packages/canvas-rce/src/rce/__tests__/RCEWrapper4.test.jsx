@@ -65,7 +65,6 @@ function defaultProps() {
     highContrastCSS: [],
     languages: [{id: 'en', label: 'English'}],
     autosave: {enabled: false},
-    ltiTools: [],
     editorOptions: {},
     liveRegion: () => document.getElementById('flash_screenreader_holder'),
     features: {},
@@ -224,7 +223,7 @@ describe('RCEWrapper', () => {
       beforeEach(() => {
         standardToolbar = [
           {
-            items: ['fontsizeselect', 'formatselect'],
+            items: ['fontsize', 'blocks'],
             name: 'Styles',
           },
           {
@@ -342,98 +341,6 @@ describe('RCEWrapper', () => {
         const result = ['abc', 'ghi']
         expect(parsePluginsToExclude(plugins)).toStrictEqual(result)
       })
-    })
-  })
-
-  describe('lti tools for toolbar', () => {
-    it('extracts favorites', () => {
-      const element = createBasicElement({
-        ltiTools: [
-          {
-            canvas_icon_class: null,
-            description: 'the thing',
-            favorite: true,
-            height: 160,
-            id: 1,
-            name: 'A Tool',
-            width: 340,
-          },
-          {
-            canvas_icon_class: null,
-            description: 'another thing',
-            favorite: false,
-            height: 600,
-            id: 2,
-            name: 'Not a favorite tool',
-            width: 560,
-          },
-          {
-            canvas_icon_class: null,
-            description: 'another thing',
-            favorite: true,
-            height: 600,
-            id: 3,
-            name: 'Another Tool',
-            width: 560,
-          },
-          {
-            canvas_icon_class: null,
-            description: 'yet another thing',
-            favorite: true,
-            height: 600,
-            id: 4,
-            name: 'Yet Another Tool',
-            width: 560,
-          },
-        ],
-      })
-
-      expect(element.ltiToolFavorites).toStrictEqual([
-        'instructure_external_button_1',
-        'instructure_external_button_3',
-      ])
-    })
-
-    it('extracts on_by_default tools', () => {
-      const element = createBasicElement({
-        ltiTools: [
-          {
-            canvas_icon_class: null,
-            description: 'first',
-            favorite: false,
-            height: 160,
-            width: 340,
-            id: 1,
-            name: 'An Always On Tool',
-            on_by_default: true,
-          },
-          {
-            canvas_icon_class: null,
-            description: 'the thing',
-            favorite: true,
-            height: 160,
-            id: 2,
-            name: 'A Tool',
-            width: 340,
-            on_by_default: false,
-          },
-          {
-            canvas_icon_class: null,
-            description: 'other thing',
-            favorite: true,
-            height: 160,
-            id: 3,
-            name: 'A Tool',
-            on_by_default: true,
-          },
-        ],
-      })
-
-      // The order here is important, as the on by default tools should be at the beginning!
-      expect(element.ltiToolFavorites).toStrictEqual([
-        'instructure_external_button_3',
-        'instructure_external_button_2',
-      ])
     })
   })
 })

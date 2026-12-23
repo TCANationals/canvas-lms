@@ -17,40 +17,19 @@
  */
 
 import $ from 'jquery'
-import {EXTERNAL_TOOLS_QUERY, USER_GROUPS_QUERY} from '@canvas/assignments/graphql/student/Queries'
+import {USER_GROUPS_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import FileUpload from '../FileUpload'
-import {fireEvent, render} from '@testing-library/react'
+import {act, fireEvent, render, screen} from '@testing-library/react'
 import {mockAssignmentAndSubmission, mockQuery} from '@canvas/assignments/graphql/studentMocks'
 import {MockedProvider} from '@apollo/client/testing'
 import React, {createRef} from 'react'
-
-vi.mock('@canvas/upload-file', () => ({
-  uploadFile: vi.fn().mockImplementation(file => {
-    return Promise.resolve({id: 'mock-id', name: file.name})
-  }),
-}))
 
 async function createGraphqlMocks(overrides = {}) {
   const userGroupOverrides = [{Node: () => ({__typename: 'User'})}]
   userGroupOverrides.push(overrides)
 
-  const externalToolsResult = await mockQuery(EXTERNAL_TOOLS_QUERY, overrides, {courseID: '1'})
   const userGroupsResult = await mockQuery(USER_GROUPS_QUERY, userGroupOverrides, {userID: '1'})
   return [
-    {
-      request: {
-        query: EXTERNAL_TOOLS_QUERY,
-        variables: {courseID: '1'},
-      },
-      result: externalToolsResult,
-    },
-    {
-      request: {
-        query: EXTERNAL_TOOLS_QUERY,
-        variables: {courseID: '1'},
-      },
-      result: externalToolsResult,
-    },
     {
       request: {
         query: USER_GROUPS_QUERY,
@@ -77,6 +56,155 @@ async function makeProps(overrides) {
   return props
 }
 
+describe('FileUpload - native recordings', () => {
+  const restore = []
+
+  function replaceProperty(target, key, value) {
+    const original = Object.getOwnPropertyDescriptor(target, key)
+    Object.defineProperty(target, key, {configurable: true, writable: true, value})
+    restore.push(() => {
+      if (original) Object.defineProperty(target, key, original)
+      else delete target[key]
+    })
+  }
+  let getUserMedia
+  let tracks
+  let recorder
+
+  beforeEach(() => {
+    tracks = [{stop: vi.fn()}, {stop: vi.fn()}]
+    getUserMedia = vi.fn().mockResolvedValue({getTracks: () => tracks})
+    replaceProperty(navigator, 'mediaDevices', {getUserMedia})
+    replaceProperty(
+      window,
+      'URL',
+      class extends URL {
+        static createObjectURL = vi.fn(() => 'blob:preview')
+        static revokeObjectURL = vi.fn()
+      },
+    )
+    replaceProperty(
+      window,
+      'MediaRecorder',
+      class {
+        static isTypeSupported = type => ['audio/mp4', 'video/webm'].includes(type)
+        state = 'inactive'
+
+        constructor(stream, {mimeType}) {
+          recorder = this
+          this.mimeType = mimeType
+        }
+
+        start() {
+          this.state = 'recording'
+        }
+
+        stop() {
+          this.state = 'inactive'
+          queueMicrotask(() => {
+            const data = new Blob(['clip'], {type: `${this.mimeType};codecs=opus`})
+            this.ondataavailable?.({data})
+            this.onstop?.()
+          })
+        }
+      },
+    )
+  })
+
+  afterEach(() => {
+    while (restore.length) restore.pop()()
+  })
+
+  async function showUpload(allowedExtensions = []) {
+    const props = await makeProps({Assignment: {allowedExtensions}})
+    const mocks = await createGraphqlMocks()
+    const {unmount} = render(
+      <MockedProvider mocks={mocks}>
+        <FileUpload {...props} />
+      </MockedProvider>,
+    )
+    return {onUpload: props.onUploadRequested, unmount}
+  }
+
+  async function click(name) {
+    fireEvent.click(await screen.findByRole('button', {name}))
+  }
+
+  it('only offers supported assignment-approved formats', async () => {
+    await showUpload(['png', 'mp3'])
+    expect(screen.getByRole('button', {name: /Webcam Photo/})).toBeInTheDocument()
+    expect(screen.queryByRole('button', {name: /Record Audio|Record Video/})).toBeNull()
+  })
+
+  it.each([
+    ['Audio', 'M4A', 'audio/mp4', false],
+    ['Video', 'webm', 'video/webm', true],
+  ])('reviews and uploads %s through the submission file handler', async (kind, ext, type, video) => {
+    const {onUpload} = await showUpload([ext])
+    await click(new RegExp(`Record ${kind}`))
+    expect(getUserMedia).not.toHaveBeenCalled()
+    await click('Start recording')
+    await click('Stop recording')
+    const player = await screen.findByLabelText(`${kind} recording preview`)
+    expect(player).toHaveAttribute('controls')
+    expect(player).toHaveAttribute('src', 'blob:preview')
+    expect(getUserMedia).toHaveBeenCalledWith({audio: true, video})
+    tracks.forEach(track => expect(track.stop).toHaveBeenCalledTimes(1))
+    expect(onUpload).not.toHaveBeenCalled()
+
+    await click('Record again')
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview')
+    await click('Stop recording')
+    await click('Upload recording')
+    expect(onUpload).toHaveBeenCalledTimes(1)
+    const [{files}] = onUpload.mock.calls[0]
+    expect(files[0]).toBeInstanceOf(File)
+    expect(files[0].type).toBe(type)
+    expect(files[0].name.endsWith(`.${ext.toLowerCase()}`)).toBe(true)
+    expect(files[0].size).toBe(4)
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2)
+  })
+
+  it('discards a live recording on cancel', async () => {
+    const {onUpload} = await showUpload()
+    await click(/Record Video/)
+    await click('Start recording')
+    await screen.findByText('Recording in progress')
+    await click('Cancel')
+    expect(recorder.state).toBe('inactive')
+    tracks.forEach(track => expect(track.stop).toHaveBeenCalledTimes(1))
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+    expect(onUpload).not.toHaveBeenCalled()
+  })
+
+  it('releases a stream granted after dismissal', async () => {
+    let grant
+    getUserMedia.mockReturnValueOnce(
+      new Promise(resolve => {
+        grant = resolve
+      }),
+    )
+    const {unmount} = await showUpload()
+    await click(/Record Video/)
+    await click('Start recording')
+    unmount()
+    await act(async () => grant({getTracks: () => tracks}))
+    tracks.forEach(track => expect(track.stop).toHaveBeenCalledTimes(1))
+  })
+
+  it('releases both devices after an encoder failure and allows retry', async () => {
+    await showUpload()
+    await click(/Record Video/)
+    await click('Start recording')
+    await screen.findByText('Recording in progress')
+    act(() => recorder.onerror())
+    expect(await screen.findByText(/Recording failed/)).toBeInTheDocument()
+    tracks.forEach(track => expect(track.stop).toHaveBeenCalledTimes(1))
+    await click('Start recording')
+    expect(await screen.findByText('Recording in progress')).toBeInTheDocument()
+  })
+})
+
 describe('FileUpload - Webcam photo upload', () => {
   beforeAll(() => {
     $('body').append('<div role="alert" id="flash_screenreader_holder" />')
@@ -91,7 +219,6 @@ describe('FileUpload - Webcam photo upload', () => {
         <FileUpload {...props} />
       </MockedProvider>,
     )
-    fireEvent.click(await findByRole('button', {name: /Canvas Files/}))
     expect(await findByRole('button', {name: /Webcam/})).toBeInTheDocument()
   })
 
@@ -106,7 +233,6 @@ describe('FileUpload - Webcam photo upload', () => {
         <FileUpload {...props} />
       </MockedProvider>,
     )
-    fireEvent.click(await findByRole('button', {name: /Canvas Files/}))
     expect(await findByRole('button', {name: /Webcam/})).toBeInTheDocument()
   })
 
@@ -116,12 +242,11 @@ describe('FileUpload - Webcam photo upload', () => {
       Assignment: {allowedExtensions: ['xls']},
     })
 
-    const {findByRole, queryByRole} = render(
+    const {queryByRole} = render(
       <MockedProvider mocks={mocks}>
         <FileUpload {...props} />
       </MockedProvider>,
     )
-    fireEvent.click(await findByRole('button', {name: /Canvas Files/}))
     expect(queryByRole('button', {name: /Webcam/})).not.toBeInTheDocument()
   })
 })

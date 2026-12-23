@@ -19,7 +19,6 @@ import React from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Link} from '@instructure/ui-link'
 import {Text} from '@instructure/ui-text'
-import {View} from '@instructure/ui-view'
 import {Heading} from '@instructure/ui-heading'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import handleOpenTray from '../handleOpenTray'
@@ -54,16 +53,6 @@ export default [
           <li>
             <Link
               as="a"
-              href={I18n.t('#community.instructor_notification_preferences')}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {I18n.t('Set up your Notifications')}
-            </Link>
-          </li>
-          <li>
-            <Link
-              as="a"
               href={I18n.t('#community.contingency_30_minute_quickstart')}
               target="_blank"
               rel="noopener noreferrer"
@@ -71,89 +60,12 @@ export default [
               {I18n.t('Get your Content online')}
             </Link>
           </li>
-          <li>
-            <Link
-              as="a"
-              href={I18n.t('#community.instructor_create_conference')}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {I18n.t('Learn more about Video Conferencing')}
-            </Link>
-            <ul>
-              <li>
-                <Link
-                  as="a"
-                  href={I18n.t('#community.admin_zoom_meetings_faq')}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Zoom
-                </Link>
-              </li>
-              <li>
-                <Link
-                  as="a"
-                  href={I18n.t('#community.admin_hangouts_meet_lti')}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Google Meet
-                </Link>
-              </li>
-              <li>
-                <Link
-                  as="a"
-                  href="https://www.youtube.com/watch?v=zUXXeiRCFfY"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Microsoft Teams
-                </Link>
-              </li>
-            </ul>
-          </li>
         </ol>
         <div className="tour-star-image" aria-hidden={true}>
           <img src={assetFactory('star')} alt={I18n.t('star')} />
         </div>
       </section>
     ),
-  },
-  {
-    observe: '.profile-tab-notifications',
-    selector: '.profile-tab-notifications',
-    content: (
-      <section>
-        <Heading level="h3">{I18n.t('Set Up Your Notifications')}</Heading>
-        <ScreenReaderContent>
-          {I18n.t('Click on the account navigation button to access notification preferences.')}
-        </ScreenReaderContent>
-        <Text as="p">
-          <Link
-            as="a"
-            href={I18n.t('#community.instructor_notification_preferences')}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {I18n.t("Don't miss notifications from your students.")}
-          </Link>
-        </Text>
-        <iframe
-          title={I18n.t('Canvas Notifications Tutorial Video')}
-          src="https://embed.app.guidde.com/playbooks/gXwHu7sZCQN5kgKQkRTXWR"
-          width="100%"
-          height="277px"
-          style={{marginTop: '1rem'}}
-          frameBorder="0"
-          allow="autoplay; fullscreen"
-          allowFullScreen={true}
-        />
-      </section>
-    ),
-    actionBefore: async () => {
-      await handleOpenTray('profile')
-    },
   },
   {
     selector: '.navigation-tray-container',
@@ -187,61 +99,6 @@ export default [
     ),
     actionBefore: async () => {
       await handleOpenTray('courses')
-    },
-  },
-  {
-    selector: '.navigation-tray-container',
-    content: (
-      <section>
-        <Heading level="h3">{I18n.t('Learn more about Video Conferencing')}</Heading>
-        <View as="div" margin="small 0 0 0">
-          <ul>
-            <li>
-              <Link
-                as="a"
-                href={I18n.t('#community.admin_zoom_meetings_faq')}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Zoom
-              </Link>
-            </li>
-            <li>
-              <Link
-                as="a"
-                href={I18n.t('#community.admin_hangouts_meet_lti')}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Google Meet
-              </Link>
-            </li>
-            <li>
-              <Link
-                as="a"
-                href="https://www.youtube.com/watch?v=zUXXeiRCFfY"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Microsoft Teams
-              </Link>
-            </li>
-            <li>
-              <Link
-                as="a"
-                href={I18n.t('#community.instructor_create_conference')}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {I18n.t('More Video Conferencing Tools')}
-              </Link>
-            </li>
-          </ul>
-        </View>
-      </section>
-    ),
-    actionBefore: async () => {
-      await handleOpenTray('help')
     },
   },
 ]

@@ -79,7 +79,7 @@ class Enrollment
                          # all active enrollments in a published and active course count
                          "enrollments.workflow_state='active'"
                        when "claimed"
-                         # student and observer enrollments don't count as active if the
+                         # student enrollments don't count as active if the
                          # course is unpublished
                          "enrollments.workflow_state='active' AND enrollments.type IN ('TeacherEnrollment','TaEnrollment','DesignerEnrollment','StudentViewEnrollment')"
                        when nil
@@ -120,7 +120,7 @@ class Enrollment
                          # workflow_state
                          "enrollments.workflow_state='invited' AND (courses.workflow_state='available' OR courses.workflow_state<>'deleted' AND enrollments.type IN ('TeacherEnrollment','TaEnrollment','DesignerEnrollment','StudentViewEnrollment'))"
                        else
-                         # student and observer enrollments don't count as invited if
+                         # student enrollments don't count as invited if
                          # the course is unclaimed/unpublished/completed
                          "enrollments.workflow_state='invited' AND enrollments.type IN ('TeacherEnrollment','TaEnrollment','DesignerEnrollment','StudentViewEnrollment')"
                        end

@@ -62,11 +62,6 @@ describe "new account user search" do
       expect(act_as_label).to include_text @user.name
     end
 
-    it "opens the inbox page when clicking the send message button", priority: "1" do
-      click_message_button(@user.name)
-      expect(f("span[data-testid='address-book-tag']")).to include_text @user.name
-    end
-
     it "searches but not find bogus user", priority: "1" do
       enter_search("jtsdumbthing")
       expect(f("#content h2")).to include_text("No users found")

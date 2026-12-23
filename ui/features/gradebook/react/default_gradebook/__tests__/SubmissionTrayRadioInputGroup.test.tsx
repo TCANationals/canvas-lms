@@ -28,7 +28,6 @@ describe('SubmissionTrayRadioInputGroup Tests', () => {
 
   const getComponent = (customProps: Partial<SubmissionTrayRadioInputGroupProps>) => {
     const props: SubmissionTrayRadioInputGroupProps = {
-      assignment: {anonymizeStudents: false},
       colors: {
         late: '#FEF7E5',
         missing: '#F99',
@@ -105,51 +104,6 @@ describe('SubmissionTrayRadioInputGroup Tests', () => {
           excused: false,
           late: false,
           missing: false,
-          secondsLate: 0,
-          latePolicyStatus: '',
-        },
-      })
-      const noneInput = getByLabelText('None')
-      expect(noneInput).toBeChecked()
-    })
-
-    it('renders with "none" selected if the submission is excused and the student is anonymous', () => {
-      const {getByLabelText} = renderComponent({
-        assignment: {anonymizeStudents: true},
-        submission: {
-          excused: true,
-          late: false,
-          missing: false,
-          secondsLate: 0,
-          latePolicyStatus: '',
-        },
-      })
-      const noneInput = getByLabelText('None')
-      expect(noneInput).toBeChecked()
-    })
-
-    it('renders with "none" selected if the submission is late and the student is anonymous', () => {
-      const {getByLabelText} = renderComponent({
-        assignment: {anonymizeStudents: true},
-        submission: {
-          excused: false,
-          late: true,
-          missing: false,
-          secondsLate: 0,
-          latePolicyStatus: '',
-        },
-      })
-      const noneInput = getByLabelText('None')
-      expect(noneInput).toBeChecked()
-    })
-
-    it('renders with "none" selected if the submission is missing and the student is anonymous', () => {
-      const {getByLabelText} = renderComponent({
-        assignment: {anonymizeStudents: true},
-        submission: {
-          excused: false,
-          late: false,
-          missing: true,
           secondsLate: 0,
           latePolicyStatus: '',
         },

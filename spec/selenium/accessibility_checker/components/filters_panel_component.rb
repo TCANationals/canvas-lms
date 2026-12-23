@@ -73,8 +73,6 @@ class FiltersPanelComponent
     case type
     when "pages" then "wiki_page"
     when "assignments" then "assignment"
-    when "discussion_topics", "discussions" then "discussion_topic"
-    when "announcements" then "announcement"
     else type
     end
   end

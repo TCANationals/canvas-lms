@@ -126,24 +126,6 @@ body#tinyrce {
   font-size: 0;
 }
 
-/* TinyMCE noneditable plugin overrides for discussion mentions */
-.mceNonEditable.mention {
-  cursor: default;
-  background: rgba(102, 24, 157, 0.1);
-  color: #5C1C78;
-  border-radius: 0.25rem;
-  padding: 0.125rem;
-  height: 1.5rem;
-}
-
-/* make the outline of the mentions span match the theme */
-#mentions-marker:read-write {
-  outline: none;
-  border-radius: 3px;
-  padding: 2px 2px 2px 2px;
-  box-shadow: 0 0 0 1px var(--ic-brand-primary);
-}
-
 /* the svg and keyframe styles are lifted from instui spinner */
 span[data-placeholder-for] {
   border: solid 1px #6A7883;

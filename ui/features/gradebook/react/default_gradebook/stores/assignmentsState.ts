@@ -22,7 +22,7 @@ import {asJson, consumePrefetchedXHR} from '@canvas/util/xhr'
 import {maxAssignmentCount, otherGradingPeriodAssignmentIds} from '../Gradebook.utils'
 import type {GradebookStore} from './index'
 import type {GradingPeriodAssignmentMap} from '../gradebook.d'
-import type {AssignmentGroup, Assignment, AssignmentMap, SubmissionType} from '../../../../../api.d'
+import type {AssignmentGroup, Assignment, AssignmentMap} from '../../../../../api.d'
 import {getAllAssignmentGroups} from './graphql/assignmentGroups/getAllAssignmentGroups'
 import {transformAssignmentGroup} from './graphql/assignmentGroups/transformAssignmentGroup'
 import {groupBy, flatten, isArray} from 'es-toolkit/compat'
@@ -107,7 +107,6 @@ export type AssignmentLoaderParams = {
   override_assignment_dates: boolean
   hide_zero_point_quizzes: boolean
   exclude_response_fields: string[]
-  exclude_assignment_submission_types: SubmissionType[]
   per_page: number
   assignment_ids?: string
 }
@@ -181,11 +180,8 @@ export default (
       'assignment_group_id',
       'assignment_visibility',
       'assignments',
-      'grades_published',
       'post_manually',
-      'checkpoints',
       'has_rubric',
-      'peer_review',
     ]
 
     if (get().hasModules) {
@@ -193,7 +189,6 @@ export default (
     }
 
     const params: AssignmentLoaderParams = {
-      exclude_assignment_submission_types: ['wiki_page'],
       exclude_response_fields: [
         'description',
         'in_closed_grading_period',

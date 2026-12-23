@@ -60,24 +60,4 @@ describe "quizzes/quizzes/_quiz_submission" do
     end
   end
 
-  context "as a teacher" do
-    it "renders Respondus lockdown submission for soft concluded course" do
-      course_with_student course: @course, active_all: true
-      course_with_teacher course: @course, active_all: true
-      view_context
-
-      allow(Quizzes::Quiz).to receive(:lockdown_browser_plugin_enabled?).and_return(true)
-      quiz = @course.quizzes.create!
-      quiz.require_lockdown_browser = true
-      quiz.require_lockdown_browser_for_results = true
-      quiz.save!
-      @course.soft_conclude!
-
-      assign(:quiz, quiz)
-      sub = assign(:submission, quiz.generate_submission(@student))
-      Quizzes::SubmissionGrader.new(sub).grade_submission
-      render partial: "quizzes/quizzes/quiz_submission"
-      expect(response).not_to be_nil
-    end
-  end
 end

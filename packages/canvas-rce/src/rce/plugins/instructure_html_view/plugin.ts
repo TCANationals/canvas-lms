@@ -30,10 +30,5 @@ tinymce.PluginManager.add('instructure_html_view', function (ed) {
     text: formatMessage('HTML Editor'),
     icon: 'htmlview',
     onAction: () => ed.execCommand('instructureHtmlView'),
-    onSetup(api) {
-      api.setDisabled(false)
-
-      return () => undefined
-    },
   })
 })

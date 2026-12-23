@@ -20,17 +20,11 @@ import $ from 'jquery'
 import inputMethods from '@canvas/quizzes/jquery/quiz_inputs'
 import './jquery/index'
 import '@canvas/quizzes/jquery/quiz_rubric'
-import '@canvas/message-students-dialog/jquery/message_students'
 import '@canvas/jquery/jquery.disableWhileLoading'
 import '@canvas/module-sequence-footer'
-import LockManager from '@canvas/blueprint-courses/react/components/LockManager/index'
 import ready from '@instructure/ready'
 
 ready(() => {
-  const lockManager = new LockManager()
-  lockManager.init({itemType: 'quiz', page: 'show'})
-  renderCoursePacingNotice()
-
   inputMethods.setWidths()
   $('.answer input[type=text]').each(function () {
     $(this).width(($(this).val().length || 11) * 9.5)
@@ -60,18 +54,3 @@ ready(() => {
     location: window.location,
   })
 })
-
-function renderCoursePacingNotice() {
-  const $mountPoint = document.getElementById('course_paces_due_date_notice')
-
-  if ($mountPoint) {
-    import('@canvas/due-dates/react/CoursePacingNotice')
-      .then(CoursePacingNoticeModule => {
-        const renderNotice = CoursePacingNoticeModule.renderCoursePacingNotice
-        renderNotice($mountPoint, ENV.COURSE_ID)
-      })
-      .catch(ex => {
-        console.warn('Falied loading CoursePacingNotice', ex)
-      })
-  }
-}

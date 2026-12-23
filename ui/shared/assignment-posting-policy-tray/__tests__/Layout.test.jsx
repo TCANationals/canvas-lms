@@ -21,7 +21,7 @@ import userEvent from '@testing-library/user-event'
 import React from 'react'
 import {MockedProvider} from '@apollo/client/testing'
 import {MockedQueryClientProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import Layout from '../Layout'
 
 vi.mock('@canvas/apollo-v3', () => ({
@@ -66,7 +66,6 @@ describe('AssignmentPostingPolicyTray Layout', () => {
   beforeEach(() => {
     user = userEvent.setup()
     context = {
-      allowAutomaticPosting: true,
       allowCanceling: true,
       allowSaving: true,
       onPostPolicyChanged: vi.fn(),
@@ -140,32 +139,9 @@ describe('AssignmentPostingPolicyTray Layout', () => {
     expect(getSaveButton().disabled).toBe(true)
   })
 
-  describe('when allowAutomaticPosting is true', () => {
+  describe('posting options', () => {
     it('the "Automatically" radio input is enabled', () => {
       expect(getAutomaticallyPostInput().disabled).toBe(false)
-    })
-
-    it('the "Manually" radio input is enabled', () => {
-      expect(getManuallyPostInput().disabled).toBe(false)
-    })
-  })
-
-  describe('when allowAutomaticPosting is false', () => {
-    beforeEach(() => {
-      cleanup()
-      const newContext = {...context, allowAutomaticPosting: false}
-      const utils = render(
-        <MockedProvider mocks={[]} addTypename={false}>
-          <MockedQueryClientProvider client={queryClient}>
-            <Layout {...newContext} />
-          </MockedQueryClientProvider>
-        </MockedProvider>,
-      )
-      getByRole = utils.getByRole
-    })
-
-    it('the "Automatically" radio input is disabled', () => {
-      expect(getAutomaticallyPostInput().disabled).toBe(true)
     })
 
     it('the "Manually" radio input is enabled', () => {

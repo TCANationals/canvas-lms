@@ -20,13 +20,13 @@
 
 class Mutations::SaveRubricAssessment < Mutations::BaseMutation
   argument :assessment_details, GraphQL::Types::JSON, required: true
-  argument :final, Boolean, required: false, default_value: false
   argument :graded_anonymously, Boolean, required: true
-  argument :provisional, Boolean, required: false, default_value: false
+  argument :grading_revision, String, required: false
   argument :rubric_assessment_id, ID, required: false
   argument :rubric_association_id, ID, required: true
   argument :submission_id, ID, required: true, prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("Submission")
 
+  field :grading_revision, String, null: true
   field :rubric_assessment, Types::RubricAssessmentType, null: true
   field :rubric_association, Types::RubricAssociationType, null: true
   field :submission, Types::SubmissionType, null: true
@@ -45,60 +45,39 @@ class Mutations::SaveRubricAssessment < Mutations::BaseMutation
     user_id = assessment.present? ? assessment.user_id : submission.user_id
     raise GraphQL::ExecutionError, "User ID blank - unable to determine user for assessment" if user_id.blank?
 
-    # For a moderated assignment, submitting an assessment claims a grading
-    # slot for the submitting provisional grader (or throws an error if no
-    # slots remain).
-    begin
-      opts = {}
-      provisional = input[:provisional]
-      if provisional
-        opts[:provisional_grader] = current_user
-        if input[:final] && association_object.permits_moderation?(current_user)
-          opts[:final] = true
-        end
-      end
+    asset, user = association_object.find_asset_for_assessment(association, user_id)
+    assessment_details = JSON.parse(input[:assessment_details]).with_indifferent_access
+    assessment_type = assessment_details[:assessment_type]
+    raise GraphQL::ExecutionError, "Invalid assessment type" unless Types::AssessmentType.values.key?(assessment_type)
 
-      ensure_adjudication_possible(provisional:, association_object:, grader: current_user) do
-        asset, user = association_object.find_asset_for_assessment(association, user_id, opts)
-        assessment_details = JSON.parse(input[:assessment_details]).with_indifferent_access
-        assessment_type = assessment_details[:assessment_type]
-
-        unless association.user_can_assess_for?(assessor: current_user, assessee: user, assessment_type:)
-          raise GraphQL::ExecutionError, "Not authorized to assess user"
-        end
-
-        rubric_assessment = association.assess(
-          assessor: current_user,
-          user:,
-          artifact: asset,
-          assessment: assessment_details,
-          graded_anonymously: input[:graded_anonymously]
-        )
-
-        submission.reload
-        return { submission:, rubric_assessment:, rubric_association: association }
-      end
-    rescue Assignment::MaxGradersReachedError => e
-      raise GraphQL::ExecutionError, e.message
-    rescue Assignment::GradeError
-      raise GraphQL::ExecutionError, "Assignment Grade Error"
+    unless association.user_can_assess_for?(assessor: current_user, assessee: user, assessment_type:)
+      raise GraphQL::ExecutionError, "Not authorized to assess user"
     end
+
+    if asset.is_a?(Submission) && asset != submission
+      raise GraphQL::ExecutionError, "Submission does not match rubric assessment"
+    end
+
+    rubric_assessment = association.assess(
+      assessor: current_user,
+      user:,
+      artifact: asset,
+      assessment: assessment_details,
+      grading_revision: input[:grading_revision],
+      graded_anonymously: input[:graded_anonymously]
+    )
+
+    if asset.is_a?(Submission) && association.assessments_unique_per_asset?(assessment_type)
+      submission = asset
+    else
+      submission.reload
+    end
+    { submission:, rubric_assessment:, rubric_association: association, grading_revision: submission.grading_revision }
+  rescue Assignment::GradeError
+    raise GraphQL::ExecutionError, "Assignment Grade Error"
+  rescue Submission::StaleGradingRevision
+    validation_error("stale_grading_revision", attribute: "gradingRevision")
   rescue ActiveRecord::RecordNotFound => e
     raise GraphQL::ExecutionError, "#{e.model} not found"
-  end
-
-  def ensure_adjudication_possible(provisional:, association_object:, grader:, &)
-    # Non-assignment association objects crash if they're passed into this
-    # controller, since find_asset_for_assessment only exists on assignments.
-    # The check here thus serves only to make sure the crash doesn't happen on
-    # the call below.
-    return yield unless association_object.is_a?(Assignment)
-
-    association_object.ensure_grader_can_adjudicate(
-      grader:,
-      provisional:,
-      occupy_slot: true,
-      &
-    )
   end
 end

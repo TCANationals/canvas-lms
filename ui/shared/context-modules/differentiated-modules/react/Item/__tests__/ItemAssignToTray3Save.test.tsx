@@ -116,8 +116,6 @@ describe('ItemAssignToTray - Save Operations', () => {
       DATE_DETAILS_OBJ
     const expectedPayload = JSON.stringify({
       ...payloadValues,
-      reply_to_topic_due_at: null,
-      required_replies_due_at: null,
       only_visible_to_overrides,
       assignment_overrides: [
         {
@@ -254,38 +252,4 @@ describe('ItemAssignToTray - Save Operations', () => {
     })
   }, 30000)
 
-  describe('required due dates', () => {
-    beforeEach(() => {
-      // @ts-expect-error - global.ENV is a Canvas global not in TS types
-      global.ENV = {
-        // @ts-expect-error - global.ENV is a Canvas global not in TS types
-        ...global.ENV,
-        DUE_DATE_REQUIRED_FOR_ACCOUNT: true,
-      }
-    })
-
-    it('validates if required due dates are set before applying changes', async () => {
-      const {getByTestId, getAllByTestId, findAllByTestId, getByText, getAllByText, findByText} =
-        renderComponent({
-          postToSIS: true,
-        })
-      // wait until the cards are loaded
-      const cards = await findAllByTestId('item-assign-to-card')
-      expect(cards[0]).toBeInTheDocument()
-
-      const addCardBtn = getAllByTestId('add-card')[0]
-      act(() => addCardBtn.click())
-      const assigneeSelector = (await findAllByTestId('assignee_selector'))[0]
-      assigneeSelector.click()
-      const option1 = await findByText(SECTIONS_DATA[0].name)
-      option1.click()
-
-      getByTestId('differentiated_modules_save_button').click()
-
-      expect(getAllByText('Please add a due date')[0]).toBeInTheDocument()
-      expect(getByText('Please fix errors before continuing')).toBeInTheDocument()
-      // tray stays open
-      expect(getByText('Assignment | 10 pts')).toBeInTheDocument()
-    }, 30000)
-  })
 })

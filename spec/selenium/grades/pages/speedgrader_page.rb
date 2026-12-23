@@ -237,13 +237,7 @@ class Speedgrader
       f("button", grading_details_container)
     end
 
-    def provisional_grade_radio_buttons
-      ff("label", grading_details_container)
-    end
 
-    def provisional_grade_radio_button_by_label(label)
-      fj(":contains('#{label}')", provisional_grade_radio_buttons)
-    end
 
     # returns a list of comment strings from right pane
     def comment_list
@@ -354,10 +348,6 @@ class Speedgrader
       wait_for(method: :visit, timeout:) { visibility_check.displayed? }
     end
 
-    def select_provisional_grade_by_label(label)
-      provisional_grade_radio_button_by_label(label).click
-      driver.action.send_keys(:space).perform
-    end
 
     def visit_section(section)
       students_dropdown_button.click
@@ -600,16 +590,8 @@ class Speedgrader
       ff("#rubric_summary_container .rating-description")
     end
 
-    def learning_outcome_points
-      f('td[data-testid="criterion-points"] input')
-    end
-
     def enter_rubric_points(points)
-      replace_content(learning_outcome_points, points)
-    end
-
-    def rubric_criterion_points(index = 0)
-      ff('td[data-testid="criterion-points"]')[index]
+      replace_content(f('td[data-testid="criterion-points"] input'), points)
     end
 
     def rubric_grade_input(criteria_id)
@@ -710,26 +692,6 @@ class Speedgrader
       wait_for(method: nil, timeout:) { f("#speedgrader_iframe") }
     end
 
-    def wait_for_discussions_iframe(timeout = 10)
-      wait_for(method: nil, timeout:) { f("#discussion_preview_iframe") }
-    end
-
-    def wait_for_first_reply_button(timeout = 10)
-      wait_for(method: nil, timeout:) { f("[data-testid='discussions-first-reply-button']") }
-    end
-
-    # expects #speedgrader_iframe and #discussion_preview_iframe to be loaded
-    def wait_for_all_speedgrader_iframes_to_load
-      Speedgrader.wait_for_speedgrader_iframe
-      in_frame("speedgrader_iframe") do
-        Speedgrader.wait_for_discussions_iframe
-        in_frame("discussion_preview_iframe") do
-          wait_for_ajaximations
-          yield if block_given?
-        end
-      end
-    end
-
     # the parent speedgrader_iframe is #speedgrader_iframe, this is the left pane of the speedgrader
     def wait_for_parent_speedgrader_iframe_to_load
       Speedgrader.wait_for_speedgrader_iframe
@@ -737,13 +699,6 @@ class Speedgrader
         wait_for_ajaximations
         yield if block_given?
       end
-    end
-
-    def permanently_set_to_show_replies_in_context
-      f("button[title='Settings']").click
-      fj("[class*='menuItem__label']:contains('Options')").click
-      fj("label:contains('Show replies in context')").click
-      fj(".ui-dialog-buttonset .ui-button:visible:last").click
     end
 
     def send_post_message_to_iframe(message)

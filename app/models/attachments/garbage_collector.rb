@@ -105,14 +105,6 @@ class Attachments::GarbageCollector
     def to_delete_scope
       scope = Attachment.where(root_attachment_id: nil, context_type:)
                         .where.not(file_state: ["deleted", "broken"]).order(:created_at)
-      if Array.wrap(context_type).include?("ContentExport")
-        scope = scope.where.not("EXISTS (
-          SELECT 1
-          FROM #{ContentExport.quoted_table_name}
-          INNER JOIN #{ContentShare.quoted_table_name} ON content_shares.content_export_id = content_exports.id
-          WHERE content_exports.attachment_id = attachments.id
-        )")
-      end
       scope = scope.where(created_at: ...older_than) if older_than
       scope
     end

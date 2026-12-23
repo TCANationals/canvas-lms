@@ -144,40 +144,6 @@ describe AccessibilityResourceScan do
       end
     end
 
-    describe "discussion_topic_id" do
-      context "when the discussion_topic_id is not unique" do
-        let(:course) { course_model }
-        let(:discussion_topic) { discussion_topic_model(course:) }
-
-        before do
-          accessibility_resource_scan_model(context: discussion_topic)
-          subject.discussion_topic = discussion_topic
-        end
-
-        it "is invalid" do
-          expect(subject).not_to be_valid
-          expect(subject.errors[:discussion_topic_id]).to include("has already been taken")
-        end
-      end
-    end
-
-    describe "announcement_id" do
-      context "when the announcement_id is not unique" do
-        let(:course) { course_model }
-        let(:announcement) { announcement_model(course:) }
-
-        before do
-          accessibility_resource_scan_model(context: announcement)
-          subject.announcement = announcement
-        end
-
-        it "is invalid" do
-          expect(subject).not_to be_valid
-          expect(subject.errors[:announcement_id]).to include("has already been taken")
-        end
-      end
-    end
-
     describe "course_id with is_syllabus scope" do
       let(:course) { course_model }
 
@@ -266,18 +232,6 @@ describe AccessibilityResourceScan do
   describe ".for_resource" do
     let(:course) { course_model }
 
-    context "when resource is an Announcement" do
-      let(:announcement) { course.announcements.create!(title: "Test", message: "Test") }
-      let!(:scan) { accessibility_resource_scan_model(context: announcement) }
-
-      it "returns the correct scan using announcement_id" do
-        result = described_class.for_resource(announcement).first
-        expect(result).to eq(scan)
-        expect(result.announcement_id).to eq(announcement.id)
-        expect(result.discussion_topic_id).to be_nil
-      end
-    end
-
     context "when resource is a SyllabusResource" do
       let(:syllabus_resource) { Accessibility::SyllabusResource.new(course) }
       let!(:scan) { accessibility_resource_scan_model(course:, is_syllabus: true) }
@@ -291,7 +245,7 @@ describe AccessibilityResourceScan do
       end
     end
 
-    context "when resource is not an Announcement" do
+    context "when resource is a wiki page" do
       let(:wiki_page) { wiki_page_model(course:) }
       let!(:scan) { accessibility_resource_scan_model(context: wiki_page) }
 
@@ -303,10 +257,10 @@ describe AccessibilityResourceScan do
     end
 
     it "can be chained with other scopes" do
-      announcement = course.announcements.create!(title: "Test", message: "Test")
-      scan = accessibility_resource_scan_model(context: announcement, workflow_state: "completed")
+      page = wiki_page_model(course:)
+      scan = accessibility_resource_scan_model(context: page, workflow_state: "completed")
 
-      result = described_class.for_resource(announcement).where(workflow_state: "completed").first
+      result = described_class.for_resource(page).where(workflow_state: "completed").first
       expect(result).to eq(scan)
     end
   end
@@ -365,15 +319,6 @@ describe AccessibilityResourceScan do
       it "returns the correct attachment URL" do
         subject.attachment = attachment
         expect(subject.context_url).to eq("/courses/#{subject.course_id}/files?preview=#{attachment.id}")
-      end
-    end
-
-    context "when the context is a discussion topic" do
-      let(:discussion_topic) { discussion_topic_model }
-
-      it "returns the correct discussion topic URL" do
-        subject.discussion_topic = discussion_topic
-        expect(subject.context_url).to eq("/courses/#{subject.course_id}/discussion_topics/#{discussion_topic.id}")
       end
     end
 

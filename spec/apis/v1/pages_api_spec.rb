@@ -356,88 +356,6 @@ describe "Pages API", type: :request do
           expect(test_pages.pluck("title")).to eq ["Same Revised 2", "Same Revised 1"]
         end
 
-        context "planner feature enabled" do
-          it "creates a page with a todo_date" do
-            todo_date = Time.zone.local(2008, 9, 1, 12, 0, 0)
-            json = api_call(:post,
-                            "/api/v1/courses/#{@course.id}/pages",
-                            { controller: "wiki_pages_api",
-                              action: "create",
-                              format: "json",
-                              course_id: @course.to_param },
-                            { wiki_page: { title: "New Wiki Page!",
-                                           student_planner_checkbox: "1",
-                                           body: "hello new page",
-                                           student_todo_at: todo_date } })
-            page = @course.wiki_pages.where(url: json["url"]).first!
-            expect(page.todo_date).to eq todo_date
-          end
-
-          it "creates a new front page with a todo date" do
-            # we need a new course that does not already have a front page, in an account with planner enabled
-            course_with_teacher(active_all: true, account: @course.account)
-            todo_date = 1.week.from_now.beginning_of_day
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/front_page",
-                     { controller: "wiki_pages_api",
-                       action: "update_front_page",
-                       format: "json",
-                       course_id: @course.to_param },
-                     { wiki_page: { title: "New Wiki Page!",
-                                    student_planner_checkbox: "1",
-                                    body: "hello new page",
-                                    student_todo_at: todo_date } })
-            page = @course.wiki.front_page
-            expect(page.todo_date).to eq todo_date
-          end
-
-          it "updates a page with a todo_date" do
-            todo_date = Time.zone.local(2008, 9, 1, 12, 0, 0)
-            todo_date_2 = Time.zone.local(2008, 9, 2, 12, 0, 0)
-            page = @course.wiki_pages.create!(title: "hrup", todo_date:)
-
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/pages/#{page.url}",
-                     { controller: "wiki_pages_api",
-                       action: "update",
-                       format: "json",
-                       course_id: @course.to_param,
-                       url_or_id: page.url },
-                     { wiki_page: { student_todo_at: todo_date_2, student_planner_checkbox: "1" } })
-
-            page.reload
-            expect(page.todo_date).to eq todo_date_2
-          end
-
-          it "unsets page todo_date" do
-            page = @course.wiki_pages.create!(title: "hrup", todo_date: Time.zone.now)
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/pages/#{page.url}",
-                     { controller: "wiki_pages_api",
-                       action: "update",
-                       format: "json",
-                       course_id: @course.to_param,
-                       url_or_id: page.url },
-                     { wiki_page: { student_planner_checkbox: false } })
-            page.reload
-            expect(page.todo_date).to be_nil
-          end
-
-          it "unsets page todo_date only if explicitly asked for" do
-            now = Time.zone.now
-            page = @course.wiki_pages.create!(title: "hrup", todo_date: now)
-            api_call(:put,
-                     "/api/v1/courses/#{@course.id}/pages/#{page.url}",
-                     { controller: "wiki_pages_api",
-                       action: "update",
-                       format: "json",
-                       course_id: @course.to_param,
-                       url_or_id: page.url },
-                     { wiki_page: {} })
-            page.reload
-            expect(page.todo_date).to eq now
-          end
-        end
       end
     end
 
@@ -472,7 +390,6 @@ describe "Pages API", type: :request do
                      "front_page" => false,
                      "locked_for_user" => false,
                      "page_id" => @hidden_page.id,
-                     "todo_date" => nil,
                      "publish_at" => nil }
         expect(json).to eq expected
       end
@@ -528,7 +445,6 @@ describe "Pages API", type: :request do
                      "front_page" => true,
                      "locked_for_user" => false,
                      "page_id" => page.id,
-                     "todo_date" => nil,
                      "publish_at" => nil }
         expect(json).to eq expected
       end
@@ -959,23 +875,6 @@ describe "Pages API", type: :request do
                  { expected_status: 401 })
       end
 
-      describe "should create a linked assignment" do
-        let(:page) do
-          json = api_call(:post,
-                          "/api/v1/courses/#{@course.id}/pages",
-                          { controller: "wiki_pages_api",
-                            action: "create",
-                            format: "json",
-                            course_id: @course.to_param },
-                          { wiki_page: { title: "Assignable Page",
-                                         assignment: { set_assignment: true, only_visible_to_overrides: true } } })
-          @course.wiki_pages.where(url: json["url"]).first!
-        end
-
-        it "unless setting is disabled" do
-          expect(page.assignment).to be_nil
-        end
-      end
     end
 
     describe "update" do
@@ -1310,37 +1209,6 @@ describe "Pages API", type: :request do
         end
       end
 
-      it "does not update a linked assignment" do
-        wiki_page_assignment_model(wiki_page: @hidden_page)
-        json = api_call(:put,
-                        "/api/v1/courses/#{@course.id}/pages/#{@hidden_page.url}",
-                        { controller: "wiki_pages_api",
-                          action: "update",
-                          format: "json",
-                          course_id: @course.to_param,
-                          url_or_id: @hidden_page.url },
-                        { wiki_page: { title: "Can't Change It",
-                                       assignment: { only_visible_to_overrides: true } } })
-        page = @course.wiki_pages.where(url: json["url"]).first!
-        expect(page.assignment.title).to eq "Content Page Assignment"
-        expect(page.assignment.only_visible_to_overrides).to be false
-      end
-
-      it "does not destroy linked assignment" do
-        wiki_page_assignment_model(wiki_page: @hidden_page)
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/pages/#{@hidden_page.url}",
-                 { controller: "wiki_pages_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.to_param,
-                   url_or_id: @hidden_page.url },
-                 { wiki_page: { assignment: { set_assignment: false } } })
-        @hidden_page.reload
-        expect(@hidden_page.assignment).not_to be_nil
-        expect(@assignment.reload).not_to be_deleted
-        expect(@assignment.wiki_page).not_to be_nil
-      end
     end
 
     describe "delete" do
@@ -1458,22 +1326,6 @@ describe "Pages API", type: :request do
       )
     end
 
-    it "does not allow update to page todo_date if student" do
-      todo_date = Time.zone.local(2008, 9, 1, 12, 0, 0)
-      page = @course.wiki_pages.create!(title: "hrup", todo_date:)
-      api_call(:put,
-               "/api/v1/courses/#{@course.id}/pages/#{page.url}",
-               { controller: "wiki_pages_api",
-                 action: "update",
-                 format: "json",
-                 course_id: @course.to_param,
-                 url_or_id: page.url },
-               { wiki_page: { student_planner_checkbox: "0" } })
-      expect(response).to be_forbidden
-      page.reload
-      expect(page.todo_date).to eq todo_date
-    end
-
     it "paginates excluding hidden" do
       2.times { |i| @course.wiki_pages.create!(title: "New Page #{i}") }
       json = api_call(:get,
@@ -1564,8 +1416,8 @@ describe "Pages API", type: :request do
                { controller: "wiki_pages_api", action: "show", format: "json", course_id: other_course.id.to_s, url_or_id: "front-page" })
     end
 
-    it "includes lock info on pages locked by a module with completion_events" do
-      cm = @course.context_modules.create!(name: "unpublished module", workflow_state: "unpublished", completion_events: ["publish_final_grade"])
+    it "includes lock info on pages locked by a module" do
+      cm = @course.context_modules.create!(name: "unpublished module", workflow_state: "unpublished")
       cm.add_item(id: @front_page.id, type: "wiki_page")
       json = api_call(:get,
                       "/api/v1/courses/#{@course.id}/pages",
@@ -1994,135 +1846,7 @@ describe "Pages API", type: :request do
     end
   end
 
-  context "group" do
-    before :once do
-      group_with_user(active_all: true)
-      5.times { |i| @group.wiki_pages.create!(title: "Group Wiki Page #{i}", body: "<blink>Content of page #{i}</blink>") }
-    end
-
-    it "lists the contents of a group wiki" do
-      json = api_call(:get,
-                      "/api/v1/groups/#{@group.id}/pages",
-                      { controller: "wiki_pages_api", action: "index", format: "json", group_id: @group.to_param })
-      expect(json.pluck("title")).to eq @group.wiki_pages.active.order_by_id.collect(&:title)
-    end
-
-    it "retrieves page content from a group wiki" do
-      testpage = @group.wiki_pages.last
-      json = api_call(:get,
-                      "/api/v1/groups/#{@group.id}/pages/#{testpage.url}",
-                      { controller: "wiki_pages_api", action: "show", format: "json", group_id: @group.to_param, url_or_id: testpage.url })
-      expect(json["body"]).to eq testpage.body
-    end
-
-    it "creates a group wiki page" do
-      json = api_call(:post,
-                      "/api/v1/groups/#{@group.id}/pages?wiki_page[title]=newpage",
-                      { controller: "wiki_pages_api", action: "create", format: "json", group_id: @group.to_param, wiki_page: { "title" => "newpage" } })
-      page = @group.wiki_pages.where(url: json["url"]).first!
-      expect(page.title).to eq "newpage"
-    end
-
-    it "updates a group wiki page" do
-      testpage = @group.wiki_pages.first
-      api_call(:put,
-               "/api/v1/groups/#{@group.id}/pages/#{testpage.url}?wiki_page[body]=lolcats",
-               { controller: "wiki_pages_api", action: "update", format: "json", group_id: @group.to_param, url_or_id: testpage.url, wiki_page: { "body" => "lolcats" } })
-      expect(testpage.reload.body).to eq "lolcats"
-    end
-
-    it "deletes a group wiki page" do
-      count = @group.wiki_pages.not_deleted.size
-      testpage = @group.wiki_pages.last
-      api_call(:delete,
-               "/api/v1/groups/#{@group.id}/pages/#{testpage.url}",
-               { controller: "wiki_pages_api", action: "destroy", format: "json", group_id: @group.to_param, url_or_id: testpage.url })
-      expect(@group.reload.wiki_pages.not_deleted.size).to eq count - 1
-    end
-
-    context "revisions" do
-      before :once do
-        @vpage = @group.wiki_pages.create! title: "revision test page", body: "old version"
-        @vpage.body = "new version"
-        @vpage.save!
-      end
-
-      it "lists revisions for a page" do
-        json = api_call(:get,
-                        "/api/v1/groups/#{@group.id}/pages/#{@vpage.url}/revisions",
-                        controller: "wiki_pages_api",
-                        action: "revisions",
-                        format: "json",
-                        group_id: @group.to_param,
-                        url_or_id: @vpage.url)
-        expect(json.pluck("revision_id")).to eq [2, 1]
-      end
-
-      it "retrieves an old revision of a page" do
-        json = api_call(:get,
-                        "/api/v1/groups/#{@group.id}/pages/#{@vpage.url}/revisions/1",
-                        controller: "wiki_pages_api",
-                        action: "show_revision",
-                        format: "json",
-                        group_id: @group.to_param,
-                        url_or_id: @vpage.url,
-                        revision_id: "1")
-        expect(json["body"]).to eq "old version"
-      end
-
-      it "retrieves the latest version of a page" do
-        json = api_call(:get,
-                        "/api/v1/groups/#{@group.id}/pages/#{@vpage.url}/revisions/latest",
-                        controller: "wiki_pages_api",
-                        action: "show_revision",
-                        format: "json",
-                        group_id: @group.to_param,
-                        url_or_id: @vpage.url)
-        expect(json["body"]).to eq "new version"
-      end
-
-      it "reverts to an old version of a page" do
-        api_call(:post,
-                 "/api/v1/groups/#{@group.id}/pages/#{@vpage.url}/revisions/1",
-                 { controller: "wiki_pages_api",
-                   action: "revert",
-                   format: "json",
-                   group_id: @group.to_param,
-                   url_or_id: @vpage.url,
-                   revision_id: "1" })
-        expect(@vpage.reload.body).to eq "old version"
-      end
-
-      it "summarizes the latest version" do
-        json = api_call(:get,
-                        "/api/v1/groups/#{@group.id}/pages/#{@vpage.url}/revisions/latest?summary=1",
-                        controller: "wiki_pages_api",
-                        action: "show_revision",
-                        format: "json",
-                        group_id: @group.to_param,
-                        url_or_id: @vpage.url,
-                        summary: "1")
-        expect(json["revision_id"]).to eq 2
-        expect(json["body"]).to be_nil
-      end
-    end
-  end
-
   context "differentiated assignments" do
-    def create_page_with_assignment(assignment_opts = {})
-      assignment = @course.assignments.create!(assignment_opts)
-      assignment.submission_types = "wiki_page"
-      assignment.save!
-      page = @course.wiki_pages.build(
-        user: @teacher,
-        editing_roles: "teachers,students",
-        title: assignment_opts[:title]
-      )
-      page.assignment = assignment
-      page.save!
-      [assignment, page]
-    end
-
     def get_index
       raw_api_call(:get,
                    api_v1_course_wiki_pages_path(@course.id, format: :json),
@@ -2207,26 +1931,18 @@ describe "Pages API", type: :request do
       @course.enroll_student(@student_without_override, enrollment_state: "active")
       @section = @course.course_sections.create!(name: "test section")
       student_in_section(@section, user: @student_with_override)
-      @observer = User.create
-      @observer_enrollment = @course.enroll_user(@observer,
-                                                 "ObserverEnrollment",
-                                                 section: @course.course_sections.first,
-                                                 enrollment_state: "active")
 
       @page_untouched = @course.wiki_pages.create!(
         title: "definitely not assigned",
         user: @teacher,
         editing_roles: "teachers,students"
       )
-      @assignment_1, @page_assigned_to_override_via_assignment = create_page_with_assignment(
-        title: "assigned to student_with_override via assignment",
+      @page_for_section = @course.wiki_pages.create!(
+        title: "assigned to a section",
+        editing_roles: "teachers,students",
         only_visible_to_overrides: true
       )
-      create_section_override_for_assignment(@assignment_1, course_section: @section)
-      @assignment_2, @page_assigned_to_all_via_assignment = create_page_with_assignment(
-        title: "assigned to all",
-        only_visible_to_overrides: false
-      )
+      @page_for_section.assignment_overrides.create!(set: @section)
       @page_only_visible_to_overrides = @course.wiki_pages.create!(
         title: "only visible to overrides",
         editing_roles: "teachers,students",
@@ -2241,8 +1957,7 @@ describe "Pages API", type: :request do
       ao.assignment_override_students.create!(user: @student_with_override)
 
       @all_pages = [@page_untouched,
-                    @page_assigned_to_override_via_assignment,
-                    @page_assigned_to_all_via_assignment,
+                    @page_for_section,
                     @page_directly_assigned_to_override,
                     @page_only_visible_to_overrides]
     end
@@ -2255,7 +1970,7 @@ describe "Pages API", type: :request do
 
       it "lets students with visibility see pages" do
         @user = @student_with_override
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment, @page_directly_assigned_to_override].each do |p|
+        [@page_untouched, @page_for_section, @page_directly_assigned_to_override].each do |p|
           calls_succeed(p, except: [:post_revert])
         end
         calls_fail(@page_only_visible_to_overrides)
@@ -2263,92 +1978,12 @@ describe "Pages API", type: :request do
 
       it "restricts access to students without visibility" do
         @user = @student_without_override
-        [@page_untouched, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: [:post_revert])
-        end
-        [@page_assigned_to_override_via_assignment, @page_only_visible_to_overrides, @page_directly_assigned_to_override].each do |p|
+        calls_succeed(@page_untouched, except: [:post_revert])
+        [@page_for_section, @page_only_visible_to_overrides, @page_directly_assigned_to_override].each do |p|
           calls_fail(p)
-        end
-      end
-
-      it "gives observers same visibility as unassigned student" do
-        @observer_enrollment.update_attribute(:associated_user_id, @student_without_override.id)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-        [@page_assigned_to_override_via_assignment, @page_only_visible_to_overrides, @page_directly_assigned_to_override].each do |p|
-          calls_fail(p)
-        end
-      end
-
-      it "gives observers same visibility as assigned student" do
-        @observer_enrollment.update_attribute(:associated_user_id, @student_with_override.id)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment, @page_directly_assigned_to_override].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-        calls_fail(@page_only_visible_to_overrides)
-      end
-
-      it "gives observers without visibility all the things" do
-        @observer_enrollment.update_attribute(:associated_user_id, nil)
-        @user = @observer
-        @all_pages.each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
         end
       end
     end
 
-    context "with conditional release enabled" do
-      before :once do
-        @course.update!(conditional_release: true)
-      end
-
-      it "lets the teacher see all pages" do
-        @user = @teacher
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment].each { |p| calls_succeed(p) }
-      end
-
-      it "lets students with visibility see pages" do
-        @user = @student_with_override
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: [:post_revert])
-        end
-      end
-
-      it "restricts access to students without visibility" do
-        @user = @student_without_override
-        [@page_untouched, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: [:post_revert])
-        end
-        calls_fail(@page_assigned_to_override_via_assignment)
-      end
-
-      it "gives observers same visibility as unassigned student" do
-        @observer_enrollment.update_attribute(:associated_user_id, @student_without_override.id)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-        calls_fail(@page_assigned_to_override_via_assignment)
-      end
-
-      it "gives observers same visibility as assigned student" do
-        @observer_enrollment.update_attribute(:associated_user_id, @student_with_override.id)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-      end
-
-      it "gives observers without visibility all the things" do
-        @observer_enrollment.update_attribute(:associated_user_id, nil)
-        @user = @observer
-        [@page_untouched, @page_assigned_to_override_via_assignment, @page_assigned_to_all_via_assignment].each do |p|
-          calls_succeed(p, except: %i[post_revert put_update get_revisions get_show_revision])
-        end
-      end
-    end
   end
 end

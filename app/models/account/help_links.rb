@@ -18,7 +18,7 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 class Account::HelpLinks
-  USER_TYPES = %w[user student teacher admin observer unenrolled].freeze
+  USER_TYPES = %w[user student teacher admin unenrolled].freeze
 
   attr_reader :account
 
@@ -29,18 +29,7 @@ class Account::HelpLinks
   def default_links(filter: true)
     defaults = [
       {
-        available_to: ["student"],
-        text: -> { I18n.t("#help_dialog.instructor_question", "Ask Your Instructor a Question") },
-        subtext: -> { I18n.t("#help_dialog.instructor_question_sub", "Questions are submitted to your instructor.") },
-        url: "#teacher_feedback",
-        type: "default",
-        id: :instructor_question,
-        is_featured: false,
-        is_new: false,
-        feature_headline: -> { "" }
-      }.freeze,
-      {
-        available_to: %w[user student teacher admin observer unenrolled],
+        available_to: %w[user student teacher admin unenrolled],
         text: -> { I18n.t("#help_dialog.search_the_canvas_guides", "Search the Canvas Guides") },
         subtext: -> { I18n.t("#help_dialog.canvas_help_sub", "Find answers to common questions.") },
         url: I18n.t(:"community.guides_home"),
@@ -51,7 +40,7 @@ class Account::HelpLinks
         feature_headline: -> { I18n.t("Little lost? Try here first!") }
       }.freeze,
       {
-        available_to: %w[user student teacher admin observer unenrolled],
+        available_to: %w[user student teacher admin unenrolled],
         text: -> { I18n.t("#help_dialog.report_problem", "Report a Problem") },
         subtext: -> { I18n.t("#help_dialog.report_problem_sub", "If Canvas misbehaves, tell us about it.") },
         url: "#create_ticket",
@@ -63,20 +52,6 @@ class Account::HelpLinks
       }.freeze,
     ]
 
-    if @account.root_account.feature_enabled?(:ada_chatbot)
-      defaults << {
-        available_to: %w[user student teacher admin observer unenrolled],
-        text: -> { I18n.t("#help_dialog.ada_chatbot", "Ask Panda Bot") },
-        subtext: -> { I18n.t("#help_dialog.ada_chatbot_sub", "Get instant help from our Virtual Assistant.") },
-        url: "#ada_chatbot",
-        type: "default",
-        id: :ada_chatbot,
-        is_featured: false,
-        is_new: false,
-        feature_headline: -> { "" }
-      }.freeze
-    end
-
     filter ? filtered_links(defaults) : defaults
   end
 
@@ -87,7 +62,7 @@ class Account::HelpLinks
   def filtered_links(links)
     show_feedback_link = Setting.get("show_feedback_link", "false") == "true"
     links.select do |link|
-      (link[:id].to_s == "report_a_problem" || link[:id].to_s == "instructor_question") ? show_feedback_link : true
+      link[:id].to_s == "report_a_problem" ? show_feedback_link : true
     end
   end
 

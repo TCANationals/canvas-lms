@@ -38,15 +38,6 @@ describe TermsApiController, type: :request do
       json["enrollment_terms"]
     end
 
-    it "shows sis_batch_id" do
-      @term2.destroy
-      sis_batch = @term1.root_account.sis_batches.create
-      @term1.sis_batch_id = sis_batch.id
-      @term1.save!
-      json = get_terms
-      expect(json.first["sis_import_id"]).to eq sis_batch.id
-    end
-
     describe "filtering by state" do
       before :once do
         @term2.destroy
@@ -218,14 +209,6 @@ describe TermsApiController, type: :request do
                "/api/v1/accounts/#{@account.id}/terms/#{@term.id}",
                { controller: "terms_api", action: "show", format: "json", account_id: @account.to_param, id: @term.to_param },
                body_params)
-    end
-
-    it "shows sis_batch_id" do
-      sis_batch = @account.sis_batches.create
-      @term.sis_batch_id = sis_batch.id
-      @term.save!
-      json = get_term
-      expect(json["sis_import_id"]).to eq sis_batch.id
     end
 
     it "includes overrides" do

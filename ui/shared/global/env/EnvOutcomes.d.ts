@@ -25,5 +25,6 @@ interface Role {
 }
 
 export interface EnvOutcomes {
+  OUTCOME_AVERAGE_CALCULATION?: boolean
   PROFICIENCY_SCALES_ENABLED_ROLES: Role[]
 }

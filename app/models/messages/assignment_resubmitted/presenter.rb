@@ -25,11 +25,7 @@ module Messages::AssignmentResubmitted
     end
 
     def link
-      if anonymous?
-        message.speed_grader_course_gradebook_url(course.id, assignment_id: assignment.id, anonymous_id: submission.anonymous_id)
-      else
-        message.course_assignment_submission_url(course.id, assignment, submission.user_id)
-      end
+      message.course_assignment_submission_url(course.id, assignment, submission.user_id)
     end
 
     protected
@@ -38,14 +34,6 @@ module Messages::AssignmentResubmitted
 
     def assignment
       submission.assignment
-    end
-
-    def anonymous?
-      if assignment.quiz_lti?
-        assignment.anonymous_participants?
-      else
-        assignment.anonymize_students?
-      end
     end
 
     def course

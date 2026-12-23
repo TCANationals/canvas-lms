@@ -30,7 +30,6 @@ class Folder < ApplicationRecord
   ROOT_FOLDER_NAME = "course files"
   PROFILE_PICS_FOLDER_NAME = "profile pictures"
   MY_FILES_FOLDER_NAME = "my files"
-  CONVERSATION_ATTACHMENTS_FOLDER_NAME = "conversation attachments"
   STUDENT_ANNOTATION_DOCUMENTS_UNIQUE_TYPE = "student annotation documents"
   FLAMEGRAPHS_FOLDER_NAME = "flamegraphs"
   N_PLUS_ONE_DETECTION_FOLDER_NAME = "n+1 detection"
@@ -289,12 +288,7 @@ class Folder < ApplicationRecord
   def clone_for(context, dup = nil, options = {})
     if !cloned_item && !new_record?
       self.cloned_item ||= ClonedItem.create(original_item: self)
-      if Account.site_admin.feature_enabled?(:fix_bp_folder_unsynced_issue)
-        # This will follow the Attachment's clone_for method pattern to avoid touching the updated_at field.
-        Folder.where(id: self).update_all(cloned_item_id: cloned_item.id)
-      else
-        save!
-      end
+      Folder.where(id: self).update_all(cloned_item_id: cloned_item.id)
     end
     existing = context.folders.active.where(id: self).first
     existing ||= context.folders.active.where(cloned_item_id: cloned_item_id || 0).first

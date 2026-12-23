@@ -48,10 +48,6 @@ describe "selective_release modules for students" do
       @student1 = student_in_course(active_all: true, name: "Student 1").user
       @student2 = student_in_course(active_all: true, name: "Student 2").user
       @student3 = student_in_course(active_all: true, name: "Student 3", section: @section).user
-      @observer1 = observer_in_course(active_all: true, name: "Observer").user
-      @observer1_enrollment = @course.enroll_user(@observer1, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student1.id)
-      @observer2 = observer_in_course(active_all: true, name: "Observer").user
-      @observer2_enrollment = @course.enroll_user(@observer2, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student2.id)
       @adhoc_override1 = @module.assignment_overrides.create!(set_type: "ADHOC")
       @adhoc_override1.assignment_override_students.create!(user: @student1)
     end
@@ -75,20 +71,6 @@ describe "selective_release modules for students" do
       get "/courses/#{@course.id}/assignments"
 
       expect(element_exists?(assignment_row_selector(@assignment1.id))).to be_falsey
-    end
-
-    it "shows module to observer of an assigned student" do
-      user_session(@observer1)
-      go_to_modules
-      expect(element_exists?(context_module_selector(@module.id))).to be_truthy
-    end
-
-    it "does not show module to observer of an unassigned student" do
-      user_session(@observer2)
-      go_to_modules
-
-      expect(element_exists?(context_module_selector(@module.id))).to be_falsey
-      expect(element_exists?(no_context_modules_message_selector)).to be_truthy
     end
 
     it "shows module to student in the section the module is assigned to" do

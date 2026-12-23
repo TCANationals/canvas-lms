@@ -95,8 +95,6 @@ module Accessibility
           :body
         when Assignment
           :description
-        when DiscussionTopic, Announcement
-          :message
         when Course
           :syllabus_body
         else

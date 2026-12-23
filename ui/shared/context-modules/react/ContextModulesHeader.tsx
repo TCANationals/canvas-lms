@@ -19,16 +19,11 @@
 import React, {useEffect, useState} from 'react'
 import {Heading} from '@instructure/ui-heading'
 import {Flex} from '@instructure/ui-flex'
-import {Link} from '@instructure/ui-link'
-import {Button, IconButton} from '@instructure/ui-buttons'
+import {Button} from '@instructure/ui-buttons'
 import {
   IconAddLine,
-  IconMoreLine,
-  IconArrowOpenDownLine,
-  IconExportLine,
 } from '@instructure/ui-icons'
 import {View} from '@instructure/ui-view'
-import {Menu, MenuItem} from '@instructure/ui-menu'
 import {
   Responsive,
   type ResponsivePropsObject,
@@ -36,30 +31,9 @@ import {
 } from '@instructure/ui-responsive'
 
 import ContextModulesPublishMenu from './ContextModulesPublishMenu'
-import {openExternalTool} from '../jquery/utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('context_modules')
-
-type MenuToolsProps = {
-  items: [
-    {
-      href: string
-      'data-tool-id': number
-      'data-tool-launch-type': string
-      class: string
-      icon: string
-      title: string
-    },
-  ]
-  visible: boolean
-}
-
-type ExportCourseContentProps = {
-  label: string
-  url: string
-  visible: boolean
-}
 
 type PublishMenuProps = {
   courseId: string
@@ -102,17 +76,6 @@ type Props = {
     label: string
     visible: boolean
   }
-  moreMenu: {
-    label: string
-    menuTools: MenuToolsProps
-    exportCourseContent: ExportCourseContentProps
-  }
-  lastExport: {
-    label: string
-    url: string
-    date: string
-    visible: boolean
-  }
   overrides?: OverridesProps
 }
 
@@ -121,47 +84,6 @@ type ContentProps = Props & {
     props: ResponsivePropsObject
     matches: QueriesMatching
   }
-}
-
-type MoreMenuProps = {
-  component: React.ReactNode
-  items: {
-    menuTools: MenuToolsProps
-    exportCourseContent: ExportCourseContentProps
-  }
-}
-
-const ContextModulesHeaderMoreMenu = ({component, items}: MoreMenuProps) => {
-  // @ts-expect-error
-  const onClickToolHandler = (e, tool) => {
-    e.target.href = tool.href
-    e.target.dataset.toolId = tool['data-tool-id']
-    e.target.dataset.toolLaunchType = tool['data-tool-launch-type']
-    openExternalTool(e)
-  }
-
-  return (
-    <Menu placement="bottom" trigger={component}>
-      {items.exportCourseContent.visible && [
-        <MenuItem
-          key="export"
-          href={items.exportCourseContent.url}
-          id="context_modules_header_more_menu_export"
-        >
-          <IconExportLine /> {items.exportCourseContent.label}
-        </MenuItem>,
-        items.menuTools.visible && <Menu.Separator key="separator" />,
-      ]}
-      {items.menuTools.visible &&
-        items.menuTools.items.map(tool => {
-          return (
-            <MenuItem key={tool.href} onClick={e => onClickToolHandler(e, tool)}>
-              {tool.icon && <span dangerouslySetInnerHTML={{__html: tool.icon}} />} {tool.title}
-            </MenuItem>
-          )
-        })}
-    </Menu>
-  )
 }
 
 const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
@@ -198,11 +120,6 @@ const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
             <Heading level="h1" margin="0 0 small 0">
               {props.title}
             </Heading>
-            {props.lastExport.visible && (
-              <Link href={props.lastExport.url}>
-                {props.lastExport.label} {props.lastExport.date}
-              </Link>
-            )}
           </Flex.Item>
         )}
 
@@ -212,39 +129,6 @@ const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
         >
           <Flex gap="small" wrap="wrap" justifyItems="end" withVisualDebug={false}>
             {props.overrides?.renderIconLegend?.()}
-            {props.moreMenu.menuTools.visible && (
-              <Flex.Item overflowY="visible">
-                <View
-                  as="div"
-                  display={responsive.props.display}
-                  maxHeight="2.375rem"
-                  // @ts-expect-error
-                  className={
-                    responsive.matches.includes('small')
-                      ? 'context-modules-header-more-menu-responsive'
-                      : null
-                  }
-                >
-                  <ContextModulesHeaderMoreMenu
-                    component={
-                      responsive.matches.includes('small') ? (
-                        <Button>
-                          More <IconArrowOpenDownLine size="x-small" />
-                        </Button>
-                      ) : (
-                        <IconButton screenReaderLabel="More">
-                          <IconMoreLine />
-                        </IconButton>
-                      )
-                    }
-                    items={{
-                      menuTools: props.moreMenu.menuTools,
-                      exportCourseContent: props.moreMenu.exportCourseContent,
-                    }}
-                  />
-                </View>
-              </Flex.Item>
-            )}
             {showExpandAll && (
               <Flex.Item overflowY="visible">
                 <Button
@@ -271,19 +155,6 @@ const ContextModulesHeaderContent = ({responsive, ...props}: ContentProps) => {
                   href={props.viewProgress.url}
                 >
                   {props.viewProgress.label}
-                </Button>
-              </Flex.Item>
-            )}
-
-            {!props.moreMenu.menuTools.visible && props.moreMenu.exportCourseContent.visible && (
-              <Flex.Item overflowY="visible">
-                <Button
-                  // @ts-expect-error
-                  renderIcon={IconExportLine}
-                  href={props.moreMenu.exportCourseContent.url}
-                  id="context-modules-header-export-course-button"
-                >
-                  {props.moreMenu.exportCourseContent.label}
                 </Button>
               </Flex.Item>
             )}

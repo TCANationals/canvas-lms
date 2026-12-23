@@ -27,7 +27,6 @@ import 'jquery-migrate'
 import tzInTest from '@instructure/moment-utils/specHelpers'
 import I18nStubber from '@canvas/test-utils/I18nStubber'
 import fakeENV from '@canvas/test-utils/fakeENV'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import '@canvas/jquery/jquery.simulate'
 import {http, HttpResponse} from 'msw'
 import {isAccessible} from '@canvas/test-utils/assertions'
@@ -138,15 +137,12 @@ const createView = (model, options = {}) => {
     ENV.PERMISSIONS.by_assignment_id[model.id] = options.individualAssignmentPermissions
   }
 
-  ENV.POST_TO_SIS = options.post_to_sis
   ENV.DIRECT_SHARE_ENABLED = options.directShareEnabled
   ENV.COURSE_ID = options.courseId
   ENV.FLAGS = {
     show_additional_speed_grader_link: options.show_additional_speed_grader_link,
-    newquizzes_on_quiz_page: options.newquizzes_on_quiz_page,
   }
   ENV.SHOW_SPEED_GRADER_LINK = options.show_additional_speed_grader_link
-  ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = options.peer_review_allocation_and_grading
   ENV.SETTINGS = {}
 
   const view = new AssignmentListItemView({
@@ -237,56 +233,8 @@ describe('AssignmentListItemViewSpec', () => {
     expect(view.editAssignmentView).toBeFalsy()
   })
 
-  test('initializes sis toggle if post to sis enabled', () => {
-    const view = createView(assignment1(), {canManage: true, post_to_sis: true})
-    expect(view.sisButtonView).toBeTruthy()
-  })
-
-  test('does not initialize sis toggle if post to sis disabled', () => {
-    const view = createView(assignment1(), {canManage: true, post_to_sis: false})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test('does not initialize sis toggle if assignment is not graded', () => {
-    const model = buildAssignment({
-      id: 1,
-      submission_types: ['not_graded'],
-    })
-    const view = createView(model, {canManage: true, post_to_sis: true})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test("does not initialize sis toggle if post to sis disabled but can't manage", () => {
-    const view = createView(assignment1(), {canManage: false, post_to_sis: false})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test("does not initialize sis toggle if sis enabled but can't manage", () => {
-    const view = createView(assignment1(), {canManage: false, post_to_sis: true})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test("does not initialize sis toggle if post to sis disabled, can't manage and is unpublished", () => {
-    const unpublishedModel = buildAssignment({
-      id: 1,
-      published: false,
-    })
-    const view = createView(unpublishedModel, {canManage: false, post_to_sis: false})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test("does not initialize sis toggle if sis enabled, can't manage and is unpublished", () => {
-    const unpublishedModel = buildAssignment({
-      id: 1,
-      published: false,
-    })
-    const view = createView(unpublishedModel, {canManage: false, post_to_sis: true})
-    expect(view.sisButtonView).toBeFalsy()
-  })
-
-  test('does not show sharing and copying menu items if not DIRECT_SHARE_ENABLED', () => {
+  test('does not show the copying menu item if not DIRECT_SHARE_ENABLED', () => {
     const view = createView(assignment1(), {directShareEnabled: false})
-    expect(view.$('.send_assignment_to')).toHaveLength(0)
     expect(view.$('.copy_assignment_to')).toHaveLength(0)
   })
 
@@ -560,19 +508,6 @@ describe('AssignmentListItemViewSpec', () => {
     expect(model.duplicate_failed).toHaveBeenCalled()
   })
 
-  test('clicks on Retry button to trigger another migrating request', () => {
-    const model = buildAssignment({
-      id: 2,
-      title: 'Foo Copy',
-      original_assignment_name: 'Foo',
-      workflow_state: 'failed_to_migrate',
-    })
-    const view = createView(model)
-    vi.spyOn(model, 'retry_migration').mockImplementation(() => ({always: vi.fn()}))
-    view.$(`#assignment_${model.id} .migrate-failed-retry`).click()
-    expect(model.retry_migration).toHaveBeenCalled()
-  })
-
   test('cannot duplicate when user is not admin', () => {
     const model = buildAssignment({
       id: 1,
@@ -610,19 +545,7 @@ describe('AssignmentListItemViewSpec', () => {
     expect(view.$el.text()).toContain('Something went wrong with making a copy of "Foo"')
   })
 
-  test('does not display cancel button when assignment failed to duplicate is blueprint', () => {
-    const model = buildAssignment({
-      id: 2,
-      title: 'Foo Copy',
-      original_assignment_name: 'Foo',
-      workflow_state: 'failed_to_duplicate',
-      is_master_course_child_content: true,
-    })
-    const view = createView(model)
-    expect(view.$('button.duplicate-failed-cancel.btn')).toHaveLength(0)
-  })
-
-  test('displays cancel button when assignment failed to duplicate is not blueprint', () => {
+  test('displays cancel button when assignment failed to duplicate', () => {
     const model = buildAssignment({
       id: 2,
       title: 'Foo Copy',
@@ -742,24 +665,6 @@ describe('AssignmentListItemViewSpec', () => {
 
 // Skipped QUnit Tests Converted to Jest
 
-// TODO: React component not rendering - dialog component requires complex initialization
-describe.skip('AssignmentListItemViewSpec - opens and closes the direct share send to user dialog', () => {
-  test('opens and closes the dialog correctly', async () => {
-    // Create mount point before creating the view
-    $('#fixtures').append('<div id="send-to-mount-point" />')
-    const model = buildAssignment({
-      id: 1,
-      title: 'Test Assignment',
-      can_manage: true,
-    })
-    const view = createView(model, {directShareEnabled: true})
-    view.$('.send_assignment_to').click()
-    expect(await findByText(document.body, 'Send to:')).toBeTruthy()
-    getByText(document.body, 'Close').click()
-    await waitForElementToBeRemoved(() => queryByText(document.body, 'Send to:'))
-  })
-})
-
 // TODO: React component not rendering - tray component requires complex initialization
 describe.skip('AssignmentListItemViewSpec - opens and closes the direct share copy to course tray', () => {
   test('opens and closes the copy to course tray correctly', async () => {
@@ -868,259 +773,6 @@ describe('AssignmentListItemViewSpec - editing assignments', () => {
   })
 })
 
-describe('AssignmentListItemViewSpec - skip to build screen button', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['teacher'],
-      URLS: {assignment_sort_base_url: 'test'},
-      QUIZ_LTI_ENABLED: true,
-    })
-  })
-
-  afterEach(() => {
-    genTeardown()
-  })
-
-  test('canShowBuildLink is true if QUIZ_LTI_ENABLED', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      is_quiz_lti_assignment: true,
-    })
-    const view = createView(model)
-    const json = view.toJSON()
-    expect(json.canShowBuildLink).toBe(true)
-  })
-
-  test('canShowBuildLink is false if the assignment is not a new quiz', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      is_quiz_lti_assignment: false,
-    })
-    const view = createView(model)
-    const json = view.toJSON()
-    expect(json.canShowBuildLink).toBe(false)
-  })
-})
-
-describe('AssignmentListItemViewSpec - mastery paths menu option', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['teacher'],
-      CONDITIONAL_RELEASE_SERVICE_ENABLED: true,
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-    CyoeHelper.reloadEnv()
-  })
-
-  afterEach(() => {
-    genTeardown()
-  })
-
-  test('does not render for assignment if cyoe off', () => {
-    ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-  })
-
-  test('renders for assignment if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(1)
-  })
-
-  test('does not render for ungraded assignment if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['not_graded'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-  })
-
-  test('renders for assignment quiz if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      is_quiz_assignment: true,
-      submission_types: ['online_quiz'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(1)
-  })
-
-  test('does not render for non-assignment quiz if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      is_quiz_assignment: false,
-      submission_types: ['online_quiz'],
-    })
-    const view = createView(model)
-    expect(view.$('.icon-mastery-path')).toHaveLength(0)
-  })
-
-  test('renders for graded discussion if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['discussion_topic'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(1)
-  })
-
-  test('does not render for graded page if cyoe on', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['wiki_page'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin .al-options .icon-mastery-path')).toHaveLength(0)
-  })
-})
-
-describe('AssignmentListItemViewSpec - mastery paths link', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['teacher'],
-      CONDITIONAL_RELEASE_SERVICE_ENABLED: true,
-      CONDITIONAL_RELEASE_ENV: {
-        active_rules: [
-          {
-            trigger_assignment_id: '1',
-            scoring_ranges: [
-              {
-                assignment_sets: [{assignment_set_associations: [{assignment_id: '2'}]}],
-              },
-            ],
-          },
-        ],
-      },
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-    CyoeHelper.reloadEnv()
-  })
-
-  afterEach(() => {
-    genTeardown()
-  })
-
-  test('does not render for assignment if cyoe off', () => {
-    ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-    const model = buildAssignment({
-      id: '1',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(0)
-  })
-
-  test('does not render for assignment if assignment does not have a rule', () => {
-    const model = buildAssignment({
-      id: '2',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(0)
-  })
-
-  test('renders for assignment if assignment has a rule', () => {
-    const model = buildAssignment({
-      id: '1',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.ig-admin > a[href$="#mastery-paths-editor"]')).toHaveLength(1)
-  })
-})
-
-describe('AssignmentListItemViewSpec - mastery paths icon', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['teacher'],
-      CONDITIONAL_RELEASE_SERVICE_ENABLED: true,
-      CONDITIONAL_RELEASE_ENV: {
-        active_rules: [
-          {
-            trigger_assignment_id: '1',
-            scoring_ranges: [
-              {
-                assignment_sets: [{assignment_set_associations: [{assignment_id: '2'}]}],
-              },
-            ],
-          },
-        ],
-      },
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-    CyoeHelper.reloadEnv()
-  })
-
-  afterEach(() => {
-    genTeardown()
-  })
-
-  test('does not render for assignment if cyoe off', () => {
-    ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-    const model = buildAssignment({
-      id: '2',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.mastery-path-icon')).toHaveLength(0)
-  })
-
-  test('does not render for assignment if assignment is not released by a rule', () => {
-    const model = buildAssignment({
-      id: '1',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.mastery-path-icon')).toHaveLength(0)
-  })
-
-  test('renders for assignment if assignment is released by a rule', () => {
-    const model = buildAssignment({
-      id: '2',
-      title: 'Foo',
-      can_update: true,
-      submission_types: ['online_text_entry'],
-    })
-    const view = createView(model)
-    expect(view.$('.mastery-path-icon')).toHaveLength(1)
-  })
-})
-
 describe('AssignmentListItemViewSpec - assignment icons', () => {
   beforeEach(() => {
     fakeENV.setup({
@@ -1133,16 +785,6 @@ describe('AssignmentListItemViewSpec - assignment icons', () => {
     genTeardown()
   })
 
-  test('renders discussion icon for discussion topic', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      submission_types: ['discussion_topic'],
-    })
-    const view = createView(model)
-    expect(view.$('i.icon-discussion')).toHaveLength(1)
-  })
-
   test('renders quiz icon for old quizzes', () => {
     const model = buildAssignment({
       id: 1,
@@ -1153,37 +795,6 @@ describe('AssignmentListItemViewSpec - assignment icons', () => {
     expect(view.$('i.icon-quiz')).toHaveLength(1)
   })
 
-  test('renders page icon for wiki page', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      submission_types: ['wiki_page'],
-    })
-    const view = createView(model)
-    expect(view.$('i.icon-document')).toHaveLength(1)
-  })
-
-  test('renders solid quiz icon for new quizzes', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      is_quiz_lti_assignment: true,
-    })
-    const view = createView(model, {newquizzes_on_quiz_page: true})
-    expect(view.$('i.icon-quiz.icon-Solid')).toHaveLength(1)
-  })
-
-  test('renders assignment icon for new quizzes if FF is off', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Foo',
-      is_quiz_lti_assignment: true,
-    })
-    const view = createView(model, {newquizzes_on_quiz_page: false})
-    expect(view.$('i.icon-quiz.icon-Solid')).toHaveLength(0)
-    expect(view.$('i.icon-assignment')).toHaveLength(1)
-  })
-
   test('renders assignment icon for other assignments', () => {
     const model = buildAssignment({
       id: 1,
@@ -1191,235 +802,6 @@ describe('AssignmentListItemViewSpec - assignment icons', () => {
     })
     const view = createView(model)
     expect(view.$('i.icon-assignment')).toHaveLength(1)
-  })
-})
-
-describe('Assignment#quizzesRespondusEnabled', () => {
-  afterEach(() => {
-    genTeardown()
-  })
-
-  test('returns false if the assignment is not RLDB enabled', () => {
-    fakeENV.setup({current_user_roles: ['student']})
-    const model = buildAssignment({
-      id: 1,
-      require_lockdown_browser: false,
-      is_quiz_lti_assignment: true,
-    })
-    const view = createView(model)
-    const json = view.toJSON()
-    expect(json.quizzesRespondusEnabled).toBe(false)
-  })
-
-  test('returns false if the assignment is not a N.Q assignment', () => {
-    fakeENV.setup({current_user_roles: ['student']})
-    const model = buildAssignment({
-      id: 1,
-      require_lockdown_browser: true,
-      is_quiz_lti_assignment: false,
-    })
-    const view = createView(model)
-    const json = view.toJSON()
-    expect(json.quizzesRespondusEnabled).toBe(false)
-  })
-
-  test('returns false if the user is not a student', () => {
-    fakeENV.setup({current_user_roles: ['teacher']})
-    const model = buildAssignment({
-      id: 1,
-      require_lockdown_browser: true,
-      is_quiz_lti_assignment: true,
-    })
-    const view = createView(model)
-    const json = view.toJSON()
-    expect(json.quizzesRespondusEnabled).toBe(false)
-  })
-
-  test('returns true if the assignment is a RLDB enabled N.Q', () => {
-    fakeENV.setup({current_user_roles: ['student']})
-    const model = buildAssignment({
-      id: 1,
-      require_lockdown_browser: true,
-      is_quiz_lti_assignment: true,
-    })
-    const view = createView(model, {canManage: false})
-    const json = view.toJSON()
-    expect(json.quizzesRespondusEnabled).toBe(true)
-  })
-})
-
-describe('AssignmentListItemViewSpec - assessment requests display', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['student'],
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-  })
-
-  afterEach(() => {
-    fakeENV.teardown()
-    genTeardown()
-  })
-
-  test('renders StudentViewPeerReviews component when flag is disabled', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Peer Review Assignment',
-      assessment_requests: [
-        {
-          anonymous_id: 'abc123',
-          asset_id: 1,
-          user_id: 1,
-          workflow_state: 'assigned',
-        },
-      ],
-    })
-    const view = createView(model, {canManage: false, peer_review_allocation_and_grading: false})
-
-    // Check for elements that StudentViewPeerReviews renders
-    const studentViewItem = view.$el.find('li.student-view')
-    expect(studentViewItem).toHaveLength(1)
-    expect(studentViewItem.text()).toContain('Required Peer Review 1')
-  })
-
-  test('does not render StudentViewPeerReviews when flag is enabled and assignment has sub-assignment', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Peer Review Assignment',
-      peer_review_sub_assignment: {id: 10, peer_review_count: 2},
-      assessment_requests: [
-        {
-          anonymous_id: 'abc123',
-          asset_id: 1,
-          user_id: 1,
-          workflow_state: 'assigned',
-        },
-      ],
-    })
-    const view = createView(model, {canManage: false, peer_review_allocation_and_grading: true})
-
-    // When flag is enabled and assignment has a sub-assignment, peer reviews are handled as sub-assignments
-    const studentViewItem = view.$el.find('li.student-view')
-    expect(studentViewItem).toHaveLength(0)
-  })
-
-  test('renders StudentViewPeerReviews for legacy peer reviews when flag is enabled', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Peer Review Assignment',
-      assessment_requests: [
-        {
-          anonymous_id: 'abc123',
-          asset_id: 1,
-          user_id: 1,
-          workflow_state: 'assigned',
-        },
-      ],
-    })
-    const view = createView(model, {canManage: false, peer_review_allocation_and_grading: true})
-
-    // Legacy peer reviews (no sub-assignment) should still render even when flag is enabled
-    const studentViewItem = view.$el.find('li.student-view')
-    expect(studentViewItem).toHaveLength(1)
-  })
-
-  test('does not render StudentViewPeerReviews when no assessment requests', () => {
-    const model = buildAssignment({
-      id: 1,
-      title: 'Regular Assignment',
-      assessment_requests: [],
-    })
-    const view = createView(model, {canManage: false, peer_review_allocation_and_grading: false})
-
-    const studentViewItem = view.$el.find('li.student-view')
-    expect(studentViewItem).toHaveLength(0)
-  })
-
-  test('does not render StudentViewPeerReviews for teachers', () => {
-    fakeENV.setup({
-      current_user_roles: ['teacher'],
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-    const model = buildAssignment({
-      id: 1,
-      title: 'Peer Review Assignment',
-      // Teachers don't have assessment_requests on their assignments
-      assessment_requests: [],
-    })
-    const view = createView(model, {canManage: true, peer_review_allocation_and_grading: false})
-
-    // Teachers don't see the StudentViewPeerReviews component
-    const studentViewItem = view.$el.find('li.student-view')
-    expect(studentViewItem).toHaveLength(0)
-  })
-})
-
-describe('AssignmentListItemViewSpec - peer review sub-assignment rendering', () => {
-  beforeEach(() => {
-    fakeENV.setup({
-      current_user_roles: ['student'],
-      URLS: {assignment_sort_base_url: 'test'},
-    })
-  })
-
-  afterEach(() => {
-    fakeENV.teardown()
-    genTeardown()
-  })
-
-  test('displays peer review title with count', () => {
-    const model = buildAssignment({
-      id: 100,
-      name: 'Should not be displayed',
-      is_peer_review_assignment: true,
-      parent_assignment_name: 'French Revolution Essay',
-      parent_peer_review_count: 2,
-      points_possible: 5,
-      due_at: '2025-01-15T23:59:00Z',
-    })
-    const view = createView(model, {canManage: false, peer_review_allocation_and_grading: true})
-    expect(view.$('.ig-title').text().trim()).toBe('French Revolution Essay Peer Reviews (2)')
-  })
-
-  test('displays peer review icon', () => {
-    const model = buildAssignment({
-      id: 101,
-      is_peer_review_assignment: true,
-      parent_assignment_name: 'Test Assignment',
-      parent_peer_review_count: 3,
-    })
-    const view = createView(model, {canManage: false, peer_review_allocation_and_grading: true})
-    expect(view.$('.icon-peer-review')).toHaveLength(1)
-  })
-
-  test('displays peer review points', () => {
-    const model = buildAssignment({
-      id: 102,
-      is_peer_review_assignment: true,
-      parent_assignment_name: 'Test Assignment',
-      parent_peer_review_count: 2,
-      points_possible: 5,
-    })
-    const view = createView(model, {canManage: false, peer_review_allocation_and_grading: true})
-    expect(view.$('.js-score').text()).toContain('5 pts')
-  })
-
-  test('displays peer review due date', async () => {
-    const model = buildAssignment({
-      id: 103,
-      is_peer_review_assignment: true,
-      parent_assignment_name: 'Test Assignment',
-      parent_peer_review_count: 2,
-      due_at: '2025-01-15T23:59:00Z',
-    })
-    const view = createView(model, {canManage: false, peer_review_allocation_and_grading: true})
-
-    await act(async () => {
-      view.render()
-    })
-
-    const $mountPoint = view.$('[data-view=date-due]')
-    expect($mountPoint.text()).toContain('Due Jan 15 at 11:59pm')
   })
 })
 

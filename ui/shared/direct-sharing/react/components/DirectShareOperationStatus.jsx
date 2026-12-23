@@ -17,7 +17,7 @@
  */
 
 import React, {useRef, useState} from 'react'
-import {InlineAlert as CanvasInlineAlert} from '@instructure/platform-alerts'
+import {InlineAlert as CanvasInlineAlert} from '@canvas/alerts'
 import {Spinner} from '@instructure/ui-spinner'
 
 export default function DirectShareOperationStatus({promise, startingMsg, successMsg, errorMsg}) {

@@ -47,14 +47,6 @@ function standardAssignmentResponse() {
           lock_at: '2020-04-11T00:00:00Z',
           can_edit: true,
         },
-        {
-          id: 'override_1',
-          title: '2 students',
-          unlock_at: '2020-03-29T00:00:00Z',
-          due_at: '2020-03-30T00:00:00Z',
-          lock_at: '2020-04-21T00:00:00Z',
-          can_edit: true,
-        },
       ],
     },
     {
@@ -124,8 +116,8 @@ describe('Assignment Bulk Edit Dates - Default Due Time', () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait({
       defaultDueTime: '16:00:00',
     })
-    const dueAtInput = getAllByLabelText('Due At')[2]
-    const lockAtInput = getAllByLabelText('Available Until')[2]
+    const dueAtInput = getAllByLabelText('Due At')[1]
+    const lockAtInput = getAllByLabelText('Available Until')[1]
     const dueAtDate = '2020-04-01'
     const lockAtDate = '2020-04-02'
 
@@ -153,7 +145,7 @@ describe('Assignment Bulk Edit Dates - Default Due Time', () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait({
       defaultDueTime: '16:00:00',
     })
-    const dueAtInput = getAllByLabelText('Due At')[2]
+    const dueAtInput = getAllByLabelText('Due At')[1]
     const dueAtDate = '2020-04-01'
 
     changeAndBlurInput(dueAtInput, dueAtDate)
@@ -180,7 +172,7 @@ describe('Assignment Bulk Edit Dates - Default Due Time', () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait({
       defaultDueTime: '16:00:00',
     })
-    const dueAtInput = getAllByLabelText('Due At')[2]
+    const dueAtInput = getAllByLabelText('Due At')[1]
     const dueAtDate = '2020-04-01 11:11'
 
     changeAndBlurInput(dueAtInput, dueAtDate)

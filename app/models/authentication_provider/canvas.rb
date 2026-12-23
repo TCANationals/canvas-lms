@@ -27,51 +27,8 @@ class AuthenticationProvider::Canvas < AuthenticationProvider
     true
   end
 
-  def self.recognized_params
-    super + [:self_registration, :enable_captcha].freeze
-  end
-
-  def self.login_button?
-    false
-  end
-
   def auth_provider_filter
     [nil, self]
-  end
-
-  # Rename db field
-  def self_registration=(val)
-    case val
-    when "none"
-      self.jit_provisioning = false
-      self.auth_filter = nil
-    when "observer"
-      self.jit_provisioning = true
-      self.auth_filter = "observer"
-    when "all"
-      self.jit_provisioning = true
-      self.auth_filter = "all"
-    else
-      self.jit_provisioning = ::Canvas::Plugin.value_to_boolean(val)
-      self.auth_filter = jit_provisioning? ? "all" : nil
-    end
-  end
-
-  def self_registration
-    jit_provisioning? ? auth_filter : "none"
-  end
-
-  def enable_captcha=(val)
-    settings["enable_captcha"] = ::Canvas::Plugin.value_to_boolean(val)
-  end
-
-  def enable_captcha
-    if Account.site_admin.feature_enabled?(:default_recaptcha_registration_enable)
-      # Default to true, as nil != false
-      settings["enable_captcha"] != false
-    else
-      settings["enable_captcha"] == true
-    end
   end
 
   def slo?

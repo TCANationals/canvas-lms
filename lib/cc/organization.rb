@@ -73,9 +73,6 @@ module CC
             }
             @manifest.weblinks << link
             attributes[:identifierref] = link[:migration_id]
-          when "ContextExternalTool"
-            attributes[:identifierref] = attributes[:identifier]
-            attributes[:identifier] = create_key(ct, "module_item")
           end
           module_node.item(attributes) do |tag_node|
             tag_node.title ct.title

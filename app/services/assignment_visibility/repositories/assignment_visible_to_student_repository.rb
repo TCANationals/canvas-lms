@@ -195,40 +195,10 @@ module AssignmentVisibility
                          AND qt.tag_type = 'context_module'
                          AND qt.workflow_state <> 'deleted'
                          AND q.assignment_id IS NOT NULL
-                 ), discussion_topic_tags AS (
-                     SELECT
-                         d.assignment_id,
-                         dt.context_module_id
-                     FROM
-                         #{DiscussionTopic.quoted_table_name} AS d
-                         JOIN #{ContentTag.quoted_table_name} AS dt ON dt.content_id = d.id AND
-                         dt.content_type = 'DiscussionTopic'
-                     WHERE
-                         #{all_tags_filter_condition_sql(tag_type: "discussion", course_ids:, assignment_ids:)}
-                         AND dt.tag_type = 'context_module'
-                         AND dt.workflow_state <> 'deleted'
-                         AND d.assignment_id IS NOT NULL
-                 ), wiki_pages_tags AS (
-                     SELECT
-                         p.assignment_id,
-                         pt.context_module_id
-                     FROM
-                         #{WikiPage.quoted_table_name} AS p
-                         JOIN #{ContentTag.quoted_table_name} AS pt ON pt.content_id = p.id AND
-                         pt.content_type = 'WikiPage'
-                     WHERE
-                         #{all_tags_filter_condition_sql(tag_type: "page", course_ids:, assignment_ids:)}
-                         AND pt.tag_type = 'context_module'
-                         AND pt.workflow_state <> 'deleted'
-                         AND p.assignment_id IS NOT NULL
                  ), all_tags AS (
                      ( SELECT * FROM assignment_tags)
                      UNION ALL
                      ( SELECT * FROM quiz_tags)
-                     UNION ALL
-                     ( SELECT * FROM discussion_topic_tags)
-                     UNION ALL
-                     ( SELECT * FROM wiki_pages_tags)
                  )
           SQL
         end
@@ -321,9 +291,9 @@ module AssignmentVisibility
           when "assignment"
             query_conditions << "t.content_id IN (:assignment_id)" if assignment_ids
             query_conditions << "t.context_id IN (:course_id)" if course_ids
-          when "quiz", "discussion", "page"
-            query_conditions << "#{tag_type[0]}.assignment_id IN (:assignment_id)" if assignment_ids
-            query_conditions << "#{tag_type[0]}t.context_id IN (:course_id)" if course_ids
+          when "quiz"
+            query_conditions << "q.assignment_id IN (:assignment_id)" if assignment_ids
+            query_conditions << "qt.context_id IN (:course_id)" if course_ids
           end
 
           query_conditions.join(" AND ")

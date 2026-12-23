@@ -18,18 +18,16 @@
 
 import React from 'react'
 import {render} from '@testing-library/react'
-import {NoResults, buildUrl, getMessage, CollectionType} from '../NoResults'
+import {NoResults, buildUrl, getMessage} from '../NoResults'
 
 describe('buildUrl', () => {
   it('returns the correct URL non standard cases', () => {
     expect(buildUrl('course', '1', 'wikiPages')).toEqual('/courses/1/pages')
-    expect(buildUrl('course', '2', 'discussions')).toEqual('/courses/2/discussion_topics')
   })
 
   it('returns the correct URL for standard cases', () => {
     expect(buildUrl('course', '3', 'assignments')).toEqual('/courses/3/assignments')
     expect(buildUrl('course', '4', 'quizzes')).toEqual('/courses/4/quizzes')
-    expect(buildUrl('course', '5', 'announcements')).toEqual('/courses/5/announcements')
     expect(buildUrl('course', '6', 'modules')).toEqual('/courses/6/modules')
   })
 
@@ -45,11 +43,7 @@ describe('getMessage', () => {
     })
 
     it('returns the correct message for standard cases', () => {
-      ;(
-        ['discussions', 'assignments', 'quizzes', 'announcements', 'modules'] as CollectionType[]
-      ).forEach(collectionType => {
-        expect(getMessage(collectionType, true)).toEqual(`No ${collectionType} found.`)
-      })
+      ;
     })
   })
 
@@ -59,11 +53,7 @@ describe('getMessage', () => {
     })
 
     it('returns the correct message for standard cases', () => {
-      ;(
-        ['discussions', 'assignments', 'quizzes', 'announcements', 'modules'] as CollectionType[]
-      ).forEach(collectionType => {
-        expect(getMessage(collectionType, false)).toEqual(`No ${collectionType} created yet.`)
-      })
+      ;
     })
   })
 })

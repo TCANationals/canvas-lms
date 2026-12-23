@@ -19,16 +19,7 @@
 import formatMessage from '../format-message'
 import {closest, getData, setData} from './jqueryish_funcs'
 
-const MEDIA_COMMENT_THUMBNAIL_SIZES = {
-  normal: {width: 140, height: 100},
-  small: {width: 70, height: 50},
-}
-
-function createMediaCommentThumbnail(elem, size, keepOriginalText, kalturaSettings) {
-  // a lot of places in canvas rely on INST.kalturaSettings. Fallback if they are not provided
-  const kalturaSettings_ = kalturaSettings || window.INST?.kalturaSettings
-   
-  if (!kalturaSettings_) return console.log('Kaltura has not been enabled for this account')
+function createMediaCommentThumbnail(elem, size, keepOriginalText) {
   let idAttr, url
   const $link = elem
 
@@ -46,7 +37,6 @@ function createMediaCommentThumbnail(elem, size, keepOriginalText, kalturaSettin
     if (urlParams.has('no_preview') && urlParams.get('no_preview') !== 'false') return
   }
 
-  const dimensions = MEDIA_COMMENT_THUMBNAIL_SIZES[size] || MEDIA_COMMENT_THUMBNAIL_SIZES.normal
   const id =
     getData($link, 'media_comment_id') ||
     $link.getAttribute('data-media_comment_id') ||
@@ -68,14 +58,7 @@ function createMediaCommentThumbnail(elem, size, keepOriginalText, kalturaSettin
   }
 
   if (id) {
-    const domain = `https://${kalturaSettings_.resource_domain}`
-
-    const backgroundUrl =
-      `${domain}/p/${kalturaSettings_.partner_id}/thumbnail/entry_id/${id}/width/` +
-      `${dimensions.width}/height/${dimensions.height}/bgcolor/000000/type/2/vid_sec/5`
-
     const $thumbnail = document.createElement('span')
-    $thumbnail.setAttribute('style', `background-image: url(${backgroundUrl});`)
     $thumbnail.setAttribute('class', `media_comment_thumbnail media_comment_thumbnail-${size}`)
 
     const span1 = document.createElement('span')
@@ -119,7 +102,6 @@ export default function mediaCommentThumbnail(
   comment_element,
   size = 'normal',
   keepOriginalText,
-  kalturaSettings,
   jqueryData = undefined,
 ) {
   // defer each thumbnail generation till the next time through the event loop to not kill browser rendering,
@@ -129,7 +111,7 @@ export default function mediaCommentThumbnail(
       if (jqueryData) {
         Object.keys(jqueryData).forEach(k => setData(comment_element, k, jqueryData[k]))
       }
-      createMediaCommentThumbnail(comment_element, size, keepOriginalText, kalturaSettings)
+      createMediaCommentThumbnail(comment_element, size, keepOriginalText)
       resolve()
     }, 1),
   )

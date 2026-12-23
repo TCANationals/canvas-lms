@@ -30,11 +30,7 @@ export function formatMessages(text) {
 
 const CONTEXT_KEYS = Object.freeze([
   'name',
-  'selfSignup',
-  'groupLimit',
   'bySection',
-  'enableAutoLeader',
-  'autoLeaderType',
   'splitGroups',
   'createGroupCount',
   'createGroupMemberCount',

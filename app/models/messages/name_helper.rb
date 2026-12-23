@@ -41,36 +41,11 @@ module Messages
 
     private
 
-    def anonymized_name?(assignment)
-      anonymous = if assignment.quiz_lti?
-                    assignment.anonymous_participants?
-                  else
-                    assignment.anonymize_students?
-                  end
-      (author_asset? && !asset.can_read_author?(message_recipient, nil)) || (anonymous && source_user != message_recipient)
-    end
-
     def anonymized_user_name
-      # for anonymous discussions, just return the author name, since that is already anonymized
-      return asset.author_name if asset.is_a?(DiscussionEntry) && asset.discussion_topic.anonymous?
+      return I18n.t("Anonymous User") if author_asset? && !asset.can_read_author?(message_recipient, nil)
 
-      return asset.discussion_entry.author_name if asset.is_a?(Mention) && !anonymized_asset?
+      source_user&.short_name
 
-      return source_user&.short_name unless anonymized_asset?
-
-      anonymous_name = I18n.t("Anonymous User")
-
-      assignment = if user_asset?
-                     asset.assignment
-                   else
-                     asset.submission.assignment
-                   end
-
-      if anonymized_name?(assignment)
-        anonymous_name
-      else
-        source_user&.short_name
-      end
     end
 
     def source_user
@@ -86,34 +61,19 @@ module Messages
     end
 
     SOURCE_AUTHOR_NOTIFICATIONS = [
-      "Conversation Message",
       "Submission Comment",
       "Submission Comment For Teacher"
     ].freeze
 
     SOURCE_USER_NOTIFICATIONS = [
       "Assignment Submitted",
-      "Assignment Resubmitted",
-      "Discussion Mention",
-      "New Discussion Entry"
-    ].freeze
-
-    ANONYMIZED_NOTIFICATIONS = [
-      "Submission Comment",
-      "Submission Comment For Teacher",
-      "Assignment Submitted",
       "Assignment Resubmitted"
     ].freeze
-    private_constant :SOURCE_AUTHOR_NOTIFICATIONS, :SOURCE_USER_NOTIFICATIONS, :ANONYMIZED_NOTIFICATIONS
-
-    def anonymized_asset?
-      ANONYMIZED_NOTIFICATIONS.include?(notification_name) && (asset.respond_to?(:user) || asset.respond_to?(:recipient))
-    end
+    private_constant :SOURCE_AUTHOR_NOTIFICATIONS, :SOURCE_USER_NOTIFICATIONS
 
     def author_asset?
       SOURCE_AUTHOR_NOTIFICATIONS.include?(notification_name)
     end
-
     def user_asset?
       SOURCE_USER_NOTIFICATIONS.include?(notification_name)
     end

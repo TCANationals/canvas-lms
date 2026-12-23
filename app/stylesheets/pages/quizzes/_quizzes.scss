@@ -42,7 +42,7 @@ $answersSprite: url(/images/answers_sprite.png);
 // quiz index
 li.quiz {
   cursor: pointer;
-  .ellipses, i[class^=icon-]:not(.icon-publish):not(.icon-quiz):not(.icon-post-to-sis):not(.icon-lock):not(.icon-blueprint-lock) {
+  .ellipses, i[class^=icon-]:not(.icon-publish):not(.icon-quiz):not(.icon-lock) {
     color: darken($ic-color-neutral, 40);
   }
   .ig-title {
@@ -1802,25 +1802,6 @@ ul#quiz_versions {
           background-color: #eee;
         }
       }
-    }
-  }
-}
-
-#aligned_outcomes_list {
-  .outcome {
-    margin-bottom: 3px;
-    padding-bottom: 3px;
-    border-bottom: 1px dotted #ccc;
-    .short_description {
-      float: direction(left);
-      font-weight: bold;
-    }
-    .delete_outcome_link {
-      float: direction(right);
-    }
-    .content {
-      font-size: 0.8em;
-      padding-#{direction(left)}: 20px;
     }
   }
 }

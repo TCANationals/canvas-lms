@@ -79,15 +79,8 @@ export default class ToggleShowByView extends Backbone.View {
     const upcoming = []
 
     each(assignments, a => {
-      let group
       // @ts-expect-error
-      if (a.hasSubAssignments()) {
-        // @ts-expect-error
-        group = a.getCheckpointDateGroup()
-      } else {
-        // @ts-expect-error
-        group = a.getDateSortGroup()
-      }
+      const group = a.getDateSortGroup()
       switch (group) {
         case 'undated':
           undated.push(a)
@@ -153,14 +146,14 @@ export default class ToggleShowByView extends Backbone.View {
   // @ts-expect-error
   _sortAscending(assignments) {
     // @ts-expect-error
-    assignments.comparator = a => Date.parse(a.sortingDueAt())
+    assignments.comparator = a => Date.parse(a.dueAt())
     return assignments.sort()
   }
 
   // @ts-expect-error
   _sortDescending(assignments) {
     // @ts-expect-error
-    assignments.comparator = a => new Date() - Date.parse(a.sortingDueAt())
+    assignments.comparator = a => new Date() - Date.parse(a.dueAt())
     return assignments.sort()
   }
 

@@ -33,7 +33,6 @@ const cspSettingsResponse = {
   inherited: false,
   effective_whitelist: [],
   current_account_whitelist: [],
-  tools_whitelist: {},
 }
 
 const server = setupServer(

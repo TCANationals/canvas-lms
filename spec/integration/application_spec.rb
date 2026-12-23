@@ -206,6 +206,35 @@ describe "site-wide" do
   end
 
   context "csrf protection" do
+    it "rejects an error report posted without a CSRF token" do
+      enable_forgery_protection do
+        course_with_teacher_logged_in(active_all: true)
+        post "/error_reports", params: { error: { subject: "unverified feedback" } }, xhr: true
+        expect(response).to have_http_status :unprocessable_content
+        expect(ErrorReport.where(subject: "unverified feedback")).not_to exist
+      end
+    end
+
+    it "rejects a user lookup posted without a CSRF token" do
+      enable_forgery_protection do
+        course_with_teacher_logged_in(active_all: true)
+        post "/courses/#{@course.id}/user_lists.json", params: { user_list: "student@example.com" }, xhr: true
+        expect(response).to have_http_status :unprocessable_content
+      end
+    end
+
+    it "rejects a quiz backup without a CSRF token even with a submission token" do
+      enable_forgery_protection do
+        course_with_student_logged_in(active_all: true)
+        quiz_model(course: @course)
+        submission = @quiz.generate_submission(@student)
+        post "/courses/#{@course.id}/quizzes/#{@quiz.id}/submissions/backup",
+             params: { validation_token: submission.validation_token, question_1: "unverified" }, xhr: true
+        expect(response).to have_http_status :unprocessable_content
+        expect(submission.reload.submission_data[:question_1]).to be_nil
+      end
+    end
+
     it "returns a real status code for csrf errors" do
       enable_forgery_protection do
         course_with_teacher

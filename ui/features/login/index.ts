@@ -20,7 +20,6 @@ import $ from 'jquery'
 import ready from '@instructure/ready'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import htmlEscape from '@instructure/html-escape'
-import {loadSignupDialog} from '@canvas/signup-dialog'
 import 'jquery-fancy-placeholder' /* fancyPlaceholder */
 import '@canvas/jquery/jquery.instructure_forms' /* formSubmit, getFormData, formErrors, errorBox */
 import '@canvas/loading-image'
@@ -29,19 +28,6 @@ import '@canvas/rails-flash-notifications'
 const I18n = createI18nScope('pseudonyms.login')
 
 ready(() => {
-  $('#coenrollment_link').click(function (event) {
-    event.preventDefault()
-    const template = $(this).data('template')
-    const path = $(this).data('path')
-    loadSignupDialog
-      .then((signupDialog: (id: string, title: string, path: string) => void) => {
-        signupDialog(template, I18n.t('parent_signup', 'Parent Signup'), path)
-      })
-      .catch((error: Error) => {
-        throw new Error('Failed to load signup dialog', error)
-      })
-  })
-
   $('.field-with-fancyplaceholder input').fancyPlaceholder()
   $('#forgot_password_form').formSubmit({
     object_name: 'pseudonym_session',

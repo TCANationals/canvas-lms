@@ -46,38 +46,6 @@ describe WikiPagesController do
     expect(response.body).not_to include(@wiki_page.body)
   end
 
-  it "links correctly in the breadcrumbs for group wikis" do
-    course_with_teacher_logged_in(active_all: true, user: user_with_pseudonym)
-    group_category = @course.group_categories.build(name: "mygroup")
-    @group = Group.create!(name: "group1", group_category:, context: @course)
-    @wiki_page = @group.wiki_pages.create title: "hello", body: "This is a wiki page."
-
-    def test_page(url)
-      get url
-      expect(response).to be_successful
-
-      html = Nokogiri::HTML5(response.body)
-      html.css("#breadcrumbs a").each do |link|
-        href = link.attr("href")
-        next if href == "/"
-
-        expect(href).to match %r{/groups/#{@group.id}}
-      end
-    end
-
-    test_page("/groups/#{@group.id}/#{@group.wiki.path}/hello")
-    test_page("/groups/#{@group.id}/#{@group.wiki.path}/hello/revisions")
-  end
-
-  it "works with account group wiki pages" do
-    group = Account.default.groups.create!
-    group.add_user(@user)
-    group_page = group.wiki_pages.create!(title: "ponies5ever", body: "")
-
-    get "/groups/#{group.id}/pages/#{group_page.url}"
-    expect(response).to be_successful
-  end
-
   context "draft state forwarding" do
     before do
       @wiki_page = create_page title: "a-page", body: "body"

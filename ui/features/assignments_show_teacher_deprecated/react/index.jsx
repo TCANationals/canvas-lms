@@ -28,7 +28,6 @@ export default function renderAssignmentsApp(env, elt) {
     <ApolloProvider client={client}>
       <TeacherQuery
         assignmentLid={ENV.ASSIGNMENT_ID.toString()}
-        messageAttachmentUploadFolderId={null} // This needs to be defined before this view can be enabled
       />
     </ApolloProvider>,
     elt,

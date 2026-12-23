@@ -31,13 +31,12 @@ class Quizzes::Quiz < ApplicationRecord
   include ContextModuleItem
   include DatesOverridable
   include SearchTermHelper
-  include Plannable
   include Canvas::DraftStateValidations
   include LockedFor
   include LinkedAttachmentHandler
 
   attr_readonly :context_id, :context_type
-  attr_accessor :notify_of_update, :saved_by, :saved_by_new_quizzes_migration
+  attr_accessor :notify_of_update, :saved_by
 
   has_many :quiz_questions, -> { order(:position) }, dependent: :destroy, class_name: "Quizzes::QuizQuestion", inverse_of: :quiz
   has_many :quiz_submissions, dependent: :destroy, class_name: "Quizzes::QuizSubmission"
@@ -50,9 +49,6 @@ class Quizzes::Quiz < ApplicationRecord
   belongs_to :assignment, inverse_of: :quiz, class_name: "AbstractAssignment"
   belongs_to :assignment_group
   belongs_to :root_account, class_name: "Account"
-  has_many :ignores, as: :asset
-  has_one :master_content_tag, class_name: "MasterCourses::MasterContentTag", inverse_of: :quiz
-  has_one :estimated_duration, dependent: :destroy, inverse_of: :quiz
 
   validates :description, length: { maximum: maximum_long_text_length, allow_blank: true }
   validates :title, length: { maximum: maximum_string_length, allow_nil: true }
@@ -69,7 +65,6 @@ class Quizzes::Quiz < ApplicationRecord
   }
   sanitize_field :description, CanvasSanitize::SANITIZE
   copy_authorized_links(:description) { [context, nil] }
-  validates_with HorizonValidators::QuizzesValidator, if: -> { context.is_a?(Course) && context.horizon_course? }
 
   before_save :generate_quiz_data_on_publish, if: :workflow_state_changed?
   before_save :build_assignment
@@ -79,10 +74,6 @@ class Quizzes::Quiz < ApplicationRecord
   after_save :clear_availability_cache
   after_save :touch_context
   after_save :regrade_if_published
-  # We currently only create LORs for quizzes that are assignments. If we change the quiz_type,
-  # we should destroy or restore the results appropriately
-  after_save :destroy_learning_outcome_results, if: -> { saved_change_to_quiz_type?(from: "assignment") }
-  after_save :restore_learning_outcome_results, if: -> { saved_change_to_quiz_type?(to: "assignment") }
   serialize :quiz_data
 
   simply_versioned versioned_associations: [:attachment_associations]
@@ -97,34 +88,6 @@ class Quizzes::Quiz < ApplicationRecord
   after_save :link_assignment_overrides, if: :new_assignment_id?
 
   resolves_root_account through: :context
-
-  include MasterCourses::Restrictor
-
-  restrict_columns :content, [:title, :description]
-  restrict_columns :settings, %i[
-    quiz_type
-    assignment_group_id
-    shuffle_answers
-    time_limit
-    disable_timer_autosubmission
-    anonymous_submissions
-    scoring_policy
-    allowed_attempts
-    hide_results
-    one_time_results
-    show_correct_answers
-    show_correct_answers_last_attempt
-    show_correct_answers_at
-    hide_correct_answers_at
-    one_question_at_a_time
-    cant_go_back
-    access_code
-    ip_filter
-    require_lockdown_browser
-    require_lockdown_browser_for_results
-  ]
-  restrict_assignment_columns
-  restrict_columns :state, [:workflow_state]
 
   has_many :attachment_associations, as: :context, inverse_of: :context
   def self.html_fields
@@ -155,7 +118,7 @@ class Quizzes::Quiz < ApplicationRecord
     end
     self.scoring_policy = "keep_highest" if scoring_policy.nil?
     self.ip_filter = nil if ip_filter && ip_filter.strip.empty?
-    if !available? && !survey? && !saved_by_new_quizzes_migration
+    if !available? && !survey?
       self.points_possible = current_points_possible
     end
     self.title = t("#quizzes.quiz.default_title", "Unnamed Quiz") if title.blank?
@@ -165,10 +128,6 @@ class Quizzes::Quiz < ApplicationRecord
       @old_assignment_id = assignment_id_was
       @assignment_to_set = assignment
       self.assignment_id = nil
-    end
-
-    unless require_lockdown_browser
-      self.require_lockdown_browser_for_results = false
     end
 
     self.assignment_group_id ||= assignment.assignment_group_id if assignment
@@ -181,11 +140,8 @@ class Quizzes::Quiz < ApplicationRecord
       disable_timer_autosubmission
       could_be_locked
       anonymous_submissions
-      require_lockdown_browser
-      require_lockdown_browser_for_results
       one_question_at_a_time
       cant_go_back
-      require_lockdown_browser_monitor
       only_visible_to_overrides
       one_time_results
       show_correct_answers_last_attempt
@@ -323,7 +279,6 @@ class Quizzes::Quiz < ApplicationRecord
     self.deleted_at = Time.now.utc
     res = save!
     if for_assignment? && !assignment.deleted?
-      assignment.skip_downstream_changes! if @skip_downstream_changes
       assignment.destroy
     end
     res
@@ -450,18 +405,6 @@ class Quizzes::Quiz < ApplicationRecord
     quiz_submissions.each(&:save!)
   end
 
-  def update_learning_outcome_results(state)
-    LearningOutcomeResult.for_associated_asset(self).update_all(workflow_state: state, updated_at: Time.zone.now)
-  end
-
-  def destroy_learning_outcome_results
-    delay_if_production.update_learning_outcome_results("deleted")
-  end
-
-  def restore_learning_outcome_results
-    delay_if_production.update_learning_outcome_results("active")
-  end
-
   def destroy_related_submissions
     quiz_submissions.each do |qs|
       submission = qs.submission
@@ -474,10 +417,7 @@ class Quizzes::Quiz < ApplicationRecord
   def update_assignment
     delay_if_production.set_unpublished_question_count if id
     if !assignment_id && @old_assignment_id
-      context_module_tags.preload(context_module: :content_tags).find_each do |cmt|
-        cmt.confirm_valid_module_requirements
-        cmt.update_course_pace_module_items
-      end
+      context_module_tags.preload(context_module: :content_tags).find_each(&:confirm_valid_module_requirements)
     end
     if !graded? && (@old_assignment_id || last_assignment_id)
       ::Assignment.where(
@@ -519,13 +459,11 @@ class Quizzes::Quiz < ApplicationRecord
       end
       @notify_of_update = a.will_save_change_to_workflow_state? && a.published? unless defined?(@notify_of_update)
       a.notify_of_update = @notify_of_update
-      a.mark_as_importing!(@importing_migration) if @importing_migration
       a.without_versioning do
         @notify_of_update ? a.save : a.save_without_broadcasting!
       end
       self.assignment_id = a.id
       Quizzes::Quiz.where(id: self).update_all(assignment_id: a.id)
-      context_module_tags.find_each(&:update_course_pace_module_items)
     end
   end
 
@@ -816,7 +754,7 @@ class Quizzes::Quiz < ApplicationRecord
     if opts[:persist] != false
       self.quiz_data = data
 
-      unless survey? || saved_by_new_quizzes_migration
+      unless survey?
         possible = self.class.count_points_possible(data)
         self.points_possible = [possible, 0].max
       end
@@ -859,8 +797,8 @@ class Quizzes::Quiz < ApplicationRecord
 
       quiz_for_user = overridden_for(user)
 
-      unlock_time_not_yet_reached = quiz_for_user.unlock_at && quiz_for_user.unlock_at > Time.zone.now && !context.enable_course_paces?
-      lock_time_already_occurred = quiz_for_user.lock_at && quiz_for_user.lock_at <= Time.zone.now && !context.enable_course_paces?
+      unlock_time_not_yet_reached = quiz_for_user.unlock_at && quiz_for_user.unlock_at > Time.zone.now
+      lock_time_already_occurred = quiz_for_user.lock_at && quiz_for_user.lock_at <= Time.zone.now
       locked = false
       lock_info = { object: quiz_for_user }
       if unlock_time_not_yet_reached
@@ -871,7 +809,7 @@ class Quizzes::Quiz < ApplicationRecord
         locked = assignment_lock
       elsif (module_lock = locked_by_module_item?(user, opts))
         locked = lock_info.merge({ module: module_lock.context_module })
-      elsif !context.try_rescue(:is_public) && !context.grants_right?(user, :participate_as_student) && !opts[:is_observer]
+      elsif !context.try_rescue(:is_public) && !context.grants_right?(user, :participate_as_student)
         locked = lock_info.merge({ missing_permission: :participate_as_student.to_s })
       end
 
@@ -1090,36 +1028,12 @@ class Quizzes::Quiz < ApplicationRecord
     end
   end
 
-  def post_to_sis=(post_to_sis)
-    return unless assignment
-
-    assignment.post_to_sis = post_to_sis
-  end
-
-  def post_to_sis?
-    assignment&.post_to_sis
-  end
-
   def unpublished_changes?
     last_edited_at && published_at && last_edited_at > published_at
   end
 
   def has_student_submissions?
     quiz_submissions.not_settings_only.where.not(user_id: nil).exists?
-  end
-
-  # clear out all questions so that the quiz can be replaced. this is currently
-  # used by the respondus API.
-  # returns false if the quiz can't be safely replaced, for instance if anybody
-  # has taken the quiz.
-  def clear_for_replacement
-    return false if has_student_submissions?
-
-    self.question_count = 0
-    quiz_questions.active.map(&:destroy)
-    quiz_groups.destroy_all
-    self.quiz_data = nil
-    true
   end
 
   def self.process_migration(data, migration, question_data)
@@ -1205,53 +1119,36 @@ class Quizzes::Quiz < ApplicationRecord
     end
   }
 
-  # Return all quizzes and their active overrides where either the
-  # quiz or one of its overrides is due between start and ending.
-  scope :due_between_with_overrides, lambda { |start, ending|
-    joins("LEFT OUTER JOIN #{AssignmentOverride.quoted_table_name} assignment_overrides
-          ON assignment_overrides.quiz_id = quizzes.id")
-      .group("quizzes.id")
-      .where('quizzes.due_at BETWEEN ? AND ?
-          OR assignment_overrides.due_at_overridden AND
-          assignment_overrides.due_at BETWEEN ? AND ?',
-             start,
-             ending,
-             start,
-             ending)
-  }
+  scope :due_between_with_overrides, ->(start, ending) { where(due_at: start..ending) }
 
   scope :ungraded_with_user_due_date, lambda { |user|
-    from("(WITH overrides AS (
-          SELECT DISTINCT ON (o.quiz_id, o.user_id) *
-          FROM (
-            SELECT ao.quiz_id, aos.user_id, ao.due_at, ao.due_at_overridden, 1 AS priority
-            FROM #{AssignmentOverride.quoted_table_name} ao
-            INNER JOIN #{AssignmentOverrideStudent.quoted_table_name} aos ON ao.id = aos.assignment_override_id AND ao.set_type = 'ADHOC'
-            WHERE aos.user_id = #{User.connection.quote(user.id_for_database)}
-              AND ao.workflow_state = 'active'
-              AND aos.workflow_state <> 'deleted'
-            UNION
-            SELECT ao.quiz_id, e.user_id, ao.due_at, ao.due_at_overridden, 1 AS priority
-            FROM #{AssignmentOverride.quoted_table_name} ao
-            INNER JOIN #{Enrollment.quoted_table_name} e ON e.course_section_id = ao.set_id AND ao.set_type = 'CourseSection'
-            WHERE e.user_id = #{User.connection.quote(user.id_for_database)}
-              AND e.workflow_state NOT IN ('rejected', 'deleted', 'inactive')
-              AND ao.workflow_state = 'active'
-            UNION
-            SELECT q.id, e.user_id, q.due_at, FALSE as due_at_overridden, 2 AS priority
-            FROM #{Quizzes::Quiz.quoted_table_name} q
-            INNER JOIN #{Enrollment.quoted_table_name} e ON e.course_id = q.context_id
-            WHERE e.workflow_state NOT IN ('rejected', 'deleted', 'inactive')
-              AND e.type in ('StudentEnrollment', 'StudentViewEnrollment')
-              AND e.user_id = #{User.connection.quote(user.id_for_database)}
-              AND q.assignment_id IS NULL
-              AND NOT q.only_visible_to_overrides
-          ) o
-          ORDER BY o.user_id ASC, o.quiz_id ASC, priority ASC, o.due_at_overridden DESC, o.due_at DESC NULLS FIRST
+    from("(WITH visible AS (
+          SELECT ao.quiz_id
+          FROM #{AssignmentOverride.quoted_table_name} ao
+          INNER JOIN #{AssignmentOverrideStudent.quoted_table_name} aos ON ao.id = aos.assignment_override_id AND ao.set_type = 'ADHOC'
+          WHERE aos.user_id = #{User.connection.quote(user.id_for_database)}
+            AND ao.workflow_state = 'active'
+            AND aos.workflow_state <> 'deleted'
+          UNION
+          SELECT ao.quiz_id
+          FROM #{AssignmentOverride.quoted_table_name} ao
+          INNER JOIN #{Enrollment.quoted_table_name} e ON e.course_section_id = ao.set_id AND ao.set_type = 'CourseSection'
+          WHERE e.user_id = #{User.connection.quote(user.id_for_database)}
+            AND e.workflow_state NOT IN ('rejected', 'deleted', 'inactive')
+            AND ao.workflow_state = 'active'
+          UNION
+          SELECT q.id
+          FROM #{Quizzes::Quiz.quoted_table_name} q
+          INNER JOIN #{Enrollment.quoted_table_name} e ON e.course_id = q.context_id
+          WHERE e.workflow_state NOT IN ('rejected', 'deleted', 'inactive')
+            AND e.type in ('StudentEnrollment', 'StudentViewEnrollment')
+            AND e.user_id = #{User.connection.quote(user.id_for_database)}
+            AND q.assignment_id IS NULL
+            AND NOT q.only_visible_to_overrides
         )
-        SELECT CASE WHEN overrides.due_at_overridden THEN overrides.due_at ELSE q.due_at END as user_due_date, q.*
+        SELECT q.due_at AS user_due_date, q.*
         FROM #{Quizzes::Quiz.quoted_table_name} q
-        INNER JOIN overrides ON overrides.quiz_id = q.id) as quizzes")
+        INNER JOIN visible ON visible.quiz_id = q.id) as quizzes")
       .select(arel.projections, "user_due_date").not_for_assignment
   }
 
@@ -1260,33 +1157,11 @@ class Quizzes::Quiz < ApplicationRecord
       .where(user_due_date: start..ending)
   }
 
-  # Return quizzes (up to limit) that do not have any submissions
-  scope :need_submitting_info, lambda { |user_id, limit|
-    where("(SELECT COUNT(id) FROM #{Quizzes::QuizSubmission.quoted_table_name}
-            WHERE quiz_id = quizzes.id
-            AND workflow_state = 'complete'
-            AND user_id = ?) = 0",
-          user_id)
-      .limit(limit)
-      .order("quizzes.due_at")
-      .preload(:context)
-  }
-
   scope :not_locked, lambda {
     where("(quizzes.unlock_at IS NULL OR quizzes.unlock_at<:now) AND (quizzes.lock_at IS NULL OR quizzes.lock_at>:now)",
           now: Time.zone.now)
   }
 
-  scope :not_ignored_by, lambda { |user, purpose|
-    where.not(Ignore.where(asset_type: "Quizzes::Quiz",
-                           user_id: user,
-                           purpose:).where("asset_id=quizzes.id")
-                       .arel.exists)
-  }
-
-  def peer_reviews_due_at
-    nil
-  end
 
   def submission_action_string
     t :submission_action_take_quiz, "Take %{title}", title:
@@ -1294,38 +1169,6 @@ class Quizzes::Quiz < ApplicationRecord
 
   def teachers
     context.teacher_enrollments.current.map(&:user)
-  end
-
-  def self.lockdown_browser_plugin_enabled?
-    Canvas::Plugin.all_for_tag(:lockdown_browser).any? { |p| Canvas::Plugin.value_to_boolean(p.settings[:enabled]) }
-  end
-
-  def lockdown_browser_use_lti_tool?
-    Canvas::Plugin.all_for_tag(:lockdown_browser).any? { |p| Canvas::Plugin.value_to_boolean(p.settings[:use_lti_tool]) }
-  end
-
-  def require_lockdown_browser
-    self[:require_lockdown_browser] && Quizzes::Quiz.lockdown_browser_plugin_enabled?
-  end
-
-  alias_method :require_lockdown_browser?, :require_lockdown_browser
-
-  def require_lockdown_browser_for_results
-    require_lockdown_browser &&
-      self[:require_lockdown_browser_for_results] &&
-      Quizzes::Quiz.lockdown_browser_plugin_enabled?
-  end
-
-  alias_method :require_lockdown_browser_for_results?, :require_lockdown_browser_for_results
-
-  def require_lockdown_browser_monitor
-    self[:require_lockdown_browser_monitor] && Quizzes::Quiz.lockdown_browser_plugin_enabled?
-  end
-
-  alias_method :require_lockdown_browser_monitor?, :require_lockdown_browser_monitor
-
-  def lockdown_browser_monitor_data
-    self[:lockdown_browser_monitor_data]
   end
 
   def self.non_shuffled_questions
@@ -1490,22 +1333,10 @@ class Quizzes::Quiz < ApplicationRecord
     assignment&.submission_for_student(student)&.excused?
   end
 
-  def is_module_item?
-    context_module_tags.present?
-  end
-
   def due_for_any_student_in_closed_grading_period?(periods = nil)
-    return false unless due_at || has_overrides?
+    return false unless due_at
 
-    periods ||= GradingPeriod.for(course)
-    due_in_closed_period =
-      !only_visible_to_overrides &&
-      GradingPeriodHelper.date_in_closed_grading_period?(due_at, periods)
-    due_in_closed_period ||= active_assignment_overrides.any? do |override|
-      GradingPeriodHelper.date_in_closed_grading_period?(override.due_at, periods)
-    end
-
-    due_in_closed_period
+    GradingPeriodHelper.date_in_closed_grading_period?(due_at, periods || GradingPeriod.for(course))
   end
 
   delegate :feature_enabled?, to: :context
@@ -1543,10 +1374,6 @@ class Quizzes::Quiz < ApplicationRecord
       end
     end
     filters
-  end
-
-  def anonymize_students?
-    assignment.present? && assignment.anonymize_students?
   end
 
   def self.class_names
@@ -1589,7 +1416,4 @@ class Quizzes::Quiz < ApplicationRecord
     context_students
   end
 
-  # This alias exists to handle cases where a method that expects an
-  # Assignment is instead passed a quiz (e.g., Submission#submission_zip).
-  alias_attribute :anonymous_grading?, :anonymous_submissions
 end

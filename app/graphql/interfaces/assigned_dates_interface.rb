@@ -32,15 +32,6 @@ module Interfaces
           description: "Standardized date hash visible to current user"
 
     def assigned_to_dates
-      # For graded discussions, use the assignment's dates; for ungraded discussions, return nil
-      if object.is_a?(DiscussionTopic)
-        return nil unless object.graded?
-
-        return Loaders::DatesOverridableLoader.for.load(object.assignment).then do |preloaded_assignment|
-          preloaded_assignment&.dates_hash_visible_to(current_user)
-        end
-      end
-
       Loaders::DatesOverridableLoader.for.load(object).then do |preloaded_object|
         preloaded_object.dates_hash_visible_to(current_user)
       end

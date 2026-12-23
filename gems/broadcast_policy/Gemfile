@@ -7,7 +7,5 @@ source "https://rubygems.org"
 # development dependencies will be added by default to the :development group.
 gemspec
 
-eval_gemfile("../gemfile_prefix.rb")
-
 gem "debug"
 gem "rspec", "~> 3.12"

@@ -17,105 +17,42 @@
  */
 
 import React from 'react'
-import $ from 'jquery'
-import {render} from '@testing-library/react'
+import {render, screen, within} from '@testing-library/react'
+import {MemoryRouter} from 'react-router-dom'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
+import fakeENV from '@canvas/test-utils/fakeENV'
 import {setGradebookOptions, setupCanvasQueries} from './fixtures'
-// import EnhancedIndividualGradebookWrapper from '../EnhancedIndividualGradebookWrapper'
-import axios from 'axios'
-import {BrowserRouter, Route, Routes} from 'react-router-dom'
-import * as ReactRouterDom from 'react-router-dom'
-import {type Mocked} from 'vitest'
+import EnhancedIndividualGradebookWrapper from '../EnhancedIndividualGradebookWrapper'
 
-// Stub component to avoid loading EnhancedIndividualGradebookWrapper and its dependencies
-const EnhancedIndividualGradebookWrapper = () => {
-  const outcomeGradebookEnabled = (window.ENV as any)?.GRADEBOOK_OPTIONS?.outcome_gradebook_enabled
-  return outcomeGradebookEnabled ? (
-    <div data-testid="learning-mastery-tabs-view">Learning Mastery Tabs View</div>
-  ) : (
-    <div data-testid="enhanced-individual-gradebook">Enhanced Individual Gradebook</div>
-  )
-}
-
-vi.mock('axios') // mock axios for final grade override helper API call
-vi.mock('@canvas/do-fetch-api-effect/apiRequest', () => ({
-  executeApiRequest: vi.fn(),
-}))
-vi.mock('@canvas/outcome-gradebook-grid', () => ({
-  default: {
-    Math: {
-      mean: vi.fn(),
-      max: vi.fn(),
-      min: vi.fn(),
-      cnt: vi.fn(),
-    },
-  },
+vi.mock('@canvas/grading/FinalGradeOverrideApi', () => ({
+  getFinalGradeOverrides: async () => ({finalGradeOverrides: {}}),
 }))
 
-const mockedAxios = axios as Mocked<typeof axios>
-
-const mockSearchParams = (defaultSearchParams = {}) => {
-  const setSearchParamsMock = vi.fn()
-  const searchParamsMock = new URLSearchParams(defaultSearchParams)
-  vi
-    .spyOn(ReactRouterDom, 'useSearchParams')
-    .mockReturnValue([searchParamsMock, setSearchParamsMock])
-  return {searchParamsMock, setSearchParamsMock}
-}
-
-describe('Enhanced Individual Wrapper Gradebook', () => {
+describe('EnhancedIndividualGradebookWrapper', () => {
   beforeEach(() => {
-    ;(window.ENV as any) = setGradebookOptions()
-    window.ENV.FEATURES = {instui_nav: true}
-    mockedAxios.get.mockResolvedValue({
-      data: [],
-    })
-    $.subscribe = vi.fn()
-
+    fakeENV.setup({...setGradebookOptions(), FEATURES: {instui_nav: true}})
     setupCanvasQueries()
-    mockSearchParams()
   })
+
   afterEach(() => {
-    vi.clearAllMocks()
+    fakeENV.teardown()
   })
 
-  const renderEnhancedIndividualGradebookWrapper = (mockOverrides = []) => {
-    return render(
-      <BrowserRouter basename="">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <MockedQueryProvider>
-                <EnhancedIndividualGradebookWrapper />
-              </MockedQueryProvider>
-            }
-          />
-        </Routes>
-      </BrowserRouter>,
+  it('opens individual grading with student and assignment selectors', async () => {
+    render(
+      <MemoryRouter>
+        <MockedQueryProvider>
+          <EnhancedIndividualGradebookWrapper />
+        </MockedQueryProvider>
+      </MemoryRouter>,
     )
-  }
 
-  it('renders the enhanced individual gradebook when outcome_gradebook_enabled is false', async () => {
-    const {queryByTestId} = renderEnhancedIndividualGradebookWrapper()
-    const assignmentTabSelect = queryByTestId('enhanced-individual-gradebook')
-    expect(assignmentTabSelect).toBeInTheDocument()
-
-    expect(queryByTestId('learning-mastery-tabs-view')).not.toBeInTheDocument()
-  })
-
-  it('renders the learning_mastery_tabs view when outcome_gradebook_enabled is true', async () => {
-    ;(window.ENV as any) = setGradebookOptions({outcome_gradebook_enabled: true})
-    window.ENV.FEATURES = {instui_nav: true}
-    mockedAxios.get.mockResolvedValue({
-      data: [],
-    })
-    $.subscribe = vi.fn()
-
-    const {queryByTestId} = renderEnhancedIndividualGradebookWrapper()
-    const learningMasterTabSelect = queryByTestId('learning-mastery-tabs-view')
-    expect(learningMasterTabSelect).toBeInTheDocument()
-
-    expect(queryByTestId('enhanced-individual-gradebook')).not.toBeInTheDocument()
+    expect(
+      await screen.findByText('Select a student and an assignment to view and edit grades.'),
+    ).toBeInTheDocument()
+    const student = within(screen.getByTestId('content-selection-student'))
+    const assignment = within(screen.getByTestId('content-selection-assignment'))
+    expect(await student.findByText('No Student Selected')).toBeInTheDocument()
+    expect(await assignment.findByText('No Assignment Selected')).toBeInTheDocument()
   })
 })

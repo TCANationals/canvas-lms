@@ -37,10 +37,6 @@ class CourseForMenuPresenter
   def to_h
     position = @user.dashboard_positions[course.asset_string]
 
-    observee = if course.primary_enrollment_type == "ObserverEnrollment"
-                 ObserverEnrollment.observed_students(course, @user)&.keys&.map(&:name)&.join(", ")
-               end
-
     {
       longName: "#{course.name} - #{course.short_name}",
       shortName: course.nickname_for(@user),
@@ -52,14 +48,12 @@ class CourseForMenuPresenter
       subtitle:,
       enrollmentState: course.primary_enrollment_state,
       enrollmentType: course.primary_enrollment_type,
-      observee:,
       id: course.id,
       isFavorited: course.favorite_for_user?(@user),
       isK5Subject: course.elementary_subject_course?,
       isHomeroom: course.homeroom_course,
       useClassicFont: course.account.use_classic_font_in_k5?,
       canManage: course.grants_right?(@user, :manage_course_content_edit),
-      canReadAnnouncements: course.grants_right?(@user, :read_announcements),
       image: course.image,
       color: course.elementary_enabled? ? course.course_color : nil,
       position: position.presence&.to_i,
@@ -76,7 +70,6 @@ class CourseForMenuPresenter
                                        include_external: false,
                                        include_hidden_unused: false,
                                      })
-        tabs = tabs.reject { |tab| tab[:id] == Course::TAB_YOUTUBE_MIGRATION }
         hash[:links] = tabs.map do |tab|
           presenter = SectionTabPresenter.new(tab, course)
           presenter.to_h

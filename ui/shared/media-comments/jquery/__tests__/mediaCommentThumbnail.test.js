@@ -26,12 +26,6 @@ describe('mediaCommentThumbnail', () => {
   let $fixtures
 
   beforeEach(() => {
-    window.INST = window.INST || {}
-    window.INST.kalturaSettings = {
-      resource_domain: 'example.com',
-      partner_id: '12345',
-    }
-
     $fixtures = document.createElement('div')
     $fixtures.id = 'fixtures'
     document.body.appendChild($fixtures)
@@ -51,19 +45,7 @@ describe('mediaCommentThumbnail', () => {
   })
 
   afterEach(() => {
-    window.INST.kalturaSettings = null
     document.body.removeChild($fixtures)
-  })
-
-  it('creates a thumbnail span with a background image URL generated from kaltura settings and media id', async () => {
-    // emulating the call from enhanceUserContent() in instructure.js
-    $('.instructure_inline_media_comment', '#fixtures').mediaCommentThumbnail('normal')
-    await awhile()
-    expect($('.media_comment_thumbnail', '#fixtures')).toHaveLength(1)
-    const bgImage = $('.media_comment_thumbnail', '#fixtures').first().css('background-image')
-    expect(bgImage).toContain(
-      `https://example.com/p/12345/thumbnail/entry_id/23/width/140/height/100/bgcolor/000000/type/2/vid_sec/5`,
-    )
   })
 
   it('creates screenreader text describing media comment', async () => {

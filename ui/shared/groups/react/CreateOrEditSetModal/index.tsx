@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useEffect, useRef, useReducer, useState} from 'react'
+import React, {useEffect, useRef, useReducer} from 'react'
 import type {Root} from 'react-dom/client'
 import {render} from '@canvas/react'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -25,13 +25,11 @@ import {View} from '@instructure/ui-view'
 import {Heading} from '@instructure/ui-heading'
 import {Button, CloseButton} from '@instructure/ui-buttons'
 import {Spinner} from '@instructure/ui-spinner'
-import {showFlashError, showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashError, showFlashSuccess} from '@canvas/alerts'
 import {GroupContext, SPLIT, API_STATE, stateToContext} from './context'
 
 import {GroupSetName} from './GroupSetName'
-import {SelfSignup} from './SelfSignup'
 import {GroupStructure} from './GroupStructure'
-import {Leadership} from './Leadership'
 import {AssignmentProgress} from './AssignmentProgress'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {Responsive} from '@instructure/ui-responsive'
@@ -40,14 +38,10 @@ const I18n = createI18nScope('groups')
 
 interface State {
   name: string
-  selfSignup: boolean
   bySection: boolean
   splitGroups: string
   createGroupCount: string
-  groupLimit: string
   createGroupMemberCount: string
-  enableAutoLeader: boolean
-  autoLeaderType: string
   apiState: number
   errors: {
     name?: string
@@ -61,7 +55,6 @@ interface CreateOrEditSetModalProps {
   studentSectionCount?: number
   context?: string
   contextId?: string
-  allowSelfSignup: boolean
   mockApi?: typeof doFetchApi
 }
 
@@ -75,24 +68,17 @@ type Action =
       to: {
         createGroupCount: string
         createGroupMemberCount: string
-        groupLimit: string
         splitGroups: string
         bySection: boolean
       }
     }
-  | {ev: 'selfsignup-change'; to: {selfSignup: boolean; bySection: boolean}}
-  | {ev: 'leadership-change'; to: {enableAutoLeader: boolean; autoLeaderType: string}}
 
 const INITIAL_STATE: State = Object.freeze({
   name: '',
-  selfSignup: false,
   bySection: false,
   splitGroups: '0',
   createGroupCount: '0',
-  groupLimit: '',
   createGroupMemberCount: '0',
-  enableAutoLeader: false,
-  autoLeaderType: 'FIRST',
   apiState: API_STATE.inactive,
   errors: {},
 })
@@ -115,36 +101,9 @@ function reducer(prevState: State, action: Action): State {
       return {...prevState, errors, name: action.to}
     }
     case 'structure-change': {
-      const {createGroupCount, createGroupMemberCount, groupLimit, splitGroups, bySection} =
-        action.to
       const errors = {...prevState.errors}
       delete errors.structure
-      return {
-        ...prevState,
-        errors,
-        createGroupCount,
-        createGroupMemberCount,
-        groupLimit,
-        splitGroups,
-        bySection,
-      }
-    }
-    case 'selfsignup-change': {
-      const {selfSignup, bySection} = action.to
-      return {
-        ...prevState,
-        selfSignup,
-        bySection: selfSignup ? bySection : false,
-        splitGroups: selfSignup ? SPLIT.off : prevState.splitGroups,
-      }
-    }
-    case 'leadership-change': {
-      const {enableAutoLeader, autoLeaderType} = action.to
-      return {
-        ...prevState,
-        enableAutoLeader,
-        autoLeaderType: enableAutoLeader ? autoLeaderType : 'FIRST',
-      }
+      return {...prevState, ...action.to, errors}
     }
     default:
       throw new RangeError('bad event passed to dispatcher')
@@ -167,12 +126,10 @@ export const CreateOrEditSetModal: React.FC<CreateOrEditSetModalProps> = ({
   studentSectionCount,
   context,
   contextId,
-  allowSelfSignup,
 }) => {
   const [st, dispatch] = useReducer(reducer, INITIAL_STATE)
   const topElement = useRef<HTMLElement | null>(null)
   const creationJSON = useRef<any>(undefined)
-  const [selfSignupEndDate, setSelfSignupEndDate] = useState<string | null>(null)
   const areErrors = Object.keys(st.errors).length > 0
   const apiCall = doFetchApi
   const isApiActive = st.apiState !== API_STATE.inactive
@@ -180,24 +137,16 @@ export const CreateOrEditSetModal: React.FC<CreateOrEditSetModalProps> = ({
   const isApiAssigning = st.apiState === API_STATE.assigning && creationJSONValue
 
   function buildPayload() {
-    if (!allowSelfSignup) return {name: st.name}
+    if (context !== 'course' || st.splitGroups === SPLIT.off) return {name: st.name}
 
-    const parms: any = {
+    return {
       name: st.name,
-      group_limit: st.groupLimit,
-      enable_self_signup: st.selfSignup ? '1' : '0',
-      self_signup_end_at: selfSignupEndDate,
-      enable_auto_leader: st.enableAutoLeader ? '1' : '0',
       create_group_count: st.createGroupCount,
+      create_group_member_count: st.createGroupMemberCount,
+      split_groups: st.splitGroups,
+      group_by_section: st.bySection ? '1' : '0',
+      assign_async: true,
     }
-    parms[st.selfSignup ? 'restrict_self_signup' : 'group_by_section'] = st.bySection ? '1' : '0'
-    if (st.splitGroups !== SPLIT.off) parms.assign_async = true
-    if (st.enableAutoLeader) parms.auto_leader_type = st.autoLeaderType
-    if (!st.selfSignup) {
-      parms.create_group_member_count = st.createGroupMemberCount
-      parms.split_groups = st.splitGroups
-    }
-    return parms
   }
 
   function resetValues() {
@@ -242,34 +191,24 @@ export const CreateOrEditSetModal: React.FC<CreateOrEditSetModalProps> = ({
       valid = false
     }
 
-    if (st.selfSignup) {
-      const groupLimitIsInvalid = st.groupLimit.length > 0 && isInvalidNumber(st.groupLimit)
-      if (isInvalidNumber(st.createGroupCount)) structureError(I18n.t('Group count is invalid'))
-      else if (groupLimitIsInvalid) structureError(I18n.t('Group limit size is invalid'))
-      else if (!groupLimitIsInvalid && parseInt(st.groupLimit, 10) < 2)
-        structureError(
-          I18n.t('If you are going to define a limit group members, it must be greater than 1.'),
+    switch (st.splitGroups) {
+      case SPLIT.byGroupCount:
+        if (isInvalidNumber(st.createGroupCount)) structureError(I18n.t('Group count is invalid'))
+        if (
+          st.bySection &&
+          studentSectionCount &&
+          studentSectionCount > parseInt(st.createGroupCount, 10)
         )
-    } else {
-      switch (st.splitGroups) {
-        case SPLIT.byGroupCount:
-          if (isInvalidNumber(st.createGroupCount)) structureError(I18n.t('Group count is invalid'))
-          if (
-            st.bySection &&
-            studentSectionCount &&
-            studentSectionCount > parseInt(st.createGroupCount, 10)
+          structureError(
+            I18n.t('Must be at least one group per section; there are %{count} sections', {
+              count: studentSectionCount,
+            }),
           )
-            structureError(
-              I18n.t('Must be at least one group per section; there are %{count} sections', {
-                count: studentSectionCount,
-              }),
-            )
-          break
-        case SPLIT.byMemberCount:
-          if (isInvalidNumber(st.createGroupMemberCount))
-            structureError(I18n.t('Group membership count is invalid'))
-          break
-      }
+        break
+      case SPLIT.byMemberCount:
+        if (isInvalidNumber(st.createGroupMemberCount))
+          structureError(I18n.t('Group membership count is invalid'))
+        break
     }
     return valid
   }
@@ -365,22 +304,14 @@ export const CreateOrEditSetModal: React.FC<CreateOrEditSetModalProps> = ({
               }}
               {...props}
             />
-            {allowSelfSignup && (
+            {context === 'course' && (
               <>
-                <SelfSignup
-                  onChange={to => dispatch({ev: 'selfsignup-change', to})}
-                  selfSignupEndDateEnabled={(ENV as any).self_signup_deadline_enabled}
-                  endDateOnChange={value => setSelfSignupEndDate(value)}
-                  {...props}
-                />
                 <Divider />
                 <GroupStructure
                   errormsg={st.errors.structure}
                   onChange={to => dispatch({ev: 'structure-change', to})}
                   {...props}
                 />
-                <Divider />
-                <Leadership onChange={to => dispatch({ev: 'leadership-change', to})} {...props} />
               </>
             )}
           </GroupContext.Provider>
@@ -450,13 +381,7 @@ export function renderCreateDialog(div: HTMLElement, mockApi?: typeof doFetchApi
   let root: Root | null = null
   return new Promise(resolve => {
     function onDismiss(result: any) {
-      root?.render(
-        <CreateOrEditSetModal
-          allowSelfSignup={(ENV as any).allow_self_signup}
-          mockApi={mockApi}
-          closed={true}
-        />,
-      )
+      root?.render(<CreateOrEditSetModal mockApi={mockApi} closed={true} />)
       resolve(result)
     }
     const context = (ENV as any).context_asset_string.split('_')
@@ -465,7 +390,6 @@ export function renderCreateDialog(div: HTMLElement, mockApi?: typeof doFetchApi
         studentSectionCount={(ENV as any).student_section_count}
         context={context[0]}
         contextId={context[1]}
-        allowSelfSignup={(ENV as any).allow_self_signup}
         onDismiss={onDismiss}
         mockApi={mockApi}
       />,

@@ -25,7 +25,6 @@ import GroupCategoryEditView from '@canvas/groups/backbone/views/GroupCategoryEd
 import template from '../../jst/groupCategoryDetail.handlebars'
 import GroupModal from '@canvas/group-modal'
 import GroupCategoryCloneModal from '../../react/GroupCategoryCloneModal'
-import GroupCategoryMessageAllUnassignedModal from '../../react/GroupCategoryMessageAllUnassignedModal'
 import GroupImportModal from '../../react/GroupImportModal'
 
 const I18n = createI18nScope('groups')
@@ -40,7 +39,6 @@ export default class GroupCategoryDetailView extends View {
 
     // @ts-expect-error - Backbone View property
     this.prototype.events = {
-      'click .message-all-unassigned': 'messageAllUnassigned',
       'click .edit-category': 'editCategory',
       'click .delete-category': 'deleteCategory',
       'click .add-group': 'addGroup',
@@ -53,7 +51,6 @@ export default class GroupCategoryDetailView extends View {
       '.randomly-assign-members': '$randomlyAssignMembersLink',
       '.al-trigger': '$groupCategoryActions',
       '.edit-category': '$editGroupCategoryLink',
-      '.message-all-unassigned': '$messageAllUnassignedLink',
       '.add-group': '$addGroupButton',
     }
   }
@@ -92,8 +89,6 @@ export default class GroupCategoryDetailView extends View {
 
   toJSON() {
     const json = super.toJSON(...arguments)
-    // @ts-expect-error - Backbone View property
-    json.canMessageMembers = this.model.canMessageUnassignedMembers()
     json.canAssignMembers =
       // @ts-expect-error - Backbone View property
       ENV.permissions.can_manage_groups && this.model.canAssignUnassignedMembers()
@@ -141,8 +136,6 @@ export default class GroupCategoryDetailView extends View {
         // @ts-expect-error - Backbone View property
         groupCategory={{id: this.model.get('id')}}
         group={{
-          // @ts-expect-error - Backbone View property
-          role: this.model.get('role'),
           // @ts-expect-error - Backbone View property
           group_limit: this.model.get('group_limit'),
         }}
@@ -220,52 +213,6 @@ export default class GroupCategoryDetailView extends View {
       />,
       document.getElementById('group-category-clone-mount-point'),
     )
-  }
-
-  // @ts-expect-error - Legacy Backbone typing
-  messageAllUnassigned(e, open = true) {
-    if (e) e.preventDefault()
-    const disabler = $.Deferred()
-    // @ts-expect-error - Backbone View property
-    this.parentView.$el.disableWhileLoading(disabler)
-    disabler.done(() => {
-      // display the dialog when all data is ready
-      // @ts-expect-error - Backbone View property
-      const students = this.model
-        .unassignedUsers()
-        // @ts-expect-error - Legacy Backbone typing
-        .map(user => ({id: user.get('id'), short_name: user.get('short_name')}))
-      const dialog = () => {
-        legacyRender(
-          <GroupCategoryMessageAllUnassignedModal
-            // @ts-expect-error - Backbone View property
-            groupCategory={{name: this.model.get('name')}}
-            recipients={students}
-            open={open}
-            onDismiss={() => {
-              this.messageAllUnassigned(null, false)
-              // @ts-expect-error - Legacy Backbone typing
-              this.$messageAllUnassignedLink.focus()
-            }}
-          />,
-          document.getElementById('group-category-message-all-unassigned-mount-point'),
-        )
-      }
-      return dialog()
-    })
-    // @ts-expect-error - Backbone View property
-    const users = this.model.unassignedUsers()
-    // get notified when last page is fetched and then open the dialog
-    users.on('fetched:last', () => {
-      return disabler.resolve()
-    })
-    // ensure all data is loaded before displaying dialog
-    if (users.urls.next != null) {
-      users.loadAll = true
-      return users.fetch({page: 'next'})
-    } else {
-      return disabler.resolve()
-    }
   }
 }
 GroupCategoryDetailView.initClass()

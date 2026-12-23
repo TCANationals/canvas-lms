@@ -56,19 +56,13 @@
       <% if @assignment.submission_types && @assignment.submission_types.match(/media_recording/) %>
         <li><a href="#submit_media_recording_form" class="submit_media_recording_option"><%= t 'links.submit.media', "Media" %></a></li>
       <% end %>
-      <% (@external_tools || []).each do |external_tool| %>
-        <li><a href="#submit_from_external_tool_form_<%= external_tool.id %>"
-          class="external-tool"
-          data-id="<%= external_tool.id %>"
-          data-name="<%= external_tool.name %>"><%= external_tool.label_for(:homework_submission, I18n.locale) %></a></li>
-      <% end %>
     </ul>
     <% if @assignment.submission_types && @assignment.submission_types.match(/online_upload/) %>
-      <%= render :partial => 'assignments/submit_online_upload', locals: { eula_url: eula_url } %>
+      <%= render :partial => 'assignments/submit_online_upload' %>
     <% end %>
 
     <% if @assignment.submission_types && @assignment.submission_types.match(/online_text_entry/) %>
-      <%= render :partial => 'assignments/submit_online_text_entry', locals: { eula_url: eula_url } %>
+      <%= render :partial => 'assignments/submit_online_text_entry' %>
     <% end %>
 
     <% if @assignment.submission_types && @assignment.submission_types.match(/online_url/) %>
@@ -103,12 +97,6 @@
               </td>
             </tr>
             <%= render :partial => "group_comment" %>
-          <% end %>
-          <% if @assignment.turnitin_enabled? %>
-            <%= render :partial => "turnitin" %>
-          <% end %>
-          <% if @assignment.vericite_enabled? %>
-            <%= render :partial => "vericite" %>
           <% end %>
           <tr>
             <td colspan="2" class='button-container'>
@@ -147,40 +135,12 @@
     <% end %>
 
     <style>
-    #google_docs_tree li.folder {
-      cursor: pointer;
-    }
-    #google_docs_tree li.file {
-      cursor: pointer;
-      -moz-border-radius: 3px;
-      width: 80%;
-      padding-<%= direction('right') %>: 20px;
-    }
-    #google_docs_tree li.file:hover {
-      background-color: #eee;
-    }
     ul.instTree li span.active {
       background: none;
-    }
-    #google_docs_tree li.file.leaf.active {
-      background-color: #ddd;
-    }
-    #google_docs_tree li.file .filename {
-      float: <%= direction('left') %>;
-      max-width: 98%;
-    }
-    #google_docs_tree li.file .popout {
-      float: <%= direction('right') %>;
     }
     </style>
 
     <% if @assignment.submission_types && @assignment.submission_types.match(/media_recording/) %>
-      <% if !feature_enabled?(:kaltura) %>
-        <div id="submit_media_recording_form">
-          <h3><%= t 'titles.media_recordings_disabled', "Media recordings are not enabled for this Canvas site" %></h3>
-          <p><%= t 'messages.media_recordings_disabled', "Media recordings are not enabled for this Canvas site, and you will not be able to submit these types of assignments.  Please contact your instructor about changing the settings for this assignment, or your system administrator about enabling media recordings." %></p>
-        </div>
-      <% else %>
         <%= form_tag(submission_create_url, {:id => "submit_media_recording_form", :class => "submit_assignment_form", :multipart => true }) do %>
         <%= hidden_field :submission, :submission_type, :value => "media_recording" %>
         <%= hidden_field :submission, :media_comment_id, :value => "", :class => "media_comment_id" %>
@@ -235,11 +195,6 @@
           </tr>
         </table>
        <% end %>
-      <% end %>
-    <% end %>
-
-    <% (@external_tools || []).each do |external_tool| %>
-      <div id="submit_from_external_tool_form_<%= external_tool.id %>" style="padding: 5px 5px 0 5px;"></div>
     <% end %>
   </div>
 </div>

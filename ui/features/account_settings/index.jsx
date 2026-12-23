@@ -26,13 +26,12 @@ import {Spinner} from '@instructure/ui-spinner'
 import {View} from '@instructure/ui-view'
 import './jquery/index'
 import ready from '@instructure/ready'
-import MicrosoftSyncAccountSettings from '@canvas/integrations/react/accounts/microsoft_sync/MicrosoftSyncAccountSettings'
 import CourseCreationSettings from './react/course_creation_settings/CourseCreationSettings'
 import {InternalSettings} from './react/internal_settings/InternalSettings'
 import QuotasTabContent from './react/quotas/QuotasTabContent'
 import {initializeTopNavPortal} from '@canvas/top-navigation/react/TopNavPortal'
 import SettingsTabs from '../../shared/tabs/SettingsTabs'
-import {ErrorBoundary} from '@instructure/platform-error-boundary'
+import {ErrorBoundary} from '@canvas/error-boundary'
 
 const I18n = createI18nScope('account_settings_jsx_bundle')
 
@@ -52,7 +51,6 @@ ready(() => {
     legacyRender(
       <CustomHelpLinkSettings
         {...{
-          isCareerAccount: window.ENV.HORIZON_ACCOUNT,
           name: window.ENV.help_link_name,
           icon: window.ENV.help_link_icon,
           links: window.ENV.CUSTOM_HELP_LINKS,
@@ -92,13 +90,6 @@ ready(() => {
   const internalSettingsMountpoint = document.getElementById('tab-internal-settings-mount')
   if (internalSettingsMountpoint) {
     legacyRender(<InternalSettings />, internalSettingsMountpoint)
-  }
-
-  if (document.getElementById('tab-integrations-mount')) {
-    legacyRender(
-      <MicrosoftSyncAccountSettings />,
-      document.getElementById('tab-integrations-mount'),
-    )
   }
 
   const courseCreationSettingsContainer = document.getElementById('course_creation_settings')

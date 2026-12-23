@@ -31,8 +31,6 @@ module CC
         next if @user && page.locked_for?(@user, check_policies: true)
 
         begin
-          add_exported_asset(page)
-
           migration_id = create_key(page)
           name_max = path_max = nil
           File.open(wiki_folder) do |f|
@@ -51,16 +49,9 @@ module CC
           meta_fields[:workflow_state] = page.workflow_state
           meta_fields[:front_page] = page.is_front_page?
           meta_fields[:module_locked] = page.locked_by_module_item?(@user, deep_check_if_needed: true).present?
-          if page.for_assignment?
-            meta_fields[:assignment_identifier] = create_key(page.assignment)
-            meta_fields[:only_visible_to_overrides] = page.assignment.only_visible_to_overrides
-            meta_fields[:assignment_overrides] = map_assignment_overrides(page.assignment)
-          end
-          meta_fields[:todo_date] = page.todo_date
           meta_fields[:publish_at] = page.publish_at
           meta_fields[:unlock_at] = page.unlock_at
           meta_fields[:lock_at] = page.lock_at
-
           File.open(path, "w") do |file|
             file << if page.block_editor
                       @html_exporter.json_page(page.block_editor, page.title, meta_fields)
@@ -80,22 +71,6 @@ module CC
           add_error(I18n.t("course_exports.errors.wiki_page", "The wiki page \"%{title}\" failed to export", title: page.title), $!)
         end
       end
-    end
-
-    def map_assignment_overrides(assignment)
-      assignment_overrides = assignment&.assignment_overrides
-      active_overrides = assignment_overrides&.active
-      return [] if active_overrides.blank?
-
-      active_overrides.where(set_type: "Noop", quiz_id: nil).map do |o|
-        override_attrs = o.slice(:set_type, :set_id, :title)
-        AssignmentOverride.overridden_dates.each do |field|
-          next unless o.send(:"#{field}_overridden")
-
-          override_attrs["field"] = o[field]
-        end
-        override_attrs
-      end.to_json
     end
   end
 end

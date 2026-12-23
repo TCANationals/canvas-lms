@@ -22,8 +22,7 @@
  * From assignments_controller.rb
  */
 export type EnvAssignments = Partial<EnvAssignmentsA2StudentView> &
-  Partial<EnvAssignmentsA2TeacherView> &
-  Partial<EnvAssignmentsDefaultToolInfo>
+  Partial<EnvAssignmentsA2TeacherView>
 
 /**
  * A2-related ENV variables.
@@ -35,25 +34,12 @@ export type EnvAssignments = Partial<EnvAssignmentsA2StudentView> &
  */
 export interface EnvAssignmentsA2StudentView {
   a2_student_view: boolean
-  peer_review_mode_enabled: boolean
-  peer_display_name: string
-  originality_reports_for_a2_enabled: boolean
   restrict_quantitative_data: boolean
   grading_scheme: any
   points_based: boolean
   scaling_factor: number
 
-  // Peer review data
-  peer_review_available: boolean
-  reviewee_id?: string | number
-  anonymous_asset_id?: string | number
-  REVIEWER_SUBMISSION_ID?: string | number
-
   belongs_to_unpublished_module: boolean
-  LTI_TOOL?: string
-  LTI_TOOL_ID?: string
-  LTI_TOOL_SELECTION_WIDTH?: string
-  LTI_TOOL_SELECTION_HEIGHT?: string
   ASSIGNMENT_ID: string | number
   ASSIGNMENT_POINTS?: number
   CONFETTI_ENABLED: boolean
@@ -62,30 +48,15 @@ export interface EnvAssignmentsA2StudentView {
   EMOJI_DENY_LIST: any[]
   COURSE_ID: string | number
   MODULE_ITEM_ID?: string | number
-  ISOBSERVER: boolean
-  ORIGINALITY_REPORTS_FOR_A2: boolean
   PREREQS: any
   SUBMISSION_ID: string | number
-  DUE_DATE_REQUIRED_FOR_ACCOUNT?: boolean
   SECTION_LIST?: EnvSection[]
   HAS_GRADING_PERIODS?: boolean
   active_grading_periods?: any[]
 }
 
 export interface EnvAssignmentsA2TeacherView {
-  PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED: boolean
-  HAS_PEER_REVIEW_SUB_ASSIGNMENT: boolean
   CAN_EDIT_ASSIGNMENTS: boolean
-}
-
-/**
- * From From AssignmentsController#set_default_tool_env!
- */
-export interface EnvAssignmentsDefaultToolInfo {
-  DEFAULT_ASSIGNMENT_TOOL_URL?: string
-  DEFAULT_ASSIGNMENT_TOOL_NAME?: string
-  DEFAULT_ASSIGNMENT_TOOL_BUTTON_TEXT?: string
-  DEFAULT_ASSIGNMENT_TOOL_INFO_MESSAGE?: string
 }
 
 export interface EnvSection {

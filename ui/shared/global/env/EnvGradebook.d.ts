@@ -44,22 +44,6 @@ export interface EnvGradebookCommon {
   /**
    * From GradebooksController#set_default_gradebook_env
    */
-  PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED?: boolean
-
-  /**
-   * From GradebooksController#set_individual_gradebook_env
-   */
-  outcome_service_results_to_canvas: unknown
-
-  /**
-   * From GradebooksController#set_learning_mastery_env
-   */
-  OUTCOME_AVERAGE_CALCULATION?: unknown
-
-  /**
-   * From GradebooksController#set_learning_mastery_env
-   */
-  outcome_service_results_to_canvas?: unknown
 
   /**
    * From GradebooksController#load_grade_summary_data
@@ -74,7 +58,6 @@ export interface EnvGradebookCommon {
   /**
    * From ApplicationController#set_student_context_cards_js_env
    */
-  student_context_card_tools: unknown
 }
 
 /**
@@ -89,25 +72,16 @@ export interface EnvGradebookSpeedGrader {
   MANAGE_GRADES: boolean
   READ_AS_ADMIN: boolean
   CONTEXT_ACTION_SOURCE: 'speed_grader'
-  can_view_audit_trail: boolean
   settings_url: string
-  force_anonymous_grading: boolean
-  anonymous_identities: Record<string, {name: string}>
   instructor_selectable_states: unknown
-  final_grader_id: unknown
-  grading_role: string
   grading_type: string
-  lti_retrieve_url: string
   course_id: string
   assignment_id: string
   assignment_title: string
   custom_grade_statuses: any
   rubric: null | unknown
   enhanced_rubrics_enabled?: boolean
-  rubric_outcome_data: null | unknown
   nonScoringRubrics: boolean
-  outcome_extra_credit_enabled: boolean
-  outcome_proficiency: unknown
   group_comments_per_attempt: boolean
   can_comment_on_submission: boolean
   show_help_menu_item: true
@@ -123,15 +97,12 @@ export interface EnvGradebookSpeedGrader {
   }
   assignment_missing_shortcut: boolean
 
-  provisional_select_url?: string
-  current_anonymous_id?: unknown
 
   selected_section_id: string
   selected_section_ids: string[]
 
   multiselect_filters_enabled: boolean
 
-  new_gradebook_plagiarism_icons_enabled?: boolean
 
   quiz_history_url: string
 
@@ -155,7 +126,6 @@ export interface EnvGradebookSpeedGrader {
     assessment_user_id?: string
     anonymous_id?: string
   }
-  ENTRY_ID: string
   /**
    * Optional custom title for submission download dialog
    */

@@ -59,9 +59,6 @@ export type CourseActivityDetailsProps = {
   user?: {
     name: string
   }
-  links?: {
-    sis_batch: string
-  }
   onClose: () => void
 } & EventType
 
@@ -74,11 +71,9 @@ const CourseActivityDetails = ({
   reset_from,
   event_source_present,
   event_type_present,
-  event_source,
   event_type,
   event_data,
   user,
-  links,
   onClose,
 }: CourseActivityDetailsProps) => {
   const title = I18n.t('Event Details')
@@ -144,16 +139,6 @@ const CourseActivityDetails = ({
                 <Text>{event_source_present}</Text>
               </Grid.Col>
             </Grid.Row>
-            {event_source === 'sis' && (
-              <Grid.Row>
-                <Grid.Col width={2}>
-                  <Text weight="bold">{I18n.t('SIS Batch')}:</Text>
-                </Grid.Col>
-                <Grid.Col width={10} data-testid="event-sis-batch">
-                  <Text>{links?.sis_batch ?? '-'}</Text>
-                </Grid.Col>
-              </Grid.Row>
-            )}
             <Grid.Row>
               <Grid.Col width={2}>
                 <Text weight="bold">{I18n.t('Type')}:</Text>

@@ -22,7 +22,7 @@ import ItemAssignToCard, {type ItemAssignToCardProps} from '../ItemAssignToCard'
 import {SECTIONS_DATA, STUDENTS_DATA} from '../../__tests__/mocks'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 
 const server = setupServer()
@@ -37,17 +37,10 @@ const props: ItemAssignToCardProps = {
   original_due_at: null,
   unlock_at: null,
   lock_at: null,
-  peer_review_available_from: null,
-  peer_review_available_to: null,
-  peer_review_due_at: null,
   onDelete: undefined,
   removeDueDateInput: false,
-  isCheckpointed: false,
   onValidityChange: () => {},
-  required_replies_due_at: null,
-  reply_to_topic_due_at: null,
 }
-
 const renderComponent = (overrides: Partial<ItemAssignToCardProps> = {}) =>
   render(
     <MockedQueryProvider>

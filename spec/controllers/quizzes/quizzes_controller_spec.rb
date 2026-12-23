@@ -113,151 +113,6 @@ describe Quizzes::QuizzesController do
       get "index", params: { course_id: @course.id }
     end
 
-    it "js_env SIS_INTEGRATION_SETTINGS_ENABLED is true when AssignmentUtil.sis_integration_settings_enabled? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:sis_integration_settings_enabled?).and_return(true)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:SIS_INTEGRATION_SETTINGS_ENABLED]).to be(true)
-    end
-
-    it "js_env SIS_INTEGRATION_SETTINGS_ENABLED is false when AssignmentUtil.sis_integration_settings_enabled? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:sis_integration_settings_enabled?).and_return(false)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:SIS_INTEGRATION_SETTINGS_ENABLED]).to be(false)
-    end
-
-    it "js_env SIS_NAME is Foo Bar when AssignmentUtil.post_to_sis_friendly_name is Foo Bar" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:post_to_sis_friendly_name).and_return("Foo Bar")
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:SIS_NAME]).to eq("Foo Bar")
-    end
-
-    it "js_env quiz_lti_enabled is true when quizzes_next/newquizzes_on_quiz_page is enabled" do
-      user_session(@teacher)
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature! :quizzes_next
-      @course.root_account.enable_feature! :newquizzes_on_quiz_page
-      @course.enable_feature! :quizzes_next
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:quiz_lti_enabled]).to be true
-    end
-
-    it "js_env quiz_lti_enabled is false when newquizzes_on_quiz_page is disabled" do
-      user_session(@teacher)
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature! :quizzes_next
-      @course.enable_feature! :quizzes_next
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:quiz_lti_enabled]).to be false
-    end
-
-    it "js_env quiz_lti_enabled is false when quizzes_next is disabled" do
-      user_session(@teacher)
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature! :newquizzes_on_quiz_page
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:quiz_lti_enabled]).to be false
-    end
-
-    it "js_env quiz_lti_enabled is false when new quizzes is not available" do
-      user_session @teacher
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:quiz_lti_enabled]).to be false
-    end
-
-    it "js_env migrate_quiz_enabled is false when only quizzes_next is enabled" do
-      user_session(@teacher)
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.enable_feature!(:quizzes_next)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:migrate_quiz_enabled]).to be(false)
-    end
-
-    it "js_env migrate_quiz_enabled is true when quizzes_next is enabled and quiz LTI apps present" do
-      user_session(@teacher)
-      @course.root_account.settings[:provision] = { "lti" => "lti url" }
-      @course.root_account.save!
-      @course.root_account.enable_feature!(:quizzes_next)
-      @course.enable_feature!(:quizzes_next)
-      @course.context_external_tools.create(name: "a",
-                                            domain: "google.com",
-                                            consumer_key: "12345",
-                                            shared_secret: "secret",
-                                            tool_id: "Quizzes 2")
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:FLAGS][:migrate_quiz_enabled]).to be(true)
-    end
-
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.due_date_required_for_account? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(true)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.due_date_required_for_account? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(false)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.name_length_required_for_account? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:name_length_required_for_account?).and_return(true)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.name_length_required_for_account? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:name_length_required_for_account?).and_return(false)
-      get "index", params: { course_id: @course.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "uses the ams service logic when the ams_root_account_integration and integrations are enabled" do
-      @course.root_account.enable_feature!(:ams_root_account_integration)
-      @course.enable_feature!(:ams_course_integration)
-      user_session(@teacher)
-
-      get "index", params: { course_id: @course.id }
-      expect(response).to be_successful
-      expect(controller.remote_env[:ams]).not_to be_nil
-      expect(controller.remote_env[:ams][:launch_url]).to eq(Services::Ams.launch_url)
-      expect(controller.remote_env[:ams][:API_URL]).to eq(Services::Ams.api_url)
-
-      expect(controller.js_env[:QUIZZES]).to be_nil
-      expect(controller.js_env[:context_url]).to eq("/courses/#{@course.id}/quizzes")
-    end
-
     context "assign to differentiation tags" do
       before :once do
         @course.account.tap do |a|
@@ -318,142 +173,6 @@ describe Quizzes::QuizzesController do
       end
     end
 
-    context "when newquizzes_on_quiz_page FF is enabled" do
-      let_once(:due_at) { 1.week.from_now }
-      let_once(:course_assignments) do
-        group = @course.assignment_groups.create(name: "some group")
-        (0..5).map do |i|
-          @course.assignments.create(
-            title: "some assignment #{i}",
-            assignment_group: group,
-            due_at:,
-            external_tool_tag_attributes: { content: tool },
-            workflow_state: workflow_states[i]
-          )
-        end
-      end
-
-      let_once(:course_quizzes) do
-        [course_quiz(title: "quiz 1"), course_quiz(active: true, title: "quiz 2")]
-      end
-
-      let_once(:workflow_states) do
-        %i[unpublished published unpublished published unpublished published]
-      end
-
-      let_once(:tool) do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-      end
-
-      before :once do
-        @course.root_account.settings[:provision] = { "lti" => "lti url" }
-        @course.root_account.save!
-        @course.root_account.enable_feature! :quizzes_next
-        @course.enable_feature! :quizzes_next
-        @course.root_account.enable_feature! :newquizzes_on_quiz_page
-        # make two course_assignments to be quiz_lti assignment
-        (2..3).each { |i| course_assignments[i].quiz_lti! && course_assignments[i].save! }
-        # make two course_assignments to be quiz_lti survey
-        (4..5).each do |i|
-          course_assignments[i].quiz_lti!
-          course_assignments[i].new_quizzes_type = "graded_survey"
-          course_assignments[i].save!
-        end
-        course_quizzes
-      end
-
-      context "teacher interface" do
-        it "includes all old quizzes and new quizzes, sorted by [due_date, title]" do
-          user_session(@teacher)
-          get "index", params: { course_id: @course.id }
-          expect(controller.js_env[:QUIZZES][:assignment]).not_to be_nil
-          expect(controller.js_env[:QUIZZES][:surveys].count).to eq(2)
-          expect(controller.js_env[:QUIZZES][:assignment].count).to eq(4)
-
-          expect(
-            controller.js_env[:QUIZZES][:assignment].map { |x| [x[:id], x[:due_at], x[:title]] }
-          ).to eq([
-                    [course_assignments[2].id, due_at, "some assignment 2"],
-                    [course_assignments[3].id, due_at, "some assignment 3"],
-                    [course_quizzes[0].id, nil, "quiz 1"],
-                    [course_quizzes[1].id, nil, "quiz 2"]
-                  ])
-          expect(
-            controller.js_env[:QUIZZES][:surveys].map { |x| [x[:id], x[:due_at], x[:title]] }
-          ).to eq([
-                    [course_assignments[4].id, due_at, "some assignment 4"],
-                    [course_assignments[5].id, due_at, "some assignment 5"],
-                  ])
-        end
-
-        describe "quiz options" do
-          it "includes 'can_unpublish' true when the assignment can be unpublished" do
-            allow_any_instance_of(Assignment).to receive(:can_unpublish?).and_return(true)
-            allow_any_instance_of(Quizzes::Quiz).to receive(:can_unpublish?).and_return(true)
-
-            user_session(@teacher)
-            get "index", params: { course_id: @course.id }
-
-            expect(controller.js_env[:QUIZZES][:options]).not_to be_nil
-            expect(controller.js_env[:QUIZZES][:options].count).to eq(6)
-
-            controller.js_env[:QUIZZES][:options].each_value do |assignment_options|
-              expect(assignment_options[:can_unpublish]).to be true
-            end
-          end
-
-          it "includes `can_unpublish` false when the assignment cannot be unpublished" do
-            allow_any_instance_of(Assignment).to receive(:can_unpublish?).and_return(false)
-            allow_any_instance_of(Quizzes::Quiz).to receive(:can_unpublish?).and_return(false)
-
-            user_session(@teacher)
-            get "index", params: { course_id: @course.id }
-
-            expect(controller.js_env[:QUIZZES][:options]).not_to be_nil
-            expect(controller.js_env[:QUIZZES][:options].count).to eq(6)
-
-            controller.js_env[:QUIZZES][:options].each_value do |assignment_options|
-              expect(assignment_options[:can_unpublish]).to be false
-            end
-          end
-
-          it "includes blueprint restriction_data" do
-            @course.master_course_templates.for_full_course.first_or_create
-            account_admin_user(account: @course.root_account)
-            user_session(@admin)
-            get "index", params: { course_id: @course.id }
-
-            controller.js_env[:QUIZZES][:assignment].select { |a| a[:quiz_type] == "quizzes.next" }
-                                                    .each do |assignment|
-                                                      expect(assignment["is_master_course_master_content"]).to be true
-                                                    end
-          end
-        end
-      end
-
-      context "student interface" do
-        it "includes published quizzes" do
-          user_session(@student)
-          get "index", params: { course_id: @course.id }
-          expect(controller.js_env[:QUIZZES][:assignment]).not_to be_nil
-          expect(controller.js_env[:QUIZZES][:surveys]).not_to be_nil
-          expect(controller.js_env[:QUIZZES][:assignment].count).to eq(2)
-          expect(controller.js_env[:QUIZZES][:surveys].count).to eq(1)
-          expect(
-            controller.js_env[:QUIZZES][:assignment].pluck(:id)
-          ).to contain_exactly(course_quizzes[1].id, course_assignments[3].id)
-          expect(
-            controller.js_env[:QUIZZES][:surveys].pluck(:id)
-          ).to contain_exactly(course_assignments[5].id)
-        end
-      end
-    end
   end
 
   describe "POST 'new'" do
@@ -515,41 +234,6 @@ describe Quizzes::QuizzesController do
       expect(response).to render_template("new")
     end
 
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.due_date_required_for_account? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(true)
-      get "edit", params: { course_id: @course.id, id: @quiz.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env DUE_DATE_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.due_date_required_for_account? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:due_date_required_for_account?).and_return(false)
-      get "edit", params: { course_id: @course.id, id: @quiz.id }
-      expect(assigns[:js_env][:DUE_DATE_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT is true when AssignmentUtil.name_length_required_for_account? == true" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:name_length_required_for_account?).and_return(true)
-      get "edit", params: { course_id: @course.id, id: @quiz.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT]).to be(true)
-    end
-
-    it "js_env MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT is false when AssignmentUtil.name_length_required_for_account? == false" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:name_length_required_for_account?).and_return(false)
-      get "edit", params: { course_id: @course.id, id: @quiz.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT]).to be(false)
-    end
-
-    it "js_env MAX_NAME_LENGTH is a 15 when AssignmentUtil.assignment_max_name_length returns 15" do
-      user_session(@teacher)
-      allow(AssignmentUtil).to receive(:assignment_max_name_length).and_return(15)
-      get "edit", params: { course_id: @course.id, id: @quiz.id }
-      expect(assigns[:js_env][:MAX_NAME_LENGTH]).to eq(15)
-    end
-
     it "sets context_rubric_associations_url in js_env" do
       user_session(@teacher)
       get "edit", params: { course_id: @course.id, id: @quiz.id }
@@ -573,25 +257,6 @@ describe Quizzes::QuizzesController do
       end
     end
 
-    context "conditional release" do
-      before do
-        allow(ConditionalRelease::Service).to receive(:env_for).and_return({ dummy: "charliemccarthy" })
-      end
-
-      it "defines env when enabled" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-        user_session(@teacher)
-        get "edit", params: { course_id: @course.id, id: @quiz.id }
-        expect(assigns[:js_env][:dummy]).to eq "charliemccarthy"
-      end
-
-      it "does not define env when not enabled" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(false)
-        user_session(@teacher)
-        get "edit", params: { course_id: @course.id, id: @quiz.id }
-        expect(assigns[:js_env][:dummy]).to be_nil
-      end
-    end
   end
 
   describe "GET 'show'" do
@@ -627,24 +292,6 @@ describe Quizzes::QuizzesController do
       user_session(custom_teacher)
 
       get "show", params: { course_id: @course.id, id: @quiz.id }
-
-      expect(assigns[:js_env][:PERMISSIONS]).to include manage_rubrics: true
-    end
-
-    it "sets manage_rubrics to true via render_ams_service for user with only manage_assignments_edit" do
-      @course.root_account.enable_feature!(:ams_root_account_integration)
-      @course.enable_feature!(:ams_course_integration)
-      custom_role = custom_teacher_role("NoRubricsTeacher", account: @course.account)
-      @course.account.role_overrides.create!(role: custom_role, permission: :manage_rubrics, enabled: false)
-      @course.account.role_overrides.create!(role: custom_role, permission: :manage_assignments_edit, enabled: true)
-      custom_teacher = course_with_user("TeacherEnrollment", {
-                                          active_all: true,
-                                          course: @course,
-                                          role: custom_role
-                                        }).user
-      user_session(custom_teacher)
-
-      get "index", params: { course_id: @course.id }
 
       expect(assigns[:js_env][:PERMISSIONS]).to include manage_rubrics: true
     end
@@ -718,96 +365,6 @@ describe Quizzes::QuizzesController do
       attach = assigns[:js_env][:ATTACHMENTS][attachment.id]
       expect(attach[:id]).to eq attachment.id
       expect(attach[:display_name]).to eq attachment.display_name
-    end
-
-    context "when the ams_root_account_integration and ams_course_integration are enabled" do
-      before do
-        @course.root_account.enable_feature!(:ams_root_account_integration)
-        @course.enable_feature!(:ams_course_integration)
-        user_session(@teacher)
-        course_quiz(active: true)
-      end
-
-      it "uses the ams service logic with a quiz id" do
-        get "show", params: { course_id: @course.id, id: @quiz.id }
-        expect(response).to be_successful
-        expect(controller.remote_env[:ams]).not_to be_nil
-
-        expect(controller.js_env[:QUIZZES]).to be_nil
-        expect(controller.js_env[:context_url]).to eq("/courses/#{@course.id}/quizzes")
-      end
-
-      it "uses the ams service logic without a valid quiz id" do
-        get "show", params: { course_id: @course.id, id: "some_id" }
-        expect(response).to be_successful
-        expect(controller.remote_env[:ams]).not_to be_nil
-
-        expect(controller.js_env[:QUIZZES]).to be_nil
-      end
-
-      context "shard aware urls" do
-        specs_require_sharding
-
-        let(:cross_shard_course) { @cross_shard_course }
-        let(:cross_shard_quiz) { @cross_shard_quiz }
-        let(:cross_shard_teacher) { @cross_shard_teacher }
-        let(:shard_id) { @shard_id }
-        let(:local_course_id) { @local_course_id }
-
-        before do
-          @shard1.activate do
-            cross_shard_account = Account.create!
-            @cross_shard_course = Course.create!(account: cross_shard_account, workflow_state: "available")
-            @cross_shard_teacher = User.create!
-            @cross_shard_course.enroll_teacher(@cross_shard_teacher, enrollment_state: "active")
-            @cross_shard_quiz = @cross_shard_course.quizzes.create!(title: "Cross Shard Quiz")
-            @cross_shard_quiz.publish!
-
-            cross_shard_account.enable_feature!(:ams_root_account_integration)
-            @cross_shard_course.enable_feature!(:ams_course_integration)
-
-            @shard_id = Shard.current.id
-            @local_course_id = @cross_shard_course.local_id
-          end
-        end
-
-        it "generates context_url with shard-aware ID format for cross-shard courses in show action" do
-          # Access from default shard - this is when shard-aware IDs are used
-          user_session(cross_shard_teacher)
-          get "show", params: { course_id: cross_shard_course.global_id, id: cross_shard_quiz.global_id }
-
-          expect(response).to be_successful
-          # The context_url should contain the shard-aware ID format: shard_id~local_id
-          expect(controller.js_env[:context_url]).to eq("/courses/#{shard_id}~#{local_course_id}/quizzes")
-          # Verify it contains the shard prefix (format: <shard_id>~<course_id>)
-          expect(controller.js_env[:context_url]).to match(%r{^/courses/\d+~\d+/quizzes$})
-          expect(controller.remote_env[:ams]).not_to be_nil
-        end
-
-        it "generates context_url with shard-aware ID format for cross-shard courses in index action" do
-          # Access from default shard - this is when shard-aware IDs are used
-          user_session(cross_shard_teacher)
-          get "index", params: { course_id: cross_shard_course.global_id }
-
-          expect(response).to be_successful
-          # The context_url should contain the shard-aware ID format: shard_id~local_id
-          expect(controller.js_env[:context_url]).to eq("/courses/#{shard_id}~#{local_course_id}/quizzes")
-          # Verify it contains the shard prefix (format: <shard_id>~<course_id>)
-          expect(controller.js_env[:context_url]).to match(%r{^/courses/\d+~\d+/quizzes$})
-          expect(controller.remote_env[:ams]).not_to be_nil
-        end
-
-        it "generates regular context_url without shard prefix for same-shard courses" do
-          # This test verifies that courses on the same shard don't get the shard prefix
-          user_session(@teacher)
-          get "show", params: { course_id: @course.id, id: @quiz.id }
-
-          expect(response).to be_successful
-          # Should NOT have shard prefix since it's on the same shard
-          expect(controller.js_env[:context_url]).to eq("/courses/#{@course.id}/quizzes")
-          expect(controller.js_env[:context_url]).not_to match(/~/)
-        end
-      end
     end
 
     context "assign to differentiation tags" do
@@ -993,7 +550,6 @@ describe Quizzes::QuizzesController do
           expect(assigns[:js_env][:assigned_rubric][:can_update]).to be_truthy
           expect(assigns[:js_env][:assigned_rubric][:association_count]).to eq 1
           expect(assigns[:js_env][:rubric_association][:id]).to eq quiz_assignment.rubric_association.id
-          expect(assigns[:js_env][:ROOT_OUTCOME_GROUP]).to be_present
         end
 
         it "does not set assigned_rubric and rubric_association in the ENV when FF is OFF" do
@@ -1652,23 +1208,6 @@ describe Quizzes::QuizzesController do
       expect(submission.submission.read?(@student)).to be_falsey
     end
 
-    it "finds the observed submissions" do
-      @submission = @quiz.generate_submission(@student)
-      @observer = user_factory
-      @enrollment = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
-      @enrollment.update_attribute(:associated_user, @student)
-      user_session(@observer)
-      get "history", params: { course_id: @course.id, quiz_id: @quiz.id, user_id: @student.id }
-
-      expect(response).to be_successful
-      expect(assigns[:user]).not_to be_nil
-      expect(assigns[:user]).to eql(@student)
-      expect(assigns[:quiz]).not_to be_nil
-      expect(assigns[:quiz]).to eql(@quiz)
-      expect(assigns[:submission]).not_to be_nil
-      expect(assigns[:submission]).to eql(@submission)
-    end
-
     it "does not allow viewing other submissions if not a teacher" do
       user_session(@student)
       @quiz.generate_submission(@student2)
@@ -1835,7 +1374,6 @@ describe Quizzes::QuizzesController do
       user_session(@teacher)
       section = @course.course_sections.create!
       course_due_date = 3.days.from_now.iso8601
-      section_due_date = 5.days.from_now.iso8601
       expect_any_instance_of(Quizzes::Quiz).to receive(:relock_modules!).once
 
       post "create", params: { course_id: @course.id,
@@ -1843,8 +1381,7 @@ describe Quizzes::QuizzesController do
                                  title: "overridden quiz",
                                  due_at: course_due_date,
                                  assignment_overrides: [{
-                                   course_section_id: section.id,
-                                   due_at: section_due_date,
+                                   course_section_id: section.id
                                  }]
                                } }
 
@@ -1852,7 +1389,8 @@ describe Quizzes::QuizzesController do
       quiz = assigns[:quiz].overridden_for(@teacher)
       overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(quiz, @teacher)
       expect(overrides.length).to eq 1
-      expect(overrides.first[:due_at].iso8601).to eq section_due_date
+      expect(overrides.first.due_at_overridden).to be false
+      expect(quiz.due_at.iso8601).to eq course_due_date
     end
 
     it "does not dispatch assignment-created notifications for unpublished quizzes" do
@@ -1917,12 +1455,10 @@ describe Quizzes::QuizzesController do
           expect(json["errors"].keys).to include "due_at"
         end
 
-        it "allows setting the due date in a closed grading period when only visible to overrides" do
-          due_date = 3.days.ago.iso8601
-          call_create(due_at: due_date, only_visible_to_overrides: true)
-          quiz = @course.quizzes.last
-          expect(quiz).to be_present
-          expect(quiz.due_at).to eq due_date
+        it "protects a restricted quiz's common due date in a closed grading period" do
+          call_create(due_at: 3.days.ago.iso8601, only_visible_to_overrides: true)
+          assert_forbidden
+          expect(@course.quizzes).to be_empty
         end
 
         it "does not allow a nil due date when the last grading period is closed" do
@@ -1979,11 +1515,14 @@ describe Quizzes::QuizzesController do
           expect(@course.quizzes.last.due_at).to eq due_date
         end
 
-        it "allows setting an override due date in a closed grading period" do
-          due_date = 3.days.ago.iso8601
-          override_params = [{ due_at: due_date, course_section_id: section_id }]
-          call_create(due_at: 7.days.from_now.iso8601, assignment_overrides: override_params)
-          expect(@course.quizzes.last.assignment_overrides.first.due_at).to eq due_date
+        it "rejects a divergent quiz deadline without leaving a graded assignment behind" do
+          expect do
+            call_create(due_at: 7.days.from_now.iso8601,
+                        assignment_overrides: [{ course_section_id: section_id, due_at: 3.days.ago.iso8601 }])
+          end.not_to change { @course.assignments.count }
+          expect(response).to be_bad_request
+          expect(response.body).to include("common date")
+          expect(@course.quizzes).to be_empty
         end
 
         it "allows a nil due date when the last grading period is closed" do
@@ -1991,10 +1530,11 @@ describe Quizzes::QuizzesController do
           expect(@course.quizzes.last.due_at).to be_nil
         end
 
-        it "allows a nil override due date when the last grading period is closed" do
+        it "rejects clearing a deadline for one recipient" do
           override_params = [{ due_at: nil, course_section_id: section_id }]
           call_create(due_at: 7.days.from_now.iso8601, assignment_overrides: override_params)
-          expect(@course.quizzes.last.assignment_overrides.first.due_at).to be_nil
+          expect(response).to be_bad_request
+          expect(@course.quizzes).to be_empty
         end
       end
     end
@@ -2091,102 +1631,6 @@ describe Quizzes::QuizzesController do
       end
     end
 
-    context "post_to_sis" do
-      before { @course.enable_feature!(:post_grades) }
-
-      it "sets post_to_sis quizzes" do
-        user_session(@teacher)
-        course_quiz
-        post "update", params: { course_id: @course.id, id: @quiz.id, quiz: { title: "some quiz" }, post_to_sis: "1" }
-        expect(assigns[:quiz].assignment.post_to_sis).to be true
-      end
-
-      it "doesn't blow up for surveys" do
-        user_session(@teacher)
-        survey = @course.quizzes.create! quiz_type: "survey", title: "survey"
-        post "update", params: { course_id: @course.id, id: survey.id, quiz: { title: "changed" }, post_to_sis: "1" }
-        expect(assigns[:quiz].title).to eq "changed"
-      end
-
-      context "with required due dates" do
-        before do
-          @course.account.enable_feature!(:new_sis_integrations)
-          @course.account.settings = { sis_syncing: { value: true }, sis_require_assignment_due_date: { value: true } }
-          @course.account.save!
-
-          user_session(@teacher)
-          course_quiz
-        end
-
-        it "saves with a due date" do
-          post "update", params: { course_id: @course.id, id: @quiz.id, quiz: { title: "updated", due_at: 2.days.from_now.iso8601 }, post_to_sis: "1" }
-          expect(response).to be_redirect
-          expect(flash[:error]).to be_nil
-          expect(@quiz.reload.title).to eq "updated"
-        end
-
-        it "fails to save without a due date" do
-          post "update", params: { course_id: @course.id, id: @quiz.id, quiz: { title: "updated" }, post_to_sis: "1" }
-          expect(response).to be_redirect
-          expect(flash[:error]).to match(/failed to update/)
-          expect(@quiz.reload.title).not_to eq "updated"
-        end
-
-        context "with overrides" do
-          before do
-            @section = @course.course_sections.create
-          end
-
-          it "saves with a due date" do
-            post "update", params: {
-              course_id: @course.id,
-              id: @quiz.id,
-              quiz: {
-                title: "overrides",
-                assignment_overrides: [{
-                  course_section_id: @section.id,
-                  due_at: 2.days.from_now.iso8601
-                }]
-              },
-              post_to_sis: "1"
-            }
-            expect(response).to be_redirect
-            expect(flash[:error]).to be_nil
-            expect(@quiz.reload.title).to eq "overrides"
-          end
-
-          it "fails to save without a due date" do
-            post "update", params: {
-              course_id: @course.id,
-              id: @quiz.id,
-              quiz: {
-                title: "overrides",
-                assignment_overrides: [{
-                  course_section_id: @section.id,
-                  due_at: nil
-                }]
-              },
-              post_to_sis: "1"
-            }
-            expect(response).to be_redirect
-            expect(flash[:error]).to match(/failed to update/)
-            expect(@quiz.reload.title).not_to eq "overrides"
-          end
-
-          it "saves important dates" do
-            post "update", params: {
-              course_id: @course.id,
-              id: @quiz.id,
-              important_dates: true
-            }
-            expect(response).to be_redirect
-            expect(flash[:error]).to be_nil
-            expect(@quiz.reload.assignment.important_dates).to be true
-          end
-        end
-      end
-    end
-
     it "is able to change ungraded survey to quiz without error" do
       # aka should handle the case where the quiz's assignment is nil/not present.
       user_session(@teacher)
@@ -2231,7 +1675,6 @@ describe Quizzes::QuizzesController do
       section = @course.course_sections.build
       section.save!
       course_due_date = 3.days.from_now.iso8601
-      section_due_date = 5.days.from_now.iso8601
       quiz.save!
       post "update", params: { course_id: @course.id,
                                id: quiz.id,
@@ -2239,9 +1682,7 @@ describe Quizzes::QuizzesController do
                                  title: "overridden quiz",
                                  due_at: course_due_date,
                                  assignment_overrides: [{
-                                   course_section_id: section.id,
-                                   due_at: section_due_date,
-                                   due_at_overridden: true
+                                   course_section_id: section.id
                                  }]
                                } }
       quiz = quiz.reload.overridden_for(@teacher)
@@ -2304,7 +1745,6 @@ describe Quizzes::QuizzesController do
         section = @course.course_sections.build
         section.save!
         course_due_date = 3.days.from_now.iso8601
-        section_due_date = 5.days.from_now.iso8601
         @quiz.save!
 
         @quiz_only = {
@@ -2312,14 +1752,7 @@ describe Quizzes::QuizzesController do
           id: @quiz.id,
           quiz: {
             title: "overridden quiz",
-            due_at: course_due_date,
-            assignment_overrides: [
-              {
-                course_section_id: section.id,
-                due_at: section_due_date,
-                due_at_overridden: true
-              }
-            ]
+            due_at: course_due_date
           }
         }
 
@@ -2329,9 +1762,7 @@ describe Quizzes::QuizzesController do
           quiz: {
             assignment_overrides: [
               {
-                course_section_id: section.id,
-                due_at: section_due_date,
-                due_at_overridden: true
+                course_section_id: section.id
               }
             ]
           }
@@ -2341,11 +1772,10 @@ describe Quizzes::QuizzesController do
           course_id: @course.id,
           id: @quiz.id,
           quiz: {
+            due_at: course_due_date,
             assignment_overrides: [
               {
-                course_section_id: section.id,
-                due_at: section_due_date,
-                due_at_overridden: true
+                course_section_id: section.id
               }
             ]
           }
@@ -2432,7 +1862,6 @@ describe Quizzes::QuizzesController do
       override = AssignmentOverride.new
       override.set_type = "CourseSection"
       override.set = section
-      override.due_at = Time.zone.now
       override.quiz = quiz
       override.save!
       course_due_date = 3.days.from_now.iso8601
@@ -2500,38 +1929,32 @@ describe Quizzes::QuizzesController do
 
       it "sends due date changed if notify_of_update is set" do
         course_due_date = 2.days.from_now
-        section_due_date = 3.days.from_now
         post "update", params: { course_id: @course.id,
                                  id: @quiz.id,
                                  quiz: {
                                    title: "overridden quiz",
                                    due_at: course_due_date.iso8601,
                                    assignment_overrides: [{
-                                     course_section_id: @section.id,
-                                     due_at: section_due_date.iso8601,
-                                     due_at_overridden: true
+                                     course_section_id: @section.id
                                    }],
                                    notify_of_update: true
                                  } }
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }).not_to be_nil
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
 
       it "sends due date changed if notify_of_update is not set" do
         course_due_date = 2.days.from_now
-        section_due_date = 3.days.from_now
         post "update", params: { course_id: @course.id,
                                  id: @quiz.id,
                                  quiz: {
                                    title: "overridden quiz",
                                    due_at: course_due_date.iso8601,
                                    assignment_overrides: [{
-                                     course_section_id: @section.id,
-                                     due_at: section_due_date.iso8601,
-                                     due_at_overridden: true
+                                     course_section_id: @section.id
                                    }]
                                  } }
 
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }).not_to be_nil
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
     end
 
@@ -2540,20 +1963,9 @@ describe Quizzes::QuizzesController do
         @course.quizzes.create!({ title: "Example Quiz", quiz_type: "assignment" }.merge(attr))
       end
 
-      def override_for_date(date)
-        override = @quiz.assignment_overrides.build
-        override.set_type = "CourseSection"
-        override.due_at = date
-        override.due_at_overridden = true
-        override.set_id = @course.course_sections.first
-        override.save!
-        override
-      end
-
       def call_update(params)
         post("update", params: { course_id: @course.id, id: @quiz.id, quiz: params })
       end
-
       let(:section_id) { @course.course_sections.first.id }
 
       before :once do
@@ -2580,11 +1992,12 @@ describe Quizzes::QuizzesController do
           expect(@quiz.reload.due_at).to eq due_date
         end
 
-        it "allows changing the due date when the quiz is only visible to overrides" do
-          due_date = 3.days.from_now.iso8601
-          @quiz = create_quiz(due_at: 3.days.ago, only_visible_to_overrides: true)
-          call_update(due_at: due_date)
+        it "protects the restricted quiz's closed deadline" do
+          due_date = 3.days.ago.iso8601
+          @quiz = create_quiz(due_at: due_date, only_visible_to_overrides: true)
+          call_update(due_at: 3.days.from_now.iso8601)
           expect(@quiz.reload.due_at).to eq due_date
+          expect(@quiz.only_visible_to_overrides).to be true
         end
 
         it "allows disabling only_visible_to_overrides when due in an open grading period" do
@@ -2615,12 +2028,12 @@ describe Quizzes::QuizzesController do
           expect(flash[:error]).to match(/only visible to overrides/)
         end
 
-        it "allows disabling only_visible_to_overrides when changing due date to an open grading period" do
-          due_date = 3.days.from_now.iso8601
-          @quiz = create_quiz(due_at: 3.days.ago, only_visible_to_overrides: true)
-          call_update(due_at: due_date, only_visible_to_overrides: false)
-          expect(@quiz.reload.only_visible_to_overrides).to be false
-          expect(@quiz.due_at).to eq due_date
+        it "protects the restricted quiz's closed deadline when changing visibility" do
+          due_date = 3.days.ago.iso8601
+          @quiz = create_quiz(due_at: due_date, only_visible_to_overrides: true)
+          call_update(due_at: 3.days.from_now.iso8601, only_visible_to_overrides: false)
+          expect(@quiz.reload.due_at).to eq due_date
+          expect(@quiz.only_visible_to_overrides).to be true
         end
 
         it "does not allow changing the due date on a quiz due in a closed grading period" do
@@ -2677,84 +2090,18 @@ describe Quizzes::QuizzesController do
           expect(@quiz.reload.due_at).to be_nil
         end
 
-        it "allows changing the due date on a quiz with an override due in a closed grading period" do
-          due_date = 7.days.from_now.iso8601
-          @quiz = create_quiz(due_at: 3.days.from_now)
-          override_for_date(3.days.ago)
-          call_update(due_at: due_date)
-          expect(@quiz.reload.due_at).to eq due_date
-        end
-
-        it "allows adding an override with a due date in an open grading period" do
-          # Known Issue: This should not be permitted when creating an override
-          # would cause a student to assume a due date in an open grading period
-          # when previous in a closed grading period.
-          override_due_date = 3.days.from_now.iso8601
+        it "assigns an open quiz to a student without a separate deadline" do
           @quiz = create_quiz(due_at: 3.days.from_now, only_visible_to_overrides: true)
-          override_params = [{ student_ids: [@student.id], due_at: override_due_date }]
-          call_update(assignment_overrides: override_params)
-          overrides = @quiz.reload.assignment_overrides
-          expect(overrides.count).to eq 1
-          expect(overrides.first.due_at).to eq override_due_date
+          call_update(assignment_overrides: [{ student_ids: [@student.id] }])
+          expect(@quiz.reload.assignment_overrides.active.first.due_at_overridden).to be false
+          expect(@quiz.overridden_for(@student).due_at).to eq(@quiz.due_at)
         end
 
-        it "does not allow adding an override with a due date in a closed grading period" do
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override_params = [{ due_at: 3.days.ago.iso8601 }]
-          call_update(assignment_overrides: override_params)
-          expect(response).to be_redirect
-          expect(flash[:error]).to match(/due date/)
-        end
-
-        it "does not allow changing the due date of an override due in a closed grading period" do
-          override_due_date = 3.days.ago
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: 3.days.from_now.iso8601 }]
-          call_update(assignment_overrides: override_params)
-          expect(override.reload.due_at).to eq override_due_date
-          expect(response).to be_redirect
-          expect(flash[:error]).to match(/due date/)
-        end
-
-        it "succeeds when the override due date is set to the same value" do
-          override_due_date = 3.days.ago
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: override_due_date.iso8601 }]
-          call_update(assignment_overrides: override_params)
-          expect(override.reload.due_at).to eq override_due_date.iso8601
-        end
-
-        it "does not allow changing the due date of an override to a date within a closed grading period" do
-          override_due_date = 3.days.from_now
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: 3.days.ago.iso8601 }]
-          call_update(assignment_overrides: override_params)
-          expect(override.reload.due_at).to eq override_due_date
-          expect(response).to be_redirect
-          expect(flash[:error]).to match(/due date/)
-        end
-
-        it "does not allow unsetting the due date of an override when the last grading period is closed" do
-          override_due_date = 3.days.from_now
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: nil }]
-          call_update(assignment_overrides: override_params)
-          expect(override.reload.due_at).to eq override_due_date
-          expect(response).to be_redirect
-          expect(flash[:error]).to match(/due date/)
-        end
-
-        it "does not allow deleting by omission an override due in a closed grading period" do
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ due_at: 3.days.from_now.iso8601, course_section_id: section_id }]
-          call_update(assignment_overrides: override_params)
+        it "blocks deleting a visibility override in a closed grading period" do
+          @quiz = create_quiz(due_at: 3.days.ago, only_visible_to_overrides: true)
+          override = @quiz.assignment_overrides.create!(course_section: @course.default_section)
+          call_update(assignment_overrides: "false")
           expect(override.reload).not_to be_deleted
-          expect(response).to be_redirect
           expect(flash[:error]).to match(/due date/)
         end
       end
@@ -2796,56 +2143,13 @@ describe Quizzes::QuizzesController do
           expect(@quiz.reload.due_at).to be_nil
         end
 
-        it "allows changing the due date on a quiz with an override due in a closed grading period" do
-          due_date = 3.days.from_now.iso8601
+        it "rejects an individual deadline even for administrators" do
           @quiz = create_quiz(due_at: 7.days.from_now)
-          override_for_date(3.days.ago)
-          call_update(due_at: due_date)
-          expect(@quiz.reload.due_at).to eq due_date
-        end
-
-        it "allows adding an override with a due date in a closed grading period" do
-          override_due_date = 3.days.ago.iso8601
-          @quiz = create_quiz(due_at: 7.days.from_now, only_visible_to_overrides: true)
-          override_params = [{ student_ids: [@student.id], due_at: override_due_date }]
-          call_update(assignment_overrides: override_params)
-          overrides = @quiz.reload.assignment_overrides
-          expect(overrides.count).to eq 1
-          expect(overrides.first.due_at).to eq override_due_date
-        end
-
-        it "allows changing the due date of an override due in a closed grading period" do
-          override_due_date = 3.days.from_now.iso8601
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ id: override.id, due_at: override_due_date }]
-          call_update(assignment_overrides: override_params)
-          expect(override.reload.due_at).to eq override_due_date
-        end
-
-        it "allows changing the due date of an override to a date within a closed grading period" do
-          override_due_date = 3.days.ago.iso8601
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(3.days.from_now)
-          override_params = [{ id: override.id, due_at: override_due_date }]
-          call_update(assignment_overrides: override_params)
-          expect(override.reload.due_at).to eq override_due_date
-        end
-
-        it "allows unsetting the due date of an override when the last grading period is closed" do
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(3.days.from_now)
-          override_params = [{ id: override.id, due_at: nil }]
-          call_update(assignment_overrides: override_params)
-          expect(override.reload.due_at).to be_nil
-        end
-
-        it "allows deleting by omission an override due in a closed grading period" do
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ due_at: 3.days.from_now.iso8601, course_section_id: section_id }]
-          call_update(assignment_overrides: override_params)
-          expect(override.reload).to be_deleted
+          post :update, params: { course_id: @course.id, id: @quiz.id,
+                                  quiz: { assignment_overrides: [{ course_section_id: section_id, due_at: 3.days.ago.iso8601 }] } }, format: :json
+          expect(response).to be_bad_request
+          expect(response.body).to include("common date")
+          expect(@quiz.reload.assignment_overrides).to be_empty
         end
       end
     end
@@ -3166,7 +2470,7 @@ describe Quizzes::QuizzesController do
         false
       end
       subject.instance_variable_set(:@quiz, @quiz)
-      allow(@quiz).to receive_messages(require_lockdown_browser?: false, ip_filter: false)
+      allow(@quiz).to receive_messages(ip_filter: false)
       subject.instance_variable_set(:@course, @course)
       subject.instance_variable_set(:@current_user, @student)
     end

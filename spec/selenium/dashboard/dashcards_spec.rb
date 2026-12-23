@@ -19,13 +19,11 @@
 
 require_relative "../common"
 require_relative "../helpers/files_common"
-require_relative "../helpers/announcements_common"
 require_relative "../helpers/color_common"
 
 describe "dashcards" do
   include_context "in-process server selenium tests"
   include Factories
-  include AnnouncementsCommon
   include ColorCommon
   include FilesCommon
 
@@ -69,15 +67,6 @@ describe "dashcards" do
       expect(f("#dashboard-activity")).to include_text("Recent Activity")
     end
 
-    it "redirects to announcements index", priority: "1" do
-      # Icon will not display unless there is an announcement.
-      create_announcement
-      get "/"
-
-      f("a.announcements").click
-      expect(driver.current_url).to include("/courses/#{@course.id}/announcements")
-    end
-
     it "redirects to assignments index", priority: "1" do
       # Icon will not display unless there is an assignment.
       @course.assignments.create!(title: "assignment 1", name: "assignment 1")
@@ -85,15 +74,6 @@ describe "dashcards" do
 
       f("a.assignments").click
       expect(driver.current_url).to include("/courses/#{@course.id}/assignments")
-    end
-
-    it "redirects to discussions index", priority: "1" do
-      # Icon will not display unless there is a discussion.
-      @course.discussion_topics.create!(title: "discussion 1", message: "This is a message.")
-      get "/"
-
-      f("a.discussions").click
-      expect(driver.current_url).to include("/courses/#{@course.id}/discussion_topics")
     end
 
     it "redirects to files index", priority: "1" do
@@ -112,58 +92,12 @@ describe "dashcards" do
     end
 
     it "displays dashcard icons for course contents", priority: "1" do
-      # create discussion, announcement, discussion and files as these 4 icons need to be displayed
-      @course.discussion_topics.create!(title: "discussion 1", message: "This is a message.")
       @course.assignments.create!(title: "assignment 1", name: "assignment 1")
-      create_announcement
       add_file(fixture_file_upload("example.pdf", "application/pdf"), @course, "example.pdf")
       get "/"
 
-      expect(f("a.announcements")).to be_present
       expect(f("a.assignments")).to be_present
-      expect(f("a.discussions")).to be_present
       expect(f("a.files")).to be_present
-    end
-
-    it "shows announcement created notifications in dashcard", priority: "1" do
-      create_announcement("New Announcement")
-      get "/"
-      expect(f("a.announcements .unread_count").text).to include("1")
-    end
-
-    it "does not show hidden tab icons on dashcard", priority: "1" do
-      # setup
-      @course.tab_configuration = [{ "id" => Course::TAB_DISCUSSIONS, "hidden" => true }]
-      @course.save!
-      get "/"
-      # need not check for announcements, assignments and files as we have not created any
-      expect(f("#content")).not_to contain_css(".ic-DashboardCard__action-container .discussions")
-    end
-
-    it "does not show unread notification in dashcard after reading announcements", priority: "1" do
-      # Create and have the announcement read by the user.
-      topic = create_announcement("New Announcement")
-      topic.change_read_state("read", @user)
-
-      # The unread notifications should go away since the user has read the announcement
-      get "/"
-      expect(f("#content")).not_to contain_css("a.announcements .unread_count")
-    end
-
-    it "shows discussions created notifications in dashcard", priority: "1" do
-      @course.discussion_topics.create!(title: "discussion 1", message: "This is a message.")
-      get "/"
-      expect(f("a.discussions .unread_count").text).to include("1")
-    end
-
-    it "does not show unread notification in dashcard after reading discussions", priority: "1" do
-      # Create and have the discussion read by the user.
-      topic = @course.discussion_topics.create!(title: "discussion 1", message: "This is a message.")
-      topic.change_read_state("read", @user)
-
-      # The unread notifications should go away since the user has read the announcement
-      get "/"
-      expect(f("#content")).not_to contain_css("a.discussions .unread_count")
     end
 
     # These tests are currently marked as 'ignore'
@@ -198,47 +132,6 @@ describe "dashcards" do
       end
     end
 
-    context "dashcard custom color calendar" do
-      before do
-        # create another course to ensure the color matches to the right course
-        @course1 = course_factory(
-          course_name: "Second Course",
-          active_course: true
-        )
-        enrollment = student_in_course(course: @course1, user: @student)
-        enrollment.accept!
-      end
-
-      it "initially matches color to the dashcard", priority: "1" do
-        get "/calendar"
-        calendar_color = f(".context-list-toggle-box.group_course_#{@course1.id}").style("background-color")
-        get "/"
-        hero = f("div[aria-label='#{@course1.name}'] .ic-DashboardCard__header_hero").style("background-color")
-        expect(hero).to eq(calendar_color)
-      end
-
-      it "customizes color by selecting from color palette on the calendar page", priority: "1" do
-        get "/calendar"
-        raise "Not the right course" unless f("#calendars-context-list li:nth-of-type(2)").text.include? @course1.name
-
-        f("#calendars-context-list li:nth-of-type(2) .ContextList__MoreBtn").click
-        wait_for_ajaximations
-        expect(f("[data-testid='calendar-color-picker-modal']")).to be_displayed
-        expect(f("#ColorPickerCustomInput-course_#{@course1.id}")).to be_displayed
-
-        input_element = f("#ColorPickerCustomInput-course_#{@course1.id}")
-        replace_content(input_element, "#0B9BE3")
-        new_color_code = input_element.attribute("value")
-
-        f("[data-testid='ColorPicker__Apply']").click
-        wait_for_ajaximations
-
-        new_displayed_color = f("[role='checkbox'].group_course_#{@course1.id}").style("color")
-
-        expect("#" + rgba_to_hex(new_displayed_color)).to eq(new_color_code)
-        expect(f("#group_course_#{@course1.id}_checkbox_label")).to include_text(@course1.name)
-      end
-    end
 
     context "dashcard color picker" do
       before do

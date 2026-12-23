@@ -111,7 +111,7 @@ const MigrationFileInput = ({
       </View>
       <FileDrop
         id="migrationFileUpload"
-        accept={accepts || '.zip,.imscc,.mbz,.xml'}
+        accept={accepts || '.zip,.imscc,.xml'}
         onDropAccepted={handleDropAccepted}
         interaction={isSubmitting ? 'disabled' : 'enabled'}
         data-testid="migrationFileUpload"

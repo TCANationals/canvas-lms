@@ -96,12 +96,6 @@ describe GradebookExporter do
 
           expect(actual_assignment_headers).to eq expected_assignment_headers
         end
-
-        it "includes a column for anonymized assignments" do
-          @first_group_assignment.update!(anonymous_grading: true)
-
-          expect(headers).to include(/First group assignment/)
-        end
       end
 
       context "when assignment column order preferences do not exist" do
@@ -110,12 +104,6 @@ describe GradebookExporter do
           expected_headers = format_assignment_headers @assignments
 
           expect(actual_assignment_headers).to eq(expected_headers)
-        end
-
-        it "includes a column for anonymized assignments" do
-          @first_group_assignment.update!(anonymous_grading: true)
-
-          expect(headers).to include(/First group assignment/)
         end
       end
     end
@@ -690,12 +678,6 @@ describe GradebookExporter do
           expect(manual_posting_row[manual_header]).to eq "Manual Posting"
         end
 
-        it "has a special designation for anonymous unposted assignments" do
-          course_with_student(course: @course, active_all: true)
-          manual_assignment.update!(anonymous_grading: true)
-          expect(manual_posting_row[manual_header]).to eq "Manual Posting (scores hidden from instructors)"
-        end
-
         it "emits an empty value for auto-posted assignments" do
           expect(manual_posting_row[auto_header]).to be_nil
         end
@@ -1136,50 +1118,20 @@ describe GradebookExporter do
     end
   end
 
-  context "when a course has anonymous assignments" do
-    before do
-      @student = User.create!
-      student_in_course(user: @student, course: @course, active_all: true)
-      @assignment = @course.assignments.create!(title: "Anon Assignment", points_possible: 10, anonymous_grading: true)
-      @assignment.ensure_post_policy(post_manually: true)
-      @assignment.grade_student(@student, grade: 8, grader: @teacher)
-    end
-
-    let(:submission_score) do
-      csv = GradebookExporter.new(@course, @teacher, {}).to_csv
-      rows = CSV.parse(csv, headers: true)
-      rows[2]["Anon Assignment (#{@assignment.id})"]
-    end
-
-    it "shows 'N/A' for submission scores in the export when the assignment is unposted" do
-      expect(submission_score).to eq "N/A"
-    end
-
-    it "shows actual submission scores in the export when the assignment is posted" do
-      @assignment.post_submissions
-      expect(submission_score).to eq "8.00"
-    end
-  end
-
   context "when a course has unposted assignments" do
     let(:posted_assignment) { @course.assignments.create!(title: "Posted", points_possible: 10) }
     let(:unposted_assignment) { @course.assignments.create!(title: "Unposted", points_possible: 10) }
-    let(:unposted_anonymous_assignment) do
-      @course.assignments.create!(title: "Unposted Anon", points_possible: 10, anonymous_grading: true)
-    end
 
     before do
       @course.assignments.create!(title: "Ungraded", points_possible: 10)
 
       posted_assignment.ensure_post_policy(post_manually: true)
       unposted_assignment.ensure_post_policy(post_manually: true)
-      unposted_anonymous_assignment.ensure_post_policy(post_manually: true)
 
       student_in_course active_all: true
 
       posted_assignment.grade_student @student, grade: 9, grader: @teacher
       unposted_assignment.grade_student @student, grade: 3, grader: @teacher
-      unposted_anonymous_assignment.grade_student @student, grade: 1, grader: @teacher
 
       posted_assignment.post_submissions
     end
@@ -1435,27 +1387,4 @@ describe GradebookExporter do
     end
   end
 
-  describe "discussion_checkpoints enabled" do
-    before(:once) do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      student_in_course(course: @course, active_all: true)
-      @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-      @assignment.grade_student(@student, grade: 5, grader: @teacher, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      @assignment.grade_student(@student, grade: 3, grader: @teacher, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-
-      csv = GradebookExporter.new(@course, @teacher).to_csv
-      @headers = CSV.parse(csv, headers: true).headers
-      @student_row = CSV.parse(csv, headers: true)[1]
-    end
-
-    it "includes sub-assignments of discussion checkpoint assignments" do
-      expect(@headers).to include(@reply_to_topic.title_with_id)
-      expect(@headers).to include(@reply_to_entry.title_with_id)
-    end
-
-    it "displays correct score for discussion checkpoints" do
-      expect(@student_row[@reply_to_topic.title_with_id]).to eq("5.00")
-      expect(@student_row[@reply_to_entry.title_with_id]).to eq("3.00")
-    end
-  end
 end

@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {SubmissionOriginalityData} from '@canvas/grading/grading'
 import {LatePolicyStatus, AssignmentGroup, Attachment, GradingType, MediaObject, Module} from 'api'
 
 export type Enrollment = {
@@ -45,7 +44,6 @@ export type AssessmentData = {
   description: string
   editComments?: boolean
   id: string
-  learning_outcome_id: string | null
   points: Points | number | null
   __typename: string
   _id: string
@@ -73,7 +71,6 @@ export type Assessment = {
 export type RubricsStore = {
   displayedAssessment: Assessment | null
   selfAssessment: Assessment | null
-  isSavingRubricAssessment?: boolean
 }
 
 export type Assignment = {
@@ -100,7 +97,6 @@ export type Assignment = {
   modules: Module[]
   name: string
   nonDigitalSubmission: boolean
-  originalityReportVisibility: string | null
   pointsPossible: number
   submissionTypes: string[]
   unlockAt: string | null
@@ -125,17 +121,10 @@ export type Env = {
   } | null
   moduleUrl: string
   belongsToUnpublishedModule: boolean
-  originalityReportsForA2Enabled: boolean
-  peerReviewModeEnabled: boolean
-  peerReviewAvailable: boolean
-  peerDisplayName: string
-  revieweeId?: string | number
-  anonymousAssetId?: string | number
 }
 
 export type Submission = {
   _id: string
-  assignedAssessments: number | null
   attachment: Attachment | null
   attachments: Attachment[]
   attempt: number | null
@@ -147,17 +136,12 @@ export type Submission = {
   feedbackForCurrentAttempt: boolean
   grade: string | null
   gradeHidden: boolean
-  gradedAnonymously: boolean | null
   gradingStatus: string | null
   hideGradeFromStudent: boolean
   id: string
   latePolicyStatus: LatePolicyStatus | null
   mediaObject: MediaObject | null
-  originalityData: {
-    [key: string]: SubmissionOriginalityData
-  }
   proxySubmitter: string | null
-  resourceLinkLookupUuid: string | null
   score: number | null
   state: string
   submissionDraft: SubmissionDraft | null
@@ -168,7 +152,6 @@ export type Submission = {
 }
 
 export type SubmissionType =
-  | 'basic_lti_launch'
   | 'media_recording'
   | 'online_text_entry'
   | 'online_upload'
@@ -176,7 +159,6 @@ export type SubmissionType =
   | 'student_annotation'
 
 export type SubmissionDraft = {
-  meetsBasicLtiLaunchCriteria: boolean
   meetsMediaRecordingCriteria: boolean
   meetsTextEntryCriteria: boolean
   meetsUploadCriteria: boolean

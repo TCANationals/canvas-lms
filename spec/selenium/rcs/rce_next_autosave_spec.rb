@@ -30,11 +30,11 @@ describe "RCE Next autosave feature", :ignore_js_errors do
     wait_for_tiny(f(".tox-edit-area"))
   end
 
-  def autosave_key(user_id = @teacher.id, url = driver.current_url, textarea_id = "discussion-topic-message10")
+  def autosave_key(user_id = @teacher.id, url = driver.current_url, textarea_id = "wiki_page_body")
     "rceautosave:#{user_id}#{url}:#{textarea_id}"
   end
 
-  def edit_announcement(text = "hello")
+  def enter_text(text = "hello")
     insert_tiny_text text
   end
 
@@ -50,14 +50,14 @@ describe "RCE Next autosave feature", :ignore_js_errors do
       "{\"autosaveTimestamp\": \"#{time}\", \"content\": \"#{content}\"}"
     end
 
-    def create_announcement
-      get "/courses/#{@course.id}/discussion_topics/new?is_announcement=true"
+    def create_page
+      get "/courses/#{@course.id}/pages/new"
       wait_for_rce
     end
 
-    def create_and_edit_announcement
-      create_announcement
-      edit_announcement
+    def create_and_edit_page
+      create_page
+      enter_text
     end
 
     # localStorage in chrome is limitedto 5120k, and that seems to include the key
@@ -67,7 +67,7 @@ describe "RCE Next autosave feature", :ignore_js_errors do
       get "/"
       driver.local_storage.clear
       driver.local_storage["xyzzy"] = ("x" * 5_119 * 1_024) + ("x" * 1_000)
-      create_and_edit_announcement
+      create_and_edit_page
       saved_content = driver.local_storage[autosave_key]
       expect(saved_content).to be_nil # though it didn't throw an exception
       driver.local_storage.clear
@@ -81,7 +81,7 @@ describe "RCE Next autosave feature", :ignore_js_errors do
         driver.local_storage[autosave_key(@teacher.id, "http://some/url", "id")] = make_autosave_entry("JvwYPc4X9emMRM+w6MEuRvGQiS7d9Vwtuu4=")
       end
 
-      create_announcement
+      create_page
       saved_content = driver.local_storage[autosave_key(@teacher.id, "http://some/url", "id")]
       expect(saved_content).to be_nil
       driver.local_storage.clear
@@ -106,7 +106,7 @@ describe "RCE Next autosave feature", :ignore_js_errors do
       get "/accounts/#{@account.id}/settings#tab-announcements"
       fj('button:contains("New Announcement")').click
       wait_for_rce
-      edit_announcement
+      enter_text
 
       get "/accounts/#{@account.id}/settings"
       wait_for_animations

@@ -52,16 +52,16 @@ describe Account::HelpLinks do
 
     it "infers text for default links that have not been customized" do
       Setting.set "show_feedback_link", "true"
-      links = [{ type: "default", id: "instructor_question", available_to: ["user"] }]
+      links = [{ type: "default", id: "report_a_problem", available_to: ["user"] }]
       translated = subject.map_default_links(links)
-      expect(translated.first[:text].call).to eq "Ask Your Instructor a Question"
-      expect(translated.first[:subtext].call).to eq "Questions are submitted to your instructor."
-      expect(translated.first[:url]).to eq "#teacher_feedback"
+      expect(translated.first[:text].call).to eq "Report a Problem"
+      expect(translated.first[:subtext].call).to eq "If Canvas misbehaves, tell us about it."
+      expect(translated.first[:url]).to eq "#create_ticket"
     end
 
     it "uses default booleans when values have not been set" do
       Setting.set "show_feedback_link", "true"
-      links = [{ type: "default", id: :instructor_question }, { type: "default", id: :search_the_canvas_guides }]
+      links = [{ type: "default", id: :report_a_problem }, { type: "default", id: :search_the_canvas_guides }]
       translated = subject.map_default_links(links)
       expect(translated.first[:is_featured]).to be false
       expect(translated.last[:is_new]).to be false
@@ -126,13 +126,4 @@ describe Account::HelpLinks do
     end
   end
 
-  describe "#default_links" do
-    it "includes ada chatbot link when feature flag is enabled" do
-      account.root_account.enable_feature!(:ada_chatbot)
-      default_links = subject.default_links(filter: false)
-      ada_link = default_links.find { |link| link[:id] == :ada_chatbot }
-      expect(ada_link).to be_present
-      expect(ada_link[:url]).to eq("#ada_chatbot")
-    end
-  end
 end

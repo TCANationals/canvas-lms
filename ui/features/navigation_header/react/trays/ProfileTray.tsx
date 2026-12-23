@@ -21,7 +21,6 @@ import React from 'react'
 import {Text} from '@instructure/ui-text'
 import {List} from '@instructure/ui-list'
 import {Heading} from '@instructure/ui-heading'
-import {Badge} from '@instructure/ui-badge'
 import {Avatar} from '@instructure/ui-avatar'
 import {Spinner} from '@instructure/ui-spinner'
 import {Link} from '@instructure/ui-link'
@@ -30,46 +29,20 @@ import {IconExternalLinkLine} from '@instructure/ui-icons'
 import LogoutButton from '../LogoutButton'
 import HighContrastModeToggle from './HighContrastModeToggle'
 import DyslexicFontToggle from './UseDyslexicFontToggle'
-import {AccessibleContent} from '@instructure/ui-a11y-content'
 import profileQuery from '../queries/profileQuery'
-import {getUnreadCount} from '../queries/unreadCountQuery'
-import type {ProfileTab, TabCountsObj} from '../../../../api.d'
+import type {ProfileTab} from '../../../../api.d'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('ProfileTray')
 
-// Trying to keep this as generalized as possible, but it's still a bit
-// gross matching on the id of the tray tabs given to us by Rails
-const idsToCounts = [{id: 'content_shares', countName: 'unreadShares'}]
-
-function CountBadge({counts, id}: {counts: TabCountsObj; id: string}) {
-  const found = idsToCounts.filter(x => x.id === id)
-  if (found.length === 0) return null // no count defined for this label
-  const count = counts[found[0].countName]
-  if (count === 0) return null // zero count is not displayed
-  return (
-    <Badge
-      count={count}
-      standalone={true}
-      margin="0 0 xxx-small small"
-      formatOutput={(count_: string) => (
-        <AccessibleContent alt={I18n.t('%{count} unread.', {count: count_})}>
-          {count_}
-        </AccessibleContent>
-      )}
-    />
-  )
-}
-
-function ProfileTabLink({id, html_url, label, counts, type}: ProfileTab) {
+function ProfileTabLink({id, html_url, label, type}: ProfileTab) {
   const isNavMenuLink = type === 'external' && id?.startsWith('nav_menu_link_')
   const target = isNavMenuLink || html_url.includes('display=borderless') ? '_blank' : undefined
   return (
     <View className={`profile-tab-${id}`} as="div" margin="small 0">
       <Link isWithinText={false} href={html_url} target={target}>
         {label}
-        <CountBadge counts={counts} id={id} />
         {isNavMenuLink && <IconExternalLinkLine size="x-small" style={{paddingLeft: '0.3em'}} />}
       </Link>
     </View>
@@ -86,22 +59,6 @@ export default function ProfileTray() {
     queryFn: profileQuery,
     persister: sessionStoragePersister.persisterFn,
   })
-
-  const countsEnabled = Boolean(
-    window.ENV.current_user_id && !window.ENV.current_user?.fake_student,
-  )
-
-  const {data: unreadContentSharesCount} = useQuery({
-    queryKey: ['unread_count', 'content_shares'],
-    queryFn: getUnreadCount,
-    staleTime: 60 * 60 * 1000, // 1 hour
-    enabled: countsEnabled && ENV.CAN_VIEW_CONTENT_SHARES,
-    persister: sessionStoragePersister.persisterFn,
-  })
-
-  const counts: TabCountsObj = {
-    unreadShares: unreadContentSharesCount,
-  }
 
   const userDisplayName = window.ENV.current_user.display_name
   const userPronouns = window.ENV.current_user.pronouns
@@ -149,7 +106,7 @@ export default function ProfileTray() {
         {isSuccess &&
           profileTabs.map(tab => (
             <List.Item key={tab.id}>
-              <ProfileTabLink {...tab} counts={counts} />
+              <ProfileTabLink {...tab} />
             </List.Item>
           ))}
       </List>

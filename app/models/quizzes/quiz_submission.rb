@@ -54,7 +54,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
   after_save :save_assignment_submission
   after_save :context_module_action
   before_create :assign_validation_token
-  after_save :delete_ignores
 
   has_many :attachments, as: :context, inverse_of: :context, dependent: :destroy
   has_many :attachment_associations, as: :context, inverse_of: :context, dependent: :destroy
@@ -121,14 +120,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
     submission.update_attribute(:workflow_state, "graded")
   end
 
-  after_update :update_planner_override
-
-  def update_planner_override
-    return unless saved_change_to_workflow_state?
-    return unless workflow_state == "complete"
-
-    PlannerHelper.complete_planner_override_for_quiz_submission(self)
-  end
 
   serialize :quiz_data
   serialize :submission_data
@@ -152,18 +143,9 @@ class Quizzes::QuizSubmission < ApplicationRecord
     state :preview
   end
 
-  def unenrolled_user_can_read?(user)
-    course = quiz.course
-    !quiz.graded? && course.unenrolled_user_can_read?(user, course.course_visibility)
-  end
-
   set_policy do
     given { |user| user && user.id == user_id }
     can :read
-
-    # allow anonymous users take ungraded quizzes from a public course
-    given { |user| unenrolled_user_can_read?(user) }
-    can :record_events
 
     given { |user| user && user.id == user_id && end_date_is_valid? }
     can :record_events
@@ -172,12 +154,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
     can :update
 
     given { |user, session| quiz.grants_right?(user, session, :review_grades) }
-    can :read
-
-    given do |user|
-      user &&
-        quiz.context.observer_enrollments.where(user_id: user, associated_user_id: user_id, workflow_state: "active").exists?
-    end
     can :read
 
     given { |user, session| quiz.context.grants_right?(user, session, :manage_grades) }
@@ -743,8 +719,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
   end
 
   def update_scores(params)
-    original_score = score
-    original_workflow_state = workflow_state
     params = (params || {}).with_indifferent_access
     self.manually_scored = false
     self.grader_id = params[:grader_id]
@@ -832,10 +806,6 @@ class Quizzes::QuizSubmission < ApplicationRecord
     without_versioning(&:save)
 
     reload
-    grader = Quizzes::SubmissionGrader.new(self)
-    if grader.outcomes_require_update(self, original_score, original_workflow_state)
-      grader.track_outcomes(version.model.attempt)
-    end
     true
   end
 
@@ -881,7 +851,7 @@ class Quizzes::QuizSubmission < ApplicationRecord
     # submissions, not quiz submissions.  The necessary delegations
     # are at the bottom of this class.
     p.dispatch :submission_graded
-    p.to { ([user] + User.observing_students_in_course(user, context)).uniq(&:id) }
+    p.to { [user] }
     p.whenever do |q_sub|
       BroadcastPolicies::QuizSubmissionPolicy.new(q_sub)
                                              .should_dispatch_submission_graded?
@@ -889,7 +859,7 @@ class Quizzes::QuizSubmission < ApplicationRecord
     p.data { course_broadcast_data }
 
     p.dispatch :submission_grade_changed
-    p.to { ([user] + User.observing_students_in_course(user, context)).uniq(&:id) }
+    p.to { [user] }
     p.whenever do |q_sub|
       BroadcastPolicies::QuizSubmissionPolicy.new(q_sub)
                                              .should_dispatch_submission_grade_changed?
@@ -913,17 +883,9 @@ class Quizzes::QuizSubmission < ApplicationRecord
     self.validation_token = SecureRandom.hex(32)
   end
 
-  def delete_ignores
-    if completed?
-      Ignore.where(asset_type: "Quizzes::Quiz", asset_id: quiz_id, user_id:, purpose: "submitting").delete_all
-    end
-    true
-  end
-
   def valid_token?(token)
     validation_token.blank? || validation_token == token
   end
-
   # TODO: this could probably be put in as a convenience method in simply_versioned
   def save_with_versioning!
     with_versioning { save! }

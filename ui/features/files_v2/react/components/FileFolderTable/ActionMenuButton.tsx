@@ -17,7 +17,6 @@
  */
 
 import React, {useCallback, useMemo, useState} from 'react'
-import {assignLocation} from '@canvas/util/globalUtils'
 import {Button, IconButton} from '@instructure/ui-buttons'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Flex} from '@instructure/ui-flex'
@@ -29,8 +28,7 @@ import {type File, type Folder} from '../../../interfaces/File'
 import {RenameModal} from '../RenameModal'
 import {DeleteModal} from './DeleteModal'
 import {downloadFile, downloadZip} from '../../../utils/downloadUtils'
-import {getName, isFile, isLockedBlueprintItem} from '../../../utils/fileFolderUtils'
-import {externalToolEnabled} from '../../../utils/fileUtils'
+import {getName, isFile} from '../../../utils/fileFolderUtils'
 import {getFilesEnv} from '../../../utils/filesEnvUtils'
 
 import {
@@ -39,13 +37,11 @@ import {
   IconDownloadLine,
   IconTrashLine,
   IconEditLine,
-  IconUserLine,
   IconDuplicateLine,
   IconPermissionsLine,
   IconCloudLockLine,
   IconExpandItemsLine,
 } from '@instructure/ui-icons'
-import DirectShareUserTray from './DirectShareUserTray'
 import DirectShareCourseTray from './DirectShareCourseTray'
 import MoveModal from './MoveModal'
 import UsageRightsModal from './UsageRightsModal'
@@ -67,7 +63,6 @@ type ActionMenuModalOrTrayId =
   | 'rename'
   | 'delete'
   | 'copy-to'
-  | 'send-to'
   | 'move-to'
   | 'manage-usage-rights'
   | 'permissions'
@@ -84,17 +79,8 @@ const ActionMenuButton = ({
   const [modalOrTray, setModalOrTray] = useState<ActionMenuModalOrTrayId | null>(null)
   const name = getName(row)
   const actionLabel = I18n.t('Actions for "%{name}"', {name})
-  const {contextType, fileMenuTools} = useFileManagement()
+  const {contextType} = useFileManagement()
   const {handleActionButtonRef, setRowToFocus} = useRowFocus()
-
-  const iconForTrayTool = useCallback((tool: {canvas_icon_class?: string; icon_url?: string}) => {
-    if (tool.canvas_icon_class) {
-      return <i className={tool.canvas_icon_class} />
-    } else if (tool.icon_url) {
-      return <img className="icon lti_tool_icon" alt="" src={tool.icon_url} />
-    }
-    return <></>
-  }, [])
 
   const triggerButton = useCallback(() => {
     return size !== 'large' ? (
@@ -167,11 +153,8 @@ const ActionMenuButton = ({
     [],
   )
 
-  const blueprint_locked = isLockedBlueprintItem(row)
   const has_usage_rights = userCanEditFilesForContext && usageRightsRequiredForContext
-  const send_copy_permissions = contextType === 'course' && userCanEditFilesForContext
-  const rename_move_permissions = userCanEditFilesForContext && !blueprint_locked
-  const delete_permissions = userCanDeleteFilesForContext && !blueprint_locked
+  const canCopyToCourse = contextType === 'course' && userCanEditFilesForContext
   const isAccessRestricted = getFilesEnv().userFileAccessRestricted
 
   const filteredItems = useMemo(
@@ -182,7 +165,7 @@ const ActionMenuButton = ({
             {
               icon: IconEditLine,
               text: I18n.t('Rename'),
-              visible: rename_move_permissions,
+              visible: userCanEditFilesForContext,
               onClick: createSetModalOrTrayCallback('rename'),
             },
             {
@@ -204,37 +187,22 @@ const ActionMenuButton = ({
               onClick: createSetModalOrTrayCallback('manage-usage-rights'),
             },
             {
-              icon: IconUserLine,
-              text: I18n.t('Send To...'),
-              visible: send_copy_permissions,
-              onClick: createSetModalOrTrayCallback('send-to'),
-            },
-            {
               icon: IconDuplicateLine,
               text: I18n.t('Copy To...'),
-              visible: send_copy_permissions,
+              visible: canCopyToCourse,
               onClick: createSetModalOrTrayCallback('copy-to'),
             },
             {
               icon: IconExpandItemsLine,
               text: I18n.t('Move To...'),
-              visible: rename_move_permissions && !isAccessRestricted,
+              visible: userCanEditFilesForContext && !isAccessRestricted,
               onClick: createSetModalOrTrayCallback('move-to'),
             },
-            ...fileMenuTools.map(tool => {
-              return {
-                icon: iconForTrayTool(tool),
-                text: tool.title,
-                onClick: () => assignLocation(`${tool.base_url}&files[]=${row.id}`),
-                visible: true,
-                disabled: !externalToolEnabled(row, tool),
-              }
-            }),
-            {separator: true, visible: delete_permissions},
+            {separator: true, visible: userCanDeleteFilesForContext},
             {
               icon: IconTrashLine,
               text: I18n.t('Delete'),
-              visible: delete_permissions,
+              visible: userCanDeleteFilesForContext,
               onClick: createSetModalOrTrayCallback('delete'),
             },
           ]
@@ -243,7 +211,7 @@ const ActionMenuButton = ({
             {
               icon: IconEditLine,
               text: I18n.t('Rename'),
-              visible: rename_move_permissions,
+              visible: userCanEditFilesForContext,
               onClick: createSetModalOrTrayCallback('rename'),
             },
             {
@@ -267,54 +235,40 @@ const ActionMenuButton = ({
             {
               icon: IconExpandItemsLine,
               text: I18n.t('Move To...'),
-              visible: rename_move_permissions && !isAccessRestricted,
+              visible: userCanEditFilesForContext && !isAccessRestricted,
               onClick: createSetModalOrTrayCallback('move-to'),
             },
-            {separator: true, visible: delete_permissions},
+            {separator: true, visible: userCanDeleteFilesForContext},
             {
               icon: IconTrashLine,
               text: I18n.t('Delete'),
-              visible: delete_permissions,
+              visible: userCanDeleteFilesForContext,
               onClick: createSetModalOrTrayCallback('delete'),
             },
           ]
       ).filter(({visible}) => visible !== false),
     [
       row,
-      rename_move_permissions,
+      userCanEditFilesForContext,
       createSetModalOrTrayCallback,
       userCanRestrictFilesForContext,
       has_usage_rights,
-      send_copy_permissions,
-      fileMenuTools,
-      delete_permissions,
-      iconForTrayTool,
+      canCopyToCourse,
+      userCanDeleteFilesForContext,
       isAccessRestricted,
     ],
   )
 
   const buildTrays = useCallback(() => {
-    if (!isFile(row)) return null
+    if (!isFile(row) || !ENV.COURSE_ID) return null
 
     return (
-      <>
-        {ENV.COURSE_ID && (
-          <DirectShareUserTray
-            open={modalOrTray === 'send-to'}
-            onDismiss={onDismissModalOrTray}
-            courseId={ENV.COURSE_ID}
-            file={row}
-          />
-        )}
-        {ENV.COURSE_ID && (
-          <DirectShareCourseTray
-            open={modalOrTray === 'copy-to'}
-            onDismiss={onDismissModalOrTray}
-            courseId={ENV.COURSE_ID}
-            file={row}
-          />
-        )}
-      </>
+      <DirectShareCourseTray
+        open={modalOrTray === 'copy-to'}
+        onDismiss={onDismissModalOrTray}
+        courseId={ENV.COURSE_ID}
+        file={row}
+      />
     )
   }, [modalOrTray, onDismissModalOrTray, row])
 

@@ -27,9 +27,9 @@ function makeProps(overrides = {}) {
   return {
     link: {
       available_to: ['student'],
-      text: 'Ask Your Instructor a Question',
-      subtext: 'Questions are submitted to your instructor',
-      url: '#teacher_feedback',
+      text: 'Student Resources',
+      subtext: 'Resources for students',
+      url: 'https://example.com/resources',
       type: 'default',
       is_featured: false,
       is_new: false,
@@ -43,7 +43,7 @@ function makeProps(overrides = {}) {
 describe('<CustomHelpLink/>', () => {
   it('renders', () => {
     const {getByText} = render(<CustomHelpLink {...makeProps()} />)
-    expect(getByText('Ask Your Instructor a Question')).toBeInTheDocument()
+    expect(getByText('Student Resources')).toBeInTheDocument()
   })
 
   it('does not render Featured or New for plain links', () => {

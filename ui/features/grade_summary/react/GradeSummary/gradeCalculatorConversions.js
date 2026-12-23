@@ -82,7 +82,6 @@ export const convertAssignment = (assignment, activeWhatIfScores) => {
     created_at: assignment.createdAt,
     html_url: assignment.htmlUrl,
     grade_group_students_individually: assignment.gradeGroupStudentsIndividually,
-    grades_published: assignment.gradesPublished,
     grading_type: assignment.gradingType,
     group_category_id: assignment.groupCategoryId,
     has_submitted_submissions:
@@ -154,11 +153,7 @@ export const convertGradingPeriodSet = relevantGradingPeriodGroup => {
   }
 }
 
-export const calculateAssignmentGroupGrade = (
-  assignments,
-  assignmentGroup,
-  ignoreUnpostedAnonymous,
-) => {
+export const calculateAssignmentGroupGrade = (assignments, assignmentGroup) => {
   const convertedSubmissions = assignments.map(assignment => {
     return convertToSubmissionCriteria(
       assignment.submissionsConnection.nodes[0],
@@ -176,7 +171,6 @@ export const calculateAssignmentGroupGrade = (
   return AssignmentGroupGradeCalculator.calculate(
     convertedSubmissions,
     {...convertedAssignmentGroup, assignments: convertedAssignments},
-    ignoreUnpostedAnonymous,
   )
 }
 
@@ -217,7 +211,6 @@ To use the course grade calculator, you need to pass in the following:
 - assignmentGroups: an array of assignment groups
 - assignmentGroupCriteriaMap: an object with assignment group ids as keys and assignment group criteria as values
 - gradingPeriodSet: an object with grading period set criteria
-- ignoreUnpostedAnonymous: a boolean
 - enrollmentTermIDs: an array of enrollment term ids
 
 These conversions are necessary because the course grade calculator expects the data to be in a different
@@ -230,7 +223,6 @@ export const calculateCourseGrade = (
   relevantGradingPeriodGroup,
   assignmentGroups,
   assignments,
-  calculateOnlyGradedAssignments,
   applyGroupWeights,
   activeWhatIfScores,
 ) => {
@@ -251,7 +243,6 @@ export const calculateCourseGrade = (
     convertedSubmissions,
     convertAssignmentGroupCriteriaMap(assignmentGroups, assignments, activeWhatIfScores),
     applyGroupWeights ? 'percent' : 'points',
-    calculateOnlyGradedAssignments,
     convertedGradingPeriods,
     convertedEffectiveDueDates,
   )

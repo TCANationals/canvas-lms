@@ -21,8 +21,7 @@
 class GraphQLController < ApplicationController
   include Api::V1
 
-  skip_before_action :require_user, unless: :require_auth?
-  # This makes sure that the liveEvents context is set up for graphql requests
+  skip_before_action :require_user, if: :anonymous_call?
   before_action :get_context
 
   def graphql_operation_name
@@ -32,7 +31,6 @@ class GraphQLController < ApplicationController
   def execute
     result = execute_on(CanvasSchema)
     prep_page_view_for_submit
-    prep_page_view_for_create_discussion_entry
 
     # generic errors like exceed complexity are on root level of result
     graphql_errors = result["errors"]
@@ -102,16 +100,8 @@ class GraphQLController < ApplicationController
     end
   end
 
-  def require_auth?
-    if (action_name == "execute") && persisted_query
-      return !persisted_query["anonymous_access_allowed"]
-    end
-
-    true
-  end
-
   def anonymous_call?
-    !@current_user && !require_auth? && persisted_query && in_app?
+    action_name == "execute" && !@current_user && in_app? && persisted_query&.fetch("anonymous_access_allowed", false)
   end
 
   def persisted_query
@@ -134,21 +124,11 @@ class GraphQLController < ApplicationController
     log_asset_access(assignment, "assignments", nil, "participate")
   end
 
-  def prep_page_view_for_create_discussion_entry
-    return unless params[:operationName] == "CreateDiscussionEntry"
-
-    topic = DiscussionTopic.find(params[:variables][:discussionTopicId])
-    log_asset_access(topic, "topics", "topics", "participate")
-  end
-
   def subject
     case params[:operationName]
     when "CreateSubmission"
       id = params[:variables][:assignmentLid]
       ::Assignment.active.where(id:)
-    when "CreateDiscussionEntry"
-      id = params[:variables][:discussionTopicId]
-      ::DiscussionTopic.where(id:)
     end
   end
 

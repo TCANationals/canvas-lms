@@ -170,12 +170,6 @@ describe Api::V1::GradebookHistory do
       c
     end
 
-    it "does preloads originality reports" do
-      submission.reload
-      harness.versions_json(course, versions, api_context)
-      expect(versions.first.model.association(:originality_reports).loaded?).to be true
-    end
-
     it "handles versions without an associated 'versionable' object" do
       version = Version.create!(versionable: submission, model: submission)
       version.update_column(:versionable_id, nil)

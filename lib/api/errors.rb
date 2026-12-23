@@ -37,9 +37,6 @@ module Api
     define_error :mixing_authentication_types,
                  message: "Can not mix authentication types"
 
-    define_error :multiple_cas_configs,
-                 message: "Only one CAS config is supported"
-
     def self.error_message(error_id)
       error_info = Api::Errors.errors[error_id]
       raise(ArgumentError, "unknown api error #{error_id}") unless error_info

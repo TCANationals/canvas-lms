@@ -25,7 +25,7 @@ import {Link} from '@instructure/ui-link'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
-import {InstUIModal as Modal} from '@instructure/platform-instui-bindings'
+import {InstUIModal as Modal} from '@canvas/instui-bindings'
 
 const I18n = createI18nScope('theme_editor')
 
@@ -100,16 +100,6 @@ export default function ThemeCard(props: ThemeCardProps) {
             <div className="ic-ThemeCard-thumbnail__icon">
               <SVGWrapper
                 url="/images/svg-icons/svg_icon_courses_new_styles.svg"
-                fillColor={getVar('ic-brand-global-nav-ic-icon-svg-fill')}
-              />
-              <div
-                className="ic-ThemeCard-thumbnail__icon-text"
-                style={{backgroundColor: getVar('ic-brand-global-nav-menu-item__text-color')}}
-              />
-            </div>
-            <div className="ic-ThemeCard-thumbnail__icon">
-              <SVGWrapper
-                url="/images/svg-icons/svg_icon_calendar_new_styles.svg"
                 fillColor={getVar('ic-brand-global-nav-ic-icon-svg-fill')}
               />
               <div

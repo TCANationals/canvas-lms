@@ -46,14 +46,6 @@ function standardAssignmentResponse() {
           lock_at: '2020-04-11T00:00:00Z',
           can_edit: true,
         },
-        {
-          id: 'override_1',
-          title: '2 students',
-          unlock_at: '2020-03-29T00:00:00Z',
-          due_at: '2020-03-30T00:00:00Z',
-          lock_at: '2020-04-21T00:00:00Z',
-          can_edit: true,
-        },
       ],
     },
     {
@@ -121,7 +113,7 @@ describe('Assignment Bulk Edit Dates - Copied Time Preservation', () => {
 
   it('preserves the copied time when there are no values in the date box', async () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait()
-    const unlockAtInput = getAllByLabelText('Available From')[2]
+    const unlockAtInput = getAllByLabelText('Available From')[1]
     const unlockDate = 'Wed, Apr 1, 2020, 4:00 PM'
     changeAndBlurInput(unlockAtInput, unlockDate)
     expect(unlockAtInput.value).toMatch('Wed, Apr 1, 2020, 4:00 PM')
@@ -145,7 +137,7 @@ describe('Assignment Bulk Edit Dates - Copied Time Preservation', () => {
 
   it('preserves the copied time when there is an existing value in the date box', async () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait()
-    const unlockAtInput = getAllByLabelText('Available From')[2]
+    const unlockAtInput = getAllByLabelText('Available From')[1]
     changeAndBlurInput(unlockAtInput, 'Wed, Apr 3, 2020, 4:00 PM')
     const unlockDate = 'Wed, Apr 1, 2020, 1:00 PM'
     changeAndBlurInput(unlockAtInput, unlockDate)

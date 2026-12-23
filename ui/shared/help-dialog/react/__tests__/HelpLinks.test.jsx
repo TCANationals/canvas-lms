@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License along
 // with this program. If not, see <http://www.gnu.org/licenses/>.
 
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {replaceLocation} from '@canvas/util/globalUtils'
 import {fireEvent, render as testingLibraryRender, waitFor} from '@testing-library/react'
@@ -36,7 +36,7 @@ describe('HelpLinks', () => {
   const featuredLink = {
     id: 'search_the_canvas_guides',
     type: 'default',
-    available_to: ['user', 'student', 'teacher', 'admin', 'observer', 'unenrolled'],
+    available_to: ['user', 'student', 'teacher', 'admin', 'unenrolled'],
     text: 'Search the Canvas Guides',
     subtext: 'Find answers to common questions',
     url: 'https://community.canvaslms.test/t5/Canvas/ct-p/canvas',
@@ -50,14 +50,14 @@ describe('HelpLinks', () => {
     subtext: 'Have you tried google?',
     url: 'https://google.com',
     type: 'custom',
-    available_to: ['user', 'student', 'teacher', 'admin', 'observer', 'unenrolled'],
+    available_to: ['user', 'student', 'teacher', 'admin', 'unenrolled'],
     is_featured: false,
     is_new: true,
   }
   const regularLink = {
     id: 'report_a_problem',
     type: 'default',
-    available_to: ['user', 'student', 'teacher', 'admin', 'observer', 'unenrolled'],
+    available_to: ['user', 'student', 'teacher', 'admin', 'unenrolled'],
     text: 'Report a Problem',
     subtext: 'If Canvas misbehaves, tell us about it',
     url: '#create_ticket',
@@ -68,7 +68,7 @@ describe('HelpLinks', () => {
     id: 'inline_help_link',
     type: 'default',
     no_new_window: true,
-    available_to: ['user', 'student', 'teacher', 'admin', 'observer', 'unenrolled'],
+    available_to: ['user', 'student', 'teacher', 'admin', 'unenrolled'],
     text: 'Support Centre',
     subtext: 'Ask ur question',
     url: '?enjoy=this',

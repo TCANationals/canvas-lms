@@ -34,10 +34,8 @@ import downloadStuffAsAZip from '../legacy/util/downloadStuffAsAZip'
 import customPropTypes from '@canvas/files/react/modules/customPropTypes'
 import RestrictedDialogForm from '@canvas/files/react/components/RestrictedDialogForm'
 import '@canvas/rails-flash-notifications'
-import ContentTypeExternalToolTray from '@canvas/trays/react/ContentTypeExternalToolTray'
-import {ltiState} from '@canvas/lti/jquery/messages'
 import doFetchApi from '@canvas/do-fetch-api-effect'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {reloadWindow} from '@canvas/util/globalUtils'
 import filesEnv from '@canvas/files/react/modules/filesEnv'
 
@@ -165,80 +163,6 @@ export default class Toolbar extends React.Component {
     page(`/search?search_term=${searchTerm}`)
   }
 
-  renderTrayToolsMenu = () => {
-    if (this.props.indexExternalToolsForContext?.length > 0) {
-      return (
-        <div className="inline-block">
-          {/* TODO: use InstUI button */}
-          {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
-          <a
-            className="al-trigger btn"
-            id="file_menu_link"
-            role="button"
-            tabIndex="0"
-            title={I18n.t('Files Menu')}
-            aria-label={I18n.t('Files Menu')}
-          >
-            <i className="icon-more" aria-hidden="true" />
-            <span className="screenreader-only">{I18n.t('Files Menu')}</span>
-          </a>
-          <ul className="al-options" role="menu">
-            {this.props.indexExternalToolsForContext.map(tool => (
-              <li key={tool.id} role="menuitem">
-                {/* TODO: use InstUI button */}
-                {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
-                <a aria-label={tool.title} href="#" onClick={this.onLaunchTrayTool(tool)}>
-                  {this.iconForTrayTool(tool)}
-                  {tool.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <div id="external-tool-mount-point" />
-        </div>
-      )
-    }
-  }
-
-  iconForTrayTool(tool) {
-    if (tool.canvas_icon_class) {
-      return <i className={tool.canvas_icon_class} />
-    } else if (tool.icon_url) {
-      return <img className="icon lti_tool_icon" alt="" src={tool.icon_url} />
-    }
-  }
-
-  onLaunchTrayTool = tool => e => {
-    if (e != null) {
-      e.preventDefault()
-    }
-    this.setExternalToolTray(tool, document.getElementById('file_menu_link'))
-  }
-
-  setExternalToolTray(tool, returnFocusTo) {
-    const handleDismiss = () => {
-      this.setExternalToolTray(null)
-      returnFocusTo.focus()
-      if (ltiState?.tray?.refreshOnClose) {
-        window.location.reload()
-      }
-    }
-
-    legacyRender(
-      <ContentTypeExternalToolTray
-        tool={tool}
-        placement="file_index_menu"
-        acceptedResourceTypes={['audio', 'document', 'image', 'video']}
-        targetResourceType="document" // maybe this isn't what we want but it's my best guess
-        allowItemSelection={false}
-        selectableItems={[]}
-        onDismiss={handleDismiss}
-        open={tool !== null}
-      />,
-      document.getElementById('external-tool-mount-point'),
-    )
-  }
-
   renderUploadAddFolderButtons(canManage) {
     if (this.props.showingSearchResults) {
       return null
@@ -285,7 +209,6 @@ export default class Toolbar extends React.Component {
                   contextType={this.props.contextType}
                 />
               )}
-              {this.renderTrayToolsMenu()}
             </>
           )}
         </div>
@@ -428,9 +351,6 @@ export default class Toolbar extends React.Component {
     submissionsFolderSelected =
       submissionsFolderSelected ||
       this.props.selectedItems.some(item => item.get('for_submissions'))
-    const restrictedByMasterCourse = this.props.selectedItems.some(
-      item => item.get('restricted_by_master_course') && item.get('is_master_course_child_content'),
-    )
     const {
       userCanRestrictFilesForContext,
       userCanAddFilesForContext,
@@ -441,9 +361,8 @@ export default class Toolbar extends React.Component {
     const isAccessRestricted = filesEnv.userFileAccessRestricted
 
     const canManage = permission => {
-      return permission && !submissionsFolderSelected && !restrictedByMasterCourse
+      return permission && !submissionsFolderSelected
     }
-
     this.showingButtons = this.props.selectedItems.length
 
     if (this.showingButtons === 1) this.downloadTitle = I18n.t('Download')

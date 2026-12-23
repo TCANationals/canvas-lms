@@ -30,40 +30,16 @@ import {DefaultPreviewImage} from '../BlockItems/DefaultPreviewImage/DefaultPrev
 import {TitleEdit} from '../BlockItems/Title/TitleEdit'
 import {AddButton} from '../BlockItems/AddButton/AddButton'
 import {UploadMediaModal} from './UploadMediaModal'
-import CanvasStudioPlayer from '@canvas/canvas-studio-player/react/CanvasStudioPlayer'
+import LocalMediaPlayer from '@canvas/media-comments/LocalMediaPlayer'
 import {useFocusElement} from '../../hooks/useFocusElement'
 import {defaultProps} from './defaultProps'
 import {getContrastingTextColorCached} from '../../utilities/getContrastingTextColor'
 
 const I18n = createI18nScope('block_content_editor')
 
-const Player = ({mediaId, src, attachment_id}: MediaSources) => {
-  const enableStudioPlayer = false // CanvasStudioPlayer disabled for now
-  if ((!!mediaId || !!attachment_id) && enableStudioPlayer) {
-    return (
-      <CanvasStudioPlayer
-        media_id={mediaId || ''}
-        attachment_id={attachment_id || ''}
-        explicitSize={{width: '100%', height: 400}}
-      />
-    )
-  }
-
-  return (
-    <iframe
-      src={src}
-      title={'Media content'}
-      width="100%"
-      height="100%"
-      style={{
-        border: 'none',
-        borderRadius: '4px',
-      }}
-      allow="fullscreen"
-      data-media-type="video"
-    />
-  )
-}
+const Player = ({mediaId, attachment_id}: MediaSources) => (
+  <LocalMediaPlayer media_id={mediaId} attachment_id={attachment_id} explicitSize={{width: '100%', height: 400}} />
+)
 
 const MediaBlockView = (props: MediaBlockProps) => {
   return (
@@ -71,9 +47,9 @@ const MediaBlockView = (props: MediaBlockProps) => {
       {props.includeBlockTitle && !!props.title && (
         <TitleView title={props.title} contentColor={props.titleColor} />
       )}
-      {props.src || props.mediaId || props.attachment_id ? (
+      {props.mediaId || props.attachment_id ? (
         <View as="div" width="100%" height="400px">
-          <Player mediaId={props.mediaId} src={props.src} attachment_id={props.attachment_id} />
+          <Player mediaId={props.mediaId} attachment_id={props.attachment_id} />
         </View>
       ) : (
         <DefaultPreviewImage blockType="media" />
@@ -88,9 +64,9 @@ const MediaBlockEditView = (props: MediaBlockProps) => {
       {props.includeBlockTitle && (
         <TitleEditPreview title={props.title} contentColor={props.titleColor} />
       )}
-      {props.src || props.mediaId || props.attachment_id ? (
+      {props.mediaId || props.attachment_id ? (
         <View as="div" width="100%" height="400px" position="relative">
-          <Player mediaId={props.mediaId} src={props.src} attachment_id={props.attachment_id} />
+          <Player mediaId={props.mediaId} attachment_id={props.attachment_id} />
           <div
             style={{
               position: 'absolute',
@@ -135,9 +111,9 @@ const MediaBlockEdit = (props: MediaBlockProps) => {
           focusHandler={focusHandler}
         />
       )}
-      {props.src || props.mediaId || props.attachment_id ? (
+      {props.mediaId || props.attachment_id ? (
         <View as="div" width={'100%'} height={'400px'}>
-          <Player mediaId={props.mediaId} src={props.src} attachment_id={props.attachment_id} />
+          <Player mediaId={props.mediaId} attachment_id={props.attachment_id} />
         </View>
       ) : (
         <AddButton

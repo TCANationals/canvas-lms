@@ -19,14 +19,7 @@
 import clickCallback from '../clickCallback'
 import {getAllByLabelText} from '@testing-library/react'
 
-const fauxEditor = {
-  settings: {
-    canvas_rce_user_context: {
-      type: 'course',
-      id: '17',
-    },
-  },
-}
+const fauxEditor = {}
 
 describe('instructure_media_embed clickCallback', () => {
   afterEach(() => {

@@ -25,7 +25,6 @@ import GroupCategoryCloneView from './GroupCategoryCloneView'
 import template from '../../jst/groupDetail.handlebars'
 import groupHasSubmissions from '../../groupHasSubmissions'
 import '@canvas/rails-flash-notifications'
-import '@canvas/context-cards/react/StudentContextCardTrigger'
 
 const I18n = createI18nScope('GroupDetailView')
 
@@ -98,10 +97,6 @@ export default class GroupDetailView extends View {
           id: this.model.get('id'),
           // @ts-expect-error - Backbone View property
           group_category_id: this.model.get('group_category_id'),
-          // @ts-expect-error - Backbone View property
-          role: this.model.get('role'),
-          // @ts-expect-error - Backbone View property
-          join_level: this.model.get('join_level'),
           // @ts-expect-error - Backbone View property
           group_limit: this.model.get('max_membership'),
           // @ts-expect-error - Backbone View property
@@ -177,24 +172,16 @@ export default class GroupDetailView extends View {
     return __guard__(this.$groupActions.data('kyleMenu'), x => x.$menu.popup('close'))
   }
 
-  course_id() {
-    // @ts-expect-error - Backbone View property
-    return this.model.get('course_id')
-  }
-
   toJSON() {
     // @ts-expect-error - Backbone View property
     const json = this.model.toJSON()
-    // @ts-expect-error - Backbone View property
-    json.leader = this.model.get('leader')
     // @ts-expect-error - Backbone View property
     json.canAssignUsers = ENV.IS_LARGE_ROSTER && !this.model.isLocked()
     // @ts-expect-error - Backbone View property
     json.canManage = ENV.permissions.can_manage_groups && !this.model.isLocked()
     // @ts-expect-error - Backbone View property
     json.canDelete = ENV.permissions.can_delete_groups && !this.model.isLocked()
-    // @ts-expect-error - Backbone View property
-    json.isNonCollaborative = this.model.get('non_collaborative')
+    json.hasActions = json.canManage || json.canDelete
     json.summary = this.summary()
     return json
   }

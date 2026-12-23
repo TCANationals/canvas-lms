@@ -62,7 +62,6 @@ describe('GroupView', () => {
     users.loadedAll = true
     // @ts-expect-error - Legacy Backbone typing
     group.users = () => users
-    group.set('leader', {id: 1})
 
     // @ts-expect-error TS7 migration
     const groupUsersView = new GroupUsersView({

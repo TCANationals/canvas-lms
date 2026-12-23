@@ -246,10 +246,7 @@ export default class GroupCategoryView extends View {
     // @ts-expect-error - Legacy Backbone typing
     return this.$unassignedUsersHeading.text(
       // @ts-expect-error - Backbone View property
-      this.model.get('allows_multiple_memberships')
-        ? I18n.t('everyone', 'Everyone (%{count})', {count})
-        : // @ts-expect-error - Backbone View property
-          ENV.group_user_type === 'student'
+      ENV.group_user_type === 'student'
           ? I18n.t('unassigned_students', 'Unassigned Students (%{count})', {count})
           : I18n.t('unassigned_users', 'Unassigned Users (%{count})', {count}),
     )

@@ -56,7 +56,6 @@ function defaultResponse() {
       linked: {
         assignments: [
           {
-            anonymous_grading: false,
             grading_type: 'points',
             id: 1,
             muted: false,
@@ -94,7 +93,6 @@ describe('HistoryActions', () => {
     const expectedItems = [
       {
         assignment: {
-          anonymousGrading: false,
           gradingType: 'points',
           muted: false,
           name: 'Rustic Rubber Duck',
@@ -259,7 +257,6 @@ describe('HistoryActions', () => {
     const expectedItems = [
       {
         assignment: {
-          anonymousGrading: false,
           gradingType: 'points',
           muted: false,
           name: 'Rustic Rubber Duck',

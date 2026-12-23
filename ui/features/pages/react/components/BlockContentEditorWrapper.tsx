@@ -23,7 +23,6 @@ export const BlockContentEditorWrapper = () => {
     <BlockContentEditor
       data={null}
       onInit={null}
-      aiAltTextGenerationURL={null}
       toolbarReorder={false}
     />
   )

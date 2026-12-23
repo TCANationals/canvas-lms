@@ -98,50 +98,6 @@ describe('enhanceUserContent()', () => {
     })
   })
 
-  describe('youtube ad warning overlay', () => {
-    describe.each([
-      ['<iframe id="youtube_embed_iframe" src="https://www.youtube.com/embed/example_video_id" />'],
-      [
-        '<iframe id="youtube_embed_iframe" src="https://www.youtube-nocookie.com/embed/example_video_id" />',
-      ],
-    ])('overlay for iframe: %s', iframeFromYoutube => {
-      it('put the overlay when feature is turned on', async () => {
-        subject(iframeFromYoutube)
-
-        enhanceUserContent(document, {showYoutubeAdOverlay: true})
-
-        expect(
-          document.querySelector('[data-test-id="youtube-migration-container"]'),
-        ).toBeInTheDocument()
-      })
-
-      it('does not put the overlay when feature is turned off', async () => {
-        subject(iframeFromYoutube)
-
-        enhanceUserContent(document, {showYoutubeAdOverlay: false})
-
-        expect(
-          document.querySelector('[data-test-id="youtube-migration-container"]'),
-        ).not.toBeInTheDocument()
-      })
-    })
-
-    describe('no overlay for iframe if it does not match for query criteria', () => {
-      const iframeFromYoutube =
-        '<iframe id="youtube_embed_iframe" src="https://www.youtube-no-match.com/embed/example_video_id" />'
-
-      it('does not put the overlay when feature is turned off', async () => {
-        subject(iframeFromYoutube)
-
-        enhanceUserContent(document, {showYoutubeAdOverlay: true})
-
-        expect(
-          document.querySelector('[data-test-id="youtube-migration-container"]'),
-        ).not.toBeInTheDocument()
-      })
-    })
-  })
-
   describe('file path matching', () => {
     beforeEach(() => {
       jest.clearAllMocks()
@@ -338,59 +294,6 @@ describe('enhanceUserContent()', () => {
     })
   })
 
-  describe('when given a containingCanvasLtiToolId', () => {
-    const opts = {
-      canvasOrigin: 'https://canvas.is.here:2000/',
-      containingCanvasLtiToolId: 'toolid',
-    }
-
-    it('adds parent_frame_context to relative canvas urls', () => {
-      subject('<iframe id="iframe" src="/media_object_iframe" />')
-
-      enhanceUserContent(document, opts)
-
-      expect(document.getElementById('iframe').src).toEqual(
-        'https://canvas.is.here:2000/media_object_iframe?parent_frame_context=toolid',
-      )
-    })
-
-    it('adds parent_frame_context to absolute canvas urls', () => {
-      subject('<iframe id="iframe" src="https://canvas.is.here:2000/files/1?download_frd=1" />')
-
-      enhanceUserContent(document, opts)
-
-      expect(document.getElementById('iframe').getAttribute('src')).toEqual(
-        'https://canvas.is.here:2000/files/1?download_frd=1&parent_frame_context=toolid',
-      )
-    })
-
-    it('does not add parent_frame_context to non-canvas urls', () => {
-      subject('<iframe id="iframe" src="https://canvas.is.not.here:3000/files/1?download_frd=1" />')
-
-      enhanceUserContent(document, opts)
-
-      expect(document.getElementById('iframe').getAttribute('src')).toEqual(
-        'https://canvas.is.not.here:3000/files/1?download_frd=1',
-      )
-    })
-  })
-
-  describe('when tool launch iframe has display=in_rce', () => {
-    const canvasOrigin = 'https://canvas.is.here:2000/'
-
-    it('replaces with display=borderless', () => {
-      subject(
-        `<iframe id="iframe" src="${canvasOrigin}courses/1/external_tools/retrieve?display=in_rce" />`,
-      )
-
-      enhanceUserContent(document, {canvasOrigin})
-
-      expect(document.getElementById('iframe').getAttribute('src')).toEqual(
-        `${canvasOrigin}courses/1/external_tools/retrieve?display=borderless`,
-      )
-    })
-  })
-
   describe('external links', () => {
     it('adds the exernal link icon', () => {
       subject('<a href="https://instructure.com/">external link</a>')
@@ -419,31 +322,6 @@ describe('enhanceUserContent()', () => {
 
   describe('enhanceUserContent:media', () => {
     beforeAll(() => {
-      window.INST = {kalturaSettings: {}}
-    })
-    describe('links to youtube videos', () => {
-      it('youtube preview gets alt text from link data-preview-alt', () => {
-        const alt = 'test alt string'
-        subject(
-          `<a href="https://youtu.be/xyzzy" class="instructure_video_link" data-preview-alt="${alt}">Link</a>`,
-        )
-        enhanceUserContent()
-        expect(document.querySelector('a.youtubed')).toBeInTheDocument()
-        const thumbnail = document.querySelector('.media_comment_thumbnail')
-        expect(thumbnail).toBeInTheDocument()
-        expect(thumbnail.alt).toEqual(alt)
-      })
-
-      it('youtube preview ignores missing alt', () => {
-        subject(
-          '<a href="https://youtu.be/xyzzy" class="instructure_video_link" data-media_comment_id="27" >Link</a>',
-        )
-        enhanceUserContent()
-        expect(document.querySelector('a.youtubed')).toBeInTheDocument()
-        const thumbnail = document.querySelector('.media_comment_thumbnail')
-        expect(thumbnail).toBeInTheDocument()
-        expect(thumbnail.alt).toEqual('')
-      })
     })
     describe('links to canvas media', () => {
       it("enhance '.instructure_inline_media_comment' in questions", () => {
@@ -485,50 +363,6 @@ describe('enhanceUserContent()', () => {
       subject('<p>anything</p>')
       enhanceUserContent(document, {explicit_latex_typesetting: false})
       expect(processSpy).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('addResourceIdentifiersToStudioContent', () => {
-    beforeEach(() => {
-      const userContent = document.querySelector('.user_content')
-      userContent.dataset.resourceType = 'assignment.body'
-      userContent.dataset.resourceId = '123'
-    })
-
-    it('adds resource identifiers to studio iframe', () => {
-      subject(
-        '<p><iframe class="lti-embed" title="small_video" src="http://localhost/courses/1/external_tools/retrieve?display=in_rce&url=https%3A%2F%2Fbeta.instructuremedia.com%2Flti%2Flaunch%3Fcustom_arc_launch_type%3Dembed%26custom_arc_media_id%3D902318c4-cc8d-4c4d-95dd-5d955f6dc5af-8%26custom_arc_start_at%3D0"></iframe></p>',
-      )
-      enhanceUserContent()
-      const iframe = document.querySelector('iframe')
-      expect(iframe.src).toEqual(
-        'http://localhost/courses/1/external_tools/retrieve?display=in_rce&url=https%3A%2F%2Fbeta.instructuremedia.com%2Flti%2Flaunch%3Fcustom_arc_launch_type%3Dembed%26custom_arc_media_id%3D902318c4-cc8d-4c4d-95dd-5d955f6dc5af-8%26custom_arc_start_at%3D0&com_instructure_course_canvas_resource_type=assignment.body&com_instructure_course_canvas_resource_id=123',
-      )
-    })
-
-    it('adds resource identifiers to multiple studio iframes', () => {
-      subject(
-        '<p><iframe class="lti-embed" title="small_video" src="http://localhost/courses/1/external_tools/retrieve?display=in_rce&url=https%3A%2F%2Fbeta.instructuremedia.com%2Flti%2Flaunch%3Fcustom_arc_launch_type%3Dembed%26custom_arc_media_id%3D902318c4-cc8d-4c4d-95dd-5d955f6dc5af-8%26custom_arc_start_at%3D0"></iframe></p><p><iframe class="lti-embed" title="small_video" src="http://localhost/courses/1/external_tools/retrieve?display=in_rce&url=https%3A%2F%2Fbeta.instructuremedia.com%2Flti%2Flaunch%3Fcustom_arc_launch_type%3Dembed%26custom_arc_media_id%3D902318c4-cc8d-4c4d-95dd-5d955f6dc5ae-8%26custom_arc_start_at%3D0"></iframe></p>',
-      )
-      enhanceUserContent()
-      const iframes = document.querySelectorAll('iframe')
-      expect(iframes[0].src).toEqual(
-        'http://localhost/courses/1/external_tools/retrieve?display=in_rce&url=https%3A%2F%2Fbeta.instructuremedia.com%2Flti%2Flaunch%3Fcustom_arc_launch_type%3Dembed%26custom_arc_media_id%3D902318c4-cc8d-4c4d-95dd-5d955f6dc5af-8%26custom_arc_start_at%3D0&com_instructure_course_canvas_resource_type=assignment.body&com_instructure_course_canvas_resource_id=123',
-      )
-      expect(iframes[1].src).toEqual(
-        'http://localhost/courses/1/external_tools/retrieve?display=in_rce&url=https%3A%2F%2Fbeta.instructuremedia.com%2Flti%2Flaunch%3Fcustom_arc_launch_type%3Dembed%26custom_arc_media_id%3D902318c4-cc8d-4c4d-95dd-5d955f6dc5ae-8%26custom_arc_start_at%3D0&com_instructure_course_canvas_resource_type=assignment.body&com_instructure_course_canvas_resource_id=123',
-      )
-    })
-
-    it('ignores non-studio iframes', () => {
-      subject(
-        '<p><iframe class="lti-embed" title="something else" src="http://localhost/courses/1/external_tools/retrieve?display=in_rce&url=https%3A%2F%2Fbeta.somethingelse.com"></iframe></p>',
-      )
-      enhanceUserContent()
-      const iframe = document.querySelector('iframe')
-      expect(iframe.src).toEqual(
-        'http://localhost/courses/1/external_tools/retrieve?display=in_rce&url=https%3A%2F%2Fbeta.somethingelse.com',
-      )
     })
   })
 

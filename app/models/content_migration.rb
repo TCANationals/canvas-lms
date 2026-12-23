@@ -22,7 +22,6 @@ class ContentMigration < ApplicationRecord
   include Workflow
   include HtmlTextHelper
   include Rails.application.routes.url_helpers
-  include CanvasOutcomesHelper
 
   belongs_to :context, polymorphic: [:course, :account, :group, { context_user: "User" }]
   validate :valid_date_shift_options
@@ -35,11 +34,9 @@ class ContentMigration < ApplicationRecord
   belongs_to :root_account, class_name: "Account"
   has_one :content_export
   has_many :migration_issues, dependent: :destroy
-  has_many :quiz_migration_alerts, as: :migration, inverse_of: :migration, dependent: :destroy
   has_one :job_progress, class_name: "Progress", as: :context, inverse_of: :context
   serialize :migration_settings, yaml: { permitted_classes: [Symbol, Class] }
   cattr_accessor :export_file_path
-  before_save :assign_quiz_migration_limitation_alert
   before_save :set_started_at_and_finished_at
   after_save :handle_import_in_progress_notice
   after_save :check_for_blocked_migration
@@ -47,14 +44,8 @@ class ContentMigration < ApplicationRecord
 
   DATE_FORMAT = "%m/%d/%Y"
 
-  attr_accessor :outcome_to_id_map,
-                :attachment_path_id_lookup,
-                :last_module_position,
-                :skipped_master_course_items,
-                :copied_external_outcome_map
+  attr_accessor :attachment_path_id_lookup, :last_module_position
   attr_writer :imported_migration_items
-
-  has_a_broadcast_policy
 
   workflow do
     state :created
@@ -70,9 +61,8 @@ class ContentMigration < ApplicationRecord
     state :failed
   end
 
-  def self.migration_plugins(exclude_hidden: false)
-    plugins = Canvas::Plugin.all_for_tag(:export_system)
-    exclude_hidden ? plugins.reject { |p| p.meta[:hide_from_users] } : plugins
+  def self.migration_plugins
+    Canvas::Plugin.all_for_tag(:export_system)
   end
 
   set_policy do
@@ -80,37 +70,6 @@ class ContentMigration < ApplicationRecord
       context.grants_any_right?(user, session, *RoleOverride::GRANULAR_FILE_PERMISSIONS)
     end
     can :read
-  end
-
-  def trigger_live_events!
-    # Trigger live events for the source course and migration
-    Canvas::LiveEventsCallbacks.after_update(context, context.saved_changes)
-    Canvas::LiveEventsCallbacks.after_update(self, saved_changes)
-
-    # Trigger live event for new quizzes if needed
-    if initiated_source == :new_quizzes
-      Canvas::LiveEvents.quizzes_next_migration_urls_complete(
-        {
-          original_course_uuid: source_course.uuid,
-          new_course_uuid: context.uuid,
-          domain: context.root_account&.domain(ApplicationController.test_cluster_name),
-          resource_map_url: asset_map_url(generate_if_needed: true),
-          migrated_urls_content_migration_id: global_id
-        }
-      )
-    end
-
-    # Trigger live events for all updated/created records
-    imported_migration_items.each do |imported_item|
-      next unless LiveEventsObserver.observed_classes.include? imported_item.class
-      next if started_at.blank? || imported_item.created_at.blank?
-
-      if imported_item.created_at > started_at
-        Canvas::LiveEventsCallbacks.after_create(imported_item)
-      else
-        Canvas::LiveEventsCallbacks.after_update(imported_item, imported_item.saved_changes)
-      end
-    end
   end
 
   def set_started_at_and_finished_at
@@ -121,13 +80,6 @@ class ContentMigration < ApplicationRecord
       if failed? || imported?
         self.finished_at ||= Time.now.utc
       end
-    end
-  end
-
-  def assign_quiz_migration_limitation_alert
-    if workflow_state_changed? && imported? && quizzes_next_migration? &&
-       NewQuizzesFeaturesHelper.new_quizzes_bank_migrations_enabled?(context)
-      context.create_or_update_quiz_migration_alert(user_id, self)
     end
   end
 
@@ -194,8 +146,7 @@ class ContentMigration < ApplicationRecord
 
   def n_strand
     account_identifier = root_account.try(:global_id) || "global"
-    type = for_master_course_import? ? "master_course" : initiated_source
-    ["migrations:import_content", "#{type}_#{account_identifier}"]
+    ["migrations:import_content", "#{initiated_source}_#{account_identifier}"]
   end
 
   def migration_ids_to_import=(val)
@@ -342,7 +293,10 @@ class ContentMigration < ApplicationRecord
 
   def add_import_warning(item_type, item_name, warning)
     item_name = CanvasTextHelper.truncate_text(item_name || "", max_length: 150)
-    add_warning(t("errors.import_error", "Import Error:") + " #{item_type} - \"#{item_name}\"", warning)
+    message = t("errors.import_error", "Import Error:") + " #{item_type} - \"#{item_name}\""
+    raise Canvas::Migration::Error, message if for_common_cartridge? && context.is_a?(Course)
+
+    add_warning(message, warning)
   end
 
   def fail_with_error!(exception_or_info, error_message: nil, issue_level: :error)
@@ -357,7 +311,6 @@ class ContentMigration < ApplicationRecord
     self.workflow_state = :failed
     job_progress.fail if job_progress && !skip_job_progress
     save
-    update_master_migration("failed") if for_master_course_import?
     resolve_content_links! # don't leave placeholders
   end
 
@@ -501,7 +454,7 @@ class ContentMigration < ApplicationRecord
     end
 
     unless migration_settings.key?(:overwrite_quizzes)
-      migration_settings[:overwrite_quizzes] = for_course_copy? || for_master_course_import? || (migration_type && migration_type == "canvas_cartridge_importer")
+      migration_settings[:overwrite_quizzes] = for_course_copy? || (migration_type && migration_type == "canvas_cartridge_importer")
     end
     migration_settings.reverse_merge!(prefer_existing_tools: true) if migration_type == "common_cartridge_importer" # default to true
 
@@ -603,40 +556,9 @@ class ContentMigration < ApplicationRecord
     capture_job_id
     save
 
-    Lti::V1p1::Asset.opaque_identifier_for(context)
-
     all_files_path = nil
     begin
-      data = nil
-      if for_master_course_import?
-        master_course_subscription.load_tags! # load child content tags
-        master_course_subscription.master_template.preload_restrictions!
-
-        data = JSON.parse(exported_attachment.open, max_nesting: 50)
-        data = prepare_data(data)
-
-        # handle deletions before files are copied
-        deletions = data["deletions"].presence
-        process_master_deletions(deletions.except("LearningOutcome", "AssignmentGroup")) if deletions # wait until after the import to do LearningOutcomes and AssignmentGroups
-
-        # copy the attachments
-        source_export = ContentExport.find(migration_settings[:master_course_export_id])
-        if source_export.selective_export?
-          # load in existing attachments to path resolution map
-          file_mig_ids = source_export.settings[:referenced_file_migration_ids]
-          if file_mig_ids.present?
-            # ripped from copy_attachments_from_course
-            root_folder_name = Folder.root_folders(context).first.name + "/"
-            context.attachments.where(migration_id: file_mig_ids).each do |file|
-              add_attachment_path(file.full_display_path.delete_prefix(root_folder_name), file.migration_id)
-            end
-          end
-        end
-        # sync the existing folders first in case someone did something weird like deleted and replaced a folder in the same sync
-        MasterCourses::FolderHelper.update_folder_names_and_states(context, source_export)
-        copy_attachments_for_migration(source_export)
-        MasterCourses::FolderHelper.recalculate_locked_folders(context)
-      elsif for_course_template?
+      if for_course_template?
         data = JSON.parse(exported_attachment.open, max_nesting: 50)
         data = prepare_data(data)
       else
@@ -663,22 +585,22 @@ class ContentMigration < ApplicationRecord
 
       import!(data)
 
-      process_master_deletions(deletions.slice("LearningOutcome", "AssignmentGroup")) if deletions
-      SmartSearch.copy_embeddings(self) if for_master_course_import?
-
       unless import_immediately?
         update_import_progress(100)
       end
-      if for_master_course_import?
-        update_master_migration("completed")
-      end
     rescue => e
+      # Immediate imports report through CCWorker; selective imports run in their own job.
+      if for_common_cartridge? && e.is_a?(Canvas::Migration::Error)
+        raise if import_immediately?
+
+        return fail_with_error!(e, error_message: e.message)
+      end
+
       self.workflow_state = :failed
       er_id = Canvas::Errors.capture_exception(:content_migration, e)[:error_report]
       migration_settings[:last_error] = "ErrorReport:#{er_id}"
       logger.error e
       save
-      update_master_migration("failed") if for_master_course_import?
       raise e
     ensure
       File.delete(all_files_path) if all_files_path && File.exist?(all_files_path)
@@ -688,8 +610,19 @@ class ContentMigration < ApplicationRecord
   alias_method :import_content_without_send_later, :import_content
 
   def import!(data)
-    return import_quizzes_next!(data) if quizzes_next_import_process?
+    return apply_import(data) unless for_common_cartridge? && context.is_a?(Course)
 
+    # Recheck permission in the job, serialize merges, and roll back every item on failure.
+    context.with_lock(requires_new: true) do
+      unless context.grants_right?(user, :manage_course_content_add)
+        raise Canvas::Migration::Error, I18n.t("You no longer have permission to import content into this course.")
+      end
+
+      apply_import(data)
+    end
+  end
+
+  def apply_import(data)
     Importers.content_importer_for(context_type)
              .import_content(
                context,
@@ -699,54 +632,14 @@ class ContentMigration < ApplicationRecord
              )
   end
 
-  def quizzes_next_import_process?
-    cc_qti_migration? || quizzes_next_migration?
-  end
-
-  def cc_qti_migration?
-    context.instance_of?(Course) &&
-      NewQuizzesFeaturesHelper.common_cartridge_qti_new_quizzes_import_enabled?(context) &&
-      for_common_cartridge?
-  end
-
-  def import_quizzes_next?
-    Canvas::Plugin.value_to_boolean(migration_settings[:import_quizzes_next])
-  end
-
-  def quizzes_next_migration?
-    context.instance_of?(Course) &&
-      context.feature_enabled?(:quizzes_next) &&
-      import_quizzes_next?
-  end
-
-  def quizzes_next_banks_migration?
-    quizzes_next_migration? && Account.site_admin.feature_enabled?(:new_quizzes_bank_migrations)
-  end
-
-  def import_quizzes_next!(data)
-    quizzes2_importer =
-      QuizzesNext::Importers::CourseContentImporter.new(data, self)
-    quizzes2_importer.import_content(
-      migration_settings[:migration_ids_to_import]
-    )
-  end
-
-  def master_migration
-    @master_migration ||= shard.activate { MasterCourses::MasterMigration.find(migration_settings[:master_migration_id]) }
-  end
-
-  def update_master_migration(state)
-    master_migration.update_import_state!(self, state)
-  end
-
-  def master_course_subscription
-    return unless for_master_course_import?
-
-    @master_course_subscription ||= shard.activate { MasterCourses::ChildSubscription.find(child_subscription_id) }
-  end
+  private :apply_import
 
   def prepare_data(data)
     data = data.with_indifferent_access if data.is_a? Hash
+    if data["learning_outcomes"].present?
+      raise Canvas::Migration::Error, I18n.t("Standalone learning outcomes cannot be imported. Use standalone rubric criteria instead.")
+    end
+
     Utf8Cleaner.recursively_strip_invalid_utf8!(data, force_utf8: true)
     data["all_files_export"] ||= {}
     data
@@ -762,7 +655,7 @@ class ContentMigration < ApplicationRecord
   end
 
   def for_course_copy?
-    migration_type == "course_copy_importer" || for_master_course_import?
+    migration_type == "course_copy_importer"
   end
 
   def for_course_template?
@@ -775,110 +668,6 @@ class ContentMigration < ApplicationRecord
 
   def should_skip_import?(content_importer)
     migration_settings[:importer_skips]&.include?(content_importer)
-  end
-
-  def for_master_course_import?
-    migration_type == "master_course_import"
-  end
-
-  def add_skipped_item(item)
-    @skipped_master_course_items ||= Set.new
-    item = item.migration_id if item.is_a?(MasterCourses::ChildContentTag)
-    @skipped_master_course_items << item
-  end
-
-  def process_master_deletions(deletions)
-    deletions.each_key do |klass|
-      if MasterCourses::SUB_TYPES_FOR_DELETIONS.include?(klass)
-        process_master_deletion_for_subtypes(deletions[klass], klass) if deletions[klass].present?
-        next
-      end
-      next unless MasterCourses::CONTENT_TYPES_FOR_DELETIONS.include?(klass)
-
-      mig_ids = deletions[klass]
-      item_scope = case klass
-                   when "Attachment"
-                     context.attachments.not_deleted.where(migration_id: mig_ids)
-                   when "CoursePace"
-                     context.course_paces.where(migration_id: mig_ids)
-                   else
-                     klass.constantize.where(context_id: context, context_type: "Course", migration_id: mig_ids)
-                          .where.not(workflow_state: "deleted")
-                   end
-      item_scope.each do |content|
-        child_tag = master_course_subscription.content_tag_for(content)
-        skip_item = child_tag.downstream_changes.any? && !content.editing_restricted?(:any)
-        outcome, link = get_outcome_and_link(content, context)
-        content_is_outcome = !outcome.nil? && !link.nil?
-        if content.is_a?(AssignmentGroup) && !skip_item && content.assignments.active.exists?
-          skip_item = true # don't delete an assignment group if an assignment is left (either they added one or changed one so it was skipped)
-        end
-
-        if skip_item
-          Rails.logger.debug("skipping deletion sync for #{content.asset_string} due to downstream changes #{child_tag.downstream_changes}")
-          add_skipped_item(child_tag)
-        elsif content_is_outcome && outcome_has_results?(outcome, context)
-          Rails.logger.debug { "skipping deletion sync for #{content.asset_string} due to there are Learning Outcomes Results" }
-          add_skipped_item(child_tag)
-        elsif content_is_outcome && outcome_has_active_alignments?(link, outcome, context)
-          Rails.logger.debug { "skipping deletion sync for #{content.asset_string} due to there are active Alignments to Content" }
-          add_skipped_item(child_tag)
-        else
-          if Account.site_admin.feature_enabled?(:skip_blueprint_module_downstream_changes)
-            ContentTag.not_deleted.where(
-              content_type: klass,
-              content_id: content.id,
-              context_id: context.id,
-              context_type: context.class.name,
-              tag_type: "context_module"
-            ).find_each do |tag|
-              if tag.context_module.present?
-                mod = tag.context_module
-                mod.skip_downstream_changes!
-                mod.remove_completion_requirement(tag.id)
-              end
-            end
-          end
-
-          if content.is_a?(Attachment)
-            Attachment.not_deleted_content_tags_for_attachments([content.id]).find_each do |tag|
-              tag.skip_downstream_changes!
-              tag.destroy
-            end
-          end
-          Rails.logger.debug("syncing deletion of #{content.asset_string} from master course")
-          content.skip_downstream_changes! if content.respond_to?(:skip_downstream_changes!)
-          content.destroy
-        end
-      end
-    end
-  end
-
-  def process_master_deletion_for_subtypes(migration_ids, klass)
-    return unless context.is_a?(Course) # blueprint syncs works only for courses
-    return if klass == "Lti::AssetProcessor" && !root_account.feature_enabled?(:lti_asset_processor)
-
-    item_scope = case klass
-                 when "Lti::AssetProcessor"
-                   Lti::AssetProcessor.active.where(migration_id: migration_ids, assignment: context.assignments)
-                 end
-    item_scope.each do |subcontent|
-      content = case klass
-                when "Lti::AssetProcessor"
-                  subcontent.assignment.discussion_topic? ? subcontent.assignment.discussion_topic : subcontent.assignment
-                end
-      if skip_blueprint_sync_deletion?(content)
-        Rails.logger.debug { "skipping deletion sync for #{klass} #{subcontent.migration_id} due to downstream changes" }
-        add_skipped_item(subcontent.migration_id)
-        next
-      end
-      subcontent.destroy
-    end
-  end
-
-  def skip_blueprint_sync_deletion?(content)
-    child_tag = master_course_subscription.content_tag_for(content)
-    child_tag&.downstream_changes&.any? && !content.editing_restricted?(:any)
   end
 
   def map_merge(old_item, new_item)
@@ -915,65 +704,63 @@ class ContentMigration < ApplicationRecord
     attachments = source_course.attachments.not_deleted.to_a
     total = attachments.count + 1
 
-    Attachment.skip_media_object_creation do
-      attachments.each_with_index do |file, i|
-        update_import_progress((i.to_f / total) * 18.0) if i % 10 == 0
-        next if source_export && !source_export.export_object?(file)
+    attachments.each_with_index do |file, i|
+      update_import_progress((i.to_f / total) * 18.0) if i % 10 == 0
+      next if source_export && !source_export.export_object?(file)
 
-        begin
-          new_folder_id = merge_mapped_id(file.folder)
+      begin
+        new_folder_id = merge_mapped_id(file.folder)
 
-          if file.folder && file.folder.parent_folder_id.nil?
-            new_folder_id = root_folder.id
-          end
-          # make sure the file has somewhere to go
-          unless new_folder_id
-            # gather mapping of needed folders from old course to new course
-            old_folders = []
-            old_folders << file.folder
-            new_folders = []
-            new_folders << old_folders.last.clone_for(context, nil, { include_subcontent: false })
-            while old_folders.last.parent_folder&.parent_folder_id
-              old_folders << old_folders.last.parent_folder
-              new_folders << old_folders.last.clone_for(context, nil, { include_subcontent: false })
-            end
-            old_folders.reverse!
-            new_folders.reverse!
-            # try to use folders that already match if possible
-            final_new_folders = []
-            parent_folder = Folder.root_folders(context).first
-            old_folders.each_with_index do |folder, idx|
-              final_new_folders << if (f = parent_folder.active_sub_folders.where(name: folder.name).first)
-                                     f
-                                   else
-                                     new_folders[idx]
-                                   end
-              parent_folder = final_new_folders.last
-            end
-            # add or update the folder structure needed for the file
-            final_new_folders.first.parent_folder_id ||=
-              merge_mapped_id(old_folders.first.parent_folder) ||
-              Folder.root_folders(context).first.id
-            old_folders.each_with_index do |folder, idx|
-              final_new_folders[idx].save!
-              map_merge(folder, final_new_folders[idx])
-              final_new_folders[idx + 1].parent_folder_id ||= final_new_folders[idx].id if final_new_folders[idx + 1]
-            end
-            new_folder_id = merge_mapped_id(file.folder)
-          end
-          copy_attachment_to_destination_course(source_export, file, file.full_display_path.delete_prefix(root_folder_name), new_folder_id)
-        rescue => e
-          Canvas::Errors.capture(e) unless e.message.include?("Cannot create attachments in deleted folders")
-          Rails.logger.error "Couldn't copy file: #{e}"
-          add_warning(t(:file_copy_error, "Couldn't copy file \"%{name}\"", name: file.display_name || file.path_name), $!)
+        if file.folder && file.folder.parent_folder_id.nil?
+          new_folder_id = root_folder.id
         end
+        # make sure the file has somewhere to go
+        unless new_folder_id
+          # gather mapping of needed folders from old course to new course
+          old_folders = []
+          old_folders << file.folder
+          new_folders = []
+          new_folders << old_folders.last.clone_for(context, nil, { include_subcontent: false })
+          while old_folders.last.parent_folder&.parent_folder_id
+            old_folders << old_folders.last.parent_folder
+            new_folders << old_folders.last.clone_for(context, nil, { include_subcontent: false })
+          end
+          old_folders.reverse!
+          new_folders.reverse!
+          # try to use folders that already match if possible
+          final_new_folders = []
+          parent_folder = Folder.root_folders(context).first
+          old_folders.each_with_index do |folder, idx|
+            final_new_folders << if (f = parent_folder.active_sub_folders.where(name: folder.name).first)
+                                   f
+                                 else
+                                   new_folders[idx]
+                                 end
+            parent_folder = final_new_folders.last
+          end
+          # add or update the folder structure needed for the file
+          final_new_folders.first.parent_folder_id ||=
+            merge_mapped_id(old_folders.first.parent_folder) ||
+            Folder.root_folders(context).first.id
+          old_folders.each_with_index do |folder, idx|
+            final_new_folders[idx].save!
+            map_merge(folder, final_new_folders[idx])
+            final_new_folders[idx + 1].parent_folder_id ||= final_new_folders[idx].id if final_new_folders[idx + 1]
+          end
+          new_folder_id = merge_mapped_id(file.folder)
+        end
+        copy_attachment_to_destination_course(source_export, file, file.full_display_path.delete_prefix(root_folder_name), new_folder_id)
+      rescue => e
+        Canvas::Errors.capture(e) unless e.message.include?("Cannot create attachments in deleted folders")
+        Rails.logger.error "Couldn't copy file: #{e}"
+        add_warning(t(:file_copy_error, "Couldn't copy file \"%{name}\"", name: file.display_name || file.path_name), $!)
       end
     end
   end
 
   def copy_attachment_to_destination_course(source_export, file, export_path, new_folder_id)
     migration_id = source_export&.create_key(file)
-    new_file = file.clone_for(context, nil, overwrite: true, migration_id:, migration: self, match_on_migration_id: for_master_course_import?)
+    new_file = file.clone_for(context, nil, overwrite: true, migration_id:, migration: self)
     add_attachment_path(export_path, new_file.migration_id)
 
     new_file.folder_id = new_folder_id
@@ -983,30 +770,6 @@ class ContentMigration < ApplicationRecord
     add_imported_item(new_file)
     add_imported_item(new_file.folder, key: new_file.folder.id)
     map_merge(file, new_file)
-  end
-
-  def get_outcome_and_link(content, context)
-    outcome = nil
-    link = nil
-    if content.is_a?(LearningOutcome)
-      outcome = content
-      context_type = context.is_a?(Course) ? "Course" : "Account"
-      link = ContentTag.find_by(content_id: outcome.id, content_type: "LearningOutcome", associated_asset_type: "LearningOutcomeGroup", context_id: context.id, context_type:)
-    elsif content.is_a?(ContentTag) && content.content_type == "LearningOutcome"
-      link = content
-      outcome = LearningOutcome.find_by(id: content.content_id, context_type: "Account")
-    end
-    [outcome, link]
-  end
-
-  def outcome_has_active_alignments?(link, outcome, context)
-    !link.can_destroy? || outcome_has_alignments?(outcome, context)
-  end
-
-  def outcome_has_results?(outcome, context)
-    return true if outcome.learning_outcome_results.where("workflow_state <> 'deleted' AND context_type='Course' AND context_code='course_#{context.id}'").count > 0
-
-    outcome_has_authoritative_results?(outcome, context)
   end
 
   def check_cross_institution
@@ -1184,7 +947,10 @@ class ContentMigration < ApplicationRecord
 
   def convert_block(block, context, migration_id)
     if block["type"]["resolvedName"] == "MediaBlock" && (url = block["props"]["src"])
-      block["props"]["src"] = convert_single_link(url, link_type: :media_object)
+      props = block["props"]
+      props["src"] = convert_single_link(url, link_type: :media_object)
+      props[props.key?("attachment_id") ? "attachment_id" : "attachmentId"] = props["src"].to_s[%r{\A/media_attachments_iframe/(\d+)(?:\?|\z)}, 1]
+      props.delete("mediaId")
     elsif block["type"]["resolvedName"] == "ImageBlock" && (url = block["props"]["src"])
       block["props"]["src"] = convert_single_link(url)
     elsif block["type"]["resolvedName"] == "RCETextBlock" && (html = block["props"]["text"])
@@ -1250,8 +1016,6 @@ class ContentMigration < ApplicationRecord
     case key
     when "quizzes"
       "quizzes:quiz"
-    when "announcements"
-      "discussion_topic"
     else
       key.singularize
     end
@@ -1379,15 +1143,6 @@ class ContentMigration < ApplicationRecord
     self.attachment_path_id_lookup[path] = migration_id
   end
 
-  def add_external_tool_translation(migration_id, target_tool, custom_fields)
-    @external_tool_translation_map ||= {}
-    @external_tool_translation_map[migration_id] = [target_tool.id, custom_fields]
-  end
-
-  def find_external_tool_translation(migration_id)
-    @external_tool_translation_map && migration_id && @external_tool_translation_map[migration_id]
-  end
-
   def handle_import_in_progress_notice
     return unless context.is_a?(Course) && is_set?(migration_settings[:import_in_progress_notice])
 
@@ -1424,11 +1179,7 @@ class ContentMigration < ApplicationRecord
     Account.ensure_dummy_root_account if root_account_id == 0
   end
 
-  def notification_link_anchor
-    "!/blueprint/blueprint_subscriptions/#{child_subscription_id}/#{id}"
-  end
-
-  ASSET_ID_MAP_TYPES = %w[Assignment Announcement Attachment ContentTag ContextModule DiscussionTopic Quizzes::Quiz WikiPage].freeze
+  ASSET_ID_MAP_TYPES = %w[Assignment Attachment ContentTag ContextModule Quizzes::Quiz WikiPage].freeze
 
   MIGRATION_DATA_FIELDS = {
     "WikiPage" => %i[url current_lookup_id],
@@ -1464,9 +1215,7 @@ class ContentMigration < ApplicationRecord
     return nil unless imported? || importing?
 
     mapping = {}
-    master_template = migration_type == "master_course_import" &&
-                      master_course_subscription&.master_template
-    global_ids = master_template.present? || use_global_identifiers?
+    global_ids = use_global_identifiers?
 
     ASSET_ID_MAP_TYPES.each do |asset_type|
       mig_id_to_dest_id = {}
@@ -1482,7 +1231,6 @@ class ContentMigration < ApplicationRecord
       context.shard.activate do
         scope = klass.select(:id, :migration_id, *fields)
         scope = scope.where(context:).where.not(migration_id: nil)
-        scope = scope.only_discussion_topics if asset_type == "DiscussionTopic"
       end
 
       scope.each do |o|
@@ -1507,54 +1255,19 @@ class ContentMigration < ApplicationRecord
 
       mapping[key] ||= {}
 
-      if master_template
-        # migration_ids are complicated in blueprint courses; fortunately, we have a stored mapping
-        # between source id and migration_id in the MasterContentTags (except for ContentTags, which
-        # fortunately _aren't_ complicated)
-        if asset_type == "ContentTag"
-          src_ids = source_course.context_module_tags.pluck(:id)
-          src_ids.each do |src_id|
-            global_asset_string = klass.asset_string(Shard.global_id_for(src_id, source_course.shard))
-            mig_id = master_template.migration_id_for(global_asset_string)
-
-            add_asset_pair_to_mapping(mapping, key, mig_id, { id: src_id }, { id: mig_id_to_dest_id[mig_id][:id] }) if mig_id_to_dest_id[mig_id]
-          end
-        else
-          association_name = MasterCourses::MasterContentTag.polymorphic_assoc_for(klass)
-          src_fields = [:content_id, :migration_id, *fields]
-
-          master_template.master_content_tags
-                         .where(migration_id: mig_id_to_dest_id.keys)
-                         .joins(association_name)
-                         .pluck(*src_fields)
-                         .each do |src_results|
-            src = src_fields.zip(src_results).to_h
-            src[:id] = src[:content_id]
-            mig_id = src[:migration_id]
-            next unless mig_id_to_dest_id[mig_id]
-
-            add_asset_pair_to_mapping(mapping, key, mig_id, src, mig_id_to_dest_id[mig_id]) if mig_id_to_dest_id[mig_id][:id]
-            src_assignment_id = mig_id_to_dest_id[mig_id][:shell_id] && src[:assignment_id]
-            next unless src_assignment_id
-
-            add_asset_pair_to_mapping(mapping, "assignments", mig_id, { id: src_assignment_id }, { id: mig_id_to_dest_id[mig_id][:shell_id] })
+      src_fields = [:id, *migration_data_fields_for(asset_type)]
+      # with course copy, there is no stored mapping between source id and migration_id,
+      # so we will need to recompute migration_ids to discover the mapping
+      srcs = {}
+      if source_course.present?
+        source_course.shard.activate do
+          srcs = klass.where(context: source_course).select(*src_fields).to_h do |src|
+            [CC::CCHelper.create_key(src.asset_string, global: global_ids), src.attributes.with_indifferent_access.slice(*src_fields)]
           end
         end
-      else
-        src_fields = [:id, *migration_data_fields_for(asset_type)]
-        # with course copy, there is no stored mapping between source id and migration_id,
-        # so we will need to recompute migration_ids to discover the mapping
-        srcs = {}
-        if source_course.present?
-          source_course.shard.activate do
-            srcs = klass.where(context: source_course).select(*src_fields).to_h do |src|
-              [CC::CCHelper.create_key(src.asset_string, global: global_ids), src.attributes.with_indifferent_access.slice(*src_fields)]
-            end
-          end
-        end
-        mig_id_to_dest_id.each do |mig_id, mig_fields|
-          add_asset_pair_to_mapping(mapping, key, mig_id, srcs[mig_id] || {}, mig_fields)
-        end
+      end
+      mig_id_to_dest_id.each do |mig_id, mig_fields|
+        add_asset_pair_to_mapping(mapping, key, mig_id, srcs[mig_id] || {}, mig_fields)
       end
     end
 
@@ -1602,9 +1315,7 @@ class ContentMigration < ApplicationRecord
     return nil unless imported? && for_course_copy?
 
     mapping = {}
-    master_template = migration_type == "master_course_import" &&
-                      master_course_subscription&.master_template
-    global_ids = master_template.present? || use_global_identifiers?
+    global_ids = use_global_identifiers?
 
     migration_settings[:imported_assets].each do |asset_type, dest_ids|
       klass = asset_type.safe_constantize
@@ -1613,29 +1324,19 @@ class ContentMigration < ApplicationRecord
       dest_ids = dest_ids.split(",").map(&:to_i)
       mig_id_to_dest_id = context.shard.activate do
         scope = klass.where(context:, id: dest_ids)
-        scope = scope.only_discussion_topics if asset_type == "DiscussionTopic"
         scope.where.not(migration_id: nil)
              .pluck(:migration_id, :id)
              .to_h
       end
 
       mapping[asset_type] ||= {}
-      if master_template
-        master_template.master_content_tags
-                       .where(migration_id: mig_id_to_dest_id.keys)
-                       .pluck(:content_id, :migration_id)
-                       .each do |src_id, mig_id|
-          mapping[asset_type][src_id] = mig_id_to_dest_id[mig_id]
-        end
-      else
-        source_course.shard.activate do
-          src_ids = klass.where(context: source_course).pluck(:id)
-          src_ids.each do |src_id|
-            asset_string = klass.asset_string(src_id)
-            mig_id = CC::CCHelper.create_key(asset_string, global: global_ids)
-            dest_id = mig_id_to_dest_id[mig_id]
-            mapping[asset_type][src_id] = dest_id if dest_id
-          end
+      source_course.shard.activate do
+        src_ids = klass.where(context: source_course).pluck(:id)
+        src_ids.each do |src_id|
+          asset_string = klass.asset_string(src_id)
+          mig_id = CC::CCHelper.create_key(asset_string, global: global_ids)
+          dest_id = mig_id_to_dest_id[mig_id]
+          mapping[asset_type][src_id] = dest_id if dest_id
         end
       end
     end
@@ -1647,15 +1348,6 @@ class ContentMigration < ApplicationRecord
     return [] unless context
 
     HostUrl.context_hosts(context.root_account).map { |h| h.split(":").first }
-  end
-
-  set_broadcast_policy do |p|
-    p.dispatch :blueprint_content_added
-    p.to { context.participating_admins }
-    p.whenever do |record|
-      record.changed_state_to(:imported) && record.for_master_course_import? &&
-        record.master_migration && record.master_migration.send_notification?
-    end
   end
 
   def self.expire_days

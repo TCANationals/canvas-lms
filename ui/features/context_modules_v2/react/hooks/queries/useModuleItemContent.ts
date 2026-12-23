@@ -19,7 +19,7 @@
 import {useInfiniteQuery} from '@tanstack/react-query'
 import {gql} from 'graphql-tag'
 import {executeQuery} from '@canvas/graphql'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('context_modules_v2')
@@ -30,28 +30,13 @@ export type ModuleItemContentType =
   | 'quiz'
   | 'file'
   | 'page'
-  | 'discussion'
   | 'context_module_sub_header'
   | 'external_url'
-  | 'external_tool'
-
-export type placementContent = {
-  title: string
-  url: string
-}
 
 // Base interface for all content items
 export interface ContentItem {
   id: string
   name: string
-  // Applies to external tools and external URLs
-  url?: string
-  // Applies for external tools and module external tools.
-  domain?: string
-  description?: string
-  placements?: Record<string, placementContent>
-  // Applies for quizzes
-  quizType?: 'quiz' | 'assignment'
   // Applies to assignments (for grouping)
   groupId?: string
   groupName?: string
@@ -97,7 +82,6 @@ export interface GraphQLResponse {
         title: string
         pointsPossible: number
         published: boolean
-        type: 'assignment' | 'quiz'
       }>
       pageInfo: {
         hasNextPage: boolean
@@ -111,34 +95,6 @@ export interface GraphQLResponse {
         _id: string
         title: string
         order: number
-      }>
-      pageInfo: {
-        hasNextPage: boolean
-        hasPreviousPage: boolean
-        endCursor: string | null
-        startCursor: string | null
-      }
-    }
-    discussionsConnection?: {
-      nodes: Array<{
-        _id: string
-        title: string
-        published: boolean
-      }>
-      pageInfo: {
-        hasNextPage: boolean
-        hasPreviousPage: boolean
-        endCursor: string | null
-        startCursor: string | null
-      }
-    }
-    externalToolsConnection?: {
-      nodes: Array<{
-        _id: string
-        id: string
-        name: string
-        url: string
-        placements: Record<string, any>
       }>
       pageInfo: {
         hasNextPage: boolean
@@ -223,7 +179,6 @@ const QUIZZES_QUERY = gql`
             title
             pointsPossible
             published
-            quizType
           }
           pageInfo {
             hasNextPage
@@ -293,75 +248,6 @@ const PAGES_QUERY = gql`
 `
 
 // Discussions query
-const DISCUSSIONS_QUERY = gql`
-  query GetDiscussionsQuery($courseId: ID!, $searchTerm: String, $after: String) {
-    course: legacyNode(_id: $courseId, type: Course) {
-      ... on Course {
-        discussionsConnection(first: 25, after: $after, filter: {searchTerm: $searchTerm}) {
-          nodes {
-            _id
-            id
-            title
-            published
-          }
-          pageInfo {
-            hasNextPage
-            hasPreviousPage
-            endCursor
-            startCursor
-          }
-        }
-      }
-    }
-  }
-`
-
-// External tools query
-const EXTERNAL_TOOLS_QUERY = gql`
-  query GetExternalToolsQuery($courseId: ID!, $after: String) {
-    course: legacyNode(_id: $courseId, type: Course) {
-      ... on Course {
-        externalToolsConnection(first: 100, after: $after, filter: {placementList: [link_selection, resource_selection]}) {
-          nodes {
-            _id
-            name
-            description
-            domain
-            url
-            placements {
-              courseAssignmentsMenu {
-                title
-                url
-              }
-              moduleIndexMenuModal {
-                title
-                url
-              }
-              assignmentSelection {
-                title
-                url
-              }
-              linkSelection {
-                title
-                url
-              }
-              moduleMenuModal {
-                title
-                url
-              }
-            }
-          }
-          pageInfo {
-            hasNextPage
-            hasPreviousPage
-            endCursor
-            startCursor
-          }
-        }
-      }
-    }
-  }
-`
 
 // Function to get the appropriate query based on content type
 function getQueryForContentType(contentType: ModuleItemContentType) {
@@ -374,10 +260,6 @@ function getQueryForContentType(contentType: ModuleItemContentType) {
       return FILES_QUERY
     case 'page':
       return PAGES_QUERY
-    case 'discussion':
-      return DISCUSSIONS_QUERY
-    case 'external_tool':
-      return EXTERNAL_TOOLS_QUERY
     default:
       return null
   }
@@ -385,11 +267,7 @@ function getQueryForContentType(contentType: ModuleItemContentType) {
 
 const hasQuizSubmissionType = (submissionTypes: unknown): boolean =>
   Array.isArray(submissionTypes) &&
-  submissionTypes.some(
-    (t: unknown) =>
-      typeof t === 'string' &&
-      (t.toLowerCase().includes('quiz') || t.toLowerCase() === 'external_tool'),
-  )
+  submissionTypes.some(t => typeof t === 'string' && t.toLowerCase().includes('quiz'))
 
 // Function to transform the query result into a standardized format
 function transformQueryResult(
@@ -426,7 +304,6 @@ function transformQueryResult(
             name: node.title,
             pointsPossible: node.pointsPossible,
             published: node.published,
-            quizType: node.quizType,
           })) || [],
         pageInfo: course?.quizzesConnection?.pageInfo,
       }
@@ -453,29 +330,6 @@ function transformQueryResult(
             published: node.published,
           })) || [],
         pageInfo: course?.pagesConnection?.pageInfo,
-      }
-    case 'discussion':
-      return {
-        items:
-          course?.discussionsConnection?.nodes?.map((node: any) => ({
-            id: node._id,
-            name: node.title,
-            published: node.published,
-          })) || [],
-        pageInfo: course?.discussionsConnection?.pageInfo,
-      }
-    case 'external_tool':
-      return {
-        items:
-          course?.externalToolsConnection?.nodes?.map((node: any) => ({
-            id: node._id,
-            name: node.name,
-            description: node.description,
-            domain: node.domain,
-            url: node.url,
-            placements: node.placements,
-          })) || [],
-        pageInfo: course?.externalToolsConnection?.pageInfo,
       }
     case 'context_module_sub_header':
       // Text headers don't need to fetch data

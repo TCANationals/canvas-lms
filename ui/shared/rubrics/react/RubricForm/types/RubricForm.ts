@@ -20,15 +20,6 @@ import type {RubricCriterion, RubricRating} from '@canvas/rubrics/react/types/ru
 import {FormMessage} from '@instructure/ui-form-field'
 import {MutableRefObject} from 'react'
 
-export type GenerateCriteriaFormProps = {
-  criteriaCount: number
-  ratingCount: number
-  totalPoints: string
-  useRange: boolean
-  additionalPromptInfo: string
-  gradeLevel: string
-  standard: string
-}
 export type AssociationType = 'Assignment' | 'Account' | 'Course'
 
 export type RubricFormProps = {
@@ -47,7 +38,6 @@ export type RubricFormProps = {
   unassessed: boolean
   workflowState: string
   freeFormCriterionComments: boolean
-  hideOutcomeResults: boolean
   hidePoints: boolean
   hideScoreTotal: boolean
   useForGrading: boolean

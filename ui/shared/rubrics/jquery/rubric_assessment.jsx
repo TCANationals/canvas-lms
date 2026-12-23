@@ -28,7 +28,6 @@ import 'jqueryui/dialog'
 import '@canvas/jquery/jquery.instructure_misc_plugins' /* showIf */
 import '@canvas/util/templateData'
 import 'jquery-scroll-to-visible/jquery.scrollTo'
-import '@canvas/rails-flash-notifications'
 import Rubric from '../react/Rubric'
 import {fillAssessment, updateAssociationData} from '../react/helpers'
 
@@ -52,13 +51,10 @@ window.rubricAssessment = {
         event.preventDefault()
         if (!$(this).parents('.rubric').hasClass('editing')) {
           const data = $(this)
-              .parents('.criterion')
-              .getTemplateData({textValues: ['long_description', 'description']}),
-            is_learning_outcome = $(this)
-              .parents('.criterion')
-              .hasClass('learning_outcome_criterion')
+            .parents('.criterion')
+            .getTemplateData({textValues: ['long_description', 'description']})
           $('#rubric_long_description_dialog')
-            .fillTemplateData({data, htmlValues: is_learning_outcome ? ['long_description'] : []})
+            .fillTemplateData({data})
             .find('.editing')
             .hide()
             .end()
@@ -185,21 +181,6 @@ window.rubricAssessment = {
     setInterval(rubricAssessment.sizeRatings, 2500)
   },
 
-  checkScoreAdjustment: ($criterion, rating, rawData) => {
-    const rawPoints = rawData[`rubric_assessment[criterion_${rating.criterion_id}][points]`]
-    const points = rubricAssessment.roundAndFormat(rating.points)
-    if (rawPoints > points) {
-      const criterionDescription = htmlEscape($criterion.find('.description_title').text())
-      $.flashWarning(
-        I18n.t(
-          'Extra credit not permitted on outcomes, ' +
-            'score adjusted to maximum possible for %{outcome}',
-          {outcome: criterionDescription},
-        ),
-      )
-    }
-  },
-
   highlightCriterionScore($criterion, val) {
     $criterion.find('.rating').each(function () {
       const rating_val = numberHelper.parse($(this).find('.points').text())
@@ -255,9 +236,6 @@ window.rubricAssessment = {
     if (ENV.RUBRIC_ASSESSMENT.assessment_user_id || $rubric.find('.user_id').length > 0) {
       data['rubric_assessment[user_id]'] =
         ENV.RUBRIC_ASSESSMENT.assessment_user_id || $rubric.find('.user_id').text()
-    } else {
-      data['rubric_assessment[anonymous_id]'] =
-        ENV.RUBRIC_ASSESSMENT.anonymous_id || $rubric.find('.anonymous_id').text()
     }
     data['rubric_assessment[assessment_type]'] =
       ENV.RUBRIC_ASSESSMENT.assessment_type || $rubric.find('.assessment_type').text()
@@ -360,11 +338,9 @@ window.rubricAssessment = {
       const render = currentAssessment => {
         legacyRender(
           <Rubric
-            allowExtraCredit={ENV.outcome_extra_credit_enabled}
             onAssessmentChange={assessing ? setCurrentAssessment : null}
             rubric={ENV.rubric}
             rubricAssessment={currentAssessment}
-            customRatings={ENV.outcome_proficiency ? ENV.outcome_proficiency.ratings : []}
             rubricAssociation={rubricAssociation}
           >
             {null}
@@ -383,12 +359,10 @@ window.rubricAssessment = {
     }
   },
 
-  populateRubric($rubric, data, submitted_data = null) {
+  populateRubric($rubric, data) {
     $rubric = rubricAssessment.findRubric($rubric)
     if (ENV.RUBRIC_ASSESSMENT.assessment_user_id || data.user_id) {
       $rubric.find('.user_id').text(ENV.RUBRIC_ASSESSMENT.assessment_user_id || data.user_id)
-    } else {
-      $rubric.find('.anonymous_id').text(ENV.RUBRIC_ASSESSMENT.anonymous_id || data.anonymous_id)
     }
     $rubric
       .find('.assessment_type')
@@ -443,9 +417,6 @@ window.rubricAssessment = {
             }
           })
         }
-        if (submitted_data && $criterion.hasClass('learning_outcome_criterion')) {
-          rubricAssessment.checkScoreAdjustment($criterion, rating, submitted_data)
-        }
         $criterion
           .find('.custom_rating_field')
           .val(comments)
@@ -481,7 +452,7 @@ window.rubricAssessment = {
             .addClass('selected')
             .end()
           rubricAssessment.highlightCriterionScore($criterion, rating.points)
-          if (!rating.ignore_for_scoring) {
+          if (!rating.ignore_for_scoring && !$criterion.hasClass('ignore_criterion_for_scoring')) {
             total += rating.points
           }
         }
@@ -492,7 +463,7 @@ window.rubricAssessment = {
     }
   },
 
-  populateNewRubricSummary(container, assessment, rubricAssociation, editData) {
+  populateNewRubricSummary(container, assessment, rubricAssociation) {
     const el = container.get(0)
     if (ENV.nonScoringRubrics && ENV.rubric) {
       legacyUnmountComponentAtNode(el)
@@ -505,7 +476,6 @@ window.rubricAssessment = {
 
         legacyRender(
           <Rubric
-            customRatings={ENV.outcome_proficiency ? ENV.outcome_proficiency.ratings : []}
             rubric={ENV.rubric}
             rubricAssessment={filled}
             rubricAssociation={rubricAssociation}
@@ -519,11 +489,11 @@ window.rubricAssessment = {
         el.innerHTML = ''
       }
     } else {
-      rubricAssessment.populateRubricSummary(container, assessment, editData)
+      rubricAssessment.populateRubricSummary(container, assessment)
     }
   },
 
-  populateRubricSummary($rubricSummary, data, editing_data) {
+  populateRubricSummary($rubricSummary, data) {
     $rubricSummary.find('.criterion_points').text('').end().find('.rating_custom').text('')
 
     if (data) {
@@ -533,9 +503,6 @@ window.rubricAssessment = {
       for (let idx = 0; idx < assessment.data.length; idx++) {
         const rating = assessment.data[idx]
         $criterion = $rubricSummary.find('#criterion_' + rating.criterion_id)
-        if (editing_data && $criterion.hasClass('learning_outcome_criterion')) {
-          rubricAssessment.checkScoreAdjustment($criterion, rating, editing_data)
-        }
         $criterion
           .find('.rating')
           .hide()
@@ -545,16 +512,17 @@ window.rubricAssessment = {
           .end()
           .find('.criterion_points')
           .text(window.rubricAssessment.roundAndFormat(rating.points))
-          .end()
-          .find('.ignore_for_scoring')
-          .showIf(rating.ignore_for_scoring)
         if (ratingHasScore(rating) && !$rubricSummary.hasClass('free_form')) {
           $criterion.find('.rating.description').show().text(rating.description).end()
         }
         if (rating.comments_enabled && rating.comments) {
           $criterion.find('.rating_custom').show().text(rating.comments)
         }
-        if (rating.points && !rating.ignore_for_scoring) {
+        if (
+          rating.points &&
+          !rating.ignore_for_scoring &&
+          !$criterion.hasClass('ignore_criterion_for_scoring')
+        ) {
           total += rating.points
         }
       }

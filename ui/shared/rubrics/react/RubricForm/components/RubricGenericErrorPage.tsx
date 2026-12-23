@@ -17,8 +17,8 @@
  */
 
 import {useScope as createI18nScope} from '@canvas/i18n'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
 
 const I18n = createI18nScope('enhanced_rubrics_form')

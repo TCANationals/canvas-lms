@@ -18,13 +18,13 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-RSpec.shared_examples "a submission update action" do |controller|
+RSpec.shared_examples "a submission update action" do
   describe "PUT update" do
     it "requires authorization" do
       course_with_student(active_all: true)
       @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url,online_upload")
       @submission = @assignment.submit_homework(@user)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+      @resource_pair = { id: @user.id }
       @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { comment: "some comment" } }.merge(@resource_pair)
       put :update, params: @params
       assert_unauthorized
@@ -36,7 +36,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       @course.enroll_user(@user2)
       @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url,online_upload")
       @submission = @assignment.submit_homework(@user2)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user2.id }
+      @resource_pair = { id: @user2.id }
       @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { comment: "some comment" } }.merge(@resource_pair)
       put :update, params: @params
       assert_unauthorized
@@ -55,7 +55,7 @@ RSpec.shared_examples "a submission update action" do |controller|
 
       it "allows updating homework to add comments" do
         submission = assignment.submit_homework(student)
-        resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: submission.anonymous_id } : { id: student.id }
+        resource_pair = { id: student.id }
         params = { course_id: course.id, assignment_id: assignment.id, submission: { comment: "some comment" } }.merge(resource_pair)
         user_session(student)
         put(:update, params:)
@@ -67,7 +67,7 @@ RSpec.shared_examples "a submission update action" do |controller|
 
       it "doesn't 500 when the comment is invalid" do
         submission = assignment.submit_homework(student)
-        resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: submission.anonymous_id } : { id: student.id }
+        resource_pair = { id: student.id }
         params = { course_id: course.id, assignment_id: assignment.id, submission: { comment: "some comment", attempt: 99 } }.merge(resource_pair)
         user_session(student)
         put(:update, params:, format: :json)
@@ -78,7 +78,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       it "teacher adding a comment posts the submission when assignment posts automatically" do
         assignment.ensure_post_policy(post_manually: false)
         submission = assignment.submit_homework(student)
-        resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: submission.anonymous_id } : { id: student.id }
+        resource_pair = { id: student.id }
         params = { course_id: course.id, assignment_id: assignment.id, submission: { comment: "some comment" } }.merge(resource_pair)
         user_session(teacher)
         put(:update, params:)
@@ -88,7 +88,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       it "teacher adding a comment does not post the submission when assignment posts manually" do
         assignment.ensure_post_policy(post_manually: true)
         submission = assignment.submit_homework(student)
-        resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: submission.anonymous_id } : { id: student.id }
+        resource_pair = { id: student.id }
         params = { course_id: course.id, assignment_id: assignment.id, submission: { comment: "some comment" } }.merge(resource_pair)
         user_session(teacher)
         put(:update, params:)
@@ -98,7 +98,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       it "teacher adding a comment to an unposted submission is hidden" do
         assignment.ensure_post_policy(post_manually: true)
         submission = assignment.submit_homework(student)
-        resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: submission.anonymous_id } : { id: student.id }
+        resource_pair = { id: student.id }
         params = { course_id: course.id, assignment_id: assignment.id, submission: { comment: "some comment" } }.merge(resource_pair)
         user_session(teacher)
         put(:update, params:)
@@ -108,7 +108,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       it "teacher adding a comment to a posted submission is not hidden" do
         assignment.ensure_post_policy(post_manually: false)
         submission = assignment.submit_homework(student)
-        resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: submission.anonymous_id } : { id: student.id }
+        resource_pair = { id: student.id }
         params = { course_id: course.id, assignment_id: assignment.id, submission: { comment: "some comment" } }.merge(resource_pair)
         user_session(teacher)
         put(:update, params:)
@@ -119,7 +119,7 @@ RSpec.shared_examples "a submission update action" do |controller|
     describe "quiz submissions" do
       let_once(:assignment) { course.assignments.create!(title: "quiz", submission_types: "online_quiz") }
       let_once(:course) { Course.create! }
-      let_once(:resource_pair) { (controller == :anonymous_submissions) ? { anonymous_id: submission.anonymous_id } : { id: student.id } }
+      let_once(:resource_pair) { { id: student.id } }
       let_once(:student) { course.enroll_student(User.create!, enrollment_state: :active).user }
       let_once(:submission) { assignment.submissions.find_by(user: student) }
       let_once(:teacher) { course.enroll_teacher(User.create!, enrollment_state: :active).user }
@@ -240,7 +240,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       @submission = @assignment.submit_homework(@user)
       site_admin_user
       user_session(@user)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @student.id }
+      @resource_pair = { id: @student.id }
       @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { comment: "some comment" } }.merge(@resource_pair)
       put :update, params: @params
       expect(response).to be_redirect
@@ -258,7 +258,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       @assignment.save!
       site_admin_user
       user_session(@user)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @student.id }
+      @resource_pair = { id: @student.id }
       @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { comment: "some comment" } }.merge(@resource_pair)
       put :update, params: @params
       expect(response).to be_redirect
@@ -283,7 +283,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       @group.users << @u1
       @group.users << @user
       @submission = @u1.submissions.find_by!(assignment: @assignment)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @u1.id }
+      @resource_pair = { id: @u1.id }
       @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { comment: "some comment", group_comment: "1" } }.merge(@resource_pair)
       put :update, params: @params
       subs = @assignment.submissions
@@ -300,7 +300,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       @submission = @assignment.submit_homework(@user)
       data1 = fixture_file_upload("docs/doc.doc", "application/msword", binary: true)
       data2 = fixture_file_upload("docs/txt.txt", "text/plain", binary: true)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+      @resource_pair = { id: @user.id }
       @params = {
         course_id: @course.id,
         assignment_id: @assignment.id,
@@ -325,7 +325,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       @assignment = @course.assignments.create!(title: "some assignment", submission_types: "online_url,online_upload")
       @submission = @assignment.submit_homework(@user)
       data = fixture_file_upload("docs/txt.txt", "text/plain", binary: true)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+      @resource_pair = { id: @user.id }
       @params = {
         course_id: @course.id,
         assignment_id: @assignment.id,
@@ -345,7 +345,7 @@ RSpec.shared_examples "a submission update action" do |controller|
         @submission = @student.submissions.find_by!(assignment:)
 
         user_session(@teacher)
-        @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @student.id }
+        @resource_pair = { id: @student.id }
         @test_params = {
           course_id: @course.id,
           assignment_id: assignment.id,
@@ -389,7 +389,7 @@ RSpec.shared_examples "a submission update action" do |controller|
 
       it "renders json with scores for teachers" do
         user_session(@teacher)
-        @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+        @resource_pair = { id: @user.id }
         @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
         put :update, params: @params, format: :json
         expect(body["id"]).to eq @submission.id
@@ -401,7 +401,7 @@ RSpec.shared_examples "a submission update action" do |controller|
 
       it "renders json with scores for students" do
         user_session(@student)
-        @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+        @resource_pair = { id: @user.id }
         @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
         put :update, params: @params, format: :json
         expect(body["id"]).to eq @submission.id
@@ -413,7 +413,7 @@ RSpec.shared_examples "a submission update action" do |controller|
 
       it "renders json with scores for teachers for unposted submissions" do
         @assignment.ensure_post_policy(post_manually: true)
-        @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+        @resource_pair = { id: @user.id }
         @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
         put :update, params: @params, format: :json
         expect(body["id"]).to eq @submission.id
@@ -426,7 +426,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       it "renders json without scores for students for unposted submissions" do
         user_session(@student)
         @assignment.ensure_post_policy(post_manually: true)
-        @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+        @resource_pair = { id: @user.id }
         @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
         put :update, params: @params, format: :json
         expect(body["id"]).to eq @submission.id
@@ -436,154 +436,6 @@ RSpec.shared_examples "a submission update action" do |controller|
         expect(body["published_score"]).to be_nil
       end
 
-      context "when assignment has anonymous peer reviewers" do
-        before do
-          @assignment.update!(peer_reviews: true, anonymous_peer_reviews: true)
-          @peer_reviewer = @course.enroll_student(User.create!, enrollment_state: :active).user
-          @assignment.submit_homework(@peer_reviewer, submission_type: "online_url", url: "http://www.google.com")
-          peer_reviewer_submission = @assignment.submissions.find_by(user: @peer_reviewer)
-          AssessmentRequest.create!(
-            assessor: @peer_reviewer,
-            assessor_asset: peer_reviewer_submission,
-            asset: @submission,
-            user: @student
-          )
-        end
-
-        it "does not return submission user_id when user is a peer reviewer" do
-          user_session(@peer_reviewer)
-          @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @student.id }
-          @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
-          put :update, params: @params, format: :json
-          expect(body).not_to have_key "user_id"
-        end
-
-        it "returns submission user_id when user is a teacher" do
-          user_session(@teacher)
-          @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @student.id }
-          @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
-          put :update, params: @params, format: :json
-          expect(body).to have_key "user_id"
-        end
-
-        it "returns submission user_id when user owns the submission" do
-          user_session(@student)
-          @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @student.id }
-          @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
-          put :update, params: @params, format: :json
-          expect(body).to have_key "user_id"
-        end
-      end
-
-      describe "comments" do
-        before(:once) do
-          @course = Course.create!
-          @student = course_with_user("StudentEnrollment", course: @course, name: "Student", active_all: true).user
-          @teacher = course_with_user("TeacherEnrollment", course: @course, name: "Teacher", active_all: true).user
-          @first_ta = course_with_user("TaEnrollment", course: @course, name: "First Ta", active_all: true).user
-          @second_ta = course_with_user("TaEnrollment", course: @course, name: "Second Ta", active_all: true).user
-          @third_ta = course_with_user("TaEnrollment", course: @course, name: "Third Ta", active_all: true).user
-          @admin = account_admin_user(account: @course.account)
-          @assignment = @course.assignments.create!(
-            name: "moderated assignment",
-            moderated_grading: true,
-            grader_count: 10,
-            final_grader: @teacher
-          )
-          @assignment.grade_student(@student, grade: 1, grader: @first_ta, provisional: true)
-          @assignment.grade_student(@student, grade: 1, grader: @second_ta, provisional: true)
-          @assignment.grade_student(@student, grade: 1, grader: @teacher, provisional: true)
-          @submission = @assignment.submissions.find_by(user: @student)
-          @student_comment = @submission.add_comment(author: @student, comment: "Student comment")
-          @first_ta_comment = @submission.add_comment(author: @first_ta, comment: "First Ta comment", provisional: true)
-          @second_ta_comment = @submission.add_comment(author: @second_ta, comment: "Second Ta comment", provisional: true)
-          @third_ta_comment = @submission.add_comment(author: @third_ta, comment: "Third Ta comment", provisional: true)
-          @final_grader_comment = @submission.add_comment(author: @teacher, comment: "Final Grader comment", provisional: true)
-        end
-
-        before { user_session(@first_ta) }
-
-        let(:params) do
-          resource_pair = if controller == :anonymous_submissions
-                            { anonymous_id: @submission.anonymous_id }
-                          else
-                            { id: @student.id }
-                          end
-
-          return {
-            course_id: @course.id,
-            assignment_id: @assignment.id,
-            id: @student.id,
-            submission: {
-              assignment_id: @assignment.id,
-              comment: "another First Ta comment",
-              provisional: true
-            }
-          }.merge(resource_pair)
-        end
-
-        let(:submission_comments) do
-          submission = JSON.parse(response.body).first.fetch("submission")
-          submission.fetch("submission_comments").map { |comment| comment.fetch("comment") }
-        end
-
-        context "after creating a comment, when graders can view other graders' comments" do
-          it "returns all submission comments" do
-            put :update, params:, format: :json
-            expect(submission_comments).to match_array([
-                                                         "Student comment",
-                                                         "First Ta comment",
-                                                         "Second Ta comment",
-                                                         "Third Ta comment",
-                                                         "Final Grader comment",
-                                                         "another First Ta comment"
-                                                       ])
-          end
-
-          it "returns all submission comments after grades have posted" do
-            ModeratedGrading::ProvisionalGrade.find_by(submission: @submission, scorer: @second_ta).publish!
-            @assignment.update!(grades_published_at: 1.day.ago)
-            put :update, params:, format: :json
-            expect(submission_comments).to match_array([
-                                                         "Student comment",
-                                                         "First Ta comment",
-                                                         "Second Ta comment",
-                                                         "Third Ta comment",
-                                                         "Final Grader comment",
-                                                         "another First Ta comment"
-                                                       ])
-          end
-        end
-
-        context "after creating a comment, when graders cannot view other graders' comments" do
-          before(:once) do
-            @assignment.update!(grader_comments_visible_to_graders: false)
-          end
-
-          it "returns own and student's comments" do
-            put :update, params:, format: :json
-            expect(submission_comments).to match_array([
-                                                         "Student comment",
-                                                         "First Ta comment",
-                                                         "another First Ta comment"
-                                                       ])
-          end
-
-          it "returns own, chosen grader's, final grader's, and student's comments" do
-            ModeratedGrading::ProvisionalGrade.find_by(submission: @submission, scorer: @second_ta).publish!
-            @assignment.update!(grades_published_at: 1.day.ago)
-            @submission.reload
-            put :update, params:, format: :json
-            expect(submission_comments).to match_array([
-                                                         "Student comment",
-                                                         "First Ta comment",
-                                                         "Second Ta comment",
-                                                         "Final Grader comment",
-                                                         "another First Ta comment"
-                                                       ])
-          end
-        end
-      end
     end
 
     it "allows setting 'student_entered_grade'" do
@@ -591,7 +443,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       @assignment = @course.assignments.create!(title: "some assignment",
                                                 submission_types: "online_url,online_upload")
       @submission = @assignment.submit_homework(@user)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+      @resource_pair = { id: @user.id }
       @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
       put :update, params: @params, format: :json
       expect(@submission.reload.student_entered_score).to eq 2.0
@@ -602,7 +454,7 @@ RSpec.shared_examples "a submission update action" do |controller|
       @assignment = @course.assignments.create!(title: "some assignment",
                                                 submission_types: "online_url,online_upload")
       @submission = @assignment.submit_homework(@user)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+      @resource_pair = { id: @user.id }
       @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { student_entered_score: "2.0000000020" } }.merge(@resource_pair)
       put :update, params: @params, format: :json
       expect(@submission.reload.student_entered_score).to eq 2.0
@@ -615,137 +467,11 @@ RSpec.shared_examples "a submission update action" do |controller|
       quiz_submission = quiz.generate_submission(@user).complete!
       quiz_submission.update_column(:workflow_state, :pending_review)
       @submission = @student.submissions.find_by!(assignment:)
-      @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
+      @resource_pair = { id: @user.id }
       @params = { course_id: @course.id, assignment_id: assignment.id, submission: { student_entered_score: "2" } }.merge(@resource_pair)
       put :update, params: @params, format: :json
       expect(quiz_submission.submission.reload).not_to be_pending_review
     end
 
-    context "moderated grading" do
-      before :once do
-        course_with_student(active_all: true)
-        @assignment = @course.assignments.create!(title: "some assignment",
-                                                  submission_types: "online_url,online_upload",
-                                                  moderated_grading: true,
-                                                  grader_count: 2)
-        @submission = @assignment.submit_homework(@user)
-      end
-
-      it "creates a provisional comment" do
-        @resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
-        @params = { course_id: @course.id, assignment_id: @assignment.id, submission: { comment: "provisional!", provisional: true } }.merge(@resource_pair)
-        user_session(@teacher)
-        put :update, params: @params, format: :json
-
-        @submission.reload
-        expect(@submission.submission_comments.first).to be_nil
-        expect(@submission.provisional_grade(@teacher).submission_comments.first.comment).to eq "provisional!"
-
-        json = JSON.parse response.body
-        expect(json.first["submission"]["submission_comments"].first["comment"]).to eq "provisional!"
-      end
-
-      context "setting a provisional grade to be final" do
-        before(:once) do
-          @assignment.update!(final_grader: @teacher)
-          @submission.find_or_create_provisional_grade!(@teacher)
-          resource_pair = (controller == :anonymous_submissions) ? { anonymous_id: @submission.anonymous_id } : { id: @user.id }
-          @params = {
-            course_id: @course.id,
-            assignment_id: @assignment.id,
-            submission: { comment: "provisional!", provisional: true, final: true }
-          }.merge(resource_pair)
-        end
-
-        let(:provisional_grade) do
-          provisional_grade_id = json_parse(response.body).first.dig("submission", "provisional_grade_id")
-          ModeratedGrading::ProvisionalGrade.find_by(id: provisional_grade_id)
-        end
-
-        it "returns success for an authorized user" do
-          user_session(@teacher)
-          put :update, params: @params, format: :json
-          expect(response).to be_successful
-        end
-
-        it "creates a final provisional comment" do
-          user_session(@teacher)
-          expect { put :update, params: @params, format: :json }.to change {
-            @submission.reload.provisional_grades.final.find_by(scorer: @teacher).present?
-          }.from(false).to(true)
-        end
-
-        it "allows setting the grade as final when the user is the final grader" do
-          user_session(@teacher)
-          put :update, params: @params, format: :json
-          expect(provisional_grade).to be_final
-        end
-
-        it "allows setting the grade as final when the user is an admin that can select final grade" do
-          admin = account_admin_user(account: @course.root_account)
-          user_session(admin)
-          put :update, params: @params, format: :json
-          expect(provisional_grade).to be_final
-        end
-
-        it "is a bad request when the user is an admin that cannot select final grade" do
-          admin = account_admin_user(account: @course.root_account)
-          @course.root_account.role_overrides.create!(
-            role: admin_role,
-            permission: "select_final_grade",
-            enabled: false
-          )
-          user_session(admin)
-          put :update, params: @params, format: :json
-          expect(response).to have_http_status :bad_request
-        end
-      end
-    end
-
-    describe "Moderated Grading" do
-      before(:once) do
-        course_with_student(active_all: true)
-        teacher_in_course(active_all: true)
-
-        @assignment = @course.assignments.create!(
-          title: "yet another assignment",
-          moderated_grading: true,
-          grader_count: 1
-        )
-      end
-
-      let(:submission) { @student.submissions.find_by!(assignment: @assignment) }
-      let(:submission_params) { { comment: "hi", provisional: true, final: true } }
-      let(:resource_pair) { (controller == :anonymous_submissions) ? { anonymous_id: submission.anonymous_id } : { id: @student.id } }
-      let(:request_params) do
-        { course_id: @course.id, assignment_id: @assignment.id, submission: submission_params }.merge(resource_pair)
-      end
-
-      let(:response_json) { JSON.parse(response.body) }
-
-      describe "provisional grade error handling" do
-        it "returns an error code of MAX_GRADERS_REACHED if a MaxGradersReachedError is raised" do
-          @assignment.grade_student(@student, provisional: true, grade: 5, grader: @teacher)
-          @previous_teacher = @teacher
-
-          teacher_in_course(active_all: true)
-          user_session(@teacher)
-
-          put :update, params: request_params, format: :json
-
-          expect(response_json.dig("errors", "error_code")).to eq "MAX_GRADERS_REACHED"
-        end
-
-        it "returns a generic error if a GradeError is raised" do
-          invalid_submission_params = submission_params.merge(excused: true)
-          invalid_request_params = request_params.merge(submission: invalid_submission_params)
-          user_session(@teacher)
-
-          put :update, params: invalid_request_params, format: :json
-
-          expect(response_json.dig("errors", "base")).to be_present
-        end
-      end
-    end
   end
 end

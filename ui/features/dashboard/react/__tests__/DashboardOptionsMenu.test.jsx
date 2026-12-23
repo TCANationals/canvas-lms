@@ -28,7 +28,6 @@ vi.mock('@canvas/axios')
 const FakeDashboard = function ({
   menuRef,
   view = 'cards',
-  planner_enabled = false,
   onDashboardChange = () => {},
 }) {
   return (
@@ -36,19 +35,8 @@ const FakeDashboard = function ({
       <DashboardOptionsMenu
         ref={menuRef}
         view={view}
-        planner_enabled={planner_enabled}
         onDashboardChange={onDashboardChange}
       />
-      {planner_enabled && (
-        <div>
-          <div id="dashboard-planner" data-testid="dashboard-planner" style={{display: 'block'}} />
-          <div
-            id="dashboard-planner-header"
-            data-testid="dashboard-planner-header"
-            style={{display: 'block'}}
-          />
-        </div>
-      )}
       <div id="dashboard-activity" data-testid="dashboard-activity" style={{display: 'block'}} />
       <div
         id="DashboardCard_Container"
@@ -69,7 +57,6 @@ const FakeDashboard = function ({
 FakeDashboard.propTypes = {
   menuRef: PropTypes.func,
   view: PropTypes.string,
-  planner_enabled: PropTypes.bool,
   onDashboardChange: PropTypes.func,
 }
 
@@ -93,7 +80,7 @@ describe('Dashboard Options Menu', () => {
   it('calls onDashboardChange when new view is selected', async () => {
     const onDashboardChange = vi.fn()
     const {getByTestId} = render(
-      <DashboardOptionsMenu view="planner" onDashboardChange={onDashboardChange} />,
+      <DashboardOptionsMenu view="activity" onDashboardChange={onDashboardChange} />,
     )
 
     await user.click(getByTestId('dashboard-options-button'))
@@ -112,15 +99,6 @@ describe('Dashboard Options Menu', () => {
     await user.click(getByTestId('recent-activity-menu-item'))
 
     expect(onDashboardChange).not.toHaveBeenCalled()
-  })
-
-  it('includes List View when Student Planner is enabled', async () => {
-    const {getByTestId} = render(
-      <DashboardOptionsMenu planner_enabled={true} onDashboardChange={() => {}} />,
-    )
-
-    await user.click(getByTestId('dashboard-options-button'))
-    expect(getByTestId('list-view-menu-item')).toBeInTheDocument()
   })
 
   it('includes Homeroom View when Elementary dashboard can be enabled', async () => {

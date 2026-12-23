@@ -31,13 +31,9 @@ vi.mock('@sentry/browser', () => ({
   captureException: vi.fn(),
 }))
 
-vi.mock('@instructure/updown', async () => {
-  const actual = await vi.importActual<typeof import('@instructure/updown')>('@instructure/updown')
-  return {
-    ...actual,
-    oncePerPage: (_key: string, fn: () => any) => fn,
-  }
-})
+vi.mock('../../../lifecycle', () => ({
+  oncePerPage: (_key: string, fn: () => unknown) => fn,
+}))
 
 const server = setupServer()
 

@@ -23,18 +23,11 @@ module Messages::AssignmentSubmittedLate
     include TextHelper
 
     def subject
-      if anonymous?
-        I18n.t(
-          "Late Anonymous Assignment: %{assignment_name}",
-          assignment_name: assignment.title
-        )
-      else
-        I18n.t(
-          "Late Assignment: %{user_name}, %{assignment_name}",
-          assignment_name: assignment.title,
-          user_name: submission.user.name
-        )
-      end
+      I18n.t(
+        "Late Assignment: %{user_name}, %{assignment_name}",
+        assignment_name: assignment.title,
+        user_name: submission.user.name
+      )
     end
 
     def body

@@ -53,13 +53,6 @@ describe ContentMigrationsController do
         end
       end
 
-      it "exports quizzes_next environment" do
-        get :index, params: { course_id: @course.id }
-        expect(response).to be_successful
-        expect(assigns[:js_env][:NEW_QUIZZES_IMPORT]).not_to be_nil
-        expect(assigns[:js_env][:QUIZZES_NEXT_ENABLED]).not_to be_nil
-      end
-
       it "loads classic theming in a classic course" do
         get :index, params: { course_id: @course.id }
         expect(assigns(:css_bundles)).to be_nil
@@ -76,7 +69,6 @@ describe ContentMigrationsController do
         it "exports proper environment variables with the flag OFF" do
           Account.site_admin.disable_feature!(:instui_for_import_page)
           get :index, params: { course_id: @course.id }
-          expect(assigns[:js_env][:EXTERNAL_TOOLS]).not_to be_nil
           expect(assigns[:js_env][:UPLOAD_LIMIT]).not_to be_nil
           expect(assigns[:js_env][:SELECT_OPTIONS]).not_to be_nil
           expect(assigns[:js_env][:QUESTION_BANKS]).not_to be_nil
@@ -84,12 +76,6 @@ describe ContentMigrationsController do
           expect(assigns[:js_env][:CONTENT_MIGRATIONS]).not_to be_nil
           expect(assigns[:js_env][:SHOW_SELECT]).not_to be_nil
           expect(assigns[:js_env][:CONTENT_MIGRATIONS_EXPIRE_DAYS]).not_to be_nil
-          expect(assigns[:js_env][:QUIZZES_NEXT_ENABLED]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_IMPORT]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_MIGRATION]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_MIGRATION_DEFAULT]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_MIGRATION_REQUIRED]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS]).not_to be_nil
           expect(assigns[:js_env][:OLD_START_DATE]).not_to be_nil
           expect(assigns[:js_env][:OLD_END_DATE]).not_to be_nil
           expect(assigns[:js_env][:NEW_USER_TUTORIALS]).not_to be_nil
@@ -99,7 +85,6 @@ describe ContentMigrationsController do
         it "exports proper environment variables with the flag ON" do
           Account.site_admin.enable_feature!(:instui_for_import_page)
           get :index, params: { course_id: @course.id }
-          expect(assigns[:js_env][:EXTERNAL_TOOLS]).to be_nil
           expect(assigns[:js_env][:UPLOAD_LIMIT]).not_to be_nil
           expect(assigns[:js_env][:SELECT_OPTIONS]).to be_nil
           expect(assigns[:js_env][:QUESTION_BANKS]).not_to be_nil
@@ -107,16 +92,9 @@ describe ContentMigrationsController do
           expect(assigns[:js_env][:CONTENT_MIGRATIONS]).to be_nil
           expect(assigns[:js_env][:SHOW_SELECT]).not_to be_nil
           expect(assigns[:js_env][:CONTENT_MIGRATIONS_EXPIRE_DAYS]).not_to be_nil
-          expect(assigns[:js_env][:QUIZZES_NEXT_ENABLED]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_IMPORT]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_MIGRATION]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_MIGRATION_DEFAULT]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_MIGRATION_REQUIRED]).not_to be_nil
-          expect(assigns[:js_env][:NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS]).not_to be_nil
           expect(assigns[:js_env][:OLD_START_DATE]).not_to be_nil
           expect(assigns[:js_env][:OLD_END_DATE]).not_to be_nil
         end
-
         context "MISSING_POLICY_ENABLED value" do
           it "is false when the course has no missing submission policy" do
             get :index, params: { course_id: @course.id }

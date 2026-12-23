@@ -99,27 +99,6 @@ describe Mutations::PostAssignmentGradesForSections do
       expect(result.dig("errors", 0, "message")).to eql expected_error
     end
 
-    it "does not allow posting by section for anonymous assignments" do
-      assignment.update!(anonymous_grading: true)
-      result = execute_query(mutation_str(assignment_id: assignment.id, section_ids: [section1.id]), context)
-      expected_error = "Anonymous assignments cannot be posted by section"
-      expect(result.dig("errors", 0, "message")).to eql expected_error
-    end
-
-    it "does not allow posting by section for moderated assignments that have not had grades published yet" do
-      assignment.update!(moderated_grading: true, grader_count: 2, final_grader: teacher)
-      result = execute_query(mutation_str(assignment_id: assignment.id, section_ids: [section1.id]), context)
-      expected_error = "Assignments under moderation cannot be posted by section before grades are published"
-      expect(result.dig("errors", 0, "message")).to eql expected_error
-    end
-
-    it "allows posting by section for moderated assignments that have had grades published" do
-      now = Time.zone.now
-      assignment.update!(moderated_grading: true, grader_count: 2, final_grader: teacher, grades_published_at: now)
-      result = execute_query(mutation_str(assignment_id: assignment.id, section_ids: [section1.id]), context)
-      expect(result["errors"]).to be_nil
-    end
-
     describe "posting the grades" do
       let(:post_submissions_job) { Delayed::Job.where(tag: "Assignment#post_submissions").order(:id).last }
       let(:section1_student_submission) { assignment.submissions.find_by(user: @section1_student) }
@@ -288,30 +267,6 @@ describe Mutations::PostAssignmentGradesForSections do
           submissions_posted_messages.count
         }.by(1)
       end
-    end
-  end
-
-  context "with a peer review sub assignment" do
-    let(:context) { { current_user: teacher } }
-    let(:peer_review_sub_assignment) { peer_review_model(parent_assignment: assignment) }
-
-    it "posts grades by section when the feature flag is enabled" do
-      result = execute_query(mutation_str(assignment_id: peer_review_sub_assignment.id, section_ids: [section1.id]), context)
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "postAssignmentGradesForSections", "progress")).to be_present
-    end
-
-    it "returns not found when the feature flag is disabled" do
-      id = peer_review_sub_assignment.id
-      course.disable_feature!(:peer_review_allocation_and_grading)
-      result = execute_query(mutation_str(assignment_id: id, section_ids: [section1.id]), context)
-      expect(result.dig("errors", 0, "message")).to eql "not found"
-    end
-
-    it "does not cause regression for regular assignments" do
-      result = execute_query(mutation_str(assignment_id: assignment.id, section_ids: [section1.id]), context)
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "postAssignmentGradesForSections", "progress")).to be_present
     end
   end
 

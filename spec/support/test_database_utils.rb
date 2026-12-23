@@ -70,7 +70,6 @@ module TestDatabaseUtils
       Shard.delete_all
       Shard.default(reload: true)
 
-      # RSpecQ fails when using json formatter due to this output. Don't output when running on RSpecQ
       puts "finished resetting test db in #{Time.zone.now - start} seconds" unless ENV["SUPPRESS_OUTPUT"] == "1" # rubocop:disable RSpec/Output
     end
 
@@ -119,7 +118,6 @@ module TestDatabaseUtils
     end
 
     def truncate_all_tables!
-      # RSpecQ fails when using json formatter due to this output. Don't output when running on RSpecQ
       each_connection do |connection|
         table_names = get_table_names(connection)
         next if table_names.empty?
@@ -145,7 +143,6 @@ module TestDatabaseUtils
     end
 
     def randomize_sequences!
-      # RSpecQ fails when using json formatter due to this output. Don't output when running on RSpecQ
       puts "randomizing db sequences..." unless ENV["SUPPRESS_OUTPUT"] == "1" # rubocop:disable RSpec/Output
       seed = ::RSpec.configuration.seed
       i = 0

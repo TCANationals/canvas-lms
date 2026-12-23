@@ -27,7 +27,6 @@ vi.mock('../../../hooks/useCoursePeopleContext')
 
 const useCoursePeopleContextMocks = {
   canAllowCourseAdminActions: true,
-  canGenerateObserverPairingCode: true,
   canManageStudents: true,
   canReadPriorRoster: true,
   canReadReports: true,
@@ -38,8 +37,6 @@ const useCoursePeopleContextMocks = {
   groupsUrl: '/groups',
   priorEnrollmentsUrl: '/prior-enrollments',
   interactionsReportUrl: '/interactions-report',
-  userServicesUrl: '/user-services',
-  observerPairingCodesUrl: '/observer-pairing-codes',
 }
 
 describe('CoursePeopleOptionsMenu', () => {
@@ -190,69 +187,4 @@ describe('CoursePeopleOptionsMenu', () => {
     })
   })
 
-  describe('View Registered Services option', () => {
-    it('renders option', async () => {
-      const {getByTestId} = render(<CoursePeopleOptionsMenu />)
-      await userEvent.click(getByTestId('course-people-options-menu-button'))
-      const option = getByTestId('view-registered-services-option')
-      expect(option).toBeInTheDocument()
-      expect(option).toHaveTextContent('View Registered Services')
-    })
-
-    it('does not render option when canReadRoster is false', async () => {
-      ;(useCoursePeopleContext as any).mockReturnValueOnce({
-        ...useCoursePeopleContextMocks,
-        canReadRoster: false,
-      })
-      const {getByTestId, queryByTestId} = render(<CoursePeopleOptionsMenu />)
-      await userEvent.click(getByTestId('course-people-options-menu-button'))
-      expect(queryByTestId('view-registered-services-option')).not.toBeInTheDocument()
-    })
-
-    it('option contains the correct URL', async () => {
-      const {getByTestId} = render(<CoursePeopleOptionsMenu />)
-      await userEvent.click(getByTestId('course-people-options-menu-button'))
-      const option = getByTestId('view-registered-services-option')
-      expect(option).toBeInTheDocument()
-      expect(option).toHaveAttribute('href', '/user-services')
-    })
-  })
-
-  describe('Export Pairing Codes option', () => {
-    it('renders option', async () => {
-      const {getByTestId} = render(<CoursePeopleOptionsMenu />)
-      await userEvent.click(getByTestId('course-people-options-menu-button'))
-      const option = getByTestId('export-pairing-codes-option')
-      expect(option).toBeInTheDocument()
-      expect(option).toHaveTextContent('Export Pairing Codes')
-    })
-
-    it('does not render option when selfRegistration is false', async () => {
-      ;(useCoursePeopleContext as any).mockReturnValueOnce({
-        ...useCoursePeopleContextMocks,
-        selfRegistration: false,
-      })
-      const {getByTestId, queryByTestId} = render(<CoursePeopleOptionsMenu />)
-      await userEvent.click(getByTestId('course-people-options-menu-button'))
-      expect(queryByTestId('export-pairing-codes-option')).not.toBeInTheDocument()
-    })
-
-    it('does not render option when canGenerateObserverPairingCode is false', async () => {
-      ;(useCoursePeopleContext as any).mockReturnValueOnce({
-        ...useCoursePeopleContextMocks,
-        canGenerateObserverPairingCode: false,
-      })
-      const {getByTestId, queryByTestId} = render(<CoursePeopleOptionsMenu />)
-      await userEvent.click(getByTestId('course-people-options-menu-button'))
-      expect(queryByTestId('export-pairing-codes-option')).not.toBeInTheDocument()
-    })
-
-    it('option contains the correct URL', async () => {
-      const {getByTestId} = render(<CoursePeopleOptionsMenu />)
-      await userEvent.click(getByTestId('course-people-options-menu-button'))
-      const option = getByTestId('export-pairing-codes-option')
-      expect(option).toBeInTheDocument()
-      expect(option).toHaveAttribute('href', '/observer-pairing-codes')
-    })
-  })
 })

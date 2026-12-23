@@ -18,11 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 describe ContentZipper do
-  # Note that EportfoliosController#export,
-  # SubmissionsController#submission_zip, and FoldersController#download are
-  # all ALMOST exactly the same code, copied and pasted with slight changes.
-  #
-  # This really needs to get refactored at some point.
   def grab_zip(&)
     expect(&).to change(Delayed::Job, :count).by(1) # "ContentZipper.process_attachment"
     expect(response).to be_successful
@@ -52,17 +47,6 @@ describe ContentZipper do
 
     it "schedules a job on the first request, and then respond with progress updates" do
       grab_zip { get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json?zip=1&compile=1" }
-    end
-
-    it "recreates the submission zip if the anonymous grading setting changes" do
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json?zip=1&compile=1"
-      att0 = json_parse["attachment"]["id"]
-
-      @assignment.update!(anonymous_grading: true)
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}/submissions.json?zip=1&compile=1"
-      att1 = json_parse["attachment"]["id"]
-
-      expect(att0).not_to eq(att1)
     end
 
     it "recreates the submission zip if the previous one is too old" do
@@ -122,14 +106,6 @@ describe ContentZipper do
       att1 = json_parse["attachment"]["id"]
 
       expect(att0).not_to eq(att1)
-    end
-  end
-
-  context "eportfolio zips" do
-    it "schedules a job on the first request, and then respond with progress updates" do
-      eportfolio_model
-      user_session(@user)
-      grab_zip { get "/eportfolios/#{@eportfolio.id}/export.json?compile=1" }
     end
   end
 end

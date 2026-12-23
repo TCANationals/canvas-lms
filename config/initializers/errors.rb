@@ -33,7 +33,6 @@ Rails.configuration.to_prepare do
       AuthenticationMethods::ExpiredAccessTokenError
       AuthenticationMethods::AccessTokenError
       ActionController::InvalidAuthenticityToken
-      Turnitin::Errors::SubmissionNotScoredError
       ActionController::ParameterMissing
       SearchTermHelper::SearchTermTooShortError
     ]

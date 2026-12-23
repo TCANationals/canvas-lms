@@ -42,18 +42,6 @@ export const ActivityStreamSummary = {
   mock: ({
     summary = [
       {
-        count: 2,
-        notificationCategory: null,
-        type: 'Announcement',
-        unreadCount: 0,
-      },
-      {
-        count: 0,
-        notificationCategory: null,
-        type: 'DiscussionTopic',
-        unreadCount: 0,
-      },
-      {
         count: 3,
         notificationCategory: 'Due Date',
         type: 'Message',

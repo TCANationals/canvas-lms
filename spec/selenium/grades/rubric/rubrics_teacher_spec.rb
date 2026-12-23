@@ -62,19 +62,19 @@ describe "course rubrics" do
       @course.disable_feature!(:enhanced_rubrics)
     end
 
-    it "ignores outcome rubric lines when calculating total" do
-      outcome_with_rubric
+    it "ignores reference ratings when calculating the total" do
+      rubric_model(context: @course, data: larger_rubric_data)
       @assignment = @course.assignments.create(name: "assignment with rubric")
       @association = @rubric.associate_with(@assignment, @course, use_for_grading: true, purpose: "grading")
-      @rubric.data[0][:ignore_for_scoring] = "1"
-      @rubric.points_possible = 5
+      @rubric.data[0][:ignore_for_scoring] = true
+      @rubric.points_possible = @rubric.data[1][:points]
       @rubric.save!
 
       get "/courses/#{@course.id}/rubrics/#{@rubric.id}"
-      expect(f(".rubric_total")).to include_text "5"
+      expect(f(".rubric_total")).to include_text @rubric.points_possible.to_i.to_s
 
       f("#rubric-action-buttons .edit_rubric_link").click
-      criterion_points = fj(".criterion_points:visible")
+      criterion_points = fj(".criterion:not(.ignore_criterion_for_scoring) .criterion_points:visible")
       replace_content(criterion_points, "10")
       criterion_points.send_keys(:return)
       submit_form("#edit_rubric_form")
@@ -124,48 +124,6 @@ describe "course rubrics" do
       expect(ff(".rubric .ic-Action-header").length).to eq 1
     end
 
-    it "imports a rubric outcome row" do
-      rubric_association_model(user: @user, context: @course, purpose: "grading")
-      outcome_model(context: @course)
-
-      get "/courses/#{@course.id}/rubrics/#{@rubric.id}"
-      wait_for_ajaximations
-      import_outcome
-
-      expect(f("tr.learning_outcome_criterion .criterion_description .description").text).to eq @outcome.title
-      expect(ff("tr.learning_outcome_criterion div.rating .description").map(&:text)).to eq @outcome.data[:rubric_criterion][:ratings].pluck(:description)
-      expect(ff("tr.learning_outcome_criterion div.rating .points").map(&:text)).to eq(@outcome.data[:rubric_criterion][:ratings].map { |c| round_if_whole(c[:points]).to_s })
-      # important to check this both before and after submit, thanks to the super janky
-      # way edit_rubric.js and the .erb template work
-      expect(f("tr.learning_outcome_criterion .outcome_sr_content")).to have_attribute("aria-hidden", "false")
-      submit_form("#edit_rubric_form")
-      wait_for_ajaximations
-      rubric = Rubric.order(:id).last
-      expect(f("tr.learning_outcome_criterion .outcome_sr_content")).to have_attribute("aria-hidden", "false")
-      expect(rubric.data.first[:ratings].pluck(:description)).to eq @outcome.data[:rubric_criterion][:ratings].pluck(:description)
-      expect(rubric.data.first[:ratings].pluck(:points)).to eq @outcome.data[:rubric_criterion][:ratings].pluck(:points)
-    end
-
-    it "does not allow editing a criterion row linked to an outcome" do
-      rubric_association_model(user: @user, context: @course, purpose: "grading")
-      outcome_model(context: @course)
-      rubric = Rubric.last
-
-      get "/courses/#{@course.id}/rubrics/#{@rubric.id}"
-      wait_for_ajaximations
-      import_outcome
-
-      f("#rubric-action-buttons .edit_rubric_link").click
-      wait_for_ajaximations
-
-      links = ffj("#rubric_#{rubric.id}.editing .ratings:first .edit_rating_link")
-      expect(links.any?(&:displayed?)).to be_falsey
-
-      # pts should not be editable
-      expect(f("tr.learning_outcome_criterion .points_form .editing").displayed?).to be_falsey
-      expect(f("tr.learning_outcome_criterion .points_form .displaying").displayed?).to be_truthy
-    end
-
     it "does not show 'use for grading' as an option" do
       course_with_teacher_logged_in
       get "/courses/#{@course.id}/rubrics"
@@ -180,66 +138,6 @@ describe "course rubrics" do
       expect(ff(".points").map(&:text).reject!(&:empty?)).to eq ["2", "0.6", "0"]
       expect(ff(".display_criterion_points").map(&:text).reject!(&:empty?)).to eq ["2"]
       expect(f("#rubrics span .rubric_total").text).to eq "2"
-    end
-
-    context "with the account_level_mastery_scales FF enabled" do
-      before do
-        @course.account.enable_feature!(:account_level_mastery_scales)
-      end
-
-      it "uses the account outcome proficiency for mastery scales if one exists" do
-        proficiency = outcome_proficiency_model(@course.account)
-        rubric_association_model(user: @user, context: @course, purpose: "grading")
-        outcome_model(context: @course)
-
-        get "/courses/#{@course.id}/rubrics/#{@rubric.id}"
-        wait_for_ajaximations
-        import_outcome
-        points = proficiency.outcome_proficiency_ratings.map { |rating| round_if_whole(rating.points).to_s }
-        expect(ff("tr.learning_outcome_criterion div.rating .points").map(&:text)).to eq points
-      end
-
-      it "defaults to the the default account proficiency if no outcome proficiecy exists" do
-        rubric_association_model(user: @user, context: @course, purpose: "grading")
-        outcome_model(context: @course)
-
-        get "/courses/#{@course.id}/rubrics/#{@rubric.id}"
-        wait_for_ajaximations
-        import_outcome
-        points = OutcomeProficiency.find_or_create_default!(@course.account).outcome_proficiency_ratings.map do |rating|
-          round_if_whole(rating.points).to_s
-        end
-        expect(ff("tr.learning_outcome_criterion div.rating .points").map(&:text)).to eq points
-      end
-
-      it "rubrics are updated after mastery scales are modified" do
-        current_proficiency = OutcomeProficiency.find_or_create_default!(@course.account)
-        rubric_association_model(user: @user, context: @course, purpose: "grading")
-        outcome_model(context: @course)
-
-        get "/courses/#{@course.id}/rubrics/#{@rubric.id}"
-        wait_for_ajaximations
-        import_outcome
-        current_points = current_proficiency.outcome_proficiency_ratings.map { |rating| rating.points.to_f }
-        # checks if they are equal after adding outcome
-        expect(ff("tr.learning_outcome_criterion div.rating .points").map { |e| e.text.to_f }).to eq current_points
-        submit_form("#edit_rubric_form")
-        wait_for_ajaximations
-        # check if they are equal after submission
-        expect(ff("tr.learning_outcome_criterion div.rating .points").map { |e| e.text.to_f }).to eq current_points
-
-        # Update proficiency's first rating with new point value of 30
-        ratings_hash_map = current_proficiency.ratings_hash
-        ratings_hash_map[0][:points] = 30.0
-        current_proficiency.replace_ratings(ratings_hash_map)
-        current_proficiency.save!
-
-        refresh_page
-        wait_for_ajaximations
-        updated_points = current_proficiency.outcome_proficiency_ratings.map { |rating| rating.points.to_f }
-        # checks if they are equal after update
-        expect(ff("tr.learning_outcome_criterion div.rating .points").map { |e| e.text.to_f }).to eq updated_points
-      end
     end
   end
 

@@ -73,7 +73,7 @@ export function getMenuForVariant(variant: RCEVariant): MenusSpec {
       format: {
         title: formatMessage('Format'),
         items:
-          'bold italic underline strikethrough superscript subscript codeformat | formats blockformats fontformats fontsizes align directionality | forecolor backcolor | removeformat',
+          'bold italic underline strikethrough superscript subscript codeformat | styles blocks fontfamily fontsize align directionality | forecolor backcolor | removeformat',
       },
       insert: {
         title: formatMessage('Insert'),
@@ -82,7 +82,7 @@ export function getMenuForVariant(variant: RCEVariant): MenusSpec {
       },
       tools: {
         title: formatMessage('Tools'),
-        items: 'instructure_wordcount lti_tools_menuitem instructure_search_and_replace',
+        items: 'instructure_wordcount instructure_search_and_replace',
       },
       view: {
         title: formatMessage('View'),
@@ -95,13 +95,12 @@ export function getMenuForVariant(variant: RCEVariant): MenusSpec {
 
 export function getToolbarForVariant(
   variant: RCEVariant,
-  ltiToolFavorites: string[] = [],
 ): ToolbarGroupSetting[] {
   if (variant === 'lite') {
     return [
       {
         name: formatMessage('Styles'),
-        items: ['formatselect'],
+        items: ['blocks'],
       },
       {
         name: formatMessage('Formatting'),
@@ -139,7 +138,7 @@ export function getToolbarForVariant(
     return [
       {
         name: formatMessage('Styles'),
-        items: ['fontsizeselect', 'formatselect'],
+        items: ['fontsize', 'blocks'],
       },
       {
         name: formatMessage('Formatting'),
@@ -171,7 +170,7 @@ export function getToolbarForVariant(
     return [
       {
         name: formatMessage('Styles'),
-        items: ['fontsizeselect', 'formatselect'],
+        items: ['fontsize', 'blocks'],
       },
       {
         name: formatMessage('Formatting'),
@@ -207,7 +206,7 @@ export function getToolbarForVariant(
   return [
     {
       name: formatMessage('Styles'),
-      items: ['fontsizeselect', 'formatselect'],
+      items: ['fontsize', 'blocks'],
     },
     {
       name: formatMessage('Formatting'),
@@ -230,10 +229,6 @@ export function getToolbarForVariant(
         'instructure_documents',
         'instructure_icon_maker',
       ],
-    },
-    {
-      name: formatMessage('External Tools'),
-      items: [...ltiToolFavorites, 'lti_tool_dropdown', 'lti_mru_button'],
     },
     {
       name: formatMessage('Alignment and Lists'),

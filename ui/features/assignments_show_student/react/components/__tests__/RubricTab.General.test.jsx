@@ -31,13 +31,6 @@ injectGlobalAlertContainers()
 
 const ungradedResolvers = {
   Submission: {rubricAssessmentsConnection: () => []},
-  Course: {
-    account: {
-      outcomeProficiency: {
-        proficiencyRatingsConnection: () => null,
-      },
-    },
-  },
 }
 
 const allOverrides = [
@@ -68,9 +61,7 @@ async function makeProps(opts = {}) {
 }
 
 function makeStore(props) {
-  const assessment = props.peerReviewModeEnabled
-    ? props.assessments?.find(assessment => assessment.assessor?._id === ENV.current_user.id)
-    : props.assessments?.[0]
+  const assessment = props.assessments?.[0]
   const displayedAssessment = fillAssessment(props.rubric, assessment || {})
   store.setState({displayedAssessment})
 }
@@ -102,27 +93,13 @@ describe('RubricTab - General Tests', () => {
     window.ENV = originalENV
   })
 
-  it('displays correct button text based on peer review mode', async () => {
+  it('displays the view rubric action', async () => {
     const props = await makeProps({graded: false})
 
-    // Test non-peer review mode
-    props.peerReviewModeEnabled = false
-    const {findByText, queryByText, rerender} = renderRubricTab(props)
+    const {findByText, queryByText} = renderRubricTab(props)
 
     await waitFor(() => expect(findByText('View Rubric')).resolves.toBeInTheDocument())
     expect(queryByText('Fill Out Rubric')).not.toBeInTheDocument()
-
-    // Test peer review mode
-    props.peerReviewModeEnabled = true
-    makeStore(props)
-    rerender(
-      <MockedQueryProvider>
-        <RubricTab {...props} />
-      </MockedQueryProvider>,
-    )
-
-    await waitFor(() => expect(findByText('Fill Out Rubric')).resolves.toBeInTheDocument())
-    expect(queryByText('View Rubric')).not.toBeInTheDocument()
   })
 
   it('outer content wrapper has maxWidth of 100%', async () => {
@@ -167,22 +144,9 @@ describe('RubricTab - General Tests', () => {
     it('displays correct button text in enhanced mode', async () => {
       const props = await makeProps({graded: false})
 
-      // Non-peer review
-      props.peerReviewModeEnabled = false
-      const {findByText, queryByText, rerender} = renderRubricTab(props)
+      const {findByText, queryByText} = renderRubricTab(props)
       await waitFor(() => expect(findByText('View Rubric')).resolves.toBeInTheDocument())
       expect(queryByText('Fill Out Rubric')).not.toBeInTheDocument()
-
-      // Peer review
-      props.peerReviewModeEnabled = true
-      makeStore(props)
-      rerender(
-        <MockedQueryProvider>
-          <RubricTab {...props} />
-        </MockedQueryProvider>,
-      )
-      await waitFor(() => expect(findByText('Fill Out Rubric')).resolves.toBeInTheDocument())
-      expect(queryByText('View Rubric')).not.toBeInTheDocument()
     })
   })
 })

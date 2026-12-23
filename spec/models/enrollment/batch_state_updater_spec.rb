@@ -24,10 +24,6 @@ describe "Enrollment::BatchStateUpdater" do
       .to raise_error(ArgumentError, "Cannot call with more than 1000 enrollments")
   end
 
-  it "does not fail with more than empty batch" do
-    expect { Enrollment::BatchStateUpdater.run_call_backs_for([], root_account: nil) }.not_to raise_error
-  end
-
   before(:once) do
     @enrollment2 = course_with_teacher(active_all: true)
     @user2 = @enrollment2.user
@@ -98,27 +94,6 @@ describe "Enrollment::BatchStateUpdater" do
     end
   end
 
-  describe ".cancel_future_appointments" do
-    it "deletes appointment participants" do
-      ag = AppointmentGroup.create(title: "test", contexts: [@course], new_appointments: [[1.week.from_now, 8.days.from_now]])
-      appt = ag.appointments.first
-      participant = appt.reserve_for(@user, @user2)
-      Enrollment::BatchStateUpdater.mark_enrollments_as_deleted([@enrollment])
-      Enrollment::BatchStateUpdater.cancel_future_appointments([@course], [@user.id])
-      expect(participant.reload).to be_deleted
-    end
-
-    it "does not delete appointment participants if enrollment remains" do
-      StudentEnrollment.create!(user: @user, course: @course, course_section: @course.course_sections.create(name: "s"))
-      ag = AppointmentGroup.create(title: "test", contexts: [@course], new_appointments: [[1.week.from_now, 8.days.from_now]])
-      appt = ag.appointments.first
-      participant = appt.reserve_for(@user, @user2)
-      Enrollment::BatchStateUpdater.mark_enrollments_as_deleted([@enrollment])
-      Enrollment::BatchStateUpdater.cancel_future_appointments([@course], [@user.id])
-      expect(participant.reload).to be_locked
-    end
-  end
-
   describe ".update_assignment_overrides" do
     before(:once) do
       assignment = @course.assignments.create!
@@ -131,65 +106,6 @@ describe "Enrollment::BatchStateUpdater" do
     it "destroys assignment override students on the user if no other enrollments for the user exist in the course" do
       Enrollment::BatchStateUpdater.update_assignment_overrides([@enrollment.id], [@course], [@user.id])
       expect(override_student).to be_deleted
-    end
-  end
-
-  describe ".sync_microsoft_group" do
-    def update_batch
-      Enrollment::BatchStateUpdater.sync_microsoft_group([@course], @course.root_account)
-    end
-
-    before do
-      MicrosoftSync::Group.create!(course: @course)
-    end
-
-    context "when feature flag is off" do
-      before do
-        @course.root_account.disable_feature!(:microsoft_group_enrollments_syncing)
-      end
-
-      it "does not enqueue a job" do
-        expect { update_batch }.not_to change { Delayed::Job.count }
-      end
-    end
-
-    context "when feature flag is on" do
-      before do
-        @course.root_account.enable_feature!(:microsoft_group_enrollments_syncing)
-      end
-
-      context "when account has turned sync off" do
-        before do
-          @course.root_account.settings[:microsoft_sync_enabled] = false
-          @course.root_account.save!
-        end
-
-        it "does not enqueue a job" do
-          expect { update_batch }.not_to change { Delayed::Job.count }
-        end
-      end
-
-      context "when account has turned sync on" do
-        before do
-          @course.root_account.settings[:microsoft_sync_enabled] = true
-          @course.root_account.save!
-        end
-
-        it "enqueues a job" do
-          expect { update_batch }.to change { Delayed::Job.count }.by 1
-        end
-
-        it "enqueues one job for each course" do
-          course2 = course_factory
-          course3 = course_factory
-          MicrosoftSync::Group.create!(course: course2)
-          MicrosoftSync::Group.create!(course: course3)
-
-          expect do
-            Enrollment::BatchStateUpdater.sync_microsoft_group([course2, course3], @course.root_account)
-          end.to change { Delayed::Job.count }.by 2
-        end
-      end
     end
   end
 
@@ -206,10 +122,8 @@ describe "Enrollment::BatchStateUpdater" do
       autosave_associated_records_for_root_account
       autosave_associated_records_for_sis_pseudonym
       autosave_associated_records_for_user
-      autosave_associated_records_for_temporary_enrollment_pairing
       around_save_collection_association
       broadcast_notifications
-      cancel_future_appointments
       clear_email_caches
       copy_scores_from_existing_enrollment
       disassociate_cross_shard_user
@@ -221,13 +135,9 @@ describe "Enrollment::BatchStateUpdater" do
       restore_submissions_and_scores
       set_sis_stickiness
       set_update_cached_due_dates
-      sync_microsoft_group
       touch_graders_if_needed
       update_assignment_overrides_if_needed
-      update_linked_enrollments
       update_user_account_associations_if_necessary
-      _notify_live_events_observer_for_after_save
-      delete_student_allocation_rules_if_needed
     ]
     expect(Enrollment._save_callbacks.collect(&:filter).grep(Symbol) - accounted_for_callbacks).to eq []
   end

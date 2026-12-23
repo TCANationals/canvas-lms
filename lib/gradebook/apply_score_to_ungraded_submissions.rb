@@ -75,8 +75,6 @@ module Gradebook
                               .joins(:assignment)
                               .preload(:assignment, :user)
                               .where(assignment: assignments)
-                              .where.not("assignments.moderated_grading IS TRUE AND assignments.grades_published_at IS NULL")
-                              .where.not(["assignments.moderated_grading IS TRUE AND assignments.final_grader_id != ?", grader.id])
                               .where(user: students)
                               .ungraded
                               .where("submissions.excused IS NOT TRUE")

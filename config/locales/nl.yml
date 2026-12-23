@@ -1425,10 +1425,6 @@ nl:
         bryan_engagement: 
           enrollment_term_ids: 
             field: Inschrijvingsperiode-ID's
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "ePortfolio modereren"
-      page_title: "ePortfolio modereren"
-      title: "ePortfolio modereren"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1835,7 +1831,6 @@ nl:
         enable_alerts: "Waarschuwingen (beta)"
         enable_content_a11y_checker: "Toegankelijkheidscontrole inhoud"
         enable_course_catalog: "Een lijst met cursussen weergeven die je kunt doorzoeken in dit hoofdaccount met de markering \"Deze cursus opnemen in de openbare cursusindex” ingeschakeld."
-        enable_eportfolios: ePortfolios
         enable_fullstory: "Bijhouden met FullStory toestaan"
         enable_google_analytics: "Bijhouden met Google Analytics toestaan"
         enable_inbox_auto_response: "Automatisch beantwoorden voor inbox inschakelen"
@@ -2677,7 +2672,6 @@ nl:
   add_recipient_s_by_42f57d3a: "Ontvanger(s) toevoegen op basis van"
   add_remove_in_courses_d65aaee3: "toevoegen/verwijderen in cursussen"
   add_remove_in_courses_fa1c9081: "Toevoegen/Verwijderen in cursussen"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Secties voor deze portfolio toevoegen, verwijderen of herschikken"
   add_requirement_357585bc: "Vereiste toevoegen"
   add_review_2fb1590c: "Beoordeling toevoegen"
   add_role_3dc4d273: "Functie toevoegen"
@@ -2858,8 +2852,6 @@ nl:
   administration_nickname_f45ea9a3: "Bijnaam beheer:"
   administrative_links_816228e2: "Links voor beheer"
   administrator_f325c186: Beheerder
-  administrators_and_author_only_flagged_as_possible_42345cba: "Alleen beheerders en auteur (gemarkeerd als mogelijke spam)"
-  administrators_and_author_only_marked_as_spam_184becce: "Alleen beheerders en auteur (gemarkeerd als spam)"
   admins_3e1dce15: Beheerders
   admins_add_remove_26811ce5: "Beheerders - toevoegen/verwijderen"
   advanced_36b35b8: Geavanceerd
@@ -3987,7 +3979,6 @@ nl:
       Hiermee kan een gebruiker cursusdiscussies weergeven.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Hiermee kan een gebruiker de link Discussies in Cursusnavigatie weergeven."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Hiermee kan een gebruiker de link Discussies in Cursusnavigatie weergeven. Hiermee kan een gebruiker cursusdiscussies weergeven."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Hiermee kan de gebruiker de pagina ePortfolio modereren bekijken en ePortfolio-spaminhoud beheren."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Hiermee kan een gebruiker de link naar het faculteitsnieuws in Globale navigatie weergeven."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Hiermee kan een gebruiker de groepspagina's van alle groepen cursisten weergeven. Hiermee krijgen cursisten toegang tot andere groepen cursisten binnen een groepsreeks met een rechtstreekse link."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -4025,12 +4016,9 @@ nl:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Hiermee krijgen gebruikers toegang tot de functie Vraag het je gegevens van Intelligent Insights en kunnen ze ermee communiceren en de functie gebruiken."
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Hiermee krijgen gebruikers toegang tot de functie Vraag het je gegevens van Intelligent Insights."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Hiermee kunnen gebruikers een gebruiksvriendelijke beschrijving toevoegen voor leerdoelen in de ouders- en cursistweergave in de Cijferlijst vakbeheersing van de cursisten."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Hiermee kunnen gebruikers een tijdelijke inschrijving toevoegen met een startdatum, einddatum en rol"
   allows_users_to_add_conferences_from_the_calendar_f36c5008: "Hiermee kunnen gebruikers vergaderingen toevoegen vanuit de kalender"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Hiermee kunnen gebruikers LTI-tools met plaatsingstype conference_selection toevoegen"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Hiermee kunnen gebruikers leerdoelen en leerdoelgroepen die niet meer in gebruik zijn, archiveren."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Hiermee kunnen gebruikers een tijdelijke inschrijving verwijderen"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Hiermee kunnen gebruikers een tijdelijke inschrijving bewerken"
   allows_users_to_edit_conferences_2d3c960c: "Hiermee kan een gebruiker Vergaderingen bewerken."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Laat gebruikers de optie \"Start SpeedGrader gefilterd door cursistengroep\" inschakelen voor cursussen op de pagina Cursusinstellingen. Wanneer deze optie is ingeschakeld en er een cursistengroep is geselecteerd in de Nieuwe cijferlijst, laadt SpeedGrader alleen cursisten in de geselecteerde groep."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Hiermee kunnen gebruiker het doorlopende transcript voor Canvas-media inschakelen en ondertitels aanvragen voor media die aan RCE-inhoud zijn toegevoegd."
@@ -4974,13 +4962,6 @@ nl:
   assign_module_to_individuals_or_sections_bd638c03: "Wijs de module toe aan individuele gebruikers of aan secties."
   assign_reviews_3fb2932a: "Beoordelingen toewijzen"
   assign_reviews_on_date_7e48ec50: "Beoordelingen toewijzen op datum"
-  assign_temporary_enrollments_bdaaa58a: "Tijdelijke inschrijvingen toewijzen"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Tijdelijke inschrijvingen toewijzen aan %{recipient}"
-    other: "Tijdelijke inschrijvingen toewijzen aan %{count} gebruikers"
-    zero: "Tijdelijke inschrijvingen toewijzen aan %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "Tijdelijke inschrijvingen toewijzen aan %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Tijdelijke inschrijvingen toewijzen aan %{recipient}"
   assign_this_assignment_ac3ca379: "Wijs deze opdracht toe"
   assign_this_module_a4685e57: "Deze module toewijzen"
   assign_this_quiz_e7d789f: "Deze toets toewijzen"
@@ -6600,13 +6581,10 @@ nl:
   bolivia_567898d8: Bolivia
   bolivia_591_9b8a7a5c: "Bolivia (+591)"
   bookmark_bank_46d729be: "Bladwijzer %{bank}"
-  bookmark_id_4dbb3ed3: Bladwijzer-ID
   bookmark_service: 
     default_title: "Geen titel"
   bookmark_this_question_bank_dc414a82: "Plaats een bladwijzer bij deze toetsbank"
   bookmarking_for_enrollments_index_api_840be156: "Bladwijzer instellen voor Inschrijvingenindex-API"
-  bookmarks_5b5b81c9: Bladwijzers
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Bladwijzers opgeslagen door het subject in Canvas."
   boone_assignment_submission_87d53fc0: "Opdrachtinlevering van Boone"
   border_5b08b06d: Rand
   bosnian_6603d3e6: Bosnisch
@@ -7452,7 +7430,6 @@ nl:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "Bij annuleren van deze poging wordt eventueel werk dat in deze poging is gedaan permanent verwijderd. Wil je verdergaan en je werk verwijderen?"
   cancelled_move_of_item_6fc9a757: "Verplaatsing van %{item} geannuleerd"
   cannot_access_group_in_concluded_course_90a8db52: "Kan groep niet openen in een beëindigde cursus"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Kan geen tijdelijke inschrijving toevoegen voor een afgesloten cursus"
   cannot_add_role_name_name_already_in_use_a523639c: "Kan rolnaam %{name} niet toevoegen: is al in gebruik"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Kan sectie niet toevoegen aan een niet-sectiespecifieke discussie"
   cannot_autograde_at_this_time_a146ad9d: "Kan momenteel niet automatisch beoordelen"
@@ -7485,7 +7462,6 @@ nl:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Kan de inleverdatum van een overschrijving niet wijzigen binnen een afgesloten beoordelingsperiode"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Kan de inleverdatum niet wijzigen in een datum binnen een afgesloten beoordelingsperiode"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Kan de inleverdatum niet wijzigen wanneer deze binnen een afgesloten beoordelingsperiode valt"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Kan geen tijdelijke inschrijving met een inactieve rol toewijzen"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "kan geen afsprakengroep voor een Canvas Career-cursus maken"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "kan geen afspraakgroep voor een afgesloten cursus maken"
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "kan geen afsprakengroep voor een Horizon-cursus maken"
@@ -8474,7 +8450,6 @@ nl:
   collapse_threads_ef7ca000: "Threads samenvouwen"
   collapse_tutorial_tray_66ee7dc1: "Zelfstudiemenu samenvouwen"
   collapsed_510aa02a: Invouwen
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "ePortfolio-bronnen verzamelen. Dit kan een tijdje duren als je veel bestanden in je ePortfolio hebt."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Verzamelde verbeteringen in Canvas op basis van reacties"
   colombia_57_c6c75620: "Colombia (+57)"
   colombia_919c87f9: Colombia
@@ -8944,7 +8919,6 @@ nl:
   configure_tool_app_3b1bb50b: "%{tool} app configureren?"
   configure_toolname_app_651371be: "%{toolName} app configureren"
   confirm_6556b3a6: Bevestigen
-  confirm_as_spam_2f8b7105: "Bevestigen als spam"
   confirm_changes_fe60b7ff: "Wijzigingen bevestigen"
   confirm_communication_channel_81c48d08: "Communicatiekanaal bevestigen"
   confirm_contact_method_29d6fe4b: "Contactmethode bevestigen"
@@ -10490,16 +10464,9 @@ nl:
   count_unsynced_changes_1fc147e5: "%{count} Niet-gesynchroniseerde wijzigingen"
   count_unsynched_changes_3a1249ba: "%{count} Niet-gesynchroniseerde wijzigingen"
   count_users_374d6e47: "(%{count} gebruikers)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "Er is één gebruiker gereed om tijdelijke inschrijvingen te krijgen toegewezen."
-    other: "Er zijn %{count} gebruikers gereed om tijdelijke inschrijvingen te krijgen toegewezen"
-    zero: "Er zijn geen gebruikers gereed, selecteer een gebruiker uit de onderstaande duplicaten."
   count_users_available_e7f67e76: 
     one: "1 gebruiker beschikbaar"
     other: "%{count} gebruikers beschikbaar"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{enroll} ontvangt tijdelijke inschrijvingen van %{user}"
-    other: "%{count} ontvangt tijdelijke inschrijvingen van %{user}"
   count_weeks_11fbd2dc: 
     one: "1 week"
     other: "%{count} weken"
@@ -11701,16 +11668,12 @@ nl:
   create_a_parent_account_d2234b14: "Een bovenliggende account maken"
   create_a_student_account_1d21a00: "Een cursistenaccount maken"
   create_a_teacher_account_212622b9: "Een docentenaccount maken"
-  create_a_temporary_enrollment_167f05f1: "Een tijdelijke inschrijving maken"
-  create_a_temporary_enrollment_43de562a: "Een tijdelijke inschrijving maken"
-  create_a_temporary_enrollment_for_name_2c9828f7: "Maak een tijdelijke inschrijving voor %{name}"
   create_account_263ec6: "Account maken"
   create_ai_experience_940a7936: "AI-ervaring maken"
   create_ai_rubric_93a23236: "Een AI-rubriek maken"
   create_allocation_rules_for_peer_reviews_821e718c: "Toewijzingsregels voor peerbeoordelingen maken"
   create_an_account_b6439234: "een account maken."
   create_an_ba36d171: "Maak een"
-  create_an_eportfolio_1841e34a: "Een ePortfolio maken"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Maak en beheer online toetsen en enquêtes, met en zonder beoordelingen."
   create_and_edit_line_items_cacad0fa: "Regelitems maken en bewerken"
   create_and_edit_scores_4177662c: "Scores maken en bewerken"
@@ -11821,10 +11784,6 @@ nl:
   create_subject_86de5618: "Vak maken"
   create_tag_b0b3d96f: "Tag maken"
   create_teacher_account_a7ea06e7: "Docentenaccount maken"
-  create_temporary_enrollment_3d4eaa33: "Tijdelijke inschrijving maken"
-  create_temporary_enrollment_68eff9e8: "Tijdelijke inschrijving maken"
-  create_temporary_enrollment_based_on_name_5291381e: "Tijdelijke inschrijving maken op basis van %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Tijdelijke inschrijvingskoppeling maken voor %{name}"
   create_theme_based_on_40651ed3: "Thema maken op basis van"
   create_theme_based_on_name_7b1bd318: "Thema maken op basis van %{name}"
   create_update_delete_ab4ba2f4: "maken / bijwerken / verwijderen"
@@ -11865,7 +11824,6 @@ nl:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "het maken van een groep is nog niet in de nieuwe stroom voor opdrachten opgenomen. Wil je naar de verouderde pagina voor opdrachten?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Door een Submission Export te creëren kun je een zip-bestand downloaden met al je ingezonden opdrachten in al je huidige en vorige cursussen. Dit kan een groot bestand zijn, het kan dus even duren. Je kunt van de pagina weg navigeren en later terugkomen."
   creating_conference_95b59116: "Vergadering aanmaken"
-  creating_eportfolio_1df183f3: "Bezig met maken van ePortfolio"
   creating_folder_fcac662b: "Bezig met maken van map"
   creating_group_17bd69ce: "Bezig met groep maken"
   creating_key_8a026e61: "Sleutel maken"
@@ -11922,7 +11880,6 @@ nl:
     copy_course: "Cursus kopiëren"
     developer_keys: Ontwikkelaarssleutels
     discussions: Discussies
-    eportfolio_welcome: "Welkom bij je ePortfolio"
     error_reports: Foutrapport
     files: Bestanden
     grades: Cijfers
@@ -12633,7 +12590,6 @@ nl:
       Verwijderen van een inleveringsbestand wordt gewoonlijk alleen gedaan wanneer een cursist ongewenst of privémateriaal plaatst.
       
       Deze actie kan niet ongedaan worden gemaakt. Weet je zeker dat je %{file} wilt verwijderen?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Door een gebruiker te verwijderen gaan al zijn of haar ePortfolio's verloren. ePortfolio's kunnen ook afzonderlijk worden gemarkeerd als 'spam' of 'veilig' om de zichtbaarheid ervan te wijzigen."
   deleting_allocations_4a3b4f82: "Bezig met verwijderen van toewijzingen"
   deleting_app_9b50f706: "Bezig met verwijderen van app"
   deleting_assignment_22d5851d: "opdracht verwijderen"
@@ -13533,7 +13489,6 @@ nl:
   displayname_loading_in_progress_2be325fd: "%{displayName} wordt geladen"
   displayname_loading_pending_3aa2723e: "Laden van %{displayName} in behandeling"
   displayname_loading_success_8177d735: "Laden van %{displayName} is gelukt"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Geeft een knop weer om de studie-agent in een apart tabblad te lanceren."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Toon een link naar een enquête voor Discussion Translate en Discussion Insights"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Toont confetti voor cursusleiders die de linkvalidator uitvoeren voor
@@ -14601,7 +14556,6 @@ nl:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: "Verbetert de leesbaarheid van tekst voor gebruikers met dyslexie"
   enroll_in_a_course_301c4edd: "Inschrijven voor een cursus"
   enroll_in_subject_9c1f1c18: "Inschrijven in vak"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} Ontvangt tijdelijke inschrijvingen van %{user}"
   enrolled_a6a517cd: Ingeschreven
   enrolled_as_272da3b9: "Ingeschreven als"
   enrolled_as_enrollment_type_a008e44a: "Ingeschreven als: %{enrollment_type}"
@@ -14812,23 +14766,17 @@ nl:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Voer de gebieden of onderwerpen in voor de samenvatting"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "De datum invoeren waar je naartoe wilt navigeren."
   enter_the_description_91ececc1: "Voer de beschrijving in"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Voer het e-mailadres in van de gebruiker die je tijdelijk wilt inschrijven"
   enter_the_email_addresses_of_the_users_you_would_l_17cef6a0: "Voer de e-mailadressen in van de gebruikers die je wilt toevoegen, gescheiden door een komma"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Voer de e-mailadressen in van de gebruikers die je tijdelijk wilt inschrijven"
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Voer de e-mailadressen in van de gebruikers die je wilt toevoegen, gescheiden door een komma of een regeleinde"
   enter_the_grade_41d5c97d: "Het cijfer invoeren"
   enter_the_high_water_mark_value_optional_2308ae75: "Voer de hoogste stand in (optioneel)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Voer de identificatie voor de bandbreedtebeperking in (bijvoorbeeld UTID of client-ID)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Voer de aanmeldings-ID's in van de gebruiker die je tijdelijk wilt inschrijven"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Voer de aanmeldings-ID's in van de gebruikers die je wilt toevoegen, gescheiden door een komma of een regeleinde"
   enter_the_login_ids_of_the_users_you_would_like_to_d39fb0f7: "Voer de aanmeldings-ID's in van de gebruikers die je wilt toevoegen, gescheiden door een komma"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Voer de aanmeldings-ID's in van de gebruikers die je tijdelijk wilt inschrijven"
   enter_the_name_c86bd140: "Voer de naam in"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Voer de waarde voor de uitstroomsnelheid in (optioneel)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Voer de SIS-ID's in van de gebruiker die je tijdelijk wilt inschrijven"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_1bdce982: "Voer de SIS-ID's in van de gebruikers die je wilt toevoegen, gescheiden door een komma"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Voer de SIS-ID's in van de gebruikers die je wilt toevoegen, gescheiden door een komma of een regeleinde"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Voer de SIS-ID's in van de gebruikers die je tijdelijk wilt inschrijven"
   enter_the_title_for_your_ai_experience_36d96509: "Voer de titel van je AI-ervaring in"
   enter_url_e8bb8a33: "URL invoeren"
   enter_user_id_e36217a2: "Voer een gebruikers-ID in"
@@ -14850,289 +14798,6 @@ nl:
   environment_68aed6d3: Omgeving
   environment_confirmation_2f5e2438: "Bevestiging omgeving"
   environment_confirmation_for_featureoption_839839c6: "Omgevingsbevestiging voor %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Klaar met bewerken"
-      manage_sections: "Secties beheren"
-    confirm_delete_message: "Weet je zeker dat je dit bericht wilt verwijderen?"
-    confirm_delete_page: "Deze pagina inclusief inhoud verwijderen?"
-    confirm_delete_section: "Deze sectie inclusief alle pagina's verwijderen?"
-    default_description: "Dit is mijn %{assignment} inzending voor %{course}"
-    eportfolio_settings: ePortfolio-instellingen
-    errors: 
-      compiling: "Er is een fout opgetreden tijdens het compileren van je ePortfolio. Probeer het later opnieuw."
-      missing_file: "Selecteer een bestand"
-      name_required: "Naam is verplicht!"
-      name_too_long: "Naam is te lang"
-      section_name_invalid: "Sectienaam is niet geldig"
-      section_name_too_long: "Sectienaam is te lang"
-      upload_failed: "Uploaden mislukt."
-    first_category: Startpagina
-    first_entry: 
-      content: "Nog niets ingevoerd"
-      title: Welkom
-    links: 
-      manage_pages: "Klikken om te bewerken, slepen om volgorde te wijzigen"
-    titles: 
-      add_submission: "Pagina voor inzending toevoegen"
-      download_eportfolio: "ePortfolio downloaden"
-      section_list: "Slepen om te schikken, klikken om te bewerken"
-  eportfolio_3c009f9c: ePortfolio
-  eportfolio_categories: 
-    default_name: "Nieuwe pagina"
-    errors: 
-      missing_page: "Kan die pagina niet vinden"
-  eportfolio_category: 
-    default_section: Sectienaam
-  eportfolio_deprecation_notice_be0d441e: "Kennisgeving uitfasering ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Niet gevonden"
-    notices: 
-      missing_page: "Kan die pagina niet vinden"
-  eportfolio_entry: 
-    atom_author: ePortfolio-invoer
-    click_through: "Klikken om de pagina-inhoud weer te geven"
-    default_content: "Er is nog geen inhoud toegevoegd"
-    default_name: Paginanaam
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "ePortfolio modereren"
-  eportfolio_moderation_feb0ffd3: "ePortfolio modereren"
-  eportfolio_moderation_legacy_8aba311: "ePortfolio-moderatie (verouderd)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: Eportfolio-rapport
-  eportfolio_settings_75ba1f9a: ePortfolio-instellingen
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Afbeelding/bestand uploaden"
-        html: "HTML/Ingesloten inhoud"
-        rich_text: "Rich Text-inhoud"
-        submission: "Inzending voor cursus"
-    crumb: ePortfolios
-    edit_link_text: "%{edit_icon} Deze pagina bewerken"
-    eportfolio: 
-      entry_count: 
-        one: "*1* pagina"
-        other: "*%{count}* pagina's"
-      updated_at: "laatst bijgewerkt %{updated_at}"
-    help_link_text: "%{help_icon} Hoe kan ik...?"
-    manage_pages_link_text: "Pagina's organiseren/beheren"
-    manage_sections_link_text: "Secties organiseren"
-    notices: 
-      created: "ePortfolio succesvol aangemaakt"
-      deleted: "ePortfolio succesvol verwijderd"
-      updated: "ePortfolio succesvol bijgewerkt"
-      zipping: "Bestand zippen nog bezig..."
-    page_list: 
-      buttons: 
-        done_editing: "Klaar met bewerken"
-      default_page_name: Paginanaam
-      edit_instructions: "Klikken om de naam van welke pagina dan ook te wijzigen, klikken en slepen om volgorde te wijzigen."
-      headers: 
-        page_list: "Pagina's voor deze sectie"
-      links: 
-        add_page: "Een andere pagina toevoegen"
-      titles: 
-        delete_page: "Deze pagina verwijderen"
-        manage_pages: "Pagina's voor deze sectie toevoegen, verwijderen of herschikken"
-        rename_page: "Naam van pagina wijzigen"
-    page_section: 
-      links: 
-        download_attachment: "Hier klikken om *%{attachment}* te downloaden"
-      rich_text: 
-        default_content: "Nog niets ingevoerd"
-      section_types: 
-        attachment: "Afbeelding/bestand uploaden"
-        html: "HTML/Ingesloten inhoud"
-        rich_text: "Rich Text-inhoud"
-        submission: "Inzending voor cursus"
-      titles: 
-        delete_section: "Deze sectie verwijderen"
-        move_section: "Slepen om secties te herschikken"
-    page_section_static: 
-      headers: 
-        submission: "Inzending van cursist voor %{assignment}, gemaakt op %{created_date}"
-      links: 
-        download_attachment: "Hier klikken om *%{attachment}* te downloaden"
-        submission_url: "De ingezonden URL voor deze opdracht weergeven"
-      not_rendered: "Er zou hier een inzending moeten zijn, maar we kunnen de inzending niet vinden of het exporteren van dit type inzending wordt niet ondersteund."
-      rich_text: 
-        default_content: "Nog niets ingevoerd"
-    private_portfolio: 
-      content: "Dit ePortfolio is niet openlijk zichtbaar. Indien je de eigenaar van de portfolio kent, kun je hem of haar om toegang vragen. Anders heb je pech. "
-    section_list: 
-      buttons: 
-        done_editing: "Klaar met bewerken"
-      default_section_name: Sectienaam
-      links: 
-        add_section: "Sectie toevoegen"
-        settings: ePortfolio-instellingen
-      titles: 
-        manage_sections: "Voor deze portfolio secties toevoegen, verwijderen of herschikken"
-        rename_section: "Naam van deze sectie wijzigen"
-    show: 
-      add_submission: "Een sectie selecteren en een naam voor de nieuwe pagina invoeren om een nieuwe pagina voor deze inzending te kunnen maken."
-      attachment_count: 
-        one: "1 bijlage"
-        other: "%{count} bijlagen"
-      buttons: 
-        add_comment: "Opmerking toevoegen"
-        add_page: "Pagina toevoegen"
-        delete: "ePortfolio verwijderen"
-        keep_editing: "Doorgaan met bewerken"
-        preview: Voorbeeld
-        save_page: "Pagina opslaan"
-        select_submission: "Inzending selecteren"
-        update_eportfolio: "ePortfolio bijwerken"
-        upload_file: "Bestand selecteren/uploaden"
-      current_pages: "Huidige pagina's"
-      delete_confirm: 
-        one: "Je hebt 1 pagina in deze ePortfolio. Weet je zeker dat je de hele ePortfolio wilt verwijderen?"
-        other: "Je hebt momenteel %{count} pagina's in deze ePortfolio. Weet je zeker dat je deze hele ePortfolio wilt verwijderen?"
-      headers: 
-        add_content: "Inhoud toevoegen"
-        export_progress: "Bezig met verzamelen van alle ePortfolio-bronnen. Dit kan een tijdje duren als je veel bestanden in je ePortfolio hebt."
-        private_eportfolio: "Jouw ePortfolio is privé"
-        public_eportfolio: "Jouw ePortfolio is openbaar"
-        recent_submissions: "Recente inzendingen"
-        welcome: "Welkom bij je ePortfolio"
-      headings: 
-        page_comments: "Opmerkingen op pagina"
-      labels: 
-        add_comment: "Een nieuw commentaar toevoegen"
-        allow_comments: "Opmerkingen op deze pagina toestaan"
-        choose_submission: "De inzending van een opdracht selecteren om in deze pagina in te sluiten"
-        eportfolio_name: ePortfolio-naam
-        file_select: "Een bestand selecteren om in deze pagina in te sluiten"
-        file_upload: "Of een nieuw bestand uploaden"
-        html_content: "Jouw HTML-code kopiëren en in het onderstaande veld plakken"
-        loading_submission: "Bezig met laden van inzending"
-        make_public: "Het openbaar maken"
-        page_name: Paginanaam
-        section: Sectie
-        show_comments: "Opmerkingen openbaar maken"
-        uploading_file: "Bezig met uploaden"
-      links: 
-        back: "Terug naar portfolio-dashboard"
-        choose_submission: "Inzending voor cursus"
-        delete: "Deze ePortfolio verwijderen"
-        download_eportfolio: "De inhoud van deze ePortfolio als zip-bestand downloaden"
-        download_file: "Hier klikken om %{filename} te downloaden"
-        file_uload: "Afbeelding/bestand uploaden"
-        html_content: "HTML/Ingesloten inhoud"
-        portfolio: "Naar de werkelijke ePortfolio gaan"
-        rich_content: "Rich Text-inhoud"
-        share: "Deze link kopiëren en delen om aan anderen toegang tot jouw privé ePortfolio te geven:"
-        view_original: "Het originele bestand weergeven"
-        wizard: "Aan de slag met wizard"
-      login_required: "Je moet *aangemeld zijn* om op deze pagina opmerkingen te kunnen maken."
-      new_section: "Nieuwe sectie"
-      no_comments: "Geen opmerkingen"
-      no_files: "Geen bestanden geüpload"
-      no_submissions: "Geen inzendingen gevonden"
-      private_comments: "Op dit moment ben je de enige die opmerkingen op deze pagina kan zien. Als je wilt kun je de opmerkingen openbaar maken door *de instellingen voor deze pagina te wijzigen*."
-      private_eportfolio: "Dit betekent dat mensen het zonder toestemming niet kunnen vinden of zelfs maar bekijken. Je kunt de portfolio zien omdat het jouw portfolio is, maar als je wilt dat ook anderen deze kunnen zien, zul je hen toegang moeten verlenen door de volgende speciale link te kopiëren en te delen:"
-      public_eportfolio: "Dit betekent dat iedereen jouw portfolio kan weergeven als ze het adres ervan kennen. Je kunt jouw portfolio privé maken door *jouw portfolio-instellingen te wijzigen*."
-      recent_submissions: "Klikken op welke inzending dan ook om deze aan een nieuwe pagina in jouw ePortfolio toe te voegen."
-      titles: 
-        already_used: "Deze inlevering is al opgenomen in je portfolio"
-        feed: "Eportfolio Atom Feed"
-        view_submission: "De inlevering weergeven"
-      welcome: "Als je voor de eerste keer hier bent, kun je de wizard starten om een introductie te krijgen. Verder kun je recente inzendingen snel toevoegen of direct naar de portfolio springen."
-      write_only_comments: "Opmerkingen op deze pagina zijn privé. Je kunt wel opmerkingen maken, maar alleen de eigenaar van de portfolio kan die zien."
-    show_me: "toon me"
-    static_page: 
-      created_with_canvas: "Gemaakt met Canvas"
-      headers: 
-        page_comments: "Opmerkingen op pagina"
-      links: 
-        skip_navigation: "Navigatie overslaan"
-      logo: logo
-    title: "%{portfolio_name}-feed"
-    titles: 
-      feed: "Eportfolio Atom-feed"
-    user_index: 
-      buttons: 
-        add_eportfolio: "ePortfolio maken"
-      defaults: 
-        eportfolio_name: "Mijn portfolio"
-      headers: 
-        add_eportfolio: "ePortfolio maken"
-        eportfolios: ePortfolios
-        my_eportfolios: "Mijn ePortfolios"
-        what: "Wat is een ePortfolio?"
-      labels: 
-        eportfolio_name: ePortfolio-naam
-        make_public: "Het openbaar maken"
-      links: 
-        create: "Een ePortfolio maken"
-      page_title: "Mijn ePortfolios"
-      what: 
-        details: |-
-            ePortfolios bieden een plek waar je je belangrijke
-            inleveringen en ervaringen tijdens het leerproces
-            kunt weergeven en bespreken. Je kunt een ePortfolio gebruiken om: 
-            
-            * De werkstukken waar je trots op bent te tonen aan meer mensen dan alleen je docent
-            * Te praten over al het (denk)werk dat er in je inleveringen voor de les zit
-            * Een overzicht te krijgen van je complete studie-ervaring
-            * Je werk te delen met vrienden, toekomstige werkgevers, enz.
-            
-            ePortfolios kunnen openbaar zijn en door iedereen worden bekeken, of privé zodat alleen degenen die jij dat toestaat
-            de inhoud kan zien. Deze instelling kun je op elk moment wijzigen.
-            
-            Klaar om te beginnen?
-        details1: |-
-            ePortfolios zijn een plek waar je belangrijke inzendingen
-            en ervaringen tijdens jouw leerproces kunt weergeven en bespreken. Je kunt een
-            ePortfolio gebruiken voor: 
-            
-            * Het weergeven van papers waar je zo trots op bent, dat je wilt, dat behalve jouw cursusleider, ook anderen ze zien
-            * Het praten over alle ideeën en over al het werk die je in jouw groepsinzendingen hebt verwerkt
-            * Het krijgen van een overzicht van jouw onderwijservaring als geheel
-            * Het delen van je werk met vrienden, toekomstige werkgevers, etc.
-            
-            ePortfolios kunnen voor iedereen openbaar zijn of ze kunnen alleen toegankelijk zijn voor hen die je zelf kiest.
-            Je kunt die instelling daarvoor te allen tijde wijzigen.
-            
-            Klaar om te beginnen? Klik op de knop.
-    wizard_box: 
-      finish: 
-        body: "Klaar om te beginnen? Je kunt altijd vanuit iedere pagina naar deze wizard teruggaan door op de link \"%{help_link_text}\" te klikken."
-      headers: 
-        finish: "Daar gaan we"
-        getting_started: "Aan de slag"
-        instructions: "Een ePortfolio gebruiken"
-        introduction: Introductie
-        page_content: Pagina-inhoud
-        pages: Sectiepagina's
-        sections: Portfoliosecties
-        settings: ePortfolio-instellingen
-        submissions: "Inzendingen toevoegen"
-      introduction: 
-        body: "Met een ePortfolio kun je jouw werk tonen. Een portfolio bestaat uit secties en pagina's. De lijst met secties staat aan de linkerkant van het venster (%{showme1}). Elke sectie kan meerdere pagina's hebben. Deze vind je aan de rechterkant van het venster (%{showme2})."
-      links: 
-        portfolio: "De portfolio weergeven"
-      page_content: 
-        body1: "De inhoud die je op een pagina ziet, is voor alle bezoekers hetzelfde. Klikken op \"%{edit_link_text}\" (%{showme}) en de pagina zal de bijwerkinstelling wijzigen om deze inhoud te bewerken."
-        body2: "Je bent nu aan het bewerken! De pagina van naam wijzigen of de opties voor opmerkingen (%{showme1}) wijzigen. Je kunt op elk moment opslaan, een voorbeeld weergeven of wijzigingen annuleren door op de knop aan de rechterkant (%{showme2}) te klikken ."
-        body3: "Inhoud is verdeeld in verschillende subsecties,voorzien van een gestippelde rand. Je kunt de inhoud van een subsectie verwijderen of bewerken door op de %{edit_icon} of %{delete_icon} te klikken in de rechterbovenhoek van iedere subsectie."
-        body4: "Om nieuwe subsecties toe te voegen, moet je het type inhoud zoeken dat je wilt toevoegen aan de lijst met opties aan de rechterkant van deze pagina (%{showme}) en er dan op klikken."
-      pages: 
-        body1: "Secties hebben meerdere pagina's. Je kunt de lijst met pagina's voor de huidige sectie aan de rechterkant van het venster bekijken (%{showme1}). Klik op de %{manage_pages} om een pagina te ordenen of te bewerken."
-        body2: "Je kunt de naam van elke sectie wijzigen door  in het pop-upmenu op \"Naam wijzigen\" te klikken, secties opnieuw ordenen door op \"Verplaatsen naar...\" te klikken, of secties verwijderen door op \"Verwijderen\" te klikken."
-      sections: 
-        body1: "De secties staan aan de linkerkant van het venster opgesomd (%{showme1}). Elke sectie kan meerdere pagina's bevatten. Klik op de %{manage_sections} om een sectie te ordenen of te bewerken."
-        body2: "Je kunt de naam van elke sectie wijzigen door  in het pop-upmenu op \"Naam wijzigen\" te klikken, secties opnieuw ordenen door op \"Verplaatsen naar...\" te klikken, of secties verwijderen door op \"Verwijderen\" te klikken."
-      settings: 
-        body: "Klikken op de link \"ePortfolio-instellingen\" (%{showme}) om instellingen voor jouw ePortfolio te wijzigen. Je kunt niet alleen de naam van de portfolio wijzigen maar ook wijzigen of de portfolio openbaar of privé is. Privé portfolio's zijn alleen zichtbaar voor gebruikers met toegang."
-      submissions: 
-        body1: "Het is je misschien opgevallen dat onderaan deze pagina een lijst met recente inzendingen van jouw groepen te vinden is (%{showme}). Je kunt vanaf deze pagina snel inzendingen toevoegen aan nieuwe pagina's in jouw portfolio. Je hoeft hiervoor alleen maar te klikken op de inzending die je wilt toevoegen en een eenvoudig dialoogvenster zal geopend worden."
-        body2: "Uitstekend! Om het toevoegen aan jouw inzending te voltooien, moet je kiezen aan welke sectie je jouw inzending wilt toevoegen en de pagina een naam geven. Als je op \"Pagina toevoegen\" klikt, word je naar de nieuwe pagina gebracht, zodat je meer details kunt bewerken als je dat zou willen."
-  eportfolios_f6dc4579: ePortfolios
-  eportfolios_legacy_38b70d54: "ePortfolio's (verouderd)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolio's worden uitgefaseerd"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Epub exporteren"
   epub_exports_3822c3f8: ePub-exportbestanden
@@ -15877,10 +15542,6 @@ nl:
   failed_to_create_page_76bba4d7: "Maken pagina mislukt"
   failed_to_create_rate_limit_setting_f5edf2ec: "Kan instelling voor bandbreedtebeperking niet maken"
   failed_to_create_section_94e3dc58: "Maken sectie mislukt"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Kan geen tijdelijke inschrijvingskoppeling maken"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Kan geen tijdelijke inschrijvingskoppeling maken vanwege een onbekende fout"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Kan geen tijdelijke inschrijving maken, probeer het later opnieuw."
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "Kan geen tijdelijke inschrijving maken. Probeer het nogmaals."
   failed_to_create_to_do_item_please_try_again_38b4b19: "Nieuw item voor lijst met opdrachten maken mislukt. Probeer het opnieuw."
   failed_to_create_webhook_b766cf5c: "Kon geen webhook maken."
   failed_to_create_zip_file_1a943d06: "Kon geen zip bestand creëren "
@@ -15911,8 +15572,6 @@ nl:
   failed_to_delete_role_label_27959de3: "Rol verwijderen mislukt %{label}"
   failed_to_delete_section_152a9f09: "Verwijderen sectie mislukt"
   failed_to_delete_selected_pages_26fa87db: "Kan de geselecteerde pagina's niet verwijderen"
-  failed_to_delete_temporary_enrollment_a448a32a: "Kan tijdelijke inschrijving niet verwijderen"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Kan tijdelijke inschrijving niet verwijderen vanwege een onbekende fout"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "Verwijderen van het geselecteerde item mislukt. Probeer het opnieuw."
   failed_to_delete_to_do_64edff49: "Kan To Do-lijst niet sluiten"
   failed_to_download_jwks_from_url_7401e843: "Kan JWKS niet downloaden uit %{url}"
@@ -15937,14 +15596,11 @@ nl:
   failed_to_fetch_matching_products_2c135237: "Kan overeenkomende producten niet ophalen"
   failed_to_fetch_migration_issues_data_a896da98: "Kan de gegevens over migratieproblemen niet ophalen."
   failed_to_fetch_quizzes_6a469b90: "Kan toetsen niet ophalen"
-  failed_to_fetch_temporary_enrollment_data_9422003: "Kan geen gegevens voor tijdelijke inschrijvingen ophalen"
   failed_to_gather_and_compress_files_7fab00aa: "Verzamelen en comprimeren van bestanden mislukt."
   failed_to_generate_alt_text_a7d0e8ef: "Genereren alt-tekst mislukt."
   failed_to_generate_criteria_2cc9e8a7: "Kan criteria niet genereren"
   failed_to_get_image_4129d48c: "Ophalen afbeelding mislukt"
   failed_to_get_new_activity_17e7ec7c: "Kan geen nieuwe activiteit ophalen"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Kan geen tijdelijke inschrijvingen krijgen voor aanbieder"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Kan geen tijdelijke inschrijvingen krijgen voor ontvanger"
   failed_to_ignore_assignment_46565fa3: "Negeren van opdracht is mislukt"
   failed_to_import_media_objects_4c1fcb4f: "Het importeren van media-objecten mislukt"
   failed_to_import_some_lti_resource_links_ab124c3f: "Importeren van sommige LTI-bronlinks mislukt"
@@ -15986,8 +15642,6 @@ nl:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Laden van CSP-gegevens mislukt, probeer de pagina te vernieuwen."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Kan configuratie van Discovery-pagina niet laden. Sluit dit en probeer het opnieuw."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Kan documentverwerkings-apps niet laden: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Laden ePortfolio-pagina's mislukt"
-  failed_to_load_eportfolio_sections_45b98e4: "Laden ePortfolio-secties mislukt"
   failed_to_load_events_in_important_dates_2195b227: "Laden van evenementen in belangrijke datums is mislukt."
   failed_to_load_external_feeds_7ac8411d: "Laden van externe feeds mislukt"
   failed_to_load_folder_data_6008cdcc: "Kan mapgegevens niet laden."
@@ -16061,8 +15715,6 @@ nl:
   failed_to_retrieve_folder_information_7eebdc0c: "Ophalen mapinformatie mislukt"
   failed_to_retrieve_history_67e65267: "Ophalen geschiedenis mislukt"
   failed_to_retrieve_page_list_a425e67e: "Ophalen paginalijst mislukt."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Kan geen tijdelijke inschrijvingskoppeling ophalen vanwege een onbekende fout"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Kan geen tijdelijke inschrijvingskoppeling ophalen"
   failed_to_revert_account_please_try_again_6ef1f42c: "Kan account niet terugzetten. Probeer het opnieuw."
   failed_to_revert_sub_account_please_try_again_5451d2ef: "Kan subaccount niet terugzetten. Probeer het opnieuw."
   failed_to_save_ai_experience_error_ae7e1de2: "Kan AI-ervaring niet opslaan: %{error}"
@@ -16119,7 +15771,6 @@ nl:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Kan beleidsinstellingen voor ontbrekende inleveringen niet bijwerken."
   failed_to_update_page_23766e21: "Bewerken pagina mislukt"
   failed_to_update_permission_33c493f: "Machtiging bijwerken mislukt"
-  failed_to_update_portfolio_be886af7: "Bijwerken portfolio mislukt"
   failed_to_update_publication_date_83c5b171: "Publicatiedatum kan niet worden bijgewerkt"
   failed_to_update_rate_limit_setting_84699fff: "Kan instelling voor bandbreedtebeperking niet bijwerken"
   failed_to_update_remediation_status_4f55598f: "Kan herstelstatus niet bijwerken"
@@ -16531,9 +16182,6 @@ nl:
       bookmark_search: "Zoekopdracht aan bladwijzer: %{service_name}"
   find_8d605019: Zoeken
   find_a_course_94301b4d: "Een cursus zoeken"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Zoek een ontvanger van tijdelijke inschrijvingen"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "Zoek een ontvanger van tijdelijke inschrijvingen van %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "Zoek een ontvanger van tijdelijke inschrijvingen van %{name}"
   find_an_existing_grading_scheme_d836ea: "Bestaand beoordelingsschema zoeken"
   find_an_outcome_919328e6: "Een leerdoel zoeken"
   find_and_replace_rce_plugin_23b67e6c: "RCE-plug-in zoeken en vervangen"
@@ -16558,8 +16206,6 @@ nl:
       find_outcome: "Leerdoel zoeken"
   find_outcome_746cc57e: "Leerdoel zoeken"
   find_questions_4930b38f: "Vragen zoeken"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "Zoek (een) ontvanger(s) van tijdelijke inschrijvingen van %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Zoek ontvangers van tijdelijke inschrijvingen"
   find_role_7a6fb821: "Functie zoeken"
   find_rubric_98ba2ce: "Rubriek zoeken"
   find_training_resources_and_more_help_f148612c: "Trainingsbronnen en andere hulpbronnen zoeken"
@@ -16609,9 +16255,7 @@ nl:
       wanneer de proxyflow SAMLRequest-parameters decodeert. Zonder deze correctie worden plustekens
       in base64-gecodeerde gegevens geïnterpreteerd als spaties, wat tot SAML2::CorruptMessage-fouten leidt.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Herstelt de ontbrekende beleidstoepassing om records in te voegen in de Cijferlijstgeschiedenis voor elke inlevering die als ontbrekend is gemarkeerd."
-  flagged_as_possible_spam_ebbc4683: "Gemarkeerd als mogelijke spam"
   flags_ce30e8e3: Vlaggen
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Hiermee wordt nieuwe ePortfolio-inhoud die overeenkomt met specifieke trefwoorden als mogelijke spam gemarkeerd en hebben beheerders de mogelijkheid om gemarkeerde ePortfolio’s te bevestigen of om deze als veilig te markeren."
   flags_tab_updates_c4c209f1: "Updates voor markeringstabbladen"
   flash_6afbf65a: "Flash "
   flash_ab3ad95e: flash
@@ -20965,7 +20609,6 @@ nl:
   learner_passport_prototype_1c3446b3: "Prototype Learner Passport"
   learner_passport_prototype_r2_98517178: "Learner Passport Prototype R2"
   learner_preview_562438f0: "Voorbeeld cursist"
-  learning_agent_button_5b3f09c8: "Knop Studie-agent"
   learning_analytics_beta_view_46deb4c8: "Learning Analytics (bèta) - bekijken"
   learning_design_7a7cac04: Leerontwerp
   learning_design_7dd0a932: Leerontwerp
@@ -21281,7 +20924,6 @@ nl:
   list_of_observers_for_student_name_807daf97: "Lijst van waarnemers voor %{student_name}"
   list_of_pages_9ff8fb4c: "Lijst van pagina's"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Lijst van pseudoniemen voor ontvangst van rapport"
-  list_of_sections_for_eportfolio_32b7de2e: "Lijst van secties voor %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Lijst van cursisten en waarnemers"
   list_of_the_currently_attainable_trophies_959b2518: "Lijst van momenteel haalbare trofeeën"
   list_structure_c06aa051: Lijststructuur
@@ -21397,8 +21039,6 @@ nl:
   loading_document_processing_apps_9baa554e: "Bezig met laden van documentverwerkings-apps..."
   loading_enrollment_form_2af5d9d3: "Bezig met laden van inschrijvingsformulier"
   loading_enrollments_4fe0d951: "Inschrijvingen laden"
-  loading_eportfolio_pages_2d306be2: "Bezig met laden van ePortfolio-pagina's"
-  loading_eportfolio_sections_a273b6c0: "Bezig met laden van ePortfolio-secties"
   loading_external_tool_d839042c: "Externe tool laden"
   loading_f99d93d4: "...laden"
   loading_feature_options_82e07ee4: "Functieopties worden geladen"
@@ -21959,8 +21599,6 @@ nl:
   manage_lti_8fcdc6ba: "LTI beheren"
   manage_module_name_dfe16816: "%{module_name} beheren"
   manage_name_7f55f792: "%{name} beheren"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "Aanbieders van tijdelijke inschrijvingen van %{name} beheren"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "Ontvangers van tijdelijke inschrijvingen van %{name} beheren"
   manage_options_for_name_83278ad0: "Opties beheren voor %{name}"
   manage_pages_4d2adeb6: "Pagina's beheren"
   manage_profile_pictures_40c958ce: "Profielfoto's beheren"
@@ -21977,9 +21615,6 @@ nl:
   manage_subject_coursecontext_2328e1ff: "Vak beheren: %{courseContext}"
   manage_subject_f9835769: "Vak beheren"
   manage_tags_51a9d0fd: "Tags beheren"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Tijdelijke inschrijvingsaanbieders beheren voor %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Tijdelijke inschrijvingsontvangers beheren voor %{name}"
-  manage_temporary_enrollments_4c4f21ef: "Tijdelijke inschrijvingen beheren"
   manage_update_23de23a1: "Update beheren"
   manage_update_for_toolname_f8e3b2fb: "Update voor %{toolName} beheren"
   manage_usage_rights_c5a8c216: "Gebruiksrechten beheren"
@@ -22021,8 +21656,6 @@ nl:
   mark_as_public_3657dec: "Markeren als openbaar"
   mark_as_read_47ec83dd: "Markeren als gelezen"
   mark_as_read_e7de2ce3: "Markeren als gelezen"
-  mark_as_safe_c01fea35: "Markeren als veilig"
-  mark_as_spam_9c613d87: "Markeren als spam"
   mark_as_unread_4a413c41: "Markeren als ongelezen"
   mark_as_unread_4ded3977: "Markeren als ongelezen"
   mark_done_9d81bcd9: "Gereed markeren"
@@ -22035,10 +21668,6 @@ nl:
   mark_title_as_incomplete_71140b5e: "%{title} markeren als niet-voltooid"
   mark_title_as_read_5e567e94: "%{title} markeren als gelezen"
   mark_title_as_unread_6cad1599: "%{title} markeren als ongelezen"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Gemarkeerd als veilig': Een beheerder heeft deze ePortfolio gecontroleerd en gemarkeerd als veilig. De ePortfolio is zichtbaar voor de oorspronkelijk bedoelde doelgroep."
-  marked_as_safe_f7f953df: "Gemarkeerd als veilig"
-  marked_as_spam_ab87846d: "Gemarkeerd als spam"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Gemarkeerd als spam': Een beheerder heeft deze ePortfolio gecontroleerd en gemarkeerd als spam. De ePortfolio is alleen zichtbaar voor de oorspronkelijke auteur en beheerders."
   marked_done_8f61ebb8: "als gereed gemarkeerd"
   marked_done_9fd646f: "Gereed gemarkeerd"
   marked_incomplete_1bfc7235: "Gemarkeerd als niet-voltooid"
@@ -25015,7 +24644,6 @@ nl:
   name_is_currently_status_9065c996: "*naam* is momenteel **status**."
   name_is_locked_click_to_unlock_7aad9928: "%{name} is vergrendeld. Klik om te ontgrendelen"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} is vergrendeld. Klik om te ontgrendelen."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "Aan %{name} kunnen nu tijdelijke inschrijvingen worden toegewezen."
   name_is_required_4341f774: "Naam is vereist."
   name_is_required_ba379522: "Naam is vereist"
   name_is_required_cec146b: "Naam is vereist."
@@ -25048,8 +24676,6 @@ nl:
   name_removed_1db8aca8: "%{name} verwijderd"
   name_reply_to_topic_65235b4a: "%{name} (Antwoord op onderwerp)"
   name_required_replies_cc3fc744: "%{name} (Vereiste antwoorden)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "Aanbieders van tijdelijke inschrijvingen voor %{name}"
-  name_s_temporary_enrollment_recipients_2af382a9: "Ontvangers van tijdelijke inschrijvingen voor %{name}"
   name_selected_843590e9: "%{name} geselecteerd."
   name_successfully_moved_to_foldername_90eec95f: "%{name} is verplaatst naar %{folderName}."
   name_template_8bfc30ec: "%{name}-sjabloon"
@@ -25107,8 +24733,6 @@ nl:
   needs_grading_9143d47c: "Moet worden beoordeeld"
   needs_review_39ceb97a: "Moet worden beoordeeld"
   needs_review_3e62bc4c: "Moet worden beoordeeld"
-  needs_review_flagged_as_possible_spam_233657fb: "Moet worden gecontroleerd: gemarkeerd als mogelijke spam"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Moet worden gecontroleerd: gemarkeerd als mogelijke spam': De systemen van Instructure hebben deze ePortfolio geïdentificeerd als mogelijke spam. Daarom moet de ePortfolio worden gecontroleerd door een beheerder. De ePortfolio is alleen zichtbaar voor de oorspronkelijke auteur en beheerders."
   negative_points_fda45730: "Negatieve punten"
   nepali_911f1072: Nepalees
   netherlands_14ca4f6d: Nederland
@@ -25613,7 +25237,6 @@ nl:
   no_teacher_interaction_de8d91bc: "Geen docentinteractie"
   no_template_accounts_in_this_region_5e84955d: "Geen sjabloonaccounts in deze regio"
   no_template_selected_f59e797: "Geen sjabloon geselecteerd"
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "Geen tijdelijke inschrijving, klik om er een te maken"
   no_terms_eab5ee7b: "Geen voorwaarden"
   no_text_8ecc1274: "Geen tekst"
   no_time_limit_for_long_running_conferences_d49fdfad: "Geen tijdslimiet (voor lange vergaderingen)"
@@ -26465,8 +26088,6 @@ nl:
   only_csv_files_are_supported_e1ad5270: "Alleen CSV-bestanden worden ondersteund."
   only_graders_can_like_fe2a2f09: "Alleen beoordelaars mogen liken"
   only_impact_if_enrollments_selected_676f3bf8: "(Geldt alleen als er inschrijvingen zijn geselecteerd)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Alleen ePortfolio's van gebruikers met geen inschrijvingen"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Alleen ePortfolio's die zijn verwijderd"
   only_most_recent_grading_period_shown_f1ad6458: "*Alleen meest recente beoordelingsperiode wordt weergegeven."
   only_needed_if_enrollments_selected_ee620ce3: "Alleen nodig als inschrijvingen zijn geselecteerd"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "alleen ObserverEnrollments kunnen een associated_user_id hebben"
@@ -26487,7 +26108,6 @@ nl:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Alleen \"tid+oid\", \"sub\" of \"oid\" wordt ondersteund voor de \"microsoft\"-tenant"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Alleen niet-beoordeelde artefacten die reeds vervallen zijn"
   only_us_mobile_numbers_are_supported_7ce4295d: "Alleen Amerikaanse mobiele telefoonnummers worden ondersteund."
-  only_users_with_no_enrollments_c636e6f9: "Alleen gebruikers met geen inschrijvingen"
   ontime_on_time_late_late_missing_missing_145e9e5d: "%{onTime} op tijd, %{late} laat, %{missing} onbreekt"
   oops_something_went_wrong_importing_name_d382cac1: "Oeps! Er is iets fout gegaan tijdens het importeren van \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Oeps! Er is iets fout gegaan tijdens het klonen van afstemmingen van \"%{originalAssignmentName}\""
@@ -26982,11 +26602,6 @@ nl:
   package_export_from_d6e2b073: "Pakket geëxporteerd uit"
   page_50c4823d: Pagina
   page_bulk_deleting_74860a80: "Pagina's verwijderen in bulkvorm"
-  page_comment: 
-    default_user_name: Anoniem
-  page_comments: 
-    errors: 
-      create_failed: "Het maken van samenwerking mislukt"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "De inhoud van de pagina is naar het model gestuurd om studiemateriaal te genereren."
   page_duration_7b562e65: "Duur pagina"
   page_editor_9023aaa1: "Page Editor"
@@ -27413,9 +27028,6 @@ nl:
     send_messages: "Berichten naar individuele cursisten sturen"
     send_messages_all: "Berichten naar de volledige klas sturen"
     share_banks_with_subaccounts: "Itembanken delen met subaccounts"
-    temporary_enrollments_add: "Tijdelijke inschrijvingen toevoegen"
-    temporary_enrollments_delete: "Tijdelijke inschrijvingen verwijderen"
-    temporary_enrollments_edit: "Tijdelijke inschrijvingen bewerken"
     undelete_courses: "Verwijderen van cursussen ongedaan maken"
     unified_tool_id_bulk_load: "Laden in bulk van uniforme tool-ID (eindpunt servicegebruiker)"
     users_facilitators: "Gebruikers – Facilitatoren"
@@ -28323,32 +27935,11 @@ nl:
   poland_48_e77cc14d: "Polen (+48)"
   poland_b43b9d20: Polen
   polish_4cf2ecaf: Pools
-  poll_sessions_516c4c26: Pollsessies
-  pollchoices_f1cd038c: Pollkeuzes
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Cursus is vereist."
-      validations: 
-        section_belongs_to_course: "Dit gedeelte van de cursus maakt geen deel uit van de bestaande cursus."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Dit gedeelte van de cursus maakt geen deel uit van de bestaande peiling."
-        poll_is_published: "Deze peilingsessie is niet open voor inzendingen."
-        user_and_poll_session_uniqueness: "kan slechts één keuze per peilingsessie insturen."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "kan slechts één keuze per peilingsessie insturen."
-  polls_d8096fb7: Polls
-  pollsubmissions_ce0ef4d: Pollinleveringen
   poor_1150a0f8: Slecht
   poor_score_715306e2: "Slechte score"
   pop_up_message_content_60c9e87c: "Inhoud pop-upbericht"
   popover_dialog_example_f949d4ac: "Voorbeeld van pop-over dialoog"
   port_75f69d1: Poort
-  portfolio_name_f0750b27: Portfolionaam
   portuguese_9c212cf4: Portugees
   portuguese_brazil_6bbcfe6e: "Portugees (Brazilië)"
   portuguese_portugal_36d33e6c: "Portugees (Portugal)"
@@ -28954,7 +28545,6 @@ nl:
   provider_attribute_b1cad655: "Provider kenmerk"
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "Provider vereist Multi-Factor-verificatie (MFA) *Wanneer je inlogt via deze provider, slaat Canvas het gebruik van MFA expliciet over. Deze optie moet alleen worden gebruikt als de provider MFA al heeft gegarandeerd voorafgaand aan eenmalige aanmelding (SSO) voor Canvas.*"
   provider_icon_5064fa6e: "Provider pictogram"
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "Aanbieder van tijdelijke inschrijving, klik om te bewerken"
   provides_a_button_which_navigates_straight_to_the__5891d96a: "Zorgt voor een knop die rechtstreeks navigeert naar het scherm Samenstellen in het kebab-menu voor de Nieuwe toetsen-items op de pagina Modules."
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "Zorgt voor een knop die rechtstreeks navigeert naar het scherm Samenstellen in het kebab-menu voor de Nieuwe toetsen-items op de pagina Modules, pagina Opdrachten en pagina Toetsen."
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "Geeft een vlag aan de Ontwikkelaarssleutel om Include-parameters in API-aanvragen te ondersteunen"
@@ -30947,7 +30537,6 @@ nl:
       other: "%{count} secties"
   recipient_is_required_b827adc4: "Er is een ontvanger vereist"
   recipient_name_93fa7115: "Naam ontvanger"
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "Ontvanger van tijdelijke inschrijving, klik om te bewerken"
   recipients_a69b5e55: "Geadresseerden:"
   recipients_restricted_by_role_22c4c843: "Ontvangers beperkt per rol"
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "Geadresseerden: Cursisten die geen deel van een groep uitmaken"
@@ -31791,9 +31380,6 @@ nl:
       manage_site_settings: "Instellingen voor sites en plug-ins beheren"
       manage_storage_quotas: "Opslagquota's beheren"
       manage_students: "Studenten aan de cursus toevoegen/verwijderen"
-      manage_temp_enroll_add: "Tijdelijke inschrijvingen toevoegen"
-      manage_temp_enroll_delete: "Tijdelijke inschrijvingen verwijderen"
-      manage_temp_enroll_edit: "Tijdelijke inschrijvingen bewerken"
       manage_user_logins: "Aanmeldingsgegevens voor gebruikers wijzigen"
       manage_user_notes: "Faculteitsnieuws beheren"
       manage_user_observers: "Waarnemers voor de gebruikers beheren"
@@ -31813,9 +31399,6 @@ nl:
       send_messages_all: "Berichten naar de volledige klas sturen"
       share_banks_with_subaccounts: "Itembanken delen met subaccounts"
       suspend_accounts: "Accounts tijdelijk blokkeren"
-      temporary_enrollments_add: "Tijdelijke inschrijvingen toevoegen"
-      temporary_enrollments_delete: "Tijdelijke inschrijvingen verwijderen"
-      temporary_enrollments_edit: "Tijdelijke inschrijvingen bewerken"
       undelete_courses: "Verwijderen van cursussen ongedaan maken"
       view_all_grades: "Alle cijfers weergeven"
       view_analytics: "Analyse - pagina's weergeven"
@@ -34117,7 +33700,6 @@ nl:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Hiermee wordt een selectievakje weergegeven waarmee een accountbeheerder naar wens automatisch cursussen kan publiceren
       na koppeling en synchronisatie met een blauwdrukcursus
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Toon een kennisgeving over de uitfasering op pagina's met ePortfolio's voor gebruikers in accounts waar ePortfolio's zijn ingeschakeld."
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Geef een lijst met onlangs bezochte pagina's weer in de globale navigatie van Canvas"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Meldingen van toegankelijkscontrole tonen tijdens bewerken."
   show_account_calendar_for_name_c79359a0: "Accountkalender weergeven voor %{name}"
@@ -34221,8 +33803,6 @@ nl:
   show_only_disabled_calendars_cb8e2bdc: "Alleen uitgeschakelde kalenders tonen"
   show_only_enabled_calendars_8caef0df: "Alleen ingeschakelde kalenders tonen"
   show_only_public_courses_517ad255: "Alleen openbare cursussen weergeven"
-  show_only_temporary_enrollment_providers_f25e70b9: "Alleen aanbieders van tijdelijke inschrijvingen weergeven"
-  show_only_temporary_enrollment_recipients_620b3174: "Alleen ontvangers van tijdelijke inschrijvingen weergeven"
   show_originality_report_to_students_be22f5ee: "Originaliteitrapport weergeven aan cursisten"
   show_outcome_distribution_a2c0d80: "Distributie van leerresultaten weergeven"
   show_outcome_information_db2c0c3f: "Informatie voer leerdoel weergeven"
@@ -35832,7 +35412,6 @@ nl:
     course_paces: Cursustempo
     course_settings: Cursusinstellingen
     discussions: Discussies
-    eportfolios: ePortfolios
     files: Bestanden
     grades: Cijfers
     groups: Groepen
@@ -35953,25 +35532,7 @@ nl:
   template_name_fba74b9c: Sjabloonnaam
   template_quick_look_734f92bc: "Sjabloon: Snelle blik"
   templates_4ca13d07: Sjablonen
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Schrijf een gebruiker tijdelijk in voor een cursus. Deze tijdelijke inschrijving wordt binnen de cursus gekoppeld aan een andere inschrijving."
-  temporarily_enroll_name_8acb66ce: "Schrijf %{name} tijdelijk in"
   temporary_9c54e959: "Tijdelijk:"
-  temporary_active_94fbe167: "tijdelijk – actief"
-  temporary_completed_983c2f4b: "tijdelijk – voltooid"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Tijdelijke inschrijving %{enrollmentType} voor %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Optielinks tijdelijke inschrijvingen"
-  temporary_enrollment_pairings_56f35f5c: "Tijdelijke inschrijvingeskoppelingen"
-  temporary_enrollment_status_5df96f90: "Tijdelijke inschrijvingsstatus"
-  temporary_enrollment_was_successfully_created_78b48a7a: "De tijdelijke inschrijving is gemaakt."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "De tijdelijke inschrijving is bijgewerkt."
-  temporary_enrollments_add_373181b7: "Tijdelijke inschrijvingen - toevoegen"
-  temporary_enrollments_delete_52ffaae4: "Tijdelijke inschrijvingen - verwijderen"
-  temporary_enrollments_edit_67c01325: "Tijdelijke inschrijvingen - bewerken"
-  temporary_enrollments_f0937c5a: "Tijdelijke inschrijvingen"
-  temporary_enrollments_were_successfully_created_7e0f3178: "De tijdelijke inschrijvingen zijn gemaakt."
-  temporary_future_170e2ced: "tijdelijk – toekomst"
-  temporary_inactive_3ff93d03: "tijdelijk – inactief"
-  temporary_rolename_c67d0df4: "Tijdelijk: %{roleName}"
   tenant_d2a41f78: Tenant
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Tenant ontbreekt of synchronisatie uitgeschakeld. Controleer de instellingen voor Microsoft Sync-integratie voor de cursus en het account."
   tenant_name_e174f404: Tenant-naam
@@ -36381,7 +35942,6 @@ nl:
   the_entry_was_successfully_marked_as_read_2b1f714: "De invoer is gemarkeerd als gelezen."
   the_entry_was_successfully_marked_as_unread_177d264: "De invoer is gemarkeerd als ongelezen."
   the_entry_was_successfully_updated_e6eb3b86: "De invoer is bijgewerkt."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "De functie ePortfolio's zal worden uitgefaseerd. We raden aan alle belangrijke inhoud te exporteren of te migreren. Bekijk de aankomende releaseopmerkingen voor de tijdlijnen en alternatieven."
   the_error_stack_trace_if_there_is_one_b7e008a1: "De fout stapeltracering, als er een is"
   the_event_was_successfully_created_31326d98: "Het evenement is gemaakt"
   the_event_was_successfully_updated_45944cd7: "Het evenement is bijgewerkt"
@@ -36648,7 +36208,6 @@ nl:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "Fout bij de synchronisatie waardoor deze niet is voltooid"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "De instelling Synchroniseren met SIS kan niet zonder inleverdatum worden ingeschakeld voor de opdracht \"%{assignment_name}”."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Het team kan niet worden gemaakt omdat de Microsoft-groep geen eigenaren heeft. Dit kan een fout zijn die periodiek optreedt: probeer opnieuw te synchroniseren. Neem contact op met ondersteuning als het probleem blijft bestaan."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "De tijdelijk ingeschreven gebruiker kan alleen deelnemen aan een cursus en deze bekijken tussen de start- en einddatum die werden gekozen tijdens het invoeren van de tijdelijke inschrijving."
   the_term_for_export_data_5aad7a0a: "De periode voor exportgegevens"
   the_term_for_grade_export_data_d55a6be7: "De periode voor cijferexportgegevens"
   the_term_has_ended_for_this_course_f0ab367: "De periode is beëindigd voor deze cursus"
@@ -36678,7 +36237,6 @@ nl:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "De URL die een voldoende bevoorrechte gebruiker zou kunnen gebruiken om zich voor te doen als de rapporterende gebruiker op dezelfde pagina om te proberen het probleem te reproduceren"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "De URL van de pagina waar de gebruiker op was toen hij de fout meldde"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "De URL-inlevering ontbreekt of is ongeldig."
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: "Aan de onderstaande gebruiker kunnen nu tijdelijke inschrijvingen worden toegewezen."
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "De gebruiker kan zich onmiddellijk opnieuw verifiëren om weer toegang te krijgen tot Canvas als hij over geldige aanmeldingsgegevens beschikt. Deze actie kan niet ongedaan worden gemaakt. Alle integraties moeten opnieuw individueel worden geautoriseerd door de gebruiker om de toegang te herstellen.  "
   the_user_found_matches_the_provider_please_search__60e29949: "De gevonden gebruiker komt overeen met de leverancier. Zoek een nieuwe gebruiker als ontvanger."
   the_user_found_matches_the_provider_please_search__7a2c46b8: "De gevonden gebruiker komt overeen met de leverancier. Zoek een andere gebruiker."
@@ -36810,7 +36368,6 @@ nl:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Er is een fout opgetreden bij het controleren van het plan voor de publicatiestatus."
   there_was_an_error_creating_a_new_filter_e93bb765: "Er is een fout opgetreden bij het maken van een nieuw filter."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Er is een fout opgetreden bij het aanmaken van de map. Probeer het opnieuw."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Er is een fout opgetreden bij het aanmaken van je ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "Er is een fout opgetreden bij het verwijderen van \"%{appName}\""
   there_was_an_error_deleting_name_aa3050e5: "Er is een fout opgetreden bij het verwijderen van \"%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Er is een fout opgetreden bij het verwijderen van de uitzondering. Neem contact op met ondersteuning als de fout blijft optreden."
@@ -37102,10 +36659,6 @@ nl:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Dit eindpunt werkt alleen voor gedifferentieerde tags"
   this_endpoint_requires_a_post_request_7007a8dd: "Dit eindpunt vereist een POST-aanvraag"
   this_environment_is_currently_being_updated_with_a_235f1875: "Deze omgeving wordt momenteel bijgewerkt met een kopie van de laatste productiegegevens. Probeer het later nog eens."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Deze ePortfolio is gemarkeerd als mogelijke spam. Totdat deze door een beheerder is gecontroleerd, is de ePortfolio alleen voor jou zichtbaar. Neem contact op met een beheerder als je vragen hebt."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Deze ePortfolio is geïdentificeerd als mogelijke spam. De ePortfolio is momenteel alleen zichtbaar voor beheerders en de auteur. Als je zeker weet dat de ePortfolio geen spam is, kunt je deze markeren als veilig. Anders kun je bevestigen dat het om spam gaat."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Deze ePortfolio is geïdentificeerd als spam en is alleen voor jou zichtbaar. Neem contact op met een beheerder als je vragen hebt."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Deze ePortfolio is geïdentificeerd als spam. De ePortfolio is momenteel alleen zichtbaar voor beheerders en de auteur. Als je zeker weet dat de ePortfolio geen spam is, kunt je deze markeren als veilig."
   this_event_b437db90: "Dit evenement"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Deze uitzondering neemt de beschikbaarheid van het bovenliggende element over en heeft geen effect."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Met deze functie voeg je de start-, eind- en sluitingsdatums van beoordelingsperioden toe aan het filter Beoordelingsperiode."
@@ -37473,7 +37026,6 @@ nl:
   this_report_gives_information_about_api_requests_t_6d59d572: "Dit rapport geeft informatie over API-aanvragen die geen gebruikersagent-koptekst hebben. Deze aanvragen worden op dit moment geblokkeerd in beta, en ze worden binnenkort in Test en Productie afgedwongen - raadpleeg het *API-wijzigingslogboek* voor de exacte datums."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Dit rapport brengt een gedetailleerd Service Request (DSR) gerelateerd aan Canvas LMS in kaart.  Het doel van dit document is een uitgebreid overzicht te geven van de aanvraag en ervoor te zorgen dat alle relevante belanghebbenden een duidelijk begrip hebben van de artefacten en reikwijdte van het rapport."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Dit rapport bevat een lijst van alle ontwikkelaarssleutels die voor de onderwijsinstelling beschikbaar zijn. Deze sleutels kunnen rechtstreeks worden geïnstalleerd in het hoofdaccount van waaruit het rapport wordt uitgevoerd of ze kunnen worden overgenomen vanuit bovenliggende hoofdaccounts. Ontwikkelaarssleutels kunnen API- of LTI-sleutels zijn."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Dit rapport bevat alle actieve ePortfolio's voor het huidige instituut. Optioneel kan 'Alleen ePortfolio's van gebruikers met geen inschrijvingen' worden geselecteerd om de omvang van de ePortfolio-resultaten te verminderen tot alleen de gebruikers met geen inschrijvingen. Je kunt het rapport ook activeren met 'Inclusief verwijderde objecten' om alleen de ePortfolio's op te nemen die zijn verwijderd."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Dit rapport biedt inzicht in de toegang van Instructure-medewerkers tot het account. Als Instructure-medewerkers toegang is verleend, hebben ze beperkte tijd toegang tot het account (bijvoorbeeld om ondersteuning te bieden voor het account of om te reageren op een incident). Als de toegang verloopt, moeten medewerkers opnieuw toegang aanvragen voor toegang tot het account via de gebruikersinterface of de API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Dit rapport bevat alle leerdoelen binnen dit account. Het resulterende CSV-bestand bevat één rij per leerdoel en toont de details van alle aan elk leerdoel gekoppelde kenmerken."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -37581,7 +37133,6 @@ nl:
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: "Deze gebruiker heeft de uitnodiging voor de cursus nog niet geaccepteerd"
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: "Deze gebruiker heeft momenteel geen toegang tot de cursus"
   this_user_is_currently_not_able_to_access_the_cour_b17d5df1: "\"Deze gebruiker heeft momenteel geen toegang tot de cursus\""
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: "Aan deze gebruiker kunnen nu tijdelijke inschrijvingen worden toegeschreven."
   this_user_performed_actions_while_anonymous_was_of_2f3c1de1: "Deze gebruiker heeft acties uitgevoerd terwijl Anoniem was uitgeschakeld"
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "De laatste activiteit van de gebruiker in de cursus was %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: "De gegevens over paginabezoeken van deze gebruiker is niet beschikbaar voor export."
@@ -39416,7 +38967,6 @@ nl:
   update_rating_6d29c2ef: "Beoordeling bijwerken"
   update_report_7623967f: "Rapport bijwerken"
   update_settings_9b422d0f: "Instellingen bijwerken"
-  update_settings_for_portfolioname_1e2d7e97: "Instellingen bijwerken voor %{portfolioName}"
   update_summary_d6b180ff: "Samenvatting bijwerken"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Werk de knop Type opdrachtinlevering bij"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -39462,7 +39012,6 @@ nl:
   updating_app_9d772fe4: "App bijwerken"
   updating_avatar_5c194b5c: "Bezig met bijwerken van avatar"
   updating_discussion_failed_aadb2d35: "Bijwerken van discussie mislukt"
-  updating_eportfolio_settings_e0bf211f: "Bezig met bijwerken instellingen ePortfolio"
   updating_page_a12b22e9: "Bezig met het bijwerken van de pagina"
   updating_password_82362751: "Bezig met het bijwerken van het wachtwoord..."
   updating_publication_date_62cc1622: "Publicatiedatum bijwerken"
@@ -39974,7 +39523,6 @@ nl:
   username_could_not_be_found_6c3e8383: "Gebruikersnaam werd niet gevonden"
   username_is_required_b2706c6b: "Gebruikersnaam vereist: "
   username_must_be_max_characters_or_fewer_60fb777f: "Gebruikersnaam moet uit %{max} of minder tekens bestaan."
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "Tijdelijke inschrijving van %{userName} voor %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}* met succes opgeslagen!"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}* met succes opgeslagen! Ze ontvangen binnenkort een bevestiging per e-mail."
   users: 
@@ -40271,7 +39819,6 @@ nl:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Gebruikers kunnen nu de standaard inleverdatum voor een cursus instellen met minuten"
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Zonder deze machtiging kunnen gebruikers nog altijd aangepaste links opnieuw ordenen en verbergen."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Zonder deze machtiging kunnen gebruikers nog altijd aangepaste links opnieuw ordenen."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Gebruikers kunnen tijdelijk iemand anders inschrijven voor een cursus. De toegewezen gebruiker wordt uit de cursus verwijderd zodra de inschrijving verloopt."
   users_create_dsr_export_9b00fc85: "Gebruikers - een DSR-export maken"
   users_d1b60cb0: Gebruikers
   users_designers_22195c6f: "Gebruikers - Ontwerpers"
@@ -40293,7 +39840,6 @@ nl:
   users_successfully_added_to_the_course_fc06253: "Gebruikers toegevoegd aan de cursus."
   users_tas_27117894: "Gebruikers - Onderwijsassistenten"
   users_teachers_a5d5d1af: "Gebruikers - Docenten"
-  users_temporary_enrollments_88c4b8da: "Gebruikers - Tijdelijke inschrijvingen"
   users_view_list_861c7a3f: "Gebruikers - lijst weergeven"
   users_view_login_ids_a2e6a85: "Gebruikers - aanmeldings-ID's weergeven"
   users_view_primary_email_address_14f4978f: "Gebruikers - primair e-mailadres weergeven"

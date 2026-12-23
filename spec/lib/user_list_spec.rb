@@ -527,7 +527,7 @@ describe UserList do
       expect(ul.users.first.initial_enrollment_type).to eq "student"
       ul = UserList.new "student1@instructure.com", initial_type: "student"
       expect(ul.users.first.initial_enrollment_type).to eq "student"
-      ul = UserList.new "observer1@instructure.com", initial_type: "StudentViewEnrollment"
+      ul = UserList.new "studentview@instructure.com", initial_type: "StudentViewEnrollment"
       expect(ul.users.first.initial_enrollment_type).to eq "student"
       ul = UserList.new "teacher1@instructure.com", initial_type: "TeacherEnrollment"
       expect(ul.users.first.initial_enrollment_type).to eq "teacher"
@@ -537,10 +537,6 @@ describe UserList do
       expect(ul.users.first.initial_enrollment_type).to eq "ta"
       ul = UserList.new "ta1@instructure.com", initial_type: "ta"
       expect(ul.users.first.initial_enrollment_type).to eq "ta"
-      ul = UserList.new "observer1@instructure.com", initial_type: "ObserverEnrollment"
-      expect(ul.users.first.initial_enrollment_type).to eq "observer"
-      ul = UserList.new "observer1@instructure.com", initial_type: "observer"
-      expect(ul.users.first.initial_enrollment_type).to eq "observer"
       ul = UserList.new "designer1@instructure.com", initial_type: "DesignerEnrollment"
 
       expect(ul.users.first.initial_enrollment_type).to be_nil

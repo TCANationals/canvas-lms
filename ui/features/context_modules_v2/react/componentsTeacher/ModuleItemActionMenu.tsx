@@ -29,10 +29,8 @@ import {
   IconPermissionsSolid,
   IconDuplicateLine,
   IconUpdownLine,
-  IconUserLine,
   IconDuplicateSolid,
   IconTrashLine,
-  IconMasteryPathsLine,
 } from '@instructure/ui-icons'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {useContextModule} from '../hooks/useModuleContext'
@@ -59,16 +57,8 @@ export interface ModuleItemActionMenuProps {
   handleMoveTo: () => void
   handleDecreaseIndent: () => void
   handleIncreaseIndent: () => void
-  handleSendTo: () => void
   handleCopyTo: () => void
   handleRemove: () => void
-  masteryPathsData?: {
-    isCyoeAble: boolean
-    isTrigger: boolean
-    isReleased: boolean
-    releasedLabel: string | null
-  } | null
-  handleMasteryPaths?: () => void
 }
 
 const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
@@ -87,15 +77,11 @@ const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
   handleMoveTo,
   handleDecreaseIndent,
   handleIncreaseIndent,
-  handleSendTo,
   handleCopyTo,
   handleRemove,
-  masteryPathsData,
-  handleMasteryPaths = () => {},
 }) => {
   const isBasic = basicContentTypes.includes(itemType)
   const isFile = itemType === 'File'
-  const isExternalTool = itemType === 'ExternalTool'
   const {permissions, menuItemLoadingState} = useContextModule()
   const isModuleLoading = !!menuItemLoadingState?.[moduleId]?.state
   const canEdit = permissions?.canEdit
@@ -104,15 +90,13 @@ const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
   const canManageSpeedGrader = permissions?.canManageSpeedGrader
   const canDirectShare = permissions?.canDirectShare
 
-  const isNotSpecialType = !isBasic && !isFile && !isExternalTool
+  const isNotSpecialType = !isBasic && !isFile
   const showSpeedGrader =
     canManageSpeedGrader &&
-    (itemType === 'Assignment' ||
-      itemType === 'Quiz' ||
-      (content?.assignment && itemType === 'Discussion')) &&
+    (itemType === 'Assignment' || itemType === 'Quiz') &&
     published
   const showAssignTo = !!content?.canManageAssignTo
-  const showDirectShare = canDirectShare && !isBasic && !isExternalTool
+  const showDirectShare = canDirectShare && !isBasic
 
   const publishingContext = usePublishing()
   const publishingInProgress = !!publishingContext?.publishingInProgress
@@ -178,14 +162,7 @@ const ModuleItemActionMenu: React.FC<ModuleItemActionMenuProps> = ({
         <IconArrowEndLine />,
         I18n.t('Increase indent'),
       )}
-      {renderMenuItem(showDirectShare, handleSendTo, <IconUserLine />, I18n.t('Send To...'))}
       {renderMenuItem(showDirectShare, handleCopyTo, <IconDuplicateSolid />, I18n.t('Copy To...'))}
-      {renderMenuItem(
-        isNotSpecialType && !!masteryPathsData?.isCyoeAble,
-        handleMasteryPaths,
-        <IconMasteryPathsLine />,
-        masteryPathsData?.isTrigger ? I18n.t('Edit Mastery Paths') : I18n.t('Add Mastery Paths'),
-      )}
       {renderMenuItem(canDelete, handleRemove, <IconTrashLine />, I18n.t('Remove'))}
     </Menu>
   )

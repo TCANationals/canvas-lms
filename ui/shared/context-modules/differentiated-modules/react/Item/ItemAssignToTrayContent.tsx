@@ -25,7 +25,6 @@ import React, {
   type RefObject,
   type MutableRefObject,
   type RefAttributes,
-  useMemo,
 } from 'react'
 import {Mask} from '@instructure/ui-overlays'
 import {Spinner} from '@instructure/ui-spinner'
@@ -37,13 +36,12 @@ import {View} from '@instructure/ui-view'
 import {Flex} from '@instructure/ui-flex'
 import {IconAddLine} from '@instructure/ui-icons'
 import {Alert} from '@instructure/ui-alerts'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import doFetchApi, {type DoFetchApiOpts} from '@canvas/do-fetch-api-effect'
 import type {
   AssigneeOption,
   BaseDateDetails,
   DateDetailsOverride,
-  DateLockTypes,
   exportedOverride,
   FetchDueDatesResponse,
   ItemAssignToCardSpec,
@@ -53,12 +51,11 @@ import ItemAssignToCard, {
   type ItemAssignToCardRef,
 } from './ItemAssignToCard'
 import {
-  flattenPeerReviewDates,
+  commonDatesCard,
   getOverriddenAssignees,
   itemTypeToApiURL,
 } from '../../utils/assignToHelper'
 import {getEveryoneOption, type ItemAssignToTrayProps} from './ItemAssignToTray'
-import {getDueAtForCheckpointTag} from './utils'
 import DifferentiationTagConverterMessage from '@canvas/differentiation-tags/react/DifferentiationTagConverterMessage/DifferentiationTagConverterMessage'
 
 const I18n = createI18nScope('differentiated_modules')
@@ -66,8 +63,6 @@ const I18n = createI18nScope('differentiated_modules')
 export interface ItemAssignToTrayContentProps
   extends Omit<ItemAssignToTrayProps, 'iconType' | 'itemName'> {
   setAssignToCards: (cards: ItemAssignToCardSpec[]) => void
-  blueprintDateLocks?: DateLockTypes[]
-  setBlueprintDateLocks: (locks?: DateLockTypes[]) => void
   handleDismiss: () => void
   hasModuleOverrides: boolean
   setHasModuleOverrides: (state: boolean) => void
@@ -88,7 +83,6 @@ export interface ItemAssignToTrayContentProps
   cardsRefs: MutableRefObject<{
     [cardId: string]: RefObject<ItemAssignToCardRef>
   }>
-  postToSIS?: boolean
   assignToCardsRef: React.MutableRefObject<ItemAssignToCardSpec[]>
   disabledOptionIdsRef: React.MutableRefObject<string[]>
   isTray: boolean
@@ -98,8 +92,6 @@ export interface ItemAssignToTrayContentProps
 }
 
 const MAX_PAGES = 10
-const REPLY_TO_TOPIC = 'reply_to_topic'
-const REPLY_TO_ENTRY = 'reply_to_entry'
 
 function makeCardId(): string {
   return uid('assign-to-card', 12)
@@ -110,11 +102,6 @@ type OptimizedItemAssignToCardProps = ItemAssignToCardProps & RefAttributes<Item
 const ItemAssignToCardMemo = memo(
   ItemAssignToCard,
   (prevProps: OptimizedItemAssignToCardProps, nextProps: OptimizedItemAssignToCardProps) => {
-    // For improving performance, we should only validate Post to SIS if due_at is abscent
-    const shouldValidatePostToSIS =
-      prevProps.postToSIS !== nextProps.postToSIS &&
-      (nextProps.due_at === null || nextProps.due_at === '')
-
     return !!(
       nextProps.persistEveryoneOption &&
       JSON.stringify(prevProps.customAllOptions) === JSON.stringify(nextProps.customAllOptions) &&
@@ -125,18 +112,10 @@ const ItemAssignToCardMemo = memo(
       prevProps.original_due_at === nextProps.original_due_at &&
       prevProps.unlock_at === nextProps.unlock_at &&
       prevProps.lock_at === nextProps.lock_at &&
-      prevProps.peer_review_available_to === nextProps.peer_review_available_to &&
-      prevProps.peer_review_available_from === nextProps.peer_review_available_from &&
-      prevProps.peer_review_due_at === nextProps.peer_review_due_at &&
-      prevProps.peerReviewsEnabled === nextProps.peerReviewsEnabled &&
-      prevProps.reply_to_topic_due_at === nextProps.reply_to_topic_due_at &&
-      prevProps.required_replies_due_at === nextProps.required_replies_due_at &&
       prevProps.removeDueDateInput === nextProps.removeDueDateInput &&
-      prevProps.isCheckpointed === nextProps.isCheckpointed &&
       prevProps.courseId === nextProps.courseId &&
       prevProps.contextModuleId === nextProps.contextModuleId &&
-      prevProps.contextModuleName === nextProps.contextModuleName &&
-      !shouldValidatePostToSIS
+      prevProps.contextModuleName === nextProps.contextModuleName
     )
   },
 )
@@ -159,10 +138,7 @@ const ItemAssignToTrayContent = ({
   onCardRemove,
   defaultSectionId,
   removeDueDateInput = false,
-  isCheckpointed = false,
   onInitialStateSet,
-  blueprintDateLocks,
-  setBlueprintDateLocks,
   handleDismiss,
   cardsRefs,
   hasModuleOverrides,
@@ -180,7 +156,6 @@ const ItemAssignToTrayContent = ({
   everyoneOption,
   setGroupCategoryId,
   setOverridesFetched,
-  postToSIS = false,
   assignToCardsRef,
   disabledOptionIdsRef,
   isTray,
@@ -192,7 +167,6 @@ const ItemAssignToTrayContent = ({
   const [fetchInFlight, setFetchInFlight] = useState(false)
   const [hasFetched, setHasFetched] = useState(false)
   const [refetchPages, setRefetchPages] = useState(false)
-  const [peerReviewsEnabled, setPeerReviewsEnabled] = useState(false)
 
   const lastPerformedAction = useRef<{action: 'add' | 'delete'; index?: number} | null>(null)
   const addCardButtonRef = useRef<Element | null>(null)
@@ -204,63 +178,6 @@ const ItemAssignToTrayContent = ({
   }, [open])
 
   useEffect(() => {
-    if (
-      defaultCards === undefined ||
-      !itemContentId ||
-      itemType !== 'assignment' ||
-      initialLoadRef.current
-    )
-      return
-
-    const fetchAllPages = async () => {
-      let url = itemTypeToApiURL(courseId, itemType, itemContentId)
-      const allResponses = []
-      setFetchInFlight(true)
-      try {
-        let pageCount = 0
-        let args: DoFetchApiOpts = {
-          path: url,
-          params: {per_page: 100},
-        }
-        while (url && pageCount < MAX_PAGES) {
-          // @ts-expect-error
-
-          const response: FetchDueDatesResponse = await doFetchApi(args)
-          allResponses.push(response.json)
-          // @ts-expect-error
-          url = response.link?.next?.url || null
-          args = {
-            path: url,
-          }
-          pageCount++
-        }
-
-        const combinedResponse = allResponses.reduce(
-          (acc, response) => ({
-            blueprint_date_locks: [
-              // @ts-expect-error
-              ...(acc.blueprint_date_locks || []),
-              ...(response.blueprint_date_locks || []),
-            ],
-          }),
-          {},
-        )
-        // @ts-expect-error
-        setBlueprintDateLocks(combinedResponse.blueprint_date_locks)
-      } catch {
-        showFlashError()()
-        handleDismiss()
-      } finally {
-        setHasFetched(true)
-        setFetchInFlight(false)
-        initialLoadRef.current = true
-      }
-    }
-    if (!hasFetched) fetchAllPages()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
     setGroupCategoryId(defaultGroupCategoryId)
   }, [defaultGroupCategoryId, setGroupCategoryId])
 
@@ -269,7 +186,9 @@ const ItemAssignToTrayContent = ({
     const action = lastPerformedAction.current?.action
     const index = lastPerformedAction.current?.index || 0
     // If only a card remains, we should focus the add button
-    const shouldFocusAddButton = action === 'delete' && assignToCardsRef.current.length <= 1
+    const firstAssignee = assignToCardsRef.current[0]?.key === 'common-dates' ? 1 : 0
+    const shouldFocusAddButton =
+      action === 'delete' && assignToCardsRef.current.length <= firstAssignee + 1
     let focusIndex
     if (shouldFocusAddButton && addCardButtonRef?.current instanceof HTMLButtonElement) {
       addCardButtonRef.current.disabled = false // so it can be focused
@@ -279,7 +198,7 @@ const ItemAssignToTrayContent = ({
       focusIndex = assignToCardsRef.current.length - 1
     } else if (action === 'delete') {
       // Focus the previous card
-      focusIndex = index <= 0 ? 0 : index - 1
+      focusIndex = Math.max(firstAssignee, index - 1)
     }
     if (focusIndex !== undefined) {
       const card = assignToCardsRef.current.at(focusIndex)
@@ -334,6 +253,7 @@ const ItemAssignToTrayContent = ({
       if (assignToCardsRef.current.length > 0) {
         checkForDifferentiationTagOverrides()
       }
+      initialLoadRef.current = true
       return
     }
 
@@ -345,16 +265,9 @@ const ItemAssignToTrayContent = ({
 
       try {
         let pageCount = 0
-        const params: Record<string, any> = {per_page: 100}
-        if (itemType === 'discussion_topic') {
-          params.include = ''
-        } else if (itemType === 'assignment' && ENV?.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED) {
-          params.include = ['peer_review', 'child_peer_review_override_dates']
-          params.exclude = ['peer_review_overrides']
-        }
         let args: DoFetchApiOpts = {
           path: url,
-          params,
+          params: {per_page: 100},
         }
         while (url && pageCount < MAX_PAGES) {
           // @ts-expect-error
@@ -373,50 +286,18 @@ const ItemAssignToTrayContent = ({
             ...response,
             // @ts-expect-error
             overrides: [...(acc.overrides || []), ...(response.overrides || [])],
-            blueprint_date_locks: [
-              // @ts-expect-error
-              ...(acc.blueprint_date_locks || []),
-              ...(response.blueprint_date_locks || []),
-            ],
           }),
           {},
         )
 
         const dateDetailsApiResponse = combinedResponse
         // @ts-expect-error
-        const peerReviewSub = dateDetailsApiResponse.peer_review_sub_assignment
-        const hasPeerReviewSub = !!peerReviewSub
-        setPeerReviewsEnabled(hasPeerReviewSub)
-        // @ts-expect-error
-        let overrides = dateDetailsApiResponse.overrides
-        if (hasPeerReviewSub && overrides?.length) {
-          overrides = flattenPeerReviewDates(overrides)
-        }
+        const overrides = dateDetailsApiResponse.overrides
         const overriddenTargets = getOverriddenAssignees(overrides)
         // @ts-expect-error
         delete dateDetailsApiResponse.overrides
         // @ts-expect-error
         const baseDates: BaseDateDetails = dateDetailsApiResponse
-        if (
-          // @ts-expect-error
-          dateDetailsApiResponse.checkpoints &&
-          // @ts-expect-error
-          Array.isArray(dateDetailsApiResponse.checkpoints)
-        ) {
-          // @ts-expect-error
-          dateDetailsApiResponse.checkpoints.forEach((checkpoint: any) => {
-            if (checkpoint.tag === REPLY_TO_ENTRY) {
-              baseDates.required_replies_due_at = checkpoint.due_at
-            } else if (checkpoint.tag === REPLY_TO_TOPIC) {
-              baseDates.reply_to_topic_due_at = checkpoint.due_at
-            }
-          })
-        }
-        if (hasPeerReviewSub) {
-          baseDates.peer_review_due_at = peerReviewSub.due_at
-          baseDates.peer_review_available_from = peerReviewSub.unlock_at
-          baseDates.peer_review_available_to = peerReviewSub.lock_at
-        }
         // @ts-expect-error
         const onlyOverrides = !dateDetailsApiResponse.visible_to_everyone
         const allModuleAssignees: string[] = []
@@ -437,14 +318,9 @@ const ItemAssignToTrayContent = ({
             isValid: true,
             hasAssignees: true,
             due_at: baseDates.due_at,
-            reply_to_topic_due_at: baseDates.reply_to_topic_due_at,
-            required_replies_due_at: baseDates.required_replies_due_at,
             original_due_at: baseDates.due_at,
             unlock_at: baseDates.unlock_at,
             lock_at: baseDates.lock_at,
-            peer_review_available_to: baseDates.peer_review_available_to,
-            peer_review_available_from: baseDates.peer_review_available_from,
-            peer_review_due_at: baseDates.peer_review_due_at,
             selectedAssigneeIds: selectedOption,
             // @ts-expect-error
             overrideId: dateDetailsApiResponse.id,
@@ -492,9 +368,6 @@ const ItemAssignToTrayContent = ({
               })) ?? []
             const initialAssigneeOptions = studentOverrides
             const defaultOptions = studentOverrides.map((option: {id: any}) => option.id)
-            if (override.noop_id) {
-              defaultOptions.push('mastery_paths')
-            }
             if (override.course_section_id) {
               defaultOptions.push(`section-${override.course_section_id}`)
               initialAssigneeOptions.push({
@@ -532,23 +405,15 @@ const ItemAssignToTrayContent = ({
               return
             }
             const cardId = makeCardId()
-            const reply_to_topic_due_at = getDueAtForCheckpointTag(override, REPLY_TO_TOPIC)
-            const required_replies_due_at = getDueAtForCheckpointTag(override, REPLY_TO_ENTRY)
 
             cards.push({
               key: cardId,
               isValid: true,
               hasAssignees: true,
               due_at: override.due_at,
-              reply_to_topic_due_at,
-              required_replies_due_at,
               original_due_at: override.due_at,
               unlock_at: override.unlock_at,
               lock_at: override.lock_at,
-              peer_review_available_to: override.peer_review_available_to,
-              peer_review_available_from: override.peer_review_available_from,
-              peer_review_due_at: override.peer_review_due_at,
-              peer_review_override_id: override.peer_review_override_id,
               selectedAssigneeIds: defaultOptions,
               defaultOptions,
               initialAssigneeOptions,
@@ -559,14 +424,15 @@ const ItemAssignToTrayContent = ({
             selectedOptionIds.push(...defaultOptions)
           })
         }
+        if (itemType === 'assignment' || itemType === 'quiz') {
+          cards.unshift(commonDatesCard(baseDates))
+        }
         setModuleAssignees(allModuleAssignees)
         setUnassignedOverrides(unassignedOverrides)
         setHasModuleOverrides(hasModuleOverride || false)
         // @ts-expect-error
         setGroupCategoryId(dateDetailsApiResponse.group_category_id)
         setOverridesFetched(true)
-        // @ts-expect-error
-        setBlueprintDateLocks(dateDetailsApiResponse.blueprint_date_locks)
         disabledOptionIdsRef.current = selectedOptionIds
         setInitialCards(cards)
         onInitialStateSet?.(cards)
@@ -603,14 +469,9 @@ const ItemAssignToTrayContent = ({
         key: cardId,
         isValid: true,
         hasAssignees: false,
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
         due_at: null,
         unlock_at: null,
         lock_at: null,
-        peer_review_available_to: null,
-        peer_review_available_from: null,
-        peer_review_due_at: null,
         contextModuleId: null,
         contextModuleName: null,
         selectedAssigneeIds: [] as string[],
@@ -715,8 +576,6 @@ const ItemAssignToTrayContent = ({
         parsedCard.group_id = idData[1]
         parsedCard.group_category_id = newSelectedOption.groupCategoryId
         parsedCard.non_collaborative = idData[0] === 'tag' ? true : false
-      } else if (idData && idData[0] === 'mastery_paths') {
-        parsedCard.noop_id = '1'
       }
 
       const parsedDeletedCard = deletedAssignees.map(id => {
@@ -733,8 +592,6 @@ const ItemAssignToTrayContent = ({
           deleted.student_id = data[1]
         } else if (data?.[0] === 'group' || data?.[0] === 'tag') {
           deleted.group_id = data[1]
-        } else if (data?.[0] === 'mastery_paths') {
-          deleted.noop_id = '1'
         }
         return deleted
       })
@@ -781,7 +638,7 @@ const ItemAssignToTrayContent = ({
           }
         })
         const updatedInitialAssigneeOptions = Array.from(optionsMap.values()).filter(
-          opt => opt.id !== 'everyone' && opt.id !== 'mastery_paths',
+          opt => opt.id !== 'everyone',
         )
 
         return {
@@ -856,7 +713,7 @@ const ItemAssignToTrayContent = ({
         margin="small 0 0 0"
         // @ts-expect-error
         renderIcon={IconAddLine}
-        interaction={!allCardsAssigned() || !!blueprintDateLocks?.length ? 'disabled' : 'enabled'}
+        interaction={!allCardsAssigned() ? 'disabled' : 'enabled'}
         elementRef={firstButton ? undefined : el => (addCardButtonRef.current = el)}
       >
         {isTray ? I18n.t('Add') : I18n.t('Assign To')}
@@ -866,7 +723,8 @@ const ItemAssignToTrayContent = ({
 
   const renderCards = useCallback(
     () => {
-      const cardCount = assignToCardsRef.current.length
+      const commonDates = assignToCardsRef.current[0]?.key === 'common-dates'
+      const cardCount = assignToCardsRef.current.length - (commonDates ? 1 : 0)
       return assignToCardsRef.current.map(card => (
         <View key={`${card.key}`} as="div" margin="small 0 0 0">
           <ItemAssignToCardMemo
@@ -880,19 +738,13 @@ const ItemAssignToTrayContent = ({
             contextModuleId={card.contextModuleId}
             contextModuleName={card.contextModuleName}
             removeDueDateInput={removeDueDateInput}
-            isCheckpointed={isCheckpointed}
             cardId={card.key}
-            reply_to_topic_due_at={card.reply_to_topic_due_at}
-            required_replies_due_at={card.required_replies_due_at}
             due_at={card.due_at}
             original_due_at={card.original_due_at}
             unlock_at={card.unlock_at}
             lock_at={card.lock_at}
-            peer_review_available_to={card.peer_review_available_to}
-            peer_review_available_from={card.peer_review_available_from}
-            peer_review_due_at={card.peer_review_due_at}
-            peerReviewsEnabled={peerReviewsEnabled}
-            onDelete={cardCount === 1 ? undefined : handleDeleteCard}
+            visibilityOnly={commonDates && card.key !== 'common-dates'}
+            onDelete={cardCount <= 1 || card.key === 'common-dates' ? undefined : handleDeleteCard}
             onCardAssignmentChange={handleCardAssignment}
             onCardDatesChange={handleDatesChange}
             onValidityChange={handleCardValidityChange}
@@ -906,8 +758,6 @@ const ItemAssignToTrayContent = ({
             customIsLoading={isLoadingAssignees}
             customSetSearchTerm={setSearchTerm}
             highlightCard={card.highlightCard}
-            blueprintDateLocks={blueprintDateLocks}
-            postToSIS={postToSIS}
             disabledOptionIdsRef={disabledOptionIdsRef}
             loadedAssignees={loadedAssignees}
             itemType={itemType}
@@ -921,8 +771,6 @@ const ItemAssignToTrayContent = ({
       cardsRefs,
       courseId,
       removeDueDateInput,
-      isCheckpointed,
-      peerReviewsEnabled,
       handleDeleteCard,
       handleCardAssignment,
       handleDatesChange,
@@ -931,17 +779,10 @@ const ItemAssignToTrayContent = ({
       allOptions,
       isLoadingAssignees,
       setSearchTerm,
-      blueprintDateLocks,
-      postToSIS,
       disabledOptionIdsRef,
       defaultGroupCategoryId,
     ],
   )
-
-  const shouldShowAddCard = useMemo(() => {
-    if (!(itemType === 'discussion' || itemType === 'discussion_topic')) return true
-    return !ENV?.current_user_is_student
-  }, [itemType])
 
   return (
     <Flex.Item padding="small medium" shouldGrow={true} shouldShrink={true}>
@@ -969,7 +810,7 @@ const ItemAssignToTrayContent = ({
           }}
         />
       )}
-      {shouldShowAddCard && assignToCardsRef.current.length > 3 && addCardButton(true)}
+      {assignToCardsRef.current.length > 3 && addCardButton(true)}
       {fetchInFlight || !loadedAssignees || isLoading ? (
         isTray ? (
           <Mask>
@@ -983,7 +824,7 @@ const ItemAssignToTrayContent = ({
           {renderCards()}
         </ApplyLocale>
       )}
-      {shouldShowAddCard && addCardButton(false)}
+      {addCardButton(false)}
     </Flex.Item>
   )
 }

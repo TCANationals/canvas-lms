@@ -31,7 +31,7 @@ class ContentExportsController < ApplicationController
   end
 
   def index
-    scope = @context.content_exports_visible_to(@current_user).without_epub
+    scope = @context.content_exports_visible_to(@current_user)
     @exports = scope.active.not_for_copy.order("content_exports.created_at DESC")
     @current_export_id = scope.running.first.try(:id)
     @warning_messages = @context.export_warnings if @context.is_a?(Course)
@@ -63,7 +63,6 @@ class ContentExportsController < ApplicationController
         else
           export.export_type = ContentExport::COMMON_CARTRIDGE
           export.selected_content = { everything: true }
-          export.prepare_new_quizzes_export
         end
       when User
         export.export_type = ContentExport::USER_DATA
@@ -71,7 +70,7 @@ class ContentExportsController < ApplicationController
 
       export.progress = 0
       if export.save
-        export.export unless export.waiting_for_external_tool?
+        export.export
         render_export(export)
       else
         render json: { error_message: t("errors.couldnt_create", "Couldn't create content export.") }

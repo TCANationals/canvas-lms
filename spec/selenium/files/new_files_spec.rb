@@ -306,21 +306,17 @@ describe "better_file_browsing" do
       @bp_course = Course.create!
       @bogus_parent_att = Attachment.create! filename: "file.mp4", context: @bp_course, uploaded_data: stub_file_data("test.m4v", "asdf", "video/mp4")
 
-      @kaltura = stub_kaltura
-      expect(@kaltura).to receive(:media_sources).and_return([{ attachment_id: @att.id, content_type: "video/mp4", url: "/a.mp4" }])
     end
 
     it "will not show CC button when no CC is uploaded" do
       get "/courses/#{@course.id}/files/#{@att.id}/file_preview"
-      wait_for_selector('[aria-label="Video Player"]')
-      expect(f("#media_preview")).not_to contain_jqcss('[aria-label="Captions"]')
+      in_frame(f("#media_preview iframe")) { expect(f("video")).not_to contain_css("track") }
     end
 
     it "will show CC button when a CC is uploaded" do
       @mo.media_tracks.create!(kind: "subtitles", locale: "en", content: "subs")
       get "/courses/#{@course.id}/files/#{@att.id}/file_preview"
-      wait_for_selector('[aria-label="Video Player"]')
-      expect(f('[aria-label="Captions"]')).to be_present
+      in_frame(f("#media_preview iframe")) { expect(f("video")).to contain_css("track[srclang=en]") }
     end
   end
 
@@ -346,22 +342,18 @@ describe "better_file_browsing" do
     end
 
     context "with media file" do
-      before do
-        stub_kaltura
-      end
-
       it "works in the user's files page", upgrade_files_v2: "waiting for deployment (RCX-2530)" do
         file = add_file(fixture_file_upload("292.mp3", "audio/mpeg"), @teacher, "292.mp3")
         get "/files?preview=#{file.id}"
         wait_for_ajaximations
-        expect(ff(".ef-file-studio-player-container")[0]).to include_text("Your media has been uploaded and will appear here after processing.")
+        expect(f(".ef-file-media-player-container iframe")["src"]).to include("/media_attachments_iframe/#{file.id}")
       end
 
       it "works in the course's files page", upgrade_files_v2: "waiting for deployment (RCX-2530)" do
         file = add_file(fixture_file_upload("292.mp3", "audio/mpeg"), @course, "292.mp3")
         get "/courses/#{@course.id}/files?preview=#{file.id}"
         wait_for_ajaximations
-        expect(ff(".ef-file-studio-player-container")[0]).to include_text("Your media has been uploaded and will appear here after processing.")
+        expect(f(".ef-file-media-player-container iframe")["src"]).to include("/media_attachments_iframe/#{file.id}")
       end
     end
   end

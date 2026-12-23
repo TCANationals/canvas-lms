@@ -19,7 +19,6 @@
 #
 
 class UserListsController < ApplicationController
-  skip_before_action :verify_authenticity_token
   before_action :require_context
 
   rescue_from UserListV2::ParameterError, with: :rescue_expected_error_type
@@ -30,7 +29,7 @@ class UserListsController < ApplicationController
     perms = if @context.is_a?(Course)
               RoleOverride::GRANULAR_COURSE_ENROLLMENT_PERMISSIONS
             else
-              [:manage_account_memberships, *add_temporary_enrollment_permissions]
+              [:manage_account_memberships]
             end
     return unless authorized_action(@context, @current_user, perms)
 
@@ -55,14 +54,6 @@ class UserListsController < ApplicationController
                                     current_user: @current_user)
         end
       end
-    end
-  end
-
-  private
-
-  def add_temporary_enrollment_permissions
-    if @domain_root_account.feature_enabled?(:temporary_enrollments)
-      RoleOverride::MANAGE_TEMPORARY_ENROLLMENT_PERMISSIONS
     end
   end
 end

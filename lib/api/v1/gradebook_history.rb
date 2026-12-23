@@ -70,7 +70,6 @@ module Api::V1
       unless opts[:submission]
         ActiveRecord::Associations.preload(versions, :versionable)
         submissions = versions.map(&:versionable)
-        ActiveRecord::Associations.preload(versions.map(&:model), :originality_reports)
         ActiveRecord::Associations.preload(submissions, :assignment) unless opts[:assignment]
         ActiveRecord::Associations.preload(submissions, :user) unless opts[:student]
         ActiveRecord::Associations.preload(submissions, :grader)

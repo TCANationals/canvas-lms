@@ -38,8 +38,6 @@ import {HeroSection, HeroTextHalf} from './user/sections/HeroSection'
 import {NavigationSection, NavigationSectionInner} from './user/sections/NavigationSection'
 import {AboutSection, AboutTextHalf} from './user/sections/AboutSection'
 import {FooterSection} from './user/sections/FooterSection'
-import {KnowledgeCheckSection} from './user/sections/KnowledgeCheckSection'
-import {AnnouncementSection} from './user/sections/AnnouncementSection'
 import {BlankSection} from './user/sections/BlankSection'
 import {TabsBlock} from './user/blocks/TabsBlock'
 
@@ -53,9 +51,7 @@ const blocks = {
   IconBlock,
   ImageBlock,
   MediaBlock,
-  KnowledgeCheckSection,
   RCETextBlock,
-  AnnouncementSection,
   ResourcesSection,
   ResourcesSectionInner,
   ColumnsSection,

@@ -17,20 +17,20 @@
  */
 
 import React, {useState} from 'react'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
 import {Spinner} from '@instructure/ui-spinner'
 import {AccountNavigation} from './AccountNavigation'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {View} from '@instructure/ui-view'
 import getAccounts from '@canvas/api/accounts/getAccounts'
 import {IconSettingsLine} from '@instructure/ui-icons'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
 import {Table} from '@instructure/ui-table'
 import {IconButton} from '@instructure/ui-buttons'
 import {Tooltip} from '@instructure/ui-tooltip'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('account_manage')
 

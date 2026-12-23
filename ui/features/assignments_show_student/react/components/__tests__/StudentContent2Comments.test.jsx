@@ -20,7 +20,7 @@ import React from 'react'
 import {MockedProvider} from '@apollo/client/testing'
 import {fireEvent, render} from '@testing-library/react'
 import {QueryClientProvider} from '@tanstack/react-query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {mockAssignmentAndSubmission, mockQuery} from '@canvas/assignments/graphql/studentMocks'
 import {SUBMISSION_COMMENT_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import injectGlobalAlertContainers from '@canvas/util/react/testing/injectGlobalAlertContainers'
@@ -33,19 +33,6 @@ injectGlobalAlertContainers()
 vi.mock('../AttemptSelect')
 
 vi.mock('../../apis/ContextModuleApi')
-
-vi.mock('../../../../../shared/immersive-reader/ImmersiveReader', () => {
-  return {
-    initializeReaderButton: vi.fn(),
-  }
-})
-
-vi.mock('@canvas/assignments/react/AssignmentExternalTools', () => ({
-  __esModule: true,
-  default: {
-    attach: vi.fn(),
-  },
-}))
 
 describe('StudentContent Comments Tray', () => {
   const originalLocation = window.location

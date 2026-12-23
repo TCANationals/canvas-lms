@@ -50,7 +50,7 @@ describe "RCE next tests" do
     end
 
     def toolbar_selector(title)
-      "[role=\"toolbar\"][title=\"#{title}\"]"
+      ".tox-toolbar__group[role=\"group\"][aria-label=\"#{title}\"]"
     end
 
     def toolbar(title)
@@ -58,7 +58,11 @@ describe "RCE next tests" do
     end
 
     def toolbar_button(toolbar_title, button_title)
-      element_exists?("//*[@title='#{toolbar_title}']//*[@aria-label='#{button_title}']", xpath: true)
+      element_exists?("#{toolbar_selector(toolbar_title)} button[aria-label=\"#{button_title}\"]")
+    end
+
+    def toolbar_control(toolbar_title, name)
+      element_exists?("#{toolbar_selector(toolbar_title)} button[data-mce-name=\"#{name}\"]")
     end
 
     def status_bar
@@ -89,15 +93,15 @@ describe "RCE next tests" do
 
         # the toolbar (some might be hidden behind the "more" button)
         expect(toolbar("Styles")).to be_truthy
-        expect(toolbar_button("Styles", "Font sizes")).to be_truthy
-        expect(toolbar_button("Styles", "Blocks")).to be_truthy
+        expect(toolbar_control("Styles", "fontsize")).to be_truthy
+        expect(toolbar_control("Styles", "blocks")).to be_truthy
 
         expect(toolbar("Formatting")).to be_truthy
         expect(toolbar_button("Formatting", "Bold")).to be_truthy
         expect(toolbar_button("Formatting", "Italic")).to be_truthy
         expect(toolbar_button("Formatting", "Underline")).to be_truthy
-        expect(toolbar_button("Formatting", "Text color")).to be_truthy
-        expect(toolbar_button("Formatting", "Background color")).to be_truthy
+        expect(toolbar_control("Formatting", "forecolor")).to be_truthy
+        expect(toolbar_control("Formatting", "backcolor")).to be_truthy
         expect(toolbar_button("Formatting", "Superscript and Subscript")).to be_truthy
 
         expect(toolbar("Content")).to be_truthy
@@ -139,15 +143,15 @@ describe "RCE next tests" do
 
         # expect(f(".tox-toolbar-overlord")).not_to contain_css(toolbar_selector("Styles"))
         expect(toolbar("Styles")).to be_truthy
-        expect(toolbar_button("Styles", "Font sizes")).to be_falsey
-        expect(toolbar_button("Styles", "Blocks")).to be_truthy
+        expect(toolbar_control("Styles", "fontsize")).to be_falsey
+        expect(toolbar_control("Styles", "blocks")).to be_truthy
 
         expect(toolbar("Formatting")).to be_truthy
         expect(toolbar_button("Formatting", "Bold")).to be_truthy
         expect(toolbar_button("Formatting", "Italic")).to be_truthy
         expect(toolbar_button("Formatting", "Underline")).to be_truthy
-        expect(toolbar_button("Formatting", "Text color")).to be_truthy
-        expect(toolbar_button("Formatting", "Background color")).to be_falsey
+        expect(toolbar_control("Formatting", "forecolor")).to be_truthy
+        expect(toolbar_control("Formatting", "backcolor")).to be_falsey
         expect(toolbar_button("Formatting", "Superscript and Subscript")).to be_falsey
 
         expect(toolbar("Content")).to be_truthy
@@ -185,15 +189,15 @@ describe "RCE next tests" do
 
         # expect(f(".tox-toolbar-overlord")).not_to contain_css(toolbar_selector("Styles"))
         expect(toolbar("Styles")).to be_falsey
-        expect(toolbar_button("Styles", "Font sizes")).to be_falsey
-        expect(toolbar_button("Styles", "Blocks")).to be_falsey
+        expect(toolbar_control("Styles", "fontsize")).to be_falsey
+        expect(toolbar_control("Styles", "blocks")).to be_falsey
 
         expect(toolbar("Formatting")).to be_truthy
         expect(toolbar_button("Formatting", "Bold")).to be_truthy
         expect(toolbar_button("Formatting", "Italic")).to be_truthy
         expect(toolbar_button("Formatting", "Underline")).to be_truthy
-        expect(toolbar_button("Formatting", "Text color")).to be_falsey
-        expect(toolbar_button("Formatting", "Background color")).to be_falsey
+        expect(toolbar_control("Formatting", "forecolor")).to be_falsey
+        expect(toolbar_control("Formatting", "backcolor")).to be_falsey
         expect(toolbar_button("Formatting", "Superscript and Subscript")).to be_falsey
 
         expect(toolbar("Content")).to be_truthy

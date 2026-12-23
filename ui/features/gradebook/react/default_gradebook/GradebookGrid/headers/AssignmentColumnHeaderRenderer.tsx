@@ -26,7 +26,6 @@ import type Gradebook from '../../Gradebook'
 import type {PartialStudent} from '@canvas/grading/grading.d'
 import type {Student} from '../../../../../../api.d'
 import type GridSupport from '../GridSupport/index'
-import type {SendMessageArgs} from '@canvas/message-students-dialog/react/MessageStudentsWhoDialog'
 
 function getSubmission(student: Student, assignmentId: string) {
   // @ts-expect-error
@@ -92,13 +91,6 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
     processStudent(studentsThatCanSeeAssignment[key]),
   )
 
-  // For the "Message Students Who" window, we only want to show students who
-  // match active filters, and so must retrieve the list each time.
-  const getCurrentlyShownStudents = (): PartialStudent[] => {
-    const students = gradebook.visibleStudentsThatCanSeeAssignment(assignmentId)
-    return Object.keys(students).map(key => processStudent(students[key]))
-  }
-
   const hasGradesOrPostableComments = allStudents.some(
     student => isGraded(student.submission) || student.submission.hasPostableComments,
   )
@@ -110,19 +102,14 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
     allStudents,
     assignment: {
       allowedAttempts: assignment.allowed_attempts,
-      anonymizeStudents: assignment.anonymize_students,
       courseId: assignment.course_id,
       // @ts-expect-error
       dueDate: assignment.due_at,
-      htmlUrl: assignment.parent_assignment
-        ? assignment.parent_assignment.html_url
-        : assignment.html_url,
+      htmlUrl: assignment.html_url,
       gradingType: assignment.grading_type,
       id: assignment.id,
       muted: assignment.muted,
       name: assignment.name,
-      newQuizzesAnonymousParticipants: assignment.new_quizzes_anonymous_participants,
-      parentAssignmentId: assignment.parent_assignment_id,
       pointsPossible: assignment.points_possible,
       postManually: assignment.post_manually,
       published: assignment.published,
@@ -144,7 +131,6 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
         'gradingScheme',
       ),
     },
-    getCurrentlyShownStudents,
 
     onHeaderKeyDown: (event: React.KeyboardEvent) => {
       gradebook.handleHeaderKeyDown(event, columnId)
@@ -188,12 +174,9 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
       },
     },
 
-    showMessageStudentsWithObserversDialog:
-      gradebook.options.show_message_students_with_observers_dialog,
-
     sortBySetting: {
       direction: sortRowsBySetting.direction,
-      disabled: !gradeSortDataLoaded || assignment.anonymize_students,
+      disabled: !gradeSortDataLoaded,
       isSortColumn: sortRowsBySetting.columnId === columnId,
       onSortByGradeAscending: () => {
         gradebook.setSortRowsBySetting(columnId, 'grade', 'ascending')
@@ -217,10 +200,6 @@ function getProps(column: Column, gradebook: Gradebook, options): AssignmentColu
     },
 
     submissionsLoaded: gradebook.contentLoadStates.submissionsLoaded,
-    messageAttachmentUploadFolderId: gradebook.options.message_attachment_upload_folder_id,
-    userId: gradebook.options.currentUserId,
-
-    onSendMessageStudentsWho: (args: SendMessageArgs) => gradebook.sendMessageStudentsWho(args),
   }
 }
 

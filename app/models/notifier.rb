@@ -18,14 +18,16 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 class Notifier
-  def send_notification(record, dispatch, messages, to_list, data = nil)
+  def send_notification(record, dispatch, notification, to_list, data = nil)
+    return [] unless notification && (notification.security_email? || notification.dashboard_activity?)
+
     recipient_keys = (to_list || []).compact.map { |o| o.is_a?(String) ? o : o.asset_string }
-    messages = DelayedNotification.delay_if_production(**job_attributes(record, dispatch))
-                                  .process(record, messages, recipient_keys, data)
+    messages = DelayedNotification.delay_if_production(priority: 30)
+                                  .process(record, notification, recipient_keys, data)
 
     messages ||= DelayedNotification.new(
       asset: record,
-      notification: messages,
+      notification:,
       recipient_keys:,
       data:
     )
@@ -38,15 +40,4 @@ class Notifier
     messages
   end
 
-  private
-
-  def job_attributes(record, dispatch)
-    job_attributes = { priority: 30 }
-    # This safe gourd is temporary until we are able to measure the parallelism  precisely
-    if record.is_a?(AccountUser) && dispatch == "New Account User"
-      job_attributes[:n_strand] = ["delayed_notification", record.root_account.global_id]
-    end
-
-    job_attributes
-  end
 end

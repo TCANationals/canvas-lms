@@ -35,11 +35,6 @@ class ContentMigrationPage
       ff("[name=selective_import]")[index]
     end
 
-    def selective_content
-      f(".migrationProgressItem .selectContentBtn").click
-      wait_for_ajax_requests
-    end
-
     def progress_status_label
       f("div.progressStatus")
     end
@@ -106,34 +101,6 @@ class ContentMigrationPage
 
     def submodule
       f('li.top-level-treeitem[data-type="context_modules"] li.normal-treeitem')
-    end
-
-    def external_tool_launch_button
-      f("button#externalToolLaunch")
-    end
-
-    def lti_iframe
-      f(".tool_launch")
-    end
-
-    def lti_title
-      f(".ui-dialog-title")
-    end
-
-    def basic_lti_link
-      f("#basic_lti_link")
-    end
-
-    def file_name_label
-      f("#converter .file_name")
-    end
-
-    def external_tool_launch
-      f("#converter .externalToolLaunch")
-    end
-
-    def lti_select_content
-      f("#converter .selectContent")
     end
   end
 end

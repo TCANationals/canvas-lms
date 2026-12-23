@@ -28,6 +28,13 @@ const defaultProps = {
 }
 
 describe('SubmissionComment', () => {
+  it('renders anonymous feedback without a user or avatar name', () => {
+    const comment = {...defaultProps.comment, author: null, comment: 'Review this.'}
+    const {getByText} = render(<SubmissionComment comment={comment} />)
+    expect(getByText('Anonymous')).toBeInTheDocument()
+    expect(getByText('Review this.')).toBeInTheDocument()
+  })
+
   it('renders', () => {
     const {getByText} = render(<SubmissionComment {...defaultProps} />)
     expect(

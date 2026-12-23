@@ -111,7 +111,7 @@ describe ContentMigrationsController, type: :request do
         @account = Account.create!(name: "name")
         @account.account_users.create!(user: @user)
         @migration = @account.content_migrations.create
-        @migration.migration_type = "qti_converter"
+        @migration.migration_type = "common_cartridge_importer"
         @migration.user = @user
         @migration.save!
         @migration_url = "/api/v1/accounts/#{@account.id}/content_migrations"
@@ -132,16 +132,6 @@ describe ContentMigrationsController, type: :request do
       expect(json[0]["attachment"]).to be_nil
     end
 
-    it "does not return a blank page when master_course_import migrations exist" do
-      template = MasterCourses::MasterTemplate.set_as_master_course(Course.create!)
-      sub = template.add_child_course!(@course)
-      mm = @course.content_migrations.create migration_type: "master_course_import", child_subscription_id: sub.id
-      mm.migration_settings[:hide_from_index] = true
-      mm.save!
-      json = api_call(:get, @migration_url + "?per_page=1", @params.merge(per_page: "1"))
-      expect(json.length).to eq 1
-      expect(json.first["id"]).to eq @migration.id
-    end
   end
 
   describe "show" do
@@ -288,7 +278,7 @@ describe ContentMigrationsController, type: :request do
         @account = Account.create!(name: "name")
         @account.account_users.create!(user: @user)
         @migration = @account.content_migrations.create
-        @migration.migration_type = "qti_converter"
+        @migration.migration_type = "common_cartridge_importer"
         @migration.user = @user
         @migration.save!
         @migration_url = "/api/v1/accounts/#{@account.id}/content_migrations/#{@migration.id}"
@@ -308,9 +298,13 @@ describe ContentMigrationsController, type: :request do
       @post_params = { migration_type: "common_cartridge_importer", pre_attachment: { name: "test.zip" } }
     end
 
-    it "errors for unknown type" do
-      json = api_call(:post, @migration_url, @params, { migration_type: "jerk" }, {}, expected_status: 400)
-      expect(json).to eq({ "message" => "Invalid migration_type" })
+    %w[jerk moodle_converter qti_converter angel_exporter blackboard_exporter d2l_exporter webct_scraper].each do |type|
+      it "rejects #{type} without creating a migration" do
+        expect do
+          json = api_call(:post, @migration_url, @params, { migration_type: type }, {}, expected_status: 400)
+          expect(json).to eq({ "message" => "Invalid migration_type" })
+        end.not_to change(ContentMigration, :count)
+      end
     end
 
     it "queues a migration" do
@@ -347,6 +341,70 @@ describe ContentMigrationsController, type: :request do
     it "queues if correct settings set" do
       # implicitly tests that the response was a 200
       api_call(:post, @migration_url, @params, { migration_type: "course_copy_importer", settings: { source_course_id: @course.id.to_param } })
+    end
+
+    context "with a course copy idempotency key" do
+      let(:source) do
+        course = @course.account.courses.create!(name: "Template")
+        course.enroll_user(@teacher, "TeacherEnrollment", enrollment_state: "active")
+        course
+      end
+      let(:copy_params) do
+        { migration_type: "course_copy_importer", settings: { source_course_id: source.to_param }, idempotency_key: "provision-123" }
+      end
+
+      def start_copy(body = copy_params)
+        api_call(:post, @migration_url, @params, body)
+      end
+
+      it "returns the original progress during and after a single copy" do
+        source.assignments.create!(title: "Template problem")
+        first = start_copy
+        expect(first["progress_url"]).to be_present
+        expect do
+          expect(start_copy).to include(first.slice("id", "progress_url"))
+        end.not_to change(ContentMigration, :count)
+
+        run_jobs
+        expect(start_copy).to include(first.slice("id", "progress_url").merge("workflow_state" => "completed"))
+        expect(@course.assignments.active.where(title: "Template problem").count).to eq 1
+      end
+
+      it "reports a failed copy without starting it again" do
+        first = start_copy
+        ContentMigration.find(first.fetch("id")).fail_with_error!("copy failed")
+        expect(start_copy).to include(first.slice("id", "progress_url").merge("workflow_state" => "failed"))
+      end
+
+      it "does not adopt another actor's copy" do
+        first = start_copy
+        other = user_with_pseudonym
+        [@course, source].each { |course| course.enroll_user(other, "TeacherEnrollment", enrollment_state: "active") }
+        second = api_call_as_user(other, :post, @migration_url, @params, copy_params)
+        expect(second.fetch("id")).not_to eq first.fetch("id")
+        expect(second.fetch("user_id")).to eq other.id
+      end
+
+      it "scopes the key to both source and destination" do
+        first = start_copy
+        other_source = start_copy(copy_params.merge(settings: { source_course_id: @course.to_param }))
+        other_destination = api_call(:post, "/api/v1/courses/#{source.id}/content_migrations", @params.merge(course_id: source.to_param), copy_params)
+        expect([first, other_source, other_destination].pluck("id").uniq.size).to eq 3
+      end
+
+      it "allows new requests and unkeyed manual copies of the same template" do
+        first = start_copy
+        later = start_copy(copy_params.merge(idempotency_key: "refresh-123"))
+        manual = Array.new(2) { start_copy(copy_params.except(:idempotency_key)) }
+        expect([first, later, *manual].pluck("id").uniq.size).to eq 4
+      end
+
+      it "does not reserve a key for a rejected request" do
+        expect do
+          api_call(:post, @migration_url, @params, copy_params.merge(do_not_run: true), {}, expected_status: 400)
+        end.not_to change(ContentMigration, :count)
+        expect(start_copy["progress_url"]).to be_present
+      end
     end
 
     it "does not queue for course copy and selective_import" do
@@ -429,41 +487,16 @@ describe ContentMigrationsController, type: :request do
       expect(migration.migration_settings[:source_course_id]).to eql @course.id
     end
 
-    context "in a horizon course" do
-      before do
-        @course.account.enable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: true)
-      end
-
-      it "queues immediately with copy and import_immediately params" do
-        p = Canvas::Plugin.new("hi")
-        allow(p).to receive(:default_settings).and_return({ "worker" => "CCWorker", "valid_contexts" => ["Course"] }.with_indifferent_access)
-        allow(Canvas::Plugin).to receive(:find).and_return(p)
-        @post_params.delete :pre_attachment
-        @post_params[:import_immediately] = true
-        @post_params[:copy] = { all_module_items: true }
-        json = api_call(:post, @migration_url, @params, @post_params)
-        migration = ContentMigration.find json["id"]
-        expect(migration.import_immediately?).to be true
-      end
-    end
-
-    context "not in a horizon course" do
-      before do
-        @course.update!(horizon_course: false)
-      end
-
-      it "ignores import_immediately param" do
-        p = Canvas::Plugin.new("hi")
-        allow(p).to receive(:default_settings).and_return({ "worker" => "CCWorker", "valid_contexts" => ["Course"] }.with_indifferent_access)
-        allow(Canvas::Plugin).to receive(:find).and_return(p)
-        @post_params.delete :pre_attachment
-        @post_params[:import_immediately] = true
-        @post_params[:copy] = { all_module_items: true }
-        json = api_call(:post, @migration_url, @params, @post_params)
-        migration = ContentMigration.find json["id"]
-        expect(migration.import_immediately?).to be false
-      end
+    it "ignores import_immediately param" do
+      p = Canvas::Plugin.new("hi")
+      allow(p).to receive(:default_settings).and_return({ "worker" => "CCWorker", "valid_contexts" => ["Course"] }.with_indifferent_access)
+      allow(Canvas::Plugin).to receive(:find).and_return(p)
+      @post_params.delete :pre_attachment
+      @post_params[:import_immediately] = true
+      @post_params[:copy] = { all_module_items: true }
+      json = api_call(:post, @migration_url, @params, @post_params)
+      migration = ContentMigration.find json["id"]
+      expect(migration.import_immediately?).to be false
     end
 
     context "sharding" do
@@ -670,23 +703,12 @@ describe ContentMigrationsController, type: :request do
       end
     end
 
-    context "by LTI extension" do
-      it "queues migration with LTI url sent" do
-        # @migration.fail_with_error!(nil) # clear out old migration
-
-        post_params = { migration_type: "context_external_tool", settings: { file_url: "http://example.com/oi.imscc" } }
-        json = api_call(:post, @migration_url, @params, post_params)
-        migration = ContentMigration.find json["id"]
-        expect(migration.attachment).to be_nil
-        expect(migration.migration_settings[:file_url]).to eq post_params[:settings][:file_url]
-        expect(migration.workflow_state).to eq "exporting"
-        expect(migration.job_progress.workflow_state).to eq "queued"
-      end
-
-      it "requires a file upload" do
-        post_params = { migration_type: "context_external_tool", settings: { course_course_id: 42 } }
-        api_call(:post, @migration_url, @params, post_params, {}, expected_status: 400)
-      end
+    it "rejects an external tool id even when a cartridge URL is supplied" do
+      params = { migration_type: "context_external_tool_42", settings: { file_url: "https://example.com/course.imscc" } }
+      expect do
+        json = api_call(:post, @migration_url, @params, params, {}, expected_status: 400)
+        expect(json["message"]).to eq "Invalid migration_type"
+      end.not_to change(ContentMigration, :count)
     end
 
     context "User" do
@@ -750,7 +772,7 @@ describe ContentMigrationsController, type: :request do
         json = api_call(:post,
                         @migration_url,
                         @params,
-                        { migration_type: "qti_converter",
+                        { migration_type: "common_cartridge_importer",
                           settings: { file_url: "http://example.com/oi.zip" } })
         migration = ContentMigration.find json["id"]
         expect(migration.context).to eql @account
@@ -779,6 +801,13 @@ describe ContentMigrationsController, type: :request do
       migration = ContentMigration.find json["id"]
       expect(migration.workflow_state).to eq "created"
       expect(migration.job_progress).to be_nil
+    end
+
+    it "rejects a pending migration from a removed importer without queueing it" do
+      @migration.update!(migration_type: "moodle_importer")
+      json = api_call(:put, @migration_url, @params, @post_params, {}, expected_status: 400)
+      expect(json["message"]).to eq "Invalid migration_type"
+      expect(@migration.reload.job_progress).to be_nil
     end
 
     it "does not change migration_type" do
@@ -832,6 +861,40 @@ describe ContentMigrationsController, type: :request do
     end
   end
 
+  describe "retired learning outcomes" do
+    it "exposes no outcomes, mastery or live assessment routes" do
+      paths = CanvasRails::Application.routes.routes.map { |route| route.path.spec.to_s }
+      expect(paths.grep(%r{/(?:outcomes|(?:root_)?outcome_\w+|live_assessments|retry_alignment_clone|enqueue_outcome_rollup_calculation)(?:/|\(|$)})).to be_empty
+    end
+
+    it "does not register outcome operations in GraphQL" do
+      [CanvasSchema.query, CanvasSchema.mutation].each do |type|
+        expect(type.fields.keys.grep(/learningOutcome|outcomeGroup|outcomeProficiency|outcomeRollup|alignmentClone/i)).to be_empty
+      end
+    end
+    %w[accounts courses].each do |context|
+      it "does not route #{context} CSV uploads or progress requests" do
+        root = "/api/v1/#{context}/1/outcome_imports"
+        routes = CanvasRails::Application.routes
+        ["", "/group/2"].each do |suffix|
+          expect { routes.recognize_path(root + suffix, method: :post) }.to raise_error(ActionController::RoutingError)
+        end
+        %w[/latest /2 /2/created_group_ids].each do |suffix|
+          expect { routes.recognize_path(root + suffix, method: :get) }.to raise_error(ActionController::RoutingError)
+        end
+      end
+    end
+
+    it "does not route external standards imports" do
+      root = "/api/v1/global/outcomes_import"
+      routes = CanvasRails::Application.routes
+      expect { routes.recognize_path(root, method: :post) }.to raise_error(ActionController::RoutingError)
+      %w[/available /migration_status/1].each do |suffix|
+        expect { routes.recognize_path(root + suffix, method: :get) }.to raise_error(ActionController::RoutingError)
+      end
+    end
+  end
+
   describe "migration_systems" do
     it "returns the migrators" do
       p = Canvas::Plugin.find("common_cartridge_importer")
@@ -861,72 +924,11 @@ describe ContentMigrationsController, type: :request do
       }]
     end
 
-    context "InstUI feature flag" do
-      let(:external_tool) do
-        @course.account.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          config_url: "http://example.com/config.xml",
-          tool_id: "quizzes_next",
-          domain: "example.com"
-        )
-      end
-
-      before do
-        # Mock the Lti::ContextToolFinder to return the created external tool
-        allow(Lti::ContextToolFinder).to receive(:all_tools_for).and_return([external_tool])
-        p = Canvas::Plugin.find("common_cartridge_importer")
-        allow(Canvas::Plugin).to receive(:all_for_tag).and_return([p])
-      end
-
-      context "is disabled" do
-        before do
-          Account.site_admin.disable_feature!(:instui_for_import_page)
-        end
-
-        it "returns the migrators without external tools" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/content_migrations/migrators",
-                          { controller: "content_migrations", action: "available_migrators", format: "json", course_id: @course.id.to_param })
-
-          expect(json).to eq [
-            {
-              "type" => "common_cartridge_importer",
-              "requires_file_upload" => true,
-              "name" => "Common Cartridge 1.x Package",
-              "required_settings" => []
-            }
-          ]
-        end
-      end
-
-      context "is enabled" do
-        before do
-          Account.site_admin.enable_feature!(:instui_for_import_page)
-        end
-
-        it "returns the migrators with external tools" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/content_migrations/migrators",
-                          { controller: "content_migrations", action: "available_migrators", format: "json", course_id: @course.id.to_param })
-
-          expect(json).to eq [
-            {
-              "type" => "common_cartridge_importer",
-              "requires_file_upload" => true,
-              "name" => "Common Cartridge 1.x Package",
-              "required_settings" => []
-            },
-            {
-              "name" => external_tool.name,
-              "required_settings" => [],
-              "requires_file_upload" => false,
-              "type" => "context_external_tool_" + external_tool.id.to_s
-            }
-          ]
-        end
-      end
+    it "lists only native course importers" do
+      json = api_call(:get,
+                      "/api/v1/courses/#{@course.id}/content_migrations/migrators",
+                      { controller: "content_migrations", action: "available_migrators", format: "json", course_id: @course.id.to_param })
+      expect(json.pluck("type")).to match_array(%w[canvas_cartridge_importer common_cartridge_importer course_copy_importer zip_file_importer])
     end
   end
 
@@ -1174,92 +1176,5 @@ describe ContentMigrationsController, type: :request do
       end
     end
 
-    describe "blueprint course" do
-      before :once do
-        @template = MasterCourses::MasterTemplate.set_as_master_course(@src)
-        @template.add_child_course!(@dst)
-        @mm = MasterCourses::MasterMigration.start_new_migration!(@template, nil)
-        run_jobs
-        @mm.reload
-        @migration = @mm.migration_results.first.content_migration
-
-        @master_content_tags = @template.master_content_tags.select(:content_id, :migration_id, :content_type)
-      end
-
-      def migration_id(asset)
-        if asset.instance_of?(ContentTag)
-          global_asset_string = asset.class.asset_string(Shard.global_id_for(asset.id, @src.shard))
-          @template.migration_id_for(global_asset_string)
-        elsif asset.instance_of?(Assignment) && asset.submission_types == "discussion_topic"
-          dt = DiscussionTopic.where(assignment_id: asset.id).first
-          mct = @master_content_tags.find do |t|
-            t.content_type == "DiscussionTopic" && t.content_id == dt.id
-          end
-
-          mct&.migration_id
-        else
-          mct = @master_content_tags.find do |t|
-            asset_type = asset.class.name
-            content_type = (asset_type == "Announcement") ? "DiscussionTopic" : asset_type
-            t.content_type == content_type && t.content_id == asset.id
-          end
-
-          mct&.migration_id
-        end
-      end
-
-      it "maps ids" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@dst.to_param}/content_migrations/#{@migration.to_param}/asset_id_mapping",
-                        { controller: "content_migrations",
-                          action: "asset_id_mapping",
-                          format: "json",
-                          course_id: @dst.to_param,
-                          id: @migration.to_param })
-        test_asset_id_mapping(json)
-      end
-
-      it "doesn't add verifiers to the asset map if the file_verifiers_for_quiz_links flag is off" do
-        @dst.root_account.disable_feature!(:file_verifiers_for_quiz_links)
-        json = api_call(:get,
-                        "/api/v1/courses/#{@dst.to_param}/content_migrations/#{@migration.to_param}/asset_id_mapping",
-                        { controller: "content_migrations",
-                          action: "asset_id_mapping",
-                          format: "json",
-                          course_id: @dst.to_param,
-                          id: @migration.to_param })
-        test_asset_id_mapping(json, verifiers: false)
-        @dst.root_account.enable_feature!(:file_verifiers_for_quiz_links)
-      end
-
-      it "maps migration_ids to a hash containing the destination id" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@dst.to_param}/content_migrations/#{@migration.to_param}/asset_id_mapping",
-                        { controller: "content_migrations",
-                          action: "asset_id_mapping",
-                          format: "json",
-                          course_id: @dst.to_param,
-                          id: @migration.to_param })
-        test_asset_migration_id_mapping(json) do |asset|
-          migration_id(asset)
-        end
-      end
-
-      it "includes assets from previous syncs" do
-        new_assignment = @src.assignments.create! name: "booga"
-        mm = MasterCourses::MasterMigration.start_new_migration!(@template, nil)
-        run_jobs
-        migration = mm.reload.migration_results.first.content_migration
-        json = api_call(:get,
-                        "/api/v1/courses/#{@dst.to_param}/content_migrations/#{migration.to_param}/asset_id_mapping",
-                        { controller: "content_migrations",
-                          action: "asset_id_mapping",
-                          format: "json",
-                          course_id: @dst.to_param,
-                          id: migration.to_param })
-        test_asset_id_mapping(json)
-        expect(@dst.assignments.find(json["assignments"][new_assignment.id.to_s]).name).to eq "booga"
-      end
-    end
   end
 end

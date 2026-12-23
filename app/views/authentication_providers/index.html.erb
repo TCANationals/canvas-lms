@@ -25,11 +25,6 @@
 <% provide :right_side do %>
   <div id="auth-config-right-side">
 
-    <% if @presenter.ldap_config? %>
-      <% js_env({LDAP_SETTINGS_TEST: { ldap_ips: @presenter.ldap_ips}}) %>
-      <div id="ldap_settings_test_mount_point"></div>
-    <% end %>
-
     <div id="add-authentication-provider"
          class="add_auth_div"
          data-options="<%= @presenter.sso_options.to_json %>">
@@ -93,7 +88,3 @@
 <% end %>
 
 <% js_bundle :authentication_providers %>
-<% js_bundle :ldap_cert_upload %>
-<% if @account.discovery_page_allowed? %>
-  <% js_bundle :discovery_page %>
-<% end %>

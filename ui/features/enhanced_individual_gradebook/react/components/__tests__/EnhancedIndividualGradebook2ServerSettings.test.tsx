@@ -26,7 +26,6 @@ import {BrowserRouter, Route, Routes} from 'react-router-dom'
 import EnhancedIndividualGradebook from '../EnhancedIndividualGradebook'
 import userSettings from '@canvas/user-settings'
 import {GradebookSortOrder} from '../../../types/gradebook.d'
-import * as ReactRouterDom from 'react-router-dom'
 import {executeApiRequest} from '@canvas/do-fetch-api-effect/apiRequest'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import {setupServer} from 'msw/node'
@@ -83,7 +82,6 @@ describe('Enhanced Individual Gradebook - Server Settings', () => {
   afterEach(() => {
     server.resetHandlers()
     fakeENV.teardown()
-    vi.spyOn(ReactRouterDom, 'useSearchParams').mockClear()
     vi.resetAllMocks()
   })
 

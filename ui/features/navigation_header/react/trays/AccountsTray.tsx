@@ -25,7 +25,7 @@ import {Spinner} from '@instructure/ui-spinner'
 import {Link} from '@instructure/ui-link'
 import getAccounts from '@canvas/api/accounts/getAccounts'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('AccountsTray')
 export default function AccountsTray() {

@@ -170,22 +170,7 @@ class EnrollmentState < ApplicationRecord
         # Not strictly within any range so no translation needed
         self.state = wf_state
       elsif global_start_at < now
-        if enrollment.temporary_enrollment?
-          ending_enrollment_state = enrollment.temporary_enrollment_pairing&.ending_enrollment_state
-          case ending_enrollment_state
-          when "completed"
-            enrollment.conclude
-            self.state = "completed"
-          when "inactive"
-            enrollment.deactivate
-            self.state = "inactive"
-          when "deleted", nil
-            enrollment.destroy
-          end
-        else
-          # we've past the end date so no matter what the state was, we're "completed" now
-          self.state = "completed"
-        end
+        self.state = "completed"
         self.state_started_at = ranges.filter_map(&:last).min
       elsif enrollment.fake_student? # rubocop:disable Lint/DuplicateBranch
         # Allow student view students to use the course before the term starts
@@ -300,7 +285,7 @@ class EnrollmentState < ApplicationRecord
   end
 
   def self.enrollments_for_account_ids(account_ids)
-    Enrollment.joins(:course).where(courses: { account_id: account_ids }).where(type: %w[StudentEnrollment ObserverEnrollment])
+    Enrollment.joins(:course).where(courses: { account_id: account_ids }).where(type: "StudentEnrollment")
   end
 
   ENROLLMENT_BATCH_SIZE = 1_000
@@ -347,7 +332,7 @@ class EnrollmentState < ApplicationRecord
 
   def self.invalidate_access_for_course(course, changed_keys)
     states_to_update = access_states_to_update(changed_keys)
-    scope = course.enrollments.where(type: %w[StudentEnrollment ObserverEnrollment])
+    scope = course.enrollments.where(type: "StudentEnrollment")
     if invalidate_access(scope, states_to_update) > 0
       process_states_for(enrollments_needing_calculation(scope))
     end

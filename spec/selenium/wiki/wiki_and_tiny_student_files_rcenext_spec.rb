@@ -97,7 +97,8 @@ describe "Wiki pages and Tiny WYSIWYG editor Files", :ignore_js_errors do
     end
 
     it "shows one image in student image sidebar" do
-      get "/courses/#{@course.id}/discussion_topics/new"
+      page = @course.wiki_pages.create!(title: "Editable page", editing_roles: "teachers,students")
+      get "/courses/#{@course.id}/pages/#{page.url}/edit"
       click_user_images_toolbar_menuitem
       expect(user_image_links.count).to eq 1
       expect(tray_container).to include_text("bar.png")
@@ -107,7 +108,8 @@ describe "Wiki pages and Tiny WYSIWYG editor Files", :ignore_js_errors do
       @new_attachment = @course.attachments.build(filename: "new_course.png", folder: @root_folder)
       @new_attachment.content_type = "image/png"
       @new_attachment.save!
-      get "/courses/#{@course.id}/discussion_topics/new"
+      page = @course.wiki_pages.create!(title: "Editable page", editing_roles: "teachers,students")
+      get "/courses/#{@course.id}/pages/#{page.url}/edit"
       click_user_images_toolbar_menuitem
       expect(user_image_links.count).to eq 1
       expect(tray_container).to include_text("bar.png")

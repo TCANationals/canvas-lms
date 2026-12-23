@@ -97,13 +97,6 @@ module Types
       course.primary_enrollment_type
     end
 
-    field :observee, String, null: true
-    def observee
-      if course.primary_enrollment_type == "ObserverEnrollment"
-        ObserverEnrollment.observed_students(course, current_user)&.keys&.map(&:name)&.join(", ")
-      end
-    end
-
     field :is_favorited, Boolean, null: true
     def is_favorited
       Loaders::AssociationLoader.for(Course, :favorites).load(course).then do |favorites|
@@ -131,10 +124,6 @@ module Types
       preload_course_permissions.then { course.grants_right?(current_user, :manage_course_content_edit) }
     end
 
-    field :can_read_announcements, Boolean, null: true
-    def can_read_announcements
-      preload_course_permissions.then { course.grants_right?(current_user, :read_announcements) }
-    end
 
     field :image, UrlType, null: true
     delegate :image, to: :course
@@ -211,7 +200,6 @@ module Types
     def get_path(tab)
       href = tab[:href]
       args = tab[:args]
-      args = args.symbolize_keys if href.to_s == "course_basic_lti_launch_request_path"
       args.instance_of?(Hash) ? send(href, args) : send(href, *path_args(tab))
     end
 

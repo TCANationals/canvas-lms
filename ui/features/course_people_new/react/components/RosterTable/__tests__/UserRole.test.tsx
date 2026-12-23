@@ -19,7 +19,6 @@
 import React from 'react'
 import {render} from '@testing-library/react'
 import UserRole from '../UserRole'
-import {TEACHER_ENROLLMENT, OBSERVER_ENROLLMENT} from '../../../../util/constants'
 import type {Enrollment} from '../../../../types'
 import {mockEnrollment} from '../../../../graphql/Mocks'
 
@@ -27,14 +26,6 @@ describe('UserRole', () => {
   const studentEnrollment: Enrollment = mockEnrollment()
   const teacherEnrollment: Enrollment = mockEnrollment({
     enrollmentId: '2',
-    sisRole: 'teacher',
-  })
-  const observerEnrollment: Enrollment = mockEnrollment({
-    sisRole: 'observer',
-    hasAssociatedUser: true,
-  })
-  const temporaryEnrollment: Enrollment = mockEnrollment({
-    isTemporaryEnrollment: true,
     sisRole: 'teacher',
   })
 
@@ -48,22 +39,6 @@ describe('UserRole', () => {
     const {getByText} = render(<UserRole enrollments={multipleEnrollments} />)
     expect(getByText('Student')).toBeInTheDocument()
     expect(getByText('Teacher')).toBeInTheDocument()
-  })
-
-  it('renders observer enrollment with associated user', () => {
-    const {getByText} = render(<UserRole enrollments={[observerEnrollment]} />)
-    expect(getByText('Observing: Jane Doe')).toBeInTheDocument()
-  })
-
-  it('renders nothing for observer enrollment without associated user', () => {
-    const enrollment = {...observerEnrollment, associatedUser: null}
-    const {container} = render(<UserRole enrollments={[enrollment]} />)
-    expect(container.firstChild).toBeNull()
-  })
-
-  it('renders temporary enrollment with corresponding prefix', () => {
-    const {getByText} = render(<UserRole enrollments={[temporaryEnrollment]} />)
-    expect(getByText('Temporary: Teacher')).toBeInTheDocument()
   })
 
   it('renders nothing when enrollments array is empty', () => {

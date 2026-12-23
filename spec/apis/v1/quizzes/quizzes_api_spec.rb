@@ -511,12 +511,9 @@ describe Quizzes::QuizzesApiController, type: :request do
           expect(json["errors"].keys).to include "due_at"
         end
 
-        it "allows setting the due date in a closed grading period when only visible to overrides" do
-          due_date = 3.days.ago.iso8601
-          call_create({ due_at: due_date, only_visible_to_overrides: true }, 200)
-          json = JSON.parse response.body
-          quiz = Quizzes::Quiz.find(json["id"])
-          expect(quiz.due_at).to eq due_date
+        it "protects the common deadline when only visible to overrides" do
+          call_create({ due_at: 3.days.ago.iso8601, only_visible_to_overrides: true }, 403)
+          expect(response.parsed_body["errors"].keys).to include "due_at"
         end
 
         it "does not allow a nil due date when the last grading period is closed" do
@@ -656,40 +653,6 @@ describe Quizzes::QuizzesApiController, type: :request do
       end
     end
 
-    context "lockdown_browser" do
-      before :once do
-        # require_lockdown_browser, require_lockdown_browser_for_results and
-        # require_lockdown_browser_monitor will only return true if the plugin is enabled,
-        # so register and enable it for these test
-        Canvas::Plugin.register(:example_spec_lockdown_browser, :lockdown_browser, {
-                                  settings: { enabled: false }
-                                })
-        setting = PluginSetting.create!(name: "example_spec_lockdown_browser")
-        setting.settings = { enabled: true }
-        setting.save!
-      end
-
-      it "allows setting require_lockdown_browser" do
-        api_update_quiz({ "require_lockdown_browser" => false }, { "require_lockdown_browser" => true })
-        expect(updated_quiz.require_lockdown_browser).to be_truthy
-      end
-
-      it "allows setting require_lockdown_browser_for_results" do
-        api_update_quiz({ "require_lockdown_browser" => true, "require_lockdown_browser_for_results" => false }, { "require_lockdown_browser_for_results" => true })
-        expect(updated_quiz.require_lockdown_browser_for_results).to be_truthy
-      end
-
-      it "allows setting require_lockdown_browser_monitor" do
-        api_update_quiz({ "require_lockdown_browser_monitor" => false }, { "require_lockdown_browser_monitor" => true })
-        expect(updated_quiz.require_lockdown_browser_monitor).to be_truthy
-      end
-
-      it "allows setting lockdown_browser_monitor_data" do
-        api_update_quiz({ "lockdown_browser_monitor_data" => nil }, { "lockdown_browser_monitor_data" => "VGVzdCBEYXRhCg==" })
-        expect(updated_quiz.lockdown_browser_monitor_data).to eq "VGVzdCBEYXRhCg=="
-      end
-    end
-
     context "draft state changes" do
       it "allows un/publishing an unpublished quiz" do
         api_update_quiz({}, {})
@@ -804,16 +767,6 @@ describe Quizzes::QuizzesApiController, type: :request do
         @course.quizzes.create!({ title: "Example Quiz", quiz_type: "assignment" }.merge(attr))
       end
 
-      def override_for_date(date)
-        override = @quiz.assignment_overrides.build
-        override.set_type = "CourseSection"
-        override.due_at = date
-        override.due_at_overridden = true
-        override.set_id = @course.course_sections.first
-        override.save!
-        override
-      end
-
       def call_update(params, expected_status)
         api_call_as_user(
           @current_user,
@@ -884,11 +837,12 @@ describe Quizzes::QuizzesApiController, type: :request do
           api_update_quiz(quiz_params, api_params, expected_status: 200)
         end
 
-        it "allows changing the due date when the quiz is only visible to overrides" do
-          due_date = 3.days.from_now.iso8601
-          @quiz = create_quiz(due_at: 3.days.ago, only_visible_to_overrides: true)
-          call_update({ due_at: due_date }, 200)
+        it "protects the restricted quiz's closed deadline" do
+          due_date = 3.days.ago.iso8601
+          @quiz = create_quiz(due_at: due_date, only_visible_to_overrides: true)
+          call_update({ due_at: 3.days.from_now.iso8601 }, 403)
           expect(@quiz.reload.due_at).to eq due_date
+          expect(@quiz.only_visible_to_overrides).to be true
         end
 
         it "allows disabling only_visible_to_overrides when due in an open grading period" do
@@ -919,12 +873,12 @@ describe Quizzes::QuizzesApiController, type: :request do
           expect(json["errors"].keys).to include "only_visible_to_overrides"
         end
 
-        it "allows disabling only_visible_to_overrides when changing due date to an open grading period" do
-          due_date = 3.days.from_now.iso8601
-          @quiz = create_quiz(due_at: 3.days.ago, only_visible_to_overrides: true)
-          call_update({ due_at: due_date, only_visible_to_overrides: false }, 200)
-          expect(@quiz.reload.only_visible_to_overrides).to be false
-          expect(@quiz.due_at).to eq due_date
+        it "protects the restricted quiz's closed deadline when changing visibility" do
+          due_date = 3.days.ago.iso8601
+          @quiz = create_quiz(due_at: due_date, only_visible_to_overrides: true)
+          call_update({ due_at: 3.days.from_now.iso8601, only_visible_to_overrides: false }, 403)
+          expect(@quiz.reload.due_at).to eq due_date
+          expect(@quiz.only_visible_to_overrides).to be true
         end
 
         it "does not allow changing the due date on a quiz due in a closed grading period" do
@@ -980,14 +934,6 @@ describe Quizzes::QuizzesApiController, type: :request do
           call_update({ due_at: nil }, 200)
           expect(@quiz.reload.due_at).to be_nil
         end
-
-        it "allows changing the due date on a quiz with an override due in a closed grading period" do
-          due_date = 7.days.from_now.iso8601
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override_for_date(3.days.ago)
-          call_update({ due_at: due_date }, 200)
-          expect(@quiz.reload.due_at).to eq due_date
-        end
       end
 
       context "when the user is an admin" do
@@ -1010,14 +956,6 @@ describe Quizzes::QuizzesApiController, type: :request do
         it "allows changing the due date on a quiz due in a closed grading period" do
           due_date = 3.days.from_now.iso8601
           @quiz = create_quiz(due_at: 3.days.ago)
-          call_update({ due_at: due_date }, 200)
-          expect(@quiz.reload.due_at).to eq due_date
-        end
-
-        it "allows changing the due date on a quiz with an override due in a closed grading period" do
-          due_date = 3.days.from_now.iso8601
-          @quiz = create_quiz(due_at: 7.days.from_now)
-          override_for_date(3.days.ago)
           call_update({ due_at: due_date }, 200)
           expect(@quiz.reload.due_at).to eq due_date
         end
@@ -1223,10 +1161,6 @@ describe Quizzes::QuizzesApiController, type: :request do
       @section = @course.course_sections.create!(name: "test section")
       student_in_section(@section, user: @student_with_override)
       create_section_override_for_quiz(@quiz_with_restricted_access, { course_section: @section })
-
-      @observer = User.create
-      @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @course.course_sections.first, enrollment_state: "active")
-      @observer_enrollment.update_attribute(:associated_user_id, @student_with_override.id)
     end
 
     it "lets the teacher see all quizzes" do
@@ -1236,17 +1170,6 @@ describe Quizzes::QuizzesApiController, type: :request do
 
     it "lets students with visibility see quizzes" do
       @user = @student_with_override
-      [@quiz_with_restricted_access, @quiz_visible_to_all].each { |q| calls_display_quiz(q) }
-    end
-
-    it "gives observers the same visibility as their student" do
-      @user = @observer
-      [@quiz_with_restricted_access, @quiz_visible_to_all].each { |q| calls_display_quiz(q) }
-    end
-
-    it "observers without students see all" do
-      @observer_enrollment.update_attribute(:associated_user_id, nil)
-      @user = @observer
       [@quiz_with_restricted_access, @quiz_visible_to_all].each { |q| calls_display_quiz(q) }
     end
 

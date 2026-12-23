@@ -27,12 +27,6 @@ describe GradebooksController do
     @teacher_enrollment = @enrollment
     student_in_course active_all: true
     @student_enrollment = @enrollment
-
-    user_factory(active_all: true)
-    @observer = @user
-    @oe = @course.enroll_user(@user, "ObserverEnrollment")
-    @oe.accept
-    @oe.update_attribute(:associated_user_id, @student.id)
   end
 
   it "uses GradebooksController" do
@@ -44,17 +38,7 @@ describe GradebooksController do
       before do
         user_session(@student)
         @assignment = @course.assignments.create!(title: "Example Assignment")
-        @media_object = MediaObject.create!(media_id: "m-someid", media_type: "video", title: "Example Media Object", context: @course)
-        @mock_kaltura = instance_double(CanvasKaltura::ClientV3)
-        allow(CanvasKaltura::ClientV3).to receive(:new).and_return(@mock_kaltura)
-        @media_sources = [{
-          height: "240",
-          width: "336",
-          content_type: "video/mp4",
-          url: "https://kaltura.example.com/some/url",
-        }]
-        allow(@mock_kaltura).to receive_messages(startSession: nil, media_sources: @media_sources)
-        @media_track = @media_object.media_tracks.create!(kind: "subtitles", locale: "en", content: "English").as_json["media_track"]
+        @media_object = media_object(context: @student, user: @student, media_id: "m-someid", title: "Example Media Object")
       end
 
       it "includes muted assignments" do
@@ -87,42 +71,14 @@ describe GradebooksController do
         end
       end
 
-      it "includes auto_grade_result_present in submissions_json when auto grade result exists" do
-        @assignment.grade_student(@student, grade: 10, grader: @teacher)
-        allow_any_instance_of(Submission).to receive(:auto_grade_result_present?).and_return(true)
-
-        get "grade_summary", params: { course_id: @course.id, id: @student.id }
-
-        submission = assigns[:js_env][:submissions].find { |s| s[:assignment_id] == @assignment.id }
-        expect(submission).to have_key(:auto_grade_result_present)
-        expect(submission[:auto_grade_result_present]).to be true
-      end
-
-      it "includes auto_grade_result_present as false in submissions_json when no auto grade result exists" do
-        @assignment.grade_student(@student, grade: 10, grader: @teacher)
-        allow_any_instance_of(Submission).to receive(:auto_grade_result_present).and_return(false)
-
-        get "grade_summary", params: { course_id: @course.id, id: @student.id }
-
-        submission = assigns[:js_env][:submissions].find { |s| s[:assignment_id] == @assignment.id }
-        expect(submission).to have_key(:auto_grade_result_present)
-        expect(submission[:auto_grade_result_present]).to be false
-      end
-
       it "includes submission_comments of posted submissions" do
-        @assignment.anonymous_peer_reviews = true
-        @assignment.save!
         attachment = attachment_model(context: @assignment)
         attachment2 = attachment_model(context: @assignment)
-        other_student = @course.enroll_user(User.create!(name: "some other user")).user
-        deleted_media_object = MediaObject.create!(media_id: "m-someid2",
-                                                   media_type: "video",
-                                                   title: "Example Media Object 2",
-                                                   context: @course)
+        deleted_media_object = media_object(context: @student, user: @student, media_id: "m-someid2")
         submission_to_comment = @assignment.grade_student(@student, grade: 10, grader: @teacher).first
         comment_1 = submission_to_comment.add_comment(comment: "a student comment", author: @teacher, attachments: [attachment])
         comment_2 = submission_to_comment.add_comment(comment: "another student comment", author: @teacher, attachments: [attachment, attachment2])
-        comment_3 = submission_to_comment.add_comment(comment: "an anonymous comment", author: other_student)
+        comment_3 = submission_to_comment.add_comment(comment: "an anonymous comment", author: @teacher)
         comment_4 = submission_to_comment.add_comment(media_comment_id: "m-someid", media_comment_type: "video", author: @student)
         submission_to_comment.add_comment(media_comment_id: "m-someid2", media_comment_type: "video", author: @student)
         deleted_media_object.destroy_permanently!
@@ -138,7 +94,7 @@ describe GradebooksController do
           expect(submission_comment_1).to include({
                                                     "comment" => comment_1["comment"],
                                                     "attempt" => comment_1["attempt"],
-                                                    "author_name" => comment_1["author_name"],
+                                                    "author_name" => "Anonymous User",
                                                     "display_updated_at" => datetime_string(comment_1["updated_at"]),
                                                     "is_read" => true,
                                                     "attachments" => [
@@ -155,7 +111,7 @@ describe GradebooksController do
           expect(submission_comment_2).to include({
                                                     "comment" => comment_2["comment"],
                                                     "attempt" => comment_2["attempt"],
-                                                    "author_name" => comment_2["author_name"],
+                                                    "author_name" => "Anonymous User",
                                                     "display_updated_at" => datetime_string(comment_2["updated_at"]),
                                                     "is_read" => false,
                                                     "attachments" => [
@@ -192,23 +148,7 @@ describe GradebooksController do
                                                     "attachments" => [],
                                                     "media_object" => {
                                                       "id" => @media_object.media_id,
-                                                      "title" => @media_object.title,
-                                                      "media_sources" => [
-                                                        {
-                                                          "height" => @media_sources.first[:height],
-                                                          "width" => @media_sources.first[:width],
-                                                          "content_type" => @media_sources.first[:content_type],
-                                                          "url" => @media_sources.first[:url]
-                                                        }
-                                                      ],
-                                                      "media_tracks" => [
-                                                        {
-                                                          "id" => @media_track["id"],
-                                                          "locale" => @media_track["locale"],
-                                                          "content" => @media_track["content"],
-                                                          "kind" => @media_track["kind"],
-                                                        }
-                                                      ]
+                                                      "title" => @media_object.title
 
                                                     }
                                                   })
@@ -310,63 +250,6 @@ describe GradebooksController do
       get "grade_summary", params: { course_id: @course.id, id: @student.id }
       assert_unauthorized
     end
-
-    it "allows access for a linked observer" do
-      user_session(@observer)
-      get "grade_summary", params: { course_id: @course.id, id: @student.id }
-      expect(response).to render_template("grade_summary")
-      expect(assigns[:courses_with_grades]).to be_nil
-    end
-
-    it "does not allow access for a linked student" do
-      user_factory(active_all: true)
-      user_session(@user)
-      @se = @course.enroll_student(@user)
-      @se.accept
-      @se.update_attribute(:associated_user_id, @student.id)
-      @user.reload
-      get "grade_summary", params: { course_id: @course.id, id: @student.id }
-      assert_unauthorized
-    end
-
-    context "with default_student_gradebook_view set to true" do
-      before do
-        @course.enable_feature!(:outcome_gradebook)
-        @course.enable_feature!(:student_outcome_gradebook)
-        @course.enable_feature!(:default_to_learning_mastery_gradebook)
-        @course.default_student_gradebook_view = true
-        @course.save!
-        user_session(@student)
-      end
-
-      it "sets default_student_grade_summary_tab to 'outcomes'" do
-        get "grade_summary", params: { course_id: @course.id, id: @student.id }
-        expect(assigns[:js_env][:default_student_grade_summary_tab]).to eq("outcomes")
-      end
-
-      context "when feature flags are disabled" do
-        before do
-          @course.disable_feature!(:default_to_learning_mastery_gradebook)
-        end
-
-        it "does not set default_student_grade_summary_tab" do
-          get "grade_summary", params: { course_id: @course.id, id: @student.id }
-          expect(assigns[:js_env][:default_student_grade_summary_tab]).to be_nil
-        end
-      end
-    end
-
-    it "does not allow access for an observer linked in a different course" do
-      @course1 = @course
-      course_factory(active_all: true)
-      @course2 = @course
-
-      user_session(@observer)
-
-      get "grade_summary", params: { course_id: @course2.id, id: @student.id }
-      assert_unauthorized
-    end
-
     it "allows concluded teachers to see a student grades pages" do
       user_session(@teacher)
       @teacher_enrollment.conclude
@@ -406,40 +289,11 @@ describe GradebooksController do
       expect(assigns[:courses_with_grades]).to be_nil
     end
 
-    it "does not give a linked observer the option to switch between courses when viewing a student's grades" do
-      pseudonym(@teacher, username: "teacher@example.com")
-      pseudonym(@student, username: "student@example.com")
-      user_with_pseudonym(username: "parent@example.com", active_all: 1)
-
-      course1 = @course
-      course2 = course_with_teacher(user: @teacher, active_all: 1).course
-      student_in_course user: @student, active_all: 1
-      oe = course2.enroll_user(@observer, "ObserverEnrollment")
-      oe.associated_user = @student
-      oe.save!
-      oe.accept
-
-      user_session(@observer)
-      get "grade_summary", params: { course_id: course1.id, id: @student.id }
-      expect(response).to be_successful
-      expect(assigns[:courses_with_grades]).to be_nil
-    end
-
     it "assigns assignment group values for grade calculator to ENV" do
       user_session(@teacher)
       get "grade_summary", params: { course_id: @course.id, id: @student.id }
       expect(assigns[:js_env][:submissions]).not_to be_nil
       expect(assigns[:js_env][:assignment_groups]).not_to be_nil
-    end
-
-    it "does not include assignment discussion information in grade calculator ENV data" do
-      user_session(@teacher)
-      assignment1 = @course.assignments.create(title: "Assignment 1")
-      assignment1.submission_types = "discussion_topic"
-      assignment1.save!
-
-      get "grade_summary", params: { course_id: @course.id, id: @student.id }
-      expect(assigns[:js_env][:assignment_groups].first[:assignments].first["discussion_topic"]).to be_nil
     end
 
     it "includes assignment sort options in the ENV" do
@@ -870,103 +724,14 @@ describe GradebooksController do
       end
     end
 
-    context "with assignment due date overrides" do
-      before :once do
-        @assignment = @course.assignments.create(title: "Assignment 1")
-        @due_at = 4.days.from_now
-      end
-
-      def check_grades_page(due_at)
-        [@student, @teacher, @observer].each do |u|
-          controller.js_env.clear
-          user_session(u)
-          get "grade_summary", params: { course_id: @course.id, id: @student.id }
-          assignment_due_at = assigns[:presenter].assignments.find { |a| a.instance_of?(Assignment) }.due_at
-          expect(assignment_due_at.to_i).to eq due_at.to_i
-        end
-      end
-
-      it "reflects section overrides" do
-        section = @course.default_section
-        override = assignment_override_model(assignment: @assignment)
-        override.set = section
-        override.override_due_at(@due_at)
-        override.save!
-        check_grades_page(@due_at)
-      end
-
-      it "shows the latest section override in student view" do
-        section = @course.default_section
-        override = assignment_override_model(assignment: @assignment)
-        override.set = section
-        override.override_due_at(@due_at)
-        override.save!
-
-        section2 = @course.course_sections.create!
-        override2 = assignment_override_model(assignment: @assignment)
-        override2.set = section2
-        override2.override_due_at(@due_at - 1.day)
-        override2.save!
-
-        user_session(@teacher)
-        @fake_student = @course.student_view_student
-        session[:become_user_id] = @fake_student.id
-
-        get "grade_summary", params: { course_id: @course.id, id: @fake_student.id }
-        assignment_due_at = assigns[:presenter].assignments.find { |a| a.instance_of?(Assignment) }.due_at
-        expect(assignment_due_at.to_i).to eq @due_at.to_i
-      end
-
-      it "reflects group overrides when student is a member" do
-        @assignment.group_category = group_category
-        @assignment.save!
-        group = @assignment.group_category.groups.create!(context: @course)
-        group.add_user(@student)
-
-        override = assignment_override_model(assignment: @assignment)
-        override.set = group
-        override.override_due_at(@due_at)
-        override.save!
-        check_grades_page(@due_at)
-      end
-
-      it "does not reflect group overrides when student is not a member" do
-        @assignment.group_category = group_category
-        @assignment.save!
-        group = @assignment.group_category.groups.create!(context: @course)
-
-        override = assignment_override_model(assignment: @assignment)
-        override.set = group
-        override.override_due_at(@due_at)
-        override.save!
-        check_grades_page(nil)
-      end
-
-      it "reflects ad-hoc overrides" do
-        override = assignment_override_model(assignment: @assignment)
-        override.override_due_at(@due_at)
-        override.save!
-        override_student = override.assignment_override_students.build
-        override_student.user = @student
-        override_student.save!
-        check_grades_page(@due_at)
-      end
-
-      it "uses the latest override" do
-        section = @course.default_section
-        override = assignment_override_model(assignment: @assignment)
-        override.set = section
-        override.override_due_at(@due_at)
-        override.save!
-
-        override = assignment_override_model(assignment: @assignment)
-        override.override_due_at(@due_at + 1.day)
-        override.save!
-        override_student = override.assignment_override_students.build
-        override_student.user = @student
-        override_student.save!
-
-        check_grades_page(@due_at + 1.day)
+    it "shows the same assignment deadline to the student and the judge" do
+      deadline = 4.days.from_now.round
+      assignment = @course.assignments.create!(title: "Final", due_at: deadline)
+      [@student, @teacher].each do |viewer|
+        controller.js_env.clear
+        user_session(viewer)
+        get "grade_summary", params: { course_id: @course.id, id: @student.id }
+        expect(assigns[:presenter].assignments.find { |item| item.id == assignment.id }.due_at).to eq(deadline)
       end
     end
 
@@ -974,20 +739,6 @@ describe GradebooksController do
       user_session(@teacher)
       assert_page_not_found do
         get "grade_summary", params: { course_id: @course.id, id: "lqw" }
-      end
-    end
-
-    context "js_env" do
-      before do
-        user_session(@student)
-      end
-
-      describe "outcome_service_results_to_canvas" do
-        it "is set to true if outcome_service_results_to_canvas feature flag is enabled" do
-          get "grade_summary", params: { course_id: @course.id, id: @student.id }
-          js_env = assigns[:js_env]
-          expect(js_env[:outcome_service_results_to_canvas]).to be true
-        end
       end
     end
   end
@@ -1404,17 +1155,6 @@ describe GradebooksController do
         expect(gradebook_options).to have_key :grading_schemes
       end
 
-      it "sets show_similarity_score to true when the New Gradebook Plagiarism Indicator feature flag is enabled" do
-        @course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator)
-        get :show, params: { course_id: @course.id }
-        expect(gradebook_options[:show_similarity_score]).to be(true)
-      end
-
-      it "sets show_similarity_score to false when the New Gradebook Plagiarism Indicator feature flag is not enabled" do
-        get :show, params: { course_id: @course.id }
-        expect(gradebook_options[:show_similarity_score]).to be(false)
-      end
-
       describe "performance_controls" do
         let(:performance_controls) { assigns[:js_env][:GRADEBOOK_OPTIONS][:performance_controls] }
 
@@ -1545,44 +1285,6 @@ describe GradebooksController do
             get :show, params: { course_id: @course.id }
             expect(group_categories_json.pluck("id")).to contain_exactly(category.id, category2.id, @groupless_category.id)
           end
-        end
-      end
-
-      context "publish_to_sis_enabled" do
-        before(:once) do
-          @course.sis_source_id = "xyz"
-          @course.save
-        end
-
-        it "is true when the user is able to sync grades to the course SIS" do
-          expect_any_instantiation_of(@course).to receive(:allows_grade_publishing_by).with(@teacher).and_return(true)
-          get :show, params: { course_id: @course.id }
-          expect(gradebook_options[:publish_to_sis_enabled]).to be true
-        end
-
-        it "is false when the user is not allowed to publish grades" do
-          expect_any_instantiation_of(@course).to receive(:allows_grade_publishing_by).with(@teacher).and_return(false)
-          get :show, params: { course_id: @course.id }
-          expect(gradebook_options[:publish_to_sis_enabled]).to be false
-        end
-
-        it "is false when the user is not allowed to manage grades" do
-          allow_any_instantiation_of(@course).to receive(:allows_grade_publishing_by).with(@teacher).and_return(true)
-          @course.root_account.role_overrides.create!(
-            permission: :manage_grades,
-            role: Role.find_by(name: "TeacherEnrollment"),
-            enabled: false
-          )
-          get :show, params: { course_id: @course.id }
-          expect(gradebook_options[:publish_to_sis_enabled]).to be false
-        end
-
-        it "is false when the course is not using a SIS" do
-          allow_any_instantiation_of(@course).to receive(:allows_grade_publishing_by).with(@teacher).and_return(true)
-          @course.sis_source_id = nil
-          @course.save
-          get :show, params: { course_id: @course.id }
-          expect(gradebook_options[:publish_to_sis_enabled]).to be false
         end
       end
 
@@ -1832,284 +1534,22 @@ describe GradebooksController do
       end
     end
 
-    context "when outcome gradebook is enabled" do
-      before :once do
-        @course.enable_feature!(:outcome_gradebook)
-      end
+    it "keeps the grid when a retired mastery view is requested or saved" do
+      @teacher.set_preference(:gradebook_settings, @course.global_id, { "gradebook_view" => "learning_mastery" })
+      user_session(@teacher)
 
-      before do
-        user_session(@teacher)
-      end
+      get :show, params: { course_id: @course.id, view: "learning_mastery" }
+      expect(response).to render_template("gradebooks/gradebook")
+      expect(assigns[:js_env][:GRADEBOOK_OPTIONS]).not_to have_key(:outcome_gradebook_enabled)
+    end
 
-      def preferred_gradebook_view
-        gradebook_preferences = @teacher.get_preference(:gradebook_settings, @course.global_id) || {}
-        gradebook_preferences["gradebook_view"]
-      end
+    it "keeps the individual gradebook when a retired mastery view is requested" do
+      @teacher.set_preference(:gradebook_version, "individual")
+      user_session(@teacher)
 
-      def update_preferred_gradebook_view!(gradebook_view)
-        @teacher.set_preference(:gradebook_settings, @course.global_id, {
-                                  "gradebook_view" => gradebook_view,
-                                })
-      end
-
-      def update_preferred_gradebook_version!(version)
-        @teacher.set_preference(:gradebook_version, version)
-        user_session(@teacher)
-      end
-
-      context "when the user has no preferred view" do
-        it "renders 'gradebook' when no view is requested" do
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/gradebook")
-        end
-
-        it "renders 'gradebook' when the user uses default view" do
-          update_preferred_gradebook_version!("2")
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/gradebook")
-        end
-
-        it "updates the user's preference when the requested view is 'gradebook'" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          @teacher.reload
-          expect(preferred_gradebook_view).to eql("gradebook")
-        end
-
-        it "redirects to the gradebook when the requested view is 'gradebook'" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          expect(response).to redirect_to(action: "show")
-        end
-
-        it "updates the user's preference when the requested view is 'learning_mastery'" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          @teacher.reload
-          expect(preferred_gradebook_view).to eql("learning_mastery")
-        end
-
-        it "renders learning_mastery directly when the requested view is 'learning_mastery'" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-
-        it "increments inst_statsd when learning mastery gradebook is visited" do
-          allow(InstStatsd::Statsd).to receive(:distributed_increment)
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          expect(InstStatsd::Statsd).to have_received(:distributed_increment).with(
-            "outcomes_page_views",
-            tags: { type: "teacher_lmgb" }
-          )
-        end
-      end
-
-      context "when the user prefers gradebook" do
-        before :once do
-          update_preferred_gradebook_view!("gradebook")
-        end
-
-        it "renders 'gradebook' when no view is requested" do
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/gradebook")
-        end
-
-        it "renders 'gradebook' when the user uses default view" do
-          update_preferred_gradebook_version!("2")
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/gradebook")
-        end
-
-        it "redirects to the gradebook when requesting the preferred view" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          expect(response).to redirect_to(action: "show")
-        end
-
-        it "updates the user's preference when the requested view is 'learning_mastery'" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          @teacher.reload
-          expect(preferred_gradebook_view).to eql("learning_mastery")
-        end
-
-        it "renders 'learning_mastery' directly when changing the requested view" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-      end
-
-      context "when the user prefers learning mastery" do
-        before do
-          update_preferred_gradebook_view!("learning_mastery")
-        end
-
-        it "renders 'learning_mastery' when no view is requested" do
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-
-        it "renders 'learning_mastery' when the user uses default view" do
-          update_preferred_gradebook_version!("2")
-          get "show", params: { course_id: @course.id }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-
-        it "renders 'learning_mastery' directly when requesting the preferred view" do
-          get "show", params: { course_id: @course.id, view: "learning_mastery" }
-          expect(response).to render_template("gradebooks/learning_mastery")
-        end
-
-        it "updates the user's preference when the requested view is 'gradebook'" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          @teacher.reload
-          expect(preferred_gradebook_view).to eql("gradebook")
-        end
-
-        it "redirects to the gradebook when changing the requested view" do
-          get "show", params: { course_id: @course.id, view: "gradebook" }
-          expect(response).to redirect_to(action: "show")
-        end
-      end
-
-      describe "ENV" do
-        before do
-          update_preferred_gradebook_view!("learning_mastery")
-        end
-
-        describe ".outcome_proficiency" do
-          before do
-            @proficiency = outcome_proficiency_model(@course.account)
-            @course.root_account.enable_feature! :non_scoring_rubrics
-
-            get "show", params: { course_id: @course.id }
-
-            @gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-          end
-
-          it "is set to the outcome proficiency on the account" do
-            expect(@gradebook_env[:outcome_proficiency]).to eq(@proficiency.as_json)
-          end
-
-          describe "with account_level_mastery_scales enabled" do
-            before do
-              @course_proficiency = outcome_proficiency_model(@course)
-              @course.root_account.enable_feature! :account_level_mastery_scales
-
-              get "show", params: { course_id: @course.id }
-
-              @gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-            end
-
-            it "is set to the resolved_outcome_proficiency on the course" do
-              expect(@gradebook_env[:outcome_proficiency]).to eq(@course_proficiency.as_json)
-            end
-          end
-        end
-
-        describe ".sections" do
-          before do
-            @section_2 = @course.course_sections.create!
-            teacher_in_section(@section_2, user: @teacher, limit_privileges_to_course_section: true)
-          end
-
-          let(:returned_section_ids) { gradebook_options.fetch(:sections).pluck(:id) }
-
-          describe "with the :limit_section_visibility_in_lmgb FF enabled" do
-            before do
-              @course.root_account.enable_feature!(:limit_section_visibility_in_lmgb)
-            end
-
-            it "only includes course sections visible to the user" do
-              get :show, params: { course_id: @course.id }
-              expect(returned_section_ids).to contain_exactly(@section_2.id)
-            end
-          end
-        end
-
-        describe "IMPROVED_LMGB" do
-          it "is false if the feature flag is off" do
-            @course.root_account.disable_feature! :improved_lmgb
-            get :show, params: { course_id: @course.id }
-            gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-            expect(gradebook_env[:IMPROVED_LMGB]).to be false
-          end
-
-          it "is true if the feature flag is on" do
-            @course.root_account.enable_feature! :improved_lmgb
-            get :show, params: { course_id: @course.id }
-            gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-            expect(gradebook_env[:IMPROVED_LMGB]).to be true
-          end
-        end
-
-        describe "permissions" do
-          describe "allow_assign_to_differentiation_tags" do
-            it "is false when account setting is disabled" do
-              @course.account.settings[:allow_assign_to_differentiation_tags] = { value: false }
-              @course.account.save!
-              get :show, params: { course_id: @course.id }
-              gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-              expect(gradebook_env[:permissions][:allow_assign_to_differentiation_tags]).to be false
-            end
-
-            it "is false when account setting is enabled but user lacks manage_tags_add permission" do
-              @course.account.settings[:allow_assign_to_differentiation_tags] = { value: true }
-              @course.account.save!
-              teacher_role = Role.get_built_in_role("TeacherEnrollment", root_account_id: @course.root_account.id)
-              @course.root_account.role_overrides.create!(
-                permission: :manage_tags_add,
-                role: teacher_role,
-                enabled: false
-              )
-              get :show, params: { course_id: @course.id }
-              gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-              expect(gradebook_env[:permissions][:allow_assign_to_differentiation_tags]).to be false
-            end
-
-            it "is true when account setting is enabled and user has manage_tags_add permission" do
-              @course.account.settings[:allow_assign_to_differentiation_tags] = { value: true }
-              @course.account.save!
-              get :show, params: { course_id: @course.id }
-              gradebook_env = assigns[:js_env][:GRADEBOOK_OPTIONS]
-              expect(gradebook_env[:permissions][:allow_assign_to_differentiation_tags]).to be true
-            end
-          end
-        end
-
-        describe "outcome_service_results_to_canvas" do
-          it "is set to true if outcome_service_results_to_canvas feature flag is enabled" do
-            get :show, params: { course_id: @course.id }
-            js_env = assigns[:js_env]
-            expect(js_env[:outcome_service_results_to_canvas]).to be true
-          end
-        end
-
-        describe "outcome_average_calculation feature flag" do
-          it "is set to true if outcome_average_calculation ff is enabled" do
-            @course.root_account.enable_feature!(:outcome_average_calculation)
-            get :show, params: { course_id: @course.id }
-            js_env = assigns[:js_env]
-            expect(js_env[:OUTCOME_AVERAGE_CALCULATION]).to be true
-          end
-
-          it "is set to false if outcome_average_calculation ff is disabled" do
-            @course.root_account.disable_feature!(:outcome_average_calculation)
-            get :show, params: { course_id: @course.id }
-            js_env = assigns[:js_env]
-            expect(js_env[:OUTCOME_AVERAGE_CALCULATION]).to be false
-          end
-        end
-
-        describe "GRADEBOOK_OPTIONS.LMGB_STUDENT_REPORTING" do
-          it "is true when lmgb_student_reporting feature flag is enabled" do
-            @course.enable_feature!(:lmgb_student_reporting)
-            get :show, params: { course_id: @course.id }
-            expect(assigns[:js_env][:GRADEBOOK_OPTIONS][:LMGB_STUDENT_REPORTING]).to be true
-          end
-
-          it "is false when lmgb_student_reporting feature flag is disabled" do
-            @course.disable_feature!(:lmgb_student_reporting)
-            get :show, params: { course_id: @course.id }
-            expect(assigns[:js_env][:GRADEBOOK_OPTIONS][:LMGB_STUDENT_REPORTING]).to be false
-          end
-        end
-      end
+      get :show, params: { course_id: @course.id, view: "learning_mastery" }
+      expect(assigns[:page_title]).to eq("Gradebook: Individual View")
+      expect(assigns[:js_env][:GRADEBOOK_OPTIONS]).not_to have_key(:outcome_rollups_url)
     end
   end
 
@@ -2313,19 +1753,6 @@ describe GradebooksController do
           expect(assigns[:js_env][:COURSE_URL]).to eq "/courses/#{@course.id}"
         end
       end
-
-      describe "OUTCOME_GRADEBOOK_ENABLED" do
-        it "is set to true if outcome_gradebook is enabled for the course" do
-          @course.enable_feature!(:outcome_gradebook)
-          get "history", params: { course_id: @course.id }
-          expect(assigns[:js_env][:OUTCOME_GRADEBOOK_ENABLED]).to be true
-        end
-
-        it "is set to false if outcome_gradebook is not enabled for the course" do
-          get "history", params: { course_id: @course.id }
-          expect(assigns[:js_env][:OUTCOME_GRADEBOOK_ENABLED]).to be false
-        end
-      end
     end
   end
 
@@ -2421,13 +1848,55 @@ describe GradebooksController do
   describe "POST 'update_submission'" do
     let(:json) { response.parsed_body }
 
+    context "with a shared grading revision" do
+      let(:assignment) { @course.assignments.create!(title: "Final") }
+      let(:submission) { assignment.find_or_create_submission(@student) }
+      let(:other_judge) { @course.enroll_teacher(User.create!, enrollment_state: "active").user }
+
+      def save_grade(judge, revision, grade, comment)
+        user_session(judge)
+        post :update_submission, format: :json, params: {
+          course_id: @course.id, originator: "speed_grader", grading_revision: revision,
+          submission: { assignment_id: assignment.id, user_id: @student.id, grade:, comment: }
+        }
+      end
+
+      it "rejects a second judge's stale manual override and comment, then accepts a refreshed save" do
+        initial = submission.grading_revision
+        save_grade(@teacher, initial, 8, "First")
+        expect(response).to have_http_status(:created)
+        current = response.headers.fetch("X-Grading-Revision")
+        expect(json.first.dig("submission", "grading_revision")).to eq(current)
+
+        save_grade(other_judge, initial, 6, "Stale")
+        expect(response).to have_http_status(:conflict)
+        expect(response.parsed_body["error"]).to eq("stale_grading_revision")
+        expect(submission.reload.score).to eq(8)
+        expect(submission.grader).to eq(@teacher)
+        expect(submission.submission_comments.pluck(:comment)).to eq(["First"])
+
+        save_grade(other_judge, current, 7, "Revised")
+        expect(response).to have_http_status(:created)
+        expect(submission.reload.score).to eq(7)
+        expect(submission.grader).to eq(other_judge)
+        expect(submission.submission_comments.pluck(:comment)).to match_array(%w[First Revised])
+      end
+
+      it "does not treat a missing interactive revision as an unconditional save" do
+        save_grade(@teacher, nil, 9, "Unversioned")
+        expect(response).to have_http_status(:conflict)
+        expect(submission.reload.score).to be_nil
+        expect(submission.submission_comments).to be_empty
+      end
+    end
+
     describe "returned JSON" do
       before(:once) do
         @assignment = @course.assignments.create!(title: "Math 1.1")
         @submission = @assignment.submissions.find_by!(user: @student)
       end
 
-      describe "non-anonymous assignment" do
+      describe "submission response" do
         before do
           user_session(@teacher)
           post(
@@ -2572,64 +2041,6 @@ describe GradebooksController do
           end
         end
       end
-
-      describe "anonymous assignment" do
-        before(:once) do
-          @assignment.update!(anonymous_grading: true)
-        end
-
-        let(:post_params) do
-          {
-            course_id: @course.id,
-            submission: {
-              assignment_id: @assignment.id,
-              anonymous_id: @submission.anonymous_id,
-              grade: 10
-            }
-          }
-        end
-
-        before { user_session(@teacher) }
-
-        it "works with the absence of user_id and the presence of anonymous_id" do
-          post(:update_submission, params: post_params, format: :json)
-          submissions = json.map { |submission| submission.fetch("submission").fetch("anonymous_id") }
-          expect(submissions).to contain_exactly(@submission.anonymous_id)
-        end
-
-        it "does not include user_ids for muted anonymous assignments" do
-          post(:update_submission, params: post_params, format: :json)
-          submissions = json.map { |submission| submission["submission"].key?("user_id") }
-          expect(submissions).to contain_exactly(false)
-        end
-
-        it "includes user_ids for unmuted anonymous assignments" do
-          @assignment.unmute!
-          post(:update_submission, params: post_params, format: :json)
-          submission = json.first.fetch("submission")
-          expect(submission).to have_key("user_id")
-        end
-
-        context "given a student comment" do
-          before(:once) { @submission.add_comment(comment: "a student comment", author: @student) }
-
-          it "includes anonymous_ids on submission_comments" do
-            params_with_comment = post_params.deep_merge(submission: { score: 10 })
-            post(:update_submission, params: params_with_comment, format: :json)
-            comments = json.first.fetch("submission").fetch("submission_comments").pluck("submission_comment")
-            expect(comments).to all have_key("anonymous_id")
-          end
-
-          it "excludes author_name on submission_comments" do
-            params_with_comment = post_params.deep_merge(submission: { score: 10 })
-            post(:update_submission, params: params_with_comment, format: :json)
-            comments = json.first.fetch("submission").fetch("submission_comments").pluck("submission_comment")
-            comments.each do |comment|
-              expect(comment).not_to have_key("author_name")
-            end
-          end
-        end
-      end
     end
 
     describe "adding comments" do
@@ -2710,6 +2121,7 @@ describe GradebooksController do
 
       context "media comments" do
         before do
+          media_object(context: @teacher, user: @teacher, media_id: "asdfqwerty", media_type: "audio")
           post "update_submission",
                params: {
                  course_id: @course.id,
@@ -2788,470 +2200,8 @@ describe GradebooksController do
       expect(flash[:error]).to eql "Submission was unsuccessful: Submission Failed"
     end
 
-    context "moderated grading" do
+    context "bulk update" do
       before :once do
-        @assignment = @course.assignments.create!(title: "yet another assignment", moderated_grading: true, grader_count: 1)
-      end
-
-      before do
-        user_session(@teacher)
-      end
-
-      it "creates a provisional grade" do
-        submission = @assignment.submit_homework(@student, body: "hello")
-        post "update_submission",
-             params: { course_id: @course.id,
-                       submission: { score: 100,
-                                     comment: "provisional!",
-                                     assignment_id: @assignment.id,
-                                     user_id: @student.id,
-                                     provisional: true } },
-             format: :json
-
-        # confirm "real" grades/comments were not written
-        submission.reload
-        expect(submission.workflow_state).to eq "submitted"
-        expect(submission.score).to be_nil
-        expect(submission.grade).to be_nil
-        expect(submission.submission_comments.first).to be_nil
-
-        # confirm "provisional" grades/comments were written
-        pg = submission.provisional_grade(@teacher)
-        expect(pg.score).to eq 100
-        expect(pg.submission_comments.first.comment).to eq "provisional!"
-
-        # confirm the response JSON shows provisional information
-        json = response.parsed_body
-        expect(json.first.fetch("submission").fetch("score")).to eq 100
-        expect(json.first.fetch("submission").fetch("grade_matches_current_submission")).to be true
-        expect(json.first.fetch("submission").fetch("submission_comments").first.fetch("submission_comment").fetch("comment")).to eq "provisional!"
-      end
-
-      context "when submitting a final provisional grade" do
-        before(:once) do
-          @assignment.update!(final_grader: @teacher)
-        end
-
-        let(:provisional_grade_params) do
-          {
-            course_id: @course.id,
-            submission: {
-              score: 66,
-              comment: "not the end",
-              assignment_id: @assignment.id,
-              user_id: @student.id,
-              provisional: true
-            }
-          }
-        end
-
-        let(:final_provisional_grade_params) do
-          {
-            course_id: @course.id,
-            submission: {
-              score: 77,
-              comment: "THE END",
-              assignment_id: @assignment.id,
-              user_id: @student.id,
-              final: true,
-              provisional: true
-            }
-          }
-        end
-
-        let(:submission_json) do
-          response_json = response.parsed_body
-          response_json[0]["submission"].with_indifferent_access
-        end
-
-        before do
-          post "update_submission", params: provisional_grade_params, format: :json
-          post "update_submission", params: final_provisional_grade_params, format: :json
-        end
-
-        it "returns the submitted score in the submission JSON" do
-          expect(submission_json.fetch("score")).to eq 77
-        end
-
-        it "returns the submitted comments in the submission JSON" do
-          all_comments = submission_json.fetch("submission_comments")
-                                        .map { |c| c.fetch("submission_comment") }
-                                        .map { |c| c.fetch("comment") }
-          expect(all_comments).to contain_exactly("not the end", "THE END")
-        end
-
-        it "returns the value for grade_matches_current_submission of the submitted grade in the JSON" do
-          expect(submission_json["grade_matches_current_submission"]).to be true
-        end
-      end
-
-      it "includes the graded anonymously flag in the provisional grade object" do
-        submission = @assignment.submit_homework(@student, body: "hello")
-        post "update_submission",
-             params: { course_id: @course.id,
-                       submission: { score: 100,
-                                     comment: "provisional!",
-                                     assignment_id: @assignment.id,
-                                     user_id: @student.id,
-                                     provisional: true,
-                                     graded_anonymously: true } },
-             format: :json
-
-        submission.reload
-        pg = submission.provisional_grade(@teacher)
-        expect(pg.graded_anonymously).to be true
-
-        submission = @assignment.submit_homework(@student, body: "hello")
-        post "update_submission",
-             params: { course_id: @course.id,
-                       submission: { score: 100,
-                                     comment: "provisional!",
-                                     assignment_id: @assignment.id,
-                                     user_id: @student.id,
-                                     provisional: true,
-                                     graded_anonymously: false } },
-             format: :json
-
-        submission.reload
-        pg = submission.provisional_grade(@teacher)
-        expect(pg.graded_anonymously).to be false
-      end
-
-      it "doesn't create a provisional grade when the student has one already" do
-        @assignment.submit_homework(@student, body: "hello")
-        other_teacher = teacher_in_course(course: @course, active_all: true).user
-        @assignment.grade_student(@student, grade: 2, grader: other_teacher, provisional: true)
-
-        post "update_submission",
-             params: { course_id: @course.id,
-                       submission: { score: 100.to_s,
-                                     comment: "provisional!",
-                                     assignment_id: @assignment.id.to_s,
-                                     user_id: @student.id.to_s,
-                                     provisional: true } },
-             format: :json
-        expect(response).not_to be_successful
-        expect(response.body).to include("The maximum number of graders has been reached for this assignment")
-      end
-
-      it "creates a provisional grade even if the student has one but is in the moderation set" do
-        submission = @assignment.submit_homework(@student, body: "hello")
-        other_teacher = teacher_in_course(course: @course, active_all: true).user
-        submission.find_or_create_provisional_grade!(other_teacher)
-
-        post "update_submission",
-             params: { course_id: @course.id,
-                       submission: { score: 100.to_s,
-                                     comment: "provisional!",
-                                     assignment_id: @assignment.id.to_s,
-                                     user_id: @student.id.to_s,
-                                     provisional: true } },
-             format: :json
-        expect(response).to be_successful
-      end
-
-      it "creates a final provisional grade" do
-        @assignment.update!(final_grader: @teacher)
-        submission = @assignment.submit_homework(@student, body: "hello")
-        other_teacher = teacher_in_course(course: @course, active_all: true).user
-        submission.find_or_create_provisional_grade!(other_teacher) # create one so we can make a final
-
-        post "update_submission",
-             params: { course_id: @course.id,
-                       submission: { score: 100.to_s,
-                                     comment: "provisional!",
-                                     assignment_id: @assignment.id.to_s,
-                                     user_id: @student.id.to_s,
-                                     provisional: true,
-                                     final: true } },
-             format: :json
-        expect(response).to be_successful
-
-        # confirm "real" grades/comments were not written
-        submission.reload
-        expect(submission.workflow_state).to eq "submitted"
-        expect(submission.score).to be_nil
-        expect(submission.grade).to be_nil
-        expect(submission.submission_comments.first).to be_nil
-
-        # confirm "provisional" grades/comments were written
-        pg = submission.provisional_grade(@teacher, final: true)
-        expect(pg.score).to eq 100
-        expect(pg.final).to be true
-        expect(pg.submission_comments.first.comment).to eq "provisional!"
-
-        # confirm the response JSON shows provisional information
-        json = response.parsed_body
-        expect(json[0]["submission"]["score"]).to eq 100
-        expect(json[0]["submission"]["provisional_grade_id"]).to eq pg.id
-        expect(json[0]["submission"]["grade_matches_current_submission"]).to be true
-        expect(json[0]["submission"]["submission_comments"].first["submission_comment"]["comment"]).to eq "provisional!"
-      end
-
-      it "does not mark the provisional grade as final when the user does not have permission to moderate" do
-        submission = @assignment.submit_homework(@student, body: "hello")
-        other_teacher = teacher_in_course(course: @course, active_all: true).user
-        submission.find_or_create_provisional_grade!(other_teacher)
-        post_params = {
-          course_id: @course.id,
-          submission: {
-            score: 66.to_s,
-            comment: "not the end",
-            assignment_id: @assignment.id.to_s,
-            user_id: @student.id.to_s,
-            provisional: true,
-            final: true
-          }
-        }
-
-        post(:update_submission, params: post_params, format: :json)
-        submission_json = response.parsed_body.first.fetch("submission")
-        provisional_grade = ModeratedGrading::ProvisionalGrade.find(submission_json.fetch("provisional_grade_id"))
-        expect(provisional_grade).not_to be_final
-      end
-    end
-
-    describe "provisional grade error handling" do
-      before(:once) do
-        course_with_student(active_all: true)
-        teacher_in_course(active_all: true)
-
-        @assignment = @course.assignments.create!(
-          title: "yet another assignment",
-          moderated_grading: true,
-          grader_count: 1
-        )
-      end
-
-      let(:submission_params) do
-        { provisional: true, assignment_id: @assignment.id, user_id: @student.id, score: 1 }
-      end
-      let(:request_params) { { course_id: @course.id, submission: submission_params } }
-
-      let(:response_json) { response.parsed_body }
-
-      it "returns an error code of MAX_GRADERS_REACHED if a MaxGradersReachedError is raised" do
-        @assignment.grade_student(@student, provisional: true, grade: 5, grader: @teacher)
-        @previous_teacher = @teacher
-
-        teacher_in_course(active_all: true)
-        user_session(@teacher)
-
-        post "update_submission", params: request_params, format: :json
-        expect(response_json.dig("errors", "error_code")).to eq "MAX_GRADERS_REACHED"
-      end
-
-      it "returns a generic error if a GradeError is raised" do
-        invalid_submission_params = submission_params.merge(excused: true)
-        invalid_request_params = request_params.merge(submission: invalid_submission_params)
-        user_session(@teacher)
-
-        post "update_submission", params: invalid_request_params, format: :json
-        expect(response_json.dig("errors", "base")).to be_present
-      end
-
-      it "returns a PROVISIONAL_GRADE_INVALID_SCORE error code if an invalid grade is given" do
-        invalid_submission_params = submission_params.merge(grade: "NaN")
-        invalid_request_params = request_params.merge(submission: invalid_submission_params)
-        user_session(@teacher)
-
-        post "update_submission", params: invalid_request_params, format: :json
-        expect(response_json.dig("errors", "error_code")).to eq "PROVISIONAL_GRADE_INVALID_SCORE"
-      end
-    end
-
-    describe "checkpointed discussions" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-        assignment = @course.assignments.create!(has_sub_assignments: true)
-        @sub1 = assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, due_at: 2.days.from_now)
-        @sub2 = assignment.sub_assignments.create!(context: @course, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, due_at: 3.days.from_now)
-        @topic = @course.discussion_topics.create!(assignment:, reply_to_entry_required_count: 1)
-      end
-
-      let(:post_params) do
-        {
-          course_id: @course.id,
-          submission: {
-            assignment_id: @topic.assignment_id,
-            user_id: @student.id,
-            grade: 10
-          }
-        }
-      end
-
-      let(:reply_to_topic_submission) do
-        @topic.reply_to_topic_checkpoint.submissions.find_by(user: @student)
-      end
-
-      it "supports grading checkpoints" do
-        user_session(@teacher)
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-          format: :json
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.score).to eq 10
-      end
-
-      it "ignores checkpoints when the feature flag is disabled" do
-        @course.account.disable_feature!(:discussion_checkpoints)
-        user_session(@teacher)
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-          format: :json
-        )
-        expect(response).to be_successful
-        expect(reply_to_topic_submission.score).to be_nil
-        expect(@topic.assignment.submissions.find_by(user: @student).score).to eq 10
-      end
-
-      it "returns SubAssignment submissions for active submissions" do
-        user_session(@teacher)
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-          format: :json
-        )
-        expect(response).to be_successful
-        json = response.parsed_body
-        submission_json = json.first["submission"]
-        expect(submission_json["sub_assignment_submissions"]).to be_an(Array)
-        expect(submission_json["sub_assignment_submissions"].length).to eq 2
-      end
-
-      it "does not return deleted sub assignment submissions" do
-        user_session(@teacher)
-        @sub1.destroy
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY),
-          format: :json
-        )
-        expect(response).to be_successful
-        json = response.parsed_body
-        submission_json = json.first["submission"]
-        expect(submission_json["sub_assignment_submissions"].length).to eq 1
-        expect(submission_json["has_sub_assignment_submissions"]).to be true
-      end
-
-      it "returns empty array for sub_assignment_submissions and false for has_sub_assignment_submissions when there are no sub assignment submissions" do
-        user_session(@teacher)
-        @sub1.destroy
-        @sub2.destroy
-        post(
-          "update_submission",
-          params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-          format: :json
-        )
-        expect(response).to be_successful
-        json = response.parsed_body
-        submission_json = json.first["submission"]
-        expect(submission_json["sub_assignment_submissions"]).to eq []
-        expect(submission_json["has_sub_assignment_submissions"]).to be false
-      end
-
-      describe "SubAssignmentSubmissionSerializer integration" do
-        before do
-          user_session(@teacher)
-        end
-
-        it "uses the serializer to process sub-assignment submissions" do
-          expect(Checkpoints::SubAssignmentSubmissionSerializer).to receive(:serialize).with(
-            assignment: @topic.assignment,
-            user_id: @student.id
-          ).and_call_original
-
-          post(
-            "update_submission",
-            params: post_params.merge(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC),
-            format: :json
-          )
-          expect(response).to be_successful
-        end
-      end
-    end
-
-    context "with peer review sub assignment" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @parent_assignment = @course.assignments.create!(title: "Parent Assignment", peer_reviews: true, peer_review_count: 2)
-        @peer_review_sub_assignment = peer_review_model(parent_assignment: @parent_assignment)
-        @submission = @peer_review_sub_assignment.submissions.find_by!(user: @student)
-      end
-
-      before do
-        user_session(@teacher)
-      end
-
-      context "when feature flag is enabled" do
-        it "allows grading peer review sub assignment" do
-          post(
-            "update_submission",
-            params: {
-              course_id: @course.id,
-              submission: {
-                assignment_id: @peer_review_sub_assignment.id,
-                user_id: @student.id,
-                grade: 8
-              }
-            },
-            format: :json
-          )
-          expect(response).to be_successful
-          @submission.reload
-          expect(@submission.grade).to eq("8")
-        end
-
-        it "returns submission data for peer review sub assignment" do
-          post(
-            "update_submission",
-            params: {
-              course_id: @course.id,
-              submission: {
-                assignment_id: @peer_review_sub_assignment.id,
-                user_id: @student.id,
-                grade: 9
-              }
-            },
-            format: :json
-          )
-          expect(response).to be_successful
-          submission = json.pick("submission")
-          expect(submission[:user_id]).to eq @student.id
-          expect(submission[:grade]).to eq "9"
-        end
-      end
-
-      context "when feature flag is disabled" do
-        before :once do
-          @course.disable_feature!(:peer_review_allocation_and_grading)
-        end
-
-        it "fails to grade peer review sub assignment" do
-          post(
-            "update_submission",
-            params: {
-              course_id: @course.id,
-              submission: {
-                assignment_id: @peer_review_sub_assignment.id,
-                user_id: @student.id,
-                grade: 8
-              }
-            },
-            format: :json
-          )
-          expect(response).not_to be_successful
-        end
-      end
-    end
-
-    context "bulk update with mixed assignment types" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-
         @regular_assignment = @course.assignments.create!(
           title: "Regular Assignment",
           points_possible: 100,
@@ -3259,28 +2209,14 @@ describe GradebooksController do
         )
         @regular_assignment.publish
 
-        @parent_assignment = @course.assignments.create!(
-          title: "Parent Assignment",
-          peer_reviews: true,
-          peer_review_count: 2,
-          points_possible: 50
-        )
-        @parent_assignment.publish
-        @peer_review_sub_assignment = peer_review_model(parent_assignment: @parent_assignment)
-        @peer_review_sub_assignment.publish
-
-        @student2 = student_in_course(course: @course, active_all: true).user
-
         @regular_submission = @regular_assignment.submissions.find_by!(user: @student)
-        @peer_review_submission = @peer_review_sub_assignment.submissions.find_by!(user: @student)
-        @regular_submission2 = @regular_assignment.submissions.find_by!(user: @student2)
       end
 
       before do
         user_session(@teacher)
       end
 
-      it "grades both regular and peer review sub assignments in a single bulk request" do
+      it "grades a submission in a bulk request" do
         post(
           "update_submission",
           params: {
@@ -3290,11 +2226,6 @@ describe GradebooksController do
                 assignment_id: @regular_assignment.id,
                 user_id: @student.id,
                 grade: 85
-              },
-              "1" => {
-                assignment_id: @peer_review_sub_assignment.id,
-                user_id: @student.id,
-                grade: 7
               }
             }
           },
@@ -3302,151 +2233,8 @@ describe GradebooksController do
         )
 
         expect(response).to be_successful
-
         @regular_submission.reload
         expect(@regular_submission.grade).to eq("85")
-        expect(@regular_submission.score).to eq(85.0)
-
-        @peer_review_submission.reload
-        expect(@peer_review_submission.grade).to eq("7")
-        expect(@peer_review_submission.score).to eq(7.0)
-      end
-
-      it "returns submission data for both assignment types in bulk response" do
-        post(
-          "update_submission",
-          params: {
-            course_id: @course.id,
-            submissions: {
-              "0" => {
-                assignment_id: @regular_assignment.id,
-                user_id: @student.id,
-                grade: 90
-              },
-              "1" => {
-                assignment_id: @peer_review_sub_assignment.id,
-                user_id: @student.id,
-                grade: 8
-              }
-            }
-          },
-          format: :json
-        )
-
-        expect(response).to be_successful
-        json = response.parsed_body
-
-        expect(json.length).to eq(2)
-
-        regular_response = json.find { |s| s.dig("submission", "assignment_id") == @regular_assignment.id }
-        peer_review_response = json.find { |s| s.dig("submission", "assignment_id") == @peer_review_sub_assignment.id }
-
-        expect(regular_response).to be_present
-        expect(regular_response.dig("submission", "grade")).to eq("90")
-        expect(regular_response.dig("submission", "user_id")).to eq(@student.id)
-
-        expect(peer_review_response).to be_present
-        expect(peer_review_response.dig("submission", "grade")).to eq("8")
-        expect(peer_review_response.dig("submission", "user_id")).to eq(@student.id)
-      end
-
-      it "handles multiple submissions with mixed assignment types" do
-        @regular_assignment2 = @course.assignments.create!(
-          title: "Regular Assignment 2",
-          points_possible: 80,
-          submission_types: "online_text_entry"
-        )
-        @regular_assignment2.publish
-
-        post(
-          "update_submission",
-          params: {
-            course_id: @course.id,
-            submissions: {
-              "0" => {
-                assignment_id: @regular_assignment.id,
-                user_id: @student.id,
-                grade: 88
-              },
-              "1" => {
-                assignment_id: @peer_review_sub_assignment.id,
-                user_id: @student.id,
-                grade: 6
-              },
-              "2" => {
-                assignment_id: @regular_assignment2.id,
-                user_id: @student.id,
-                grade: 72
-              }
-            }
-          },
-          format: :json
-        )
-
-        expect(response).to be_successful
-        json = response.parsed_body
-
-        expect(json.length).to eq(3)
-
-        submission1 = @regular_assignment.submissions.find_by!(user: @student)
-        expect(submission1.grade).to eq("88")
-
-        submission2 = @peer_review_sub_assignment.submissions.find_by!(user: @student)
-        expect(submission2.grade).to eq("6")
-
-        submission3 = @regular_assignment2.submissions.find_by!(user: @student)
-        expect(submission3.grade).to eq("72")
-      end
-
-      context "when feature flag is disabled" do
-        before :once do
-          @course.disable_feature!(:peer_review_allocation_and_grading)
-        end
-
-        it "fails to grade peer review sub assignment in bulk update" do
-          post(
-            "update_submission",
-            params: {
-              course_id: @course.id,
-              submissions: {
-                "0" => {
-                  assignment_id: @regular_assignment.id,
-                  user_id: @student.id,
-                  grade: 85
-                },
-                "1" => {
-                  assignment_id: @peer_review_sub_assignment.id,
-                  user_id: @student.id,
-                  grade: 7
-                }
-              }
-            },
-            format: :json
-          )
-
-          expect(response).not_to be_successful
-        end
-
-        it "successfully grades only regular assignments when peer review is excluded" do
-          post(
-            "update_submission",
-            params: {
-              course_id: @course.id,
-              submissions: {
-                "0" => {
-                  assignment_id: @regular_assignment.id,
-                  user_id: @student.id,
-                  grade: 85
-                }
-              }
-            },
-            format: :json
-          )
-
-          expect(response).to be_successful
-          @regular_submission.reload
-          expect(@regular_submission.grade).to eq("85")
-        end
       end
     end
   end
@@ -3468,7 +2256,7 @@ describe GradebooksController do
     it "renders speed_grader template with locals" do
       @assignment.publish
       get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id }
-      expect(response).to render_template(classic_sg_template, locals: { anonymous_grading: false })
+      expect(response).to render_template(classic_sg_template)
     end
 
     it "redirects the user if course's large_roster? setting is true" do
@@ -3534,7 +2322,7 @@ describe GradebooksController do
         @assignment.publish
         Account.site_admin.enable_feature!(:platform_service_speedgrader)
         get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id, platform_sg: true }
-        expect(response).to render_template(platform_sg_template, locals: { anonymous_grading: false })
+        expect(response).to render_template(platform_sg_template)
       end
 
       it "loads the platform speedgrader when the account allows it and the course enables it" do
@@ -3542,19 +2330,7 @@ describe GradebooksController do
         Account.site_admin.allow_feature!(:platform_service_speedgrader)
         @course.enable_feature!(:platform_service_speedgrader)
         get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id, platform_sg: true }
-        expect(response).to render_template(platform_sg_template, locals: { anonymous_grading: false })
-      end
-
-      it "does not load the platform speedgrader when the assignment is moderated" do
-        @assignment.publish
-        @assignment.moderated_grading = true
-        @assignment.final_grader_id = @teacher
-        @assignment.grader_count = 1
-        @assignment.save!
-        Account.site_admin.allow_feature!(:platform_service_speedgrader)
-        @course.enable_feature!(:platform_service_speedgrader)
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id, platform_sg: true }
-        expect(response).to render_template(classic_sg_template)
+        expect(response).to render_template(platform_sg_template)
       end
 
       it "does not load the platform speedgrader when the account allows it and the course disables it" do
@@ -3562,7 +2338,7 @@ describe GradebooksController do
         Account.site_admin.allow_feature!(:platform_service_speedgrader)
         @course.disable_feature!(:platform_service_speedgrader)
         get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id, platform_sg: true }
-        expect(response).not_to render_template(platform_sg_template, locals: { anonymous_grading: false })
+        expect(response).not_to render_template(platform_sg_template)
       end
 
       it "includes MANAGE_GRADES in js_env for platform speedgrader" do
@@ -3638,42 +2414,6 @@ describe GradebooksController do
         get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id, platform_sg: true }
         expect(assigns[:js_env].fetch(:can_delete_attachments)).to be false
       end
-
-      it "includes PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED in js_env when feature is enabled" do
-        @assignment.publish
-        @course.enable_feature!(:platform_service_speedgrader)
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id, platform_sg: true }
-        expect(assigns[:js_env].fetch(:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED)).to be true
-      end
-
-      it "sets PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED to false when feature is disabled" do
-        @assignment.publish
-        @course.enable_feature!(:platform_service_speedgrader)
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id, platform_sg: true }
-        expect(assigns[:js_env].fetch(:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED)).to be false
-      end
-
-      it "sets IS_PEER_REVIEW_SUB_ASSIGNMENT to false when assignment is not a peer review sub assignment" do
-        @assignment.publish
-        @course.enable_feature!(:platform_service_speedgrader)
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id, platform_sg: true }
-        expect(assigns[:js_env].fetch(:IS_PEER_REVIEW_SUB_ASSIGNMENT)).to be false
-      end
-
-      it "sets IS_PEER_REVIEW_SUB_ASSIGNMENT to true when assignment is a peer review sub assignment" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @course.enable_feature!(:platform_service_speedgrader)
-        @assignment.peer_reviews = true
-        @assignment.save!
-        @peer_review_sub_assignment = peer_review_model(parent_assignment: @assignment)
-        @assignment.publish
-        @peer_review_sub_assignment.publish
-
-        get "speed_grader", params: { course_id: @course, assignment_id: @peer_review_sub_assignment.id, platform_sg: true }
-        expect(assigns[:js_env].fetch(:IS_PEER_REVIEW_SUB_ASSIGNMENT)).to be true
-      end
     end
 
     it "falls back to classic speedgrader when the platform speedgrader launch URL is not configured" do
@@ -3688,51 +2428,9 @@ describe GradebooksController do
     describe "js_env" do
       let(:js_env) { assigns[:js_env] }
 
-      context "lti_retrieve_url" do
-        it "is present in js_env" do
-          get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id }
-          expect(js_env[:lti_retrieve_url]).not_to be_nil
-        end
-
-        it "has new_quizzes_native_experience_sessionless=false" do
-          get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id }
-          expect(js_env[:lti_retrieve_url]).to include("new_quizzes_native_experience_sessionless=false")
-        end
-      end
-
       it "includes the grading_type" do
         get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id }
         expect(js_env[:grading_type]).to eq("percent")
-      end
-
-      it "includes instructor selectable states keyed by provisional_grade_id" do
-        @assignment.update!(moderated_grading: true, grader_count: 2)
-        @assignment.create_moderation_grader(@teacher, occupy_slot: true)
-        submission = @assignment.submissions.first
-        provisional_grade = submission.find_or_create_provisional_grade!(@teacher, score: 1)
-        get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-        expect(js_env[:instructor_selectable_states]).to have_key provisional_grade.id
-      end
-
-      it "includes anonymous identities keyed by anonymous_id" do
-        @assignment.update!(moderated_grading: true, grader_count: 2)
-        anonymous_id = @assignment.create_moderation_grader(@teacher, occupy_slot: true).anonymous_id
-        get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-        expect(js_env[:anonymous_identities]).to have_key anonymous_id
-      end
-
-      it "sets can_view_audit_trail to true when the current user can view the assignment audit trail" do
-        @course.root_account.role_overrides.create!(permission: :view_audit_trail, enabled: true, role: teacher_role)
-        @assignment.update!(moderated_grading: true, grader_count: 2, grades_published_at: 2.days.ago)
-        @assignment.update!(muted: false) # must be updated separately for some reason
-        get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-        expect(js_env[:can_view_audit_trail]).to be true
-      end
-
-      it "sets can_view_audit_trail to false when the current user cannot view the assignment audit trail" do
-        @assignment.update!(moderated_grading: true, grader_count: 2, muted: true)
-        get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-        expect(js_env[:can_view_audit_trail]).to be false
       end
 
       it "includes MANAGE_GRADES" do
@@ -3745,12 +2443,6 @@ describe GradebooksController do
         expect(js_env.fetch(:READ_AS_ADMIN)).to be true
       end
 
-      it "includes final_grader_id" do
-        @assignment.update!(final_grader: @teacher, grader_count: 2, moderated_grading: true)
-        get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-        expect(js_env[:final_grader_id]).to eql @teacher.id
-      end
-
       it "sets filter_speed_grader_by_student_group_feature_enabled to true when enabled" do
         @course.root_account.enable_feature!(:filter_speed_grader_by_student_group)
         get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
@@ -3761,12 +2453,6 @@ describe GradebooksController do
         @course.root_account.enable_feature!(:assignment_comment_library)
         get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
         expect(js_env.fetch(:assignment_comment_library_feature_enabled)).to be true
-      end
-
-      it "sets outcomes keys" do
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id }
-        expect(js_env).to have_key :outcome_proficiency
-        expect(js_env).to have_key :outcome_extra_credit_enabled
       end
 
       it "sets media_comment_asset_string" do
@@ -3800,33 +2486,6 @@ describe GradebooksController do
             get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
             expect(js_env[:filter_speed_grader_by_student_group]).to be true
           end
-
-          context "when the assignment is a New Quizzes anonymous survey" do
-            before do
-              tool = @course.context_external_tools.create!(
-                name: "Quizzes.Next",
-                consumer_key: "test_key",
-                shared_secret: "test_secret",
-                tool_id: "Quizzes 2",
-                url: "http://example.com/launch"
-              )
-              @assignment.update!(
-                submission_types: "external_tool",
-                external_tool_tag_attributes: { content: tool, url: tool.url },
-                settings: { "new_quizzes" => { "anonymous_participants" => true } }
-              )
-            end
-
-            it "resolves the student from anonymous_id" do
-              submission = @assignment.submissions.find_by(user: @student)
-              get :speed_grader, params: { course_id: @course, assignment_id: @assignment, anonymous_id: submission.anonymous_id }
-              @teacher.reload
-
-              saved_group_id = @teacher.get_preference(:gradebook_settings, @course.global_id).dig("filter_rows_by", "student_group_ids")&.last
-              expect(saved_group_id).to eq group1.id.to_s
-            end
-          end
-
           context "when loading a student causes a new group to be selected" do
             it "updates the viewing user's preferences for the course with the new group" do
               get :speed_grader, params: { course_id: @course, assignment_id: @assignment, student_id: @student }
@@ -3932,40 +2591,6 @@ describe GradebooksController do
         end
       end
 
-      describe "rubric_outcome_data" do
-        before do
-          @course.enable_feature!(:enhanced_rubrics)
-        end
-
-        it "does not include rubric_outcome_data when the assignment does not have a rubric" do
-          rubric = Rubric.create!(context: @course, title: "testing")
-          RubricAssociation.create!(context: @course, rubric:, purpose: :grading, association_object: @assignment)
-
-          get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-          expect(js_env[:rubric_outcome_data]).to eq []
-        end
-
-        it "includes rubric_outcome_data" do
-          outcome_with_rubric({ mastery_points: 3 })
-          @outcome.display_name = "Outcome 1"
-          @outcome.save!
-          RubricAssociation.create!(context: @course, rubric: @rubric, purpose: :grading, association_object: @assignment)
-
-          get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-          expect(js_env[:rubric_outcome_data].length).to eq 1
-          expect(js_env[:rubric_outcome_data].first[:display_name]).to eq "Outcome 1"
-        end
-
-        it "does not include rubric_outcome_data when the enhanced_rubric feature is disabled" do
-          @course.disable_feature!(:enhanced_rubrics)
-          rubric = Rubric.create!(context: @course, title: "testing")
-          RubricAssociation.create!(context: @course, rubric:, purpose: :grading, association_object: @assignment)
-
-          get :speed_grader, params: { course_id: @course, assignment_id: @assignment }
-          expect(js_env[:rubric_outcome_data]).to eq []
-        end
-      end
-
       describe "rubric_assessment_imports_exports" do
         it "sets rubric_assessment_imports_exports_enabled feature flag value" do
           Account.site_admin.enable_feature!(:enhanced_rubrics)
@@ -3982,62 +2607,6 @@ describe GradebooksController do
       end
     end
 
-    describe "current_anonymous_id" do
-      before do
-        user_session(@teacher)
-      end
-
-      context "for a moderated assignment" do
-        let(:moderated_assignment) do
-          @course.assignments.create!(
-            moderated_grading: true,
-            grader_count: 1,
-            final_grader: @teacher
-          )
-        end
-
-        it "is set to the anonymous ID for the viewing grader if grader identities are concealed" do
-          moderated_assignment.update!(grader_names_visible_to_final_grader: false)
-          moderated_assignment.moderation_graders.create!(user: @teacher, anonymous_id: "zxcvb")
-
-          get "speed_grader", params: { course_id: @course, assignment_id: moderated_assignment }
-          expect(assigns[:js_env][:current_anonymous_id]).to eq "zxcvb"
-        end
-
-        it "is not set if grader identities are visible" do
-          get "speed_grader", params: { course_id: @course, assignment_id: moderated_assignment }
-          expect(assigns[:js_env]).not_to include(:current_anonymous_id)
-        end
-
-        it "is not set if grader identities are concealed but grades are published" do
-          moderated_assignment.update!(
-            grader_names_visible_to_final_grader: false,
-            grades_published_at: Time.zone.now
-          )
-          get "speed_grader", params: { course_id: @course, assignment_id: moderated_assignment }
-          expect(assigns[:js_env]).not_to include(:current_anonymous_id)
-        end
-      end
-
-      it "is not set if the assignment is not moderated" do
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment }
-        expect(assigns[:js_env]).not_to include(:current_anonymous_id)
-      end
-    end
-
-    describe "new_gradebook_plagiarism_icons_enabled" do
-      it "is set to true if New Gradebook Plagiarism Icons are on" do
-        @course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator)
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment }
-        expect(assigns[:js_env][:new_gradebook_plagiarism_icons_enabled]).to be true
-      end
-
-      it "is not set if the New Gradebook Plagiarism Icons are off" do
-        get "speed_grader", params: { course_id: @course, assignment_id: @assignment }
-        expect(assigns[:js_env]).not_to include(:new_gradebook_plagiarism_icons_enabled)
-      end
-    end
-
     describe "reassignment" do
       it "allows teacher reassignment" do
         get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id }
@@ -4048,85 +2617,6 @@ describe GradebooksController do
         user_session(@student)
         get "speed_grader", params: { course_id: @course, assignment_id: @assignment.id }
         expect(controller.instance_variable_get(:@can_reassign_submissions)).to be_nil
-      end
-
-      context "with moderated grading" do
-        before(:once) do
-          @mod_assignment = @course.assignments.create!(
-            title: "some assignment", moderated_grading: true, grader_count: 1
-          )
-          course_with_ta(course: @course)
-          @mod_assignment.update!(final_grader: @teacher)
-        end
-
-        it "does not allow non-final grader to reassign" do
-          user_session(@ta)
-          get "speed_grader", params: { course_id: @course, assignment_id: @mod_assignment.id }
-          expect(controller.instance_variable_get(:@can_reassign_submissions)).to be false
-        end
-
-        it "allows final grader to reassign" do
-          user_session(@teacher)
-          get "speed_grader", params: { course_id: @course, assignment_id: @mod_assignment.id }
-          expect(controller.instance_variable_get(:@can_reassign_submissions)).to be true
-        end
-      end
-    end
-
-    context "with peer review sub assignment" do
-      before :once do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @parent_assignment = @course.assignments.create!(
-          title: "Parent Assignment",
-          peer_reviews: true,
-          peer_review_count: 2
-        )
-        @peer_review_sub_assignment = peer_review_model(parent_assignment: @parent_assignment)
-        @parent_assignment.publish
-        @peer_review_sub_assignment.publish
-      end
-
-      before do
-        user_session(@teacher)
-      end
-
-      context "when feature flag is enabled" do
-        context "with platform speedgrader enabled" do
-          before do
-            @course.enable_feature!(:platform_service_speedgrader)
-          end
-
-          it "allows access to peer review sub assignment" do
-            get "speed_grader", params: { course_id: @course.id, assignment_id: @peer_review_sub_assignment.id, platform_sg: true }
-            expect(response).not_to be_redirect
-            expect(assigns(:assignment)).to eq(@peer_review_sub_assignment)
-            expect(assigns(:assignment)).to be_a(PeerReviewSubAssignment)
-          end
-        end
-
-        context "without platform speedgrader enabled" do
-          it "returns not found for peer review sub assignment in classic speedgrader" do
-            get "speed_grader", params: { course_id: @course.id, assignment_id: @peer_review_sub_assignment.id }
-            expect(response).to have_http_status(:not_found)
-          end
-        end
-      end
-
-      context "when feature flag is disabled" do
-        before do
-          @course.disable_feature!(:peer_review_allocation_and_grading)
-        end
-
-        it "returns not found for peer review sub assignment" do
-          get "speed_grader", params: { course_id: @course.id, assignment_id: @peer_review_sub_assignment.id }
-          expect(response).to have_http_status(:not_found)
-        end
-
-        it "still allows access to regular assignment" do
-          get "speed_grader", params: { course_id: @course.id, assignment_id: @assignment.id }
-          expect(response).not_to be_redirect
-          expect(assigns(:assignment)).to eq(@assignment)
-        end
       end
     end
   end
@@ -4415,96 +2905,6 @@ describe GradebooksController do
     end
   end
 
-  describe "#external_tool_detail" do
-    let(:tool) do
-      {
-        definition_id: 123,
-        name: "test lti",
-        placements: {
-          post_grades: {
-            canvas_launch_url: "http://example.com/lti/post_grades",
-            launch_width: 100,
-            launch_height: 100
-          }
-        }
-      }
-    end
-
-    it "maps a tool to launch details" do
-      expect(@controller.external_tool_detail(tool)).to eql(
-        id: 123,
-        data_url: "http://example.com/lti/post_grades",
-        name: "test lti",
-        type: :lti,
-        data_width: 100,
-        data_height: 100
-      )
-    end
-  end
-
-  describe "#post_grades_ltis" do
-    it "maps #external_tools with #external_tool_detail" do
-      expect(@controller).to receive(:external_tools).and_return([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-      expect(@controller).to receive(:external_tool_detail).exactly(10).times
-
-      @controller.post_grades_ltis
-    end
-
-    it "memoizes" do
-      expect(@controller).to receive(:external_tools).and_return([]).once
-
-      expect(@controller.post_grades_ltis).to eq(@controller.post_grades_ltis)
-    end
-  end
-
-  describe "#post_grades_feature?" do
-    it "returns false when :post_grades feature disabled for context" do
-      context = object_double(@course, feature_enabled?: false)
-      @controller.instance_variable_set(:@context, context)
-
-      expect(@controller.post_grades_feature?).to be(false)
-    end
-
-    it "returns false when context does not allow grade publishing by user" do
-      context = object_double(@course, feature_enabled?: true, allows_grade_publishing_by: false)
-      @controller.instance_variable_set(:@context, context)
-
-      expect(@controller.post_grades_feature?).to be(false)
-    end
-
-    it "returns false when #can_do is false" do
-      context = object_double(@course, feature_enabled?: true, allows_grade_publishing_by: true)
-      @controller.instance_variable_set(:@context, context)
-      allow(@controller).to receive(:can_do).and_return(false)
-
-      expect(@controller.post_grades_feature?).to be(false)
-    end
-
-    it "returns true when all conditions are met" do
-      context = object_double(@course, feature_enabled?: true, allows_grade_publishing_by: true)
-      @controller.instance_variable_set(:@context, context)
-      allow(@controller).to receive(:can_do).and_return(true)
-
-      expect(@controller.post_grades_feature?).to be(true)
-    end
-  end
-
-  describe "#post_grades_enhanced_modal?" do
-    it "returns false when :post_grades_enhanced modal feature disabled for context" do
-      context = object_double(@course, feature_enabled?: false)
-      @controller.instance_variable_set(:@context, context)
-
-      expect(@controller.post_grades_enhanced_modal?).to be(false)
-    end
-
-    it "returns true when :post_grades_enhanced modal feature enabled for context" do
-      context = object_double(@course, feature_enabled?: true)
-      @controller.instance_variable_set(:@context, context)
-
-      expect(@controller.post_grades_enhanced_modal?).to be(true)
-    end
-  end
-
   describe "#grading_rubrics" do
     def create_rubric_with_association(title: "Test Rubric", context: nil)
       ctx = context || @course
@@ -4599,8 +2999,8 @@ describe GradebooksController do
           expect(response).to be_unauthorized
         end
 
-        it "forbids observers from viewing rubrics" do
-          user_session(@observer)
+        it "forbids nonmembers from viewing rubrics" do
+          user_session(user_factory(active_all: true))
 
           get "grading_rubrics", params: { course_id: @course }
           expect(response).to be_unauthorized

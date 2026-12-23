@@ -194,8 +194,6 @@ module FilesCommon
     when :quiz
       fj("[role=tabpanel] button:contains('#{filename}')").click
       f(".save_quiz_button").click
-    when :discussion
-      f("#edit_discussion_form_buttons .btn-primary").click
     when :wiki_page
       f(".btn-primary.submit").click
     else

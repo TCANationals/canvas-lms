@@ -17,8 +17,8 @@
  */
 
 import IntlPolyfills from '../IntlPolyfills'
-import type {Capability} from '@instructure/updown'
-import {oncePerPage} from '@instructure/updown'
+import type {Capability} from '../../lifecycle'
+import {oncePerPage} from '../../lifecycle'
 import {registerTranslations} from '@canvas/i18n'
 import {initI18next, loadI18nextTranslations} from '@canvas/i18next'
 import doFetchApi from '@canvas/do-fetch-api-effect'

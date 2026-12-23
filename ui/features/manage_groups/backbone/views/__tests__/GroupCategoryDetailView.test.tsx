@@ -47,7 +47,6 @@ describe('GroupCategoryDetailView', () => {
     // @ts-expect-error - Legacy Backbone typing
     model.unassignedUsers = () => unassignedUsers
     model.progressModel = new Model()
-    model.canMessageUnassignedMembers = vi.fn(() => false)
     model.canAssignUnassignedMembers = vi.fn(() => false)
     model.isLocked = vi.fn(() => false)
     model.downloadGroupCategoryRosterCSVPath = vi.fn(() => '/api/v1/group_categories/123/export')

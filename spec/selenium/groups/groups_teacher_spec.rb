@@ -162,13 +162,6 @@ describe "new groups" do
       expect(f(".group-summary")).to include_text("0 students")
     end
 
-    it "does not allow teachers to see sections specific dropdown on announcement page" do
-      skip "Will be fixed in VICE-5634 2025-11-11"
-      group_test_setup
-      get "/groups/#{@testgroup.first.id}/discussion_topics/new?is_announcement=true"
-      expect(f("#sections_autocomplete_root").text).to eq ""
-    end
-
     it "allows teachers to make a student a group leader", priority: "1" do
       group_test_setup
       add_user_to_group(@students.first, @testgroup[0])
@@ -191,20 +184,6 @@ describe "new groups" do
       expect(f(".span3.ellipsis.group-leader")).to include_text(@students.first.name)
 
       check_element_has_focus f("[data-userid='#{@students.first.id}']")
-    end
-
-    it "allows teachers to message unassigned students" do
-      group_test_setup
-
-      get "/courses/#{@course.id}/groups"
-      f(".icon-more").click
-      wait_for_animations
-      f(".message-all-unassigned").click
-      replace_content(f("#message_all_unassigned"), "blah blah blah students")
-      f('button[type="submit"]').click
-      wait_for_ajaximations
-
-      expect(@course).to eq Conversation.last.context
     end
 
     it "allows a teacher to set up a group set with member limits", priority: "1" do

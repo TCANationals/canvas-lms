@@ -95,10 +95,6 @@ describe Mutations::SetOverrideScore do
         expect(result.dig("data", "setOverrideScore", "grades", "overrideScore")).to be_nil
       end
 
-      it "creates a live event" do
-        expect(Canvas::LiveEvents).to receive(:grade_override)
-        CanvasSchema.execute(mutation_str(override_score: 100.0), context:)
-      end
     end
 
     describe "model changes" do

@@ -34,15 +34,12 @@ module Canvas
                       global_navigation
                       feature_flags
                       brand_config
-                      default_locale
-                      resolved_outcome_proficiency
-                      resolved_outcome_calculation_method],
-      "Course" => %w[account_associations conditional_release],
-      "User" => %w[enrollments groups account_users todo_list submissions user_services k5_user potential_unread_submission_ids],
-      "AbstractAssignment" => %w[availability conditional_release needs_grading],
-      "Assignment" => %w[availability conditional_release needs_grading],
+                      default_locale],
+      "Course" => %w[account_associations],
+      "User" => %w[enrollments groups account_users todo_list submissions k5_user potential_unread_submission_ids],
+      "AbstractAssignment" => %w[availability needs_grading],
+      "Assignment" => %w[availability needs_grading],
       "Quizzes::Quiz" => %w[availability],
-      "DiscussionTopic" => %w[availability],
       "WikiPage" => %w[availability],
       "ContextModule" => %w[availability]
     }.freeze

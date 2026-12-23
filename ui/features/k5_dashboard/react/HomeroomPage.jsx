@@ -30,7 +30,6 @@ import {Tooltip} from '@instructure/ui-tooltip'
 
 import K5DashboardCard, {CARD_SIZE_PX} from './K5DashboardCard'
 import {createDashboardCards} from '@canvas/dashboard-card'
-import HomeroomAnnouncementsLayout from './HomeroomAnnouncementsLayout'
 import LoadingSkeleton from '@canvas/k5/react/LoadingSkeleton'
 import LoadingWrapper from '@canvas/k5/react/LoadingWrapper'
 import {CreateCourseModal} from '@canvas/create-course-modal/react/CreateCourseModal'
@@ -43,8 +42,6 @@ const HomeroomPage = ({
   createPermission,
   restrictCourseCreation,
   viewableAccountIds,
-  homeroomAnnouncements,
-  loadingAnnouncements,
   visible,
   loadingCards,
 }) => {
@@ -93,10 +90,6 @@ const HomeroomPage = ({
       aria-hidden={!visible}
     >
       <View as="section">
-        <HomeroomAnnouncementsLayout
-          homeroomAnnouncements={homeroomAnnouncements}
-          loading={loadingAnnouncements}
-        />
       </View>
       <View as="section">
         <Flex alignItems="center" justifyItems="space-between" margin="small 0 0 0">
@@ -149,8 +142,6 @@ HomeroomPage.propTypes = {
   createPermission: PropTypes.oneOf(['admin', 'teacher', 'student', 'no_enrollments']),
   restrictCourseCreation: PropTypes.bool.isRequired,
   viewableAccountIds: PropTypes.arrayOf(PropTypes.string),
-  homeroomAnnouncements: PropTypes.array.isRequired,
-  loadingAnnouncements: PropTypes.bool.isRequired,
   visible: PropTypes.bool.isRequired,
   loadingCards: PropTypes.bool.isRequired,
 }

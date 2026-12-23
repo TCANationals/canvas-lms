@@ -23,6 +23,7 @@ import userEvent from '@testing-library/user-event'
 import GradingResults, {type GradingResultsComponentProps} from '..'
 import {defaultStudentSubmissions, defaultAssignment, gradingResultsDefaultProps} from './fixtures'
 import {executeApiRequest} from '@canvas/do-fetch-api-effect/apiRequest'
+import {FetchApiError} from '@canvas/do-fetch-api-effect'
 import type {AssignmentConnection, GradebookUserSubmissionDetails} from '../../../../types'
 import {setupCanvasQueries} from '../../__tests__/fixtures'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
@@ -172,10 +173,10 @@ describe('Grading Results Tests', () => {
       expect(getByTestId('submission_details_grade_select')).toHaveValue('Excused')
       expect(getByTestId('submission_details_grade_out_of_text')).toHaveTextContent('Excused')
     })
-    it('there is a grade submission api request when a pass fail option is selected in the main grade page and blurred', async () => {
+    it('submits the displayed revision with a pass/fail grade on blur', async () => {
       const props = {
         ...gradingResultsDefaultProps,
-        studentSubmissions: [modifiedDefaultStudentSubmissions],
+        studentSubmissions: [{...modifiedDefaultStudentSubmissions, gradingRevision: 'r1'}],
         assignment: modifiedDefaultAssignments,
       }
       const {getByTestId} = renderGradingResults(props)
@@ -192,6 +193,7 @@ describe('Grading Results Tests', () => {
       expect(executeApiRequest).toHaveBeenCalledWith({
         body: {
           originator: 'individual_gradebook',
+          grading_revision: 'r1',
           submission: {
             posted_grade: 'complete',
           },
@@ -200,57 +202,29 @@ describe('Grading Results Tests', () => {
         path: 'testUrl',
       })
     })
-    it('makes the correct API call when submitting a grade from the modal', () => {
-      // Reset the mock to ensure it's clean for this test
-      const mockApiRequest = executeApiRequest as any
-      mockApiRequest.mockClear()
-      mockApiRequest.mockImplementation(() => Promise.resolve({}))
-
-      // Create a submission with a complete grade already set
-      const props = {
+    it('retains a conflicting grade from the details modal without marking it saved', async () => {
+      const onSubmissionSaved = vi.fn()
+      const {getByTestId} = renderGradingResults({
         ...gradingResultsDefaultProps,
-        studentSubmissions: [
-          {
-            ...modifiedDefaultStudentSubmissions,
-            enteredGrade: 'complete',
-            enteredScore: 10,
-            score: 10,
-            grade: 'complete',
-          },
-        ],
+        studentSubmissions: [{...modifiedDefaultStudentSubmissions, gradingRevision: 'r1'}],
         assignment: modifiedDefaultAssignments,
-        // Mock the onSubmissionSaved callback to directly trigger the API call
-        onSubmissionSaved: () => {
-          executeApiRequest({
-            body: {
-              originator: 'individual_gradebook',
-              submission: {
-                posted_grade: 'complete',
-              },
-            },
-            method: 'PUT',
-            path: 'testUrl',
-          })
-        },
-      }
-
-      renderGradingResults(props)
-
-      // Call the mocked onSubmissionSaved function directly
-      props.onSubmissionSaved()
-
-      // Verify the API request parameters
-      expect(executeApiRequest).toHaveBeenCalledWith({
-        body: {
-          originator: 'individual_gradebook',
-          submission: {
-            posted_grade: 'complete',
-          },
-        },
-        method: 'PUT',
-        path: 'testUrl',
+        onSubmissionSaved,
       })
+      await user.click(getByTestId('submission-details-button'))
+      await user.click(await screen.findByTestId('submission_details_grade_select'))
+      await user.click(await screen.findByRole('option', {name: 'Complete'}))
+      vi.mocked(executeApiRequest).mockRejectedValueOnce(
+        new FetchApiError(
+          'Conflict',
+          new Response(JSON.stringify({error: 'stale_grading_revision'}), {status: 409}),
+        ),
+      )
+      await user.click(getByTestId('submission-details-submit-button'))
+      expect(await screen.findByLabelText('Unsaved draft')).toHaveValue('complete')
+      expect(onSubmissionSaved).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', {name: 'Dismiss'}))
     })
+
     it('renders the grade select with the screen reader message', () => {
       const props = {
         ...gradingResultsDefaultProps,

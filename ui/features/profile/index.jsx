@@ -22,7 +22,6 @@ import '@canvas/user-sortable-name'
 import './jquery/communication_channels'
 import React from 'react'
 import {render} from '@canvas/react'
-import GeneratePairingCode from '@canvas/generate-pairing-code'
 import ready from '@instructure/ready'
 import FeatureFlags from '@canvas/feature-flags'
 import {initializeTopNavPortal} from '@canvas/top-navigation/react/TopNavPortal'
@@ -39,11 +38,6 @@ ready(() => {
   const featureFlagContainer = document.querySelector('.feature-flag-wrapper') // there is only one of these
   if (featureFlagContainer) {
     render(<FeatureFlags hiddenFlags={hiddenFlags} disableDefaults={true} />, featureFlagContainer, {sync: true})
-  }
-
-  const pairingCodeContainer = document.querySelector('#pairing-code')
-  if (pairingCodeContainer) {
-    render(<GeneratePairingCode userId={ENV.current_user.id} />, pairingCodeContainer, {sync: true})
   }
 
   const avatarModalMount = document.getElementById('avatar-modal-mount')

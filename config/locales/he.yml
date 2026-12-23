@@ -1352,7 +1352,6 @@ he:
         edit_institution_email: "המשתמשים יכולים לבטל את כתובת הדוא\"ל  שהוקצתה להם ע\"י הארגון"
         enable_alerts: "התראות (בטא)"
         enable_course_catalog: "הצגת רשימה ניתנת לחיפוש של קורסים מחשבון בסיס זה המאפשרים \"הכללת קורס זה באינדקס הקורסים הפתוחים לכל\" "
-        enable_eportfolios: ePortfolios
         enable_profiles: "אפשור פרופילי משתמש"
         enable_turnitin: Turnitin
         enable_user_notes: "יומן פקולטה"
@@ -2001,7 +2000,6 @@ he:
   add_quiz_ip_filter_c7b37dc5: "הוספת כתובת IP למסנן בוחן"
   add_rating_89d7fbde: "הוספת דירוג"
   add_recipient_ff135ed7: "הוספת נמען"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "הוספה, הסרה, או ארגון מחדש של הקבצות בפורטפוליו זה"
   add_review_2fb1590c: "הוספת ביקורת "
   add_role_3dc4d273: "הוספת תפקיד"
   add_rubric_3636d9a6: "הוספת רובריקה"
@@ -6585,7 +6583,6 @@ he:
   create_a_new_module_6f31b0fe: "יצירת מודול חדש"
   create_a_new_user_for_address_7487e9c9: "יצירת משתמש חדש עבור \"%{address}\""
   create_account_263ec6: "יצירת חשבון"
-  create_an_eportfolio_1841e34a: "יצירת ePortfolio"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "יצירת וניהול בחנים וסקרים מקוונים, בין אם להערכה או בלעדיה"
   create_as_many_discussion_topics_as_needed_as_assi_45ec1df: "יצירת נושאי דיון רבים ככל שנחוץ. כמטלות להערכה או כפורום לשיתוף רעיונות ומידע"
   create_assignment_68532ceb: "יצירת משימה"
@@ -6645,7 +6642,6 @@ he:
     copy_course: "העתקת קורס "
     developer_keys: "מפתחות המפתח"
     discussions: דיונים
-    eportfolio_welcome: "ברוכים הבאים ל ePortfolio שלכם"
     error_reports: "דוחות שגויים"
     files: "קבצים "
     grades: "ציונים "
@@ -7974,261 +7970,6 @@ he:
   enter_your_question_text_students_will_see_the_que_f19af9e9: "הזנת מלל שאלתך. תלמידים יראו את השאלה המלווה בתיבת מלל קטנה אליה יקלידו את תשובתם"
   entity_entity_id_not_found_in_federation_name_meta_e622124: "ישות%{entity_id} לא נמצאה ב %{federation_name} מטה-נתונים"
   entity_entity_id_not_found_in_incommon_metadata_2efb5131: "הישות %{entity_id} אינה מופיעה במילון הנתונים המשותף"
-  eportfolio: 
-    buttons: 
-      done_editing: "עריכה נסתיימה"
-      manage_sections: "ניהול הקבצות"
-    confirm_delete_message: "האם את/ה בטוח/ה שברצונך לבטל הודעה זו?"
-    confirm_delete_page: "לבטל את הדף הזה על כל תוכנו?"
-    confirm_delete_section: "למחוק את ההקבצה הזו ואת כל דפיה?"
-    default_description: "זוהי הגשתי %{assignment} עבור  %{course}."
-    eportfolio_settings: "הגדרות  ePortfolio "
-    errors: 
-      compiling: "אירעה שגיאה בעת עיבוד ה eportfolio שלך. יש לנסות שוב מאוחר יותר"
-      missing_file: "אנה בחר קובץ"
-      name_required: "דרוש שם"
-      name_too_long: "שם ארוך מדי"
-      section_name_invalid: "שם הקבצה אינו חוקי"
-      section_name_too_long: "שם הקבצה ארוך מדי"
-      upload_failed: "העלאה נכשלה."
-    first_category: "דף הבית"
-    first_entry: 
-      content: "טרם הוקלד דבר"
-      title: "ברוכים הבאים"
-    links: 
-      manage_pages: "לחץ לעריכה, גרור לסידור מחדש"
-    titles: 
-      add_submission: "הוספת דף להגשה"
-      download_eportfolio: "הורדת  ePortfolio"
-      section_list: "גרור/י כדי לסדר מחדש, הקלק/י כדי לערוך"
-  eportfolio_categories: 
-    default_name: "דף הבא"
-    errors: 
-      missing_page: "לא ניתן למצוא את הדף."
-  eportfolio_category: 
-    default_section: "שם הקבצה"
-  eportfolio_entries: 
-    errors: 
-      not_found: "לא נמצא"
-    notices: 
-      missing_page: "לא ניתן למצוא את הדף."
-  eportfolio_entry: 
-    atom_author: "מופע  ePortfolio"
-    click_through: "יש להקליק כדי לצפות בתוכן הדף"
-    default_content: "טרם התווסף תוכן כלשהו"
-    default_name: "שם דף"
-  eportfolio_settings_75ba1f9a: "הגדרות  ePortfolio "
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "העלאת תמונה\\קובץ"
-        html: "תוכן משולב/HTML"
-        rich_text: "תוכן עשיר"
-        submission: "הגשות קורס"
-    crumb: ePortfolios
-    edit_link_text: "%{edit_icon} עריכת דף זה"
-    eportfolio: 
-      entry_count: 
-        many: "*%{count}* דפים"
-        one: "דף *אחד*"
-        other: "*%{count}* דפים"
-        two: "*%{count}* דפים"
-      updated_at: "עודכן לאחרונה ב %{updated_at}"
-    help_link_text: "%{help_icon} איך אפשר..?"
-    manage_pages_link_text: "ארגון/ניהול דפים"
-    manage_sections_link_text: "ארגון הקבצות"
-    notices: 
-      created: "ePortfolio נוצר בהצלחה"
-      deleted: "ePortfolio בוטל בהצלחה"
-      updated: "ePortfolio עודכן בהצלחה"
-      zipping: "תהליך כווץ הקובץ עדיין מתבצע..."
-    page_list: 
-      buttons: 
-        done_editing: "עריכה נסתיימה"
-      default_page_name: "שם הדף"
-      edit_instructions: "ניתן להקליק על כל שם דף כדי לשנות את שמו, או להקליק ולגרור כדי לסדר מחדש."
-      headers: 
-        page_list: "דפים להקבצה זה"
-      links: 
-        add_page: "הוספת דף אחר"
-      titles: 
-        delete_page: "ביטול דף זה"
-        manage_pages: "הוספת, הסרת, או סידור מחדש של דפים בהקבצה זו."
-        rename_page: "שינוי שם דף"
-    page_section: 
-      links: 
-        download_attachment: "יש להקליק כאן כדי להוריד את הקובץ *%{attachment}*"
-      rich_text: 
-        default_content: "טרם הוקלד דבר"
-      section_types: 
-        attachment: "העלאת תמונה\\קובץ"
-        html: "תוכן משולב/HTML "
-        rich_text: "תוכן עשיר "
-        submission: "הגשות קורס "
-      titles: 
-        delete_section: "ביטול הקבצה זו"
-        move_section: "גרירה כדי לסדר את ההקבצות מחדש"
-    page_section_static: 
-      headers: 
-        submission: "הגשת תלמיד למשימה  %{assignment}, בוצעה בתאריך %{created_date} "
-      links: 
-        download_attachment: "יש להקליק כאן כדי להוריד את *%{attachment}* "
-        submission_url: "הצגת כתובת הדף אשר משמש להגשת משימה זו."
-      not_rendered: "היו כאן כבר הגשות, אך לא ניתן למצאן או שלא ניתן לתמוך בסוג ההגשה בתהליך הייצוא"
-      rich_text: 
-        default_content: "טרם הוקלד דבר "
-    private_portfolio: 
-      content: "ה ePortfolio הזה אינו זמין לצפיה. אם בעלי הפורטפוליו מוכרים לך, ניתן לבקש מהם לאפשר את גישתך לפורטפוליו."
-    show: 
-      add_submission: "כדי ליצור דף חדש להגשה זו, יש לבחור הקבצה ולהזין את השם לדף חדש זה."
-      attachment_count: 
-        many: "%{count} תצריפים"
-        one: "תצריף אחד"
-        other: "%{count} תצריפים"
-        two: "%{count} תצריפים"
-      buttons: 
-        add_comment: "הוספת הערה"
-        add_page: "הוספת דף"
-        delete: "ביטול ePortfolio"
-        keep_editing: "המשך עריכה"
-        preview: "תצוגה מקדימה"
-        save_page: "שמירת דף"
-        select_submission: "בחירת הגשה"
-        update_eportfolio: "עדכון ePortfolio"
-        upload_file: "בחירת/העלאת קובץ"
-      current_pages: "דפים נוכחיים"
-      delete_confirm: 
-        many: "יש לך כעת %{count} דפים ב ePortfolio. האם את/ה בטוח/ה שרוצה לבטל את כל ה ePortfolio?"
-        one: "יש לך כעת דף 1אחד ב ePortfolio. האם את/ה בטוח/ה שרוצה לבטל את ה ePortfolio?"
-        other: "יש לך כעת %{count} דפים ב ePortfolio. האם את/ה בטוח/ה שרוצה לבטל את כל ה ePortfolio?"
-        two: "יש לך כעת %{count} דפים ב ePortfolio. האם את/ה בטוח/ה שרוצה לבטל את כל ה ePortfolio?"
-      headers: 
-        add_content: "הוספת תוכן"
-        export_progress: "אוסף את מקורות ה ePortfolio. הדבר יכול לארוך זמן מה אם ישנם קבצים רבים ב ePortfolio שלך"
-        private_eportfolio: "ה ePortfolio שלך הנו פרטי"
-        public_eportfolio: "ה ePortfolio שלך הנו ציבורי"
-        recent_submissions: "הגשות אחרונות"
-        welcome: "ברוכים הבאים ל ePortfolio שלכם"
-      headings: 
-        page_comments: "דף הערות"
-      labels: 
-        add_comment: "הוספת הערה חדשה"
-        allow_comments: "הרשה/י הערות בדף זה"
-        choose_submission: "בחירת הגשת משימה לשילוב בדף זה"
-        eportfolio_name: "שם ePortfolio"
-        file_select: "בחירת קובץ להכללה בדף זה"
-        file_upload: "או העלאת קובץ חדש"
-        html_content: "העתקת והדבקת קוד ה HTML שלך לתיבה שבהמשך"
-        loading_submission: "מעלה הגשות"
-        make_public: "הפיכה לציבורי"
-        page_name: "שם דף"
-        section: הקבצה
-        show_comments: "הפיכת הערות לזמינות"
-        uploading_file: מעלה
-      links: 
-        back: "חזרה ללוח המחוונים של הפורטפוליו"
-        choose_submission: "הגשות קורס"
-        delete: "ביטול ePortfolio זה"
-        download_eportfolio: "הורדת התכנים של ePortfolio הזה כקובץ זיפ"
-        download_file: "יש להקליק כאן כדי להוריד את  %{filename}"
-        file_uload: "העלאת תמונה\\קובץ"
-        html_content: "תוכן משולב/HTML "
-        portfolio: "מעבר אל ה ePortfolio האקטואלי"
-        rich_content: "תוכן עשיר "
-        share: "העתקת ושיתוף הקישור הזה כדי לאפשר לאחרים גישה ל ePortfolio הפרטי שלך:"
-        view_original: "הצגת הקובץ המקורי"
-        wizard: "אשף תחילת פעילות"
-      login_required: "יש צורך להיות *מחוברים* כדי להעיר הערות בדף זה"
-      new_section: "הקבצה חדשה"
-      no_comments: "אין הערות"
-      no_files: "לא הועלו קבצים"
-      no_submissions: "לא נמצאו הגשות"
-      private_comments: "כרגע רק את/ה יכול/ה לעיין בהערות לדף זה. ניתן להפוך את ההערות לציבוריות ע\"יי *שינוי ההגדרות לדף זה*"
-      private_eportfolio: "משמעות הדבר היא שאנשים אינם יכולים למצוא זאת או אפילו להציג זאת ללא הרשאות מתאימות. באפשרותך לראות זאת מכיון שזהו הפורטפוליו שלך, אך אם תרצה/י לאפשר גם לאחרים, יש להעתיק ולשתף את הקישור המיוחד הבא כדי שיוכלו להכנס דרכו לפורטפוליו:"
-      public_eportfolio: "משמעותה הדבר שכל אחד שיודע על הקישור של הפורטפוליו שלך יכול לעיין בו. ניתן להפכו לפרטי ע\"י *שינוי הגדרות הפורטפוליו שלך*."
-      recent_submissions: "יש להקיש על הגשה כלשהי כדי להוסיפה לדף חדש ב ePortfolio שלך."
-      titles: 
-        already_used: "הגשה זו כבר כלולה בפורטפוליו שלך"
-        feed: "ePortfolio Atom Feed"
-        view_submission: "צפייה בהגשה"
-      welcome: "אם זוהי הפעם הראשונה שלך כאן, מומלץ להשתמש באשף כדי ללמוד על הדרך הטובה ביותר להתחיל. אחרת, ניתן בזריזות להוסיף הגשות אחרונות או פשוט לעבור מיד לפורטפוליו"
-      write_only_comments: "ההערות לדף זה הנן פרטיות. ניתן להעיר הערות, אך רק בעל הפורטפוליו יוכל לראותן"
-    show_me: "הראה לי"
-    static_page: 
-      created_with_canvas: "נוצר בעזרת קנבס"
-      headers: 
-        page_comments: "הערות דף"
-      links: 
-        skip_navigation: "דלג על הניווט"
-      logo: לוגו
-    title: "פיד לפורטפוליו %{portfolio_name} "
-    titles: 
-      feed: "ePortfolio Atom Feed"
-    user_index: 
-      buttons: 
-        add_eportfolio: "הקם ePortfolio"
-      defaults: 
-        eportfolio_name: "הפורטפוליו שלי"
-      headers: 
-        add_eportfolio: "הקם ePortfolio"
-        eportfolios: ePortfolios
-        my_eportfolios: "ה ePortfolios שלי"
-        what: "מה זה ePortfolio?"
-      labels: 
-        eportfolio_name: "שם ePortfolio"
-        make_public: "הפיכה לציבורי "
-      links: 
-        create: "יצירת ePortfolio"
-      page_title: "ה ePortfolio שלי "
-      what: 
-        details1: |-
-            ePortfolios הם מקום בו ניתן להדגים ולשוחח על הגשות
-            חשובות והתנסויות שקורות תוך כדי תהליך הלמידה
-            שלך. ניתן להשתמש ב ePortfolio כדי:
-            
-            * להציג מאמרים בהם אתם גאים, לא רק כדי שהמנחה שלכם יראה.
-            * לשוחח על כל ההרהורים והעבודה שהשקעתם בהגשות
-            * איסוף ובחינת ההתנסות החינוכית שלכם באופן כללי
-            * שיתוף עבודתכם עם חברים, מעסיקים עתידיים וכדומה
-            
-            ePortfolios יכולים להיות פתוחים לכל לצפיה, או פרטיים כך שרק אלו
-            שתרצו לשתף יוכלו לצפות, וניתן לשנות הגדרות אלו בכל עת.
-            
-            מוכן/ה להתחיל? הקלק/י על הכפתור.
-    wizard_box: 
-      finish: 
-        body: "מוכנ/ה להתחיל בתהליך? ניתן תמיד לחזור לאשף זה מכל דף ע\"י הקלקה על הקישור \"%{help_link_text}\"."
-      headers: 
-        finish: "הבה נעשה זאת"
-        getting_started: מתחילים
-        instructions: "משתמשים ב ePortfolio"
-        introduction: הקדמה
-        page_content: "תוכן דף"
-        pages: "דפי הקבצה"
-        sections: "הקבצות פורטפוליו"
-        settings: "הגדרות  ePortfolio "
-        submissions: "הוספת הגשות"
-      introduction: 
-        body: "ePortfolios הנם מקום בו ניתן להציג את עבודותיך. הם בנויים מהקבצות ודפים. רשימת ההקבצות מופיעה לאורך החלון בצידו (%{showme1}). כל הקבצה יכולה להכיל דפים רבים, המוצגים בצדו השני של החלון (%{showme2})."
-      links: 
-        portfolio: "הצגת הפורטפוליו"
-      page_content: 
-        body1: "התוכן המוצג בדף הוא אותו התוכן שכל המבקרים יוכלו לראות. כדי לערוך תוכן זה, יש להקליק על הקישור \"%{edit_link_text}\" (%{showme}) והדף ישתנה למצב עריכה."
-        body2: "כעת עברת למצב עריכה! שנה את שם הדף או את אפשרויות התגובה (%{showme1}) לפי הצורך. ניתן לשמור, לבצע תצוגה מקדימה, או לבטל את השינויים בכל זמן נתון ע\"י הקלקה על הכפתור שבצד (%{showme2})."
-        body3: "התוכן מחולק לסעיפי משנה הממוסגרים בקו מנוקד. ניתן לבטל או לערוך את התוכן של סעיפי המשנה ע\"י הקלקה על צלמיות %{edit_icon}  או %{delete_icon} בחלק העליון הצדי של סעיף המשנה."
-        body4: "להוספת סעיפי משנה חדשים, יש למצוא תחילה ולהקליק על סוג התוכן שצריך להוסיף, מתוך רשימת האפשרויות בצד הדף (%{showme})."
-      pages: 
-        body1: "הקבצות כוללות דפים מרובים. ניתן לעיין ברשימת הדפים להקבצה זו בצד החלון (%{showme1}).  כדי לארגן או להוסיף דפים יש להקליק על הקישור \"%{manage_pages}\" ב (%{showme2})."
-        body2: "ניתן לשנות שם של כל דף בהקלקה על הצלמית %{edit_icon} המוצגת, לבטל דף ע\"י הקלקה על הצלמית  %{delete_icon} , או לארגן מחדש את סדר הדפים בהקלקה עליהם וגרירתם."
-      sections: 
-        body1: "הקבצות מופיעות כרשימה בצד החלון (%{showme1}). כל הקבצה יכולה לכלול דפים מרובים. לארגון או הוספת הקבצות, יש להקליק על הקישור \"%{manage_sections}\"  ב (%{showme2})."
-        body2: "ניתן לשנות את שם ההקבצה ע\"י הקלקה על הצלמית %{edit_icon} , לארגן מחדש הקבצות ע\"י הקלקה עליהם וגרירתם, או לבטל הקבצות בהקלקה על הצלמית %{delete_icon}"
-      settings: 
-        body: "כדי לשנות את ההגדרות של ה ePortfolio שלך, יש להקליק על הקישור  \"הגדרות ePortfolio\" ראו (%{showme}). ניתן לשנות את שם הפורטפוליו וגם לשנות אם הוא פרטי או פתוח לכל. פורטפוליו פרטי יוצג רק לאלו שקבלו ממך הרשאות."
-      submissions: 
-        body1: "יתכן ששמת לב שבתחתית דף זה ישנה רשימה של הגשות אחרונות מכתתך (%{showme}). ניתן בזריזות להוסיף הגשות לדפים חדשים בפורטפוליו שלך מדף זה. פשוט יש להקליק על ההגשה שרוצים להוסיף וחלון דיאלוג פשוט יקפוץ."
-        body2: "נהדר! כעת כדי לסיים את תהליך הוספת ההגשה, יש צורך לבחור לאיזו הקבצה ברצונך להוסיף ולתת לדף שם. הקלקה על \"הוספת דף\" תנתב לדף החדש הניתן לעריכה ביתר פירוט, באם נדרש.."
-  eportfolios_f6dc4579: ePortfolios
   epub_exporting_f5592ff2: "ייצוא ePub"
   error_59293a2c: שגיאה
   error_98e81528: שגיאה
@@ -14281,11 +14022,6 @@ he:
   owner_email_4d02f795: "בעל כתובת הדוא\"ל"
   package_error: "טעות בזיהוי סוג חבילת תכנה: %{error}"
   package_export_from_d6e2b073: "ייצוא חבילת תכנה מ"
-  page_comment: 
-    default_user_name: אנונימי
-  page_comments: 
-    errors: 
-      create_failed: "יצירת הערה נכשלה"
   page_name_21defa75: "שם דף"
   page_name_is_required_d8c2736e: "נדרש שם דף"
   page_not_found_2b0d05f5: "הדף לא נמצא"
@@ -14937,22 +14673,6 @@ he:
   pointspossible_points_possible_964c8592: "%{pointsPossible} נקודות אפשריות"
   pointspossible_pts_624a6733: "%{pointsPossible} נקודות"
   poland_48_e77cc14d: "פולין (+48)"
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "קורס נדרש"
-      validations: 
-        section_belongs_to_course: "הקבצת הקורס ההוא אינה שייכת לקורס הנוכחי."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "אפשרות הבחירה ההיא אינה נכללת במישאל הנוכחי."
-        poll_is_published: "מישאל זה אינו פתוח למענה"
-        user_and_poll_session_uniqueness: "ניתן לשגר רק בחירה אחת לכל מישאל."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "ניתן לשגר רק בחירה אחת לכל מישאל."
   poor_1150a0f8: דל
   poor_score_715306e2: "ציון נמוך"
   port_75f69d1: ערוץ
@@ -19403,7 +19123,6 @@ he:
     course_grades: "ציוני קורס"
     course_settings: "הגדרות קורס"
     discussions: דיונים
-    eportfolios: ePortfolios
     files: קבצים
     grades: ציונים
     groups: "קבוצות "

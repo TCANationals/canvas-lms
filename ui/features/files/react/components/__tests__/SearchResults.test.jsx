@@ -61,7 +61,6 @@ const defaultProps = (props = {}) => {
       collection: new FilesCollection([{id: '1'}]),
       filesDirectoryRef: ref,
       currentFolder: folder,
-      externalToolsForContext: [],
       params: {},
       areAllItemsSelected: () => {},
       query: {},
@@ -155,17 +154,6 @@ describe('SearchResults', () => {
     describe('Download item', () => {
       it('renders', () => {
         expect(menuItems.some(i => i.textContent === 'Download')).toEqual(true)
-      })
-    })
-
-    describe('Send To item', () => {
-      it('renders', () => {
-        expect(menuItems.some(i => i.textContent === 'Send To...')).toEqual(true)
-      })
-
-      it('renders a modal for sending the file, when clicked', () => {
-        ref.current.setState({sendFileId: '1'})
-        expect(document.body.querySelector('[role="dialog"][aria-label="Send To..."]')).toBeTruthy()
       })
     })
 

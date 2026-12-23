@@ -16,7 +16,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {K5Uploader} from '@instructure/k5uploader'
 import {fileEmbed} from '../common/mimeClass'
 import mediaTranslations from '../rce/plugins/instructure_record/mediaTranslations'
 
@@ -65,23 +64,6 @@ export default class Bridge {
 
   focusActiveEditor(skipFocus = false) {
     this.focusedEditor?.mceInstance?.()?.focus(skipFocus)
-  }
-
-  get mediaServerSession() {
-    return this._mediaServerSession
-  }
-
-  get mediaServerUploader() {
-    return this._mediaServerUploader
-  }
-
-  setMediaServerSession(session) {
-    this._mediaServerSession = session
-    if (this._mediaServerUploader) {
-      this._mediaServerUploader.destroy()
-      this._mediaServerUploader = null
-    }
-    this._mediaServerUploader = new K5Uploader(session)
   }
 
   get canvasOrigin() {

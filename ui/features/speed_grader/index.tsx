@@ -22,47 +22,29 @@ import {legacyRender} from '@canvas/react'
 import {captureException} from '@sentry/browser'
 import {Spinner} from '@instructure/ui-spinner'
 import ready from '@instructure/ready'
-import iframeAllowances from '@canvas/external-apps/iframeAllowances'
 
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {GenericErrorPage} from '@instructure/platform-generic-error-page'
+import {GenericErrorPage} from '@canvas/generic-error-page'
 import {reportError, canvasErrorPageTranslations} from '@canvas/error-page-utils'
-import errorShipUrl from '@instructure/platform-images/assets/ErrorShip.svg'
+import errorShipUrl from '@canvas/images/ErrorShip.svg'
 import {executeQuery} from '@canvas/graphql'
-import {initializePendo} from '@canvas/pendo'
 import speedGrader from './jquery/speed_grader'
 import SGUploader from './sg_uploader'
 import getRCSProps from '@canvas/rce/getRCSProps'
-import * as amsAuth from '@canvas/ams/react/auth'
 
 const I18n = createI18nScope('speed_grader')
 
 ready(() => {
-  async function speedGraderProps() {
-    const pendo = await initializePendo().catch(error => {
-      console.error('Failed to initialize Pendo for platform SpeedGrader', error)
-      // let's be explicit. if we run into an error, the pendo prop should be undefined.
-      return undefined
-    })
-
+  function speedGraderProps() {
     const params = new URLSearchParams(window.location.search)
-    const postMessageAliases = {
-      'quizzesNext.register': 'tool.register',
-      'quizzesNext.nextStudent': 'tool.nextStudent',
-      'quizzesNext.previousStudent': 'tool.previousStudent',
-      'quizzesNext.submissionUpdate': 'tool.submissionUpdate',
-    }
     const sgUploader = new SGUploader()
 
     return {
       executeQuery,
       platform: 'canvas',
-      postMessageAliases,
       mutationFns: {
         postSubmissionCommentMedia: sgUploader?.doUploadByFile,
       },
-      amsRemote: window.REMOTES?.ams || null,
-      amsAuth,
       context: {
         userId: window.ENV.current_user_id,
         assignmentId: params.get('assignment_id'),
@@ -74,7 +56,6 @@ ready(() => {
         emojisDenyList: window.ENV.EMOJI_DENY_LIST ? window.ENV.EMOJI_DENY_LIST.split(',') : [],
         // @ts-expect-error
         fixedWarnings: window.ENV.fixed_warnings || [],
-        mediaSettings: window.INST.kalturaSettings,
         lang: ENV.LOCALE || ENV.BIGEASY_LOCALE || window.navigator.language,
         currentUserIsAdmin: ENV.current_user_is_admin ?? false,
         canDeleteAttachments: window.ENV.can_delete_attachments,
@@ -84,10 +65,7 @@ ready(() => {
         disableKeyboardShortcuts: window.ENV.disable_keyboard_shortcuts ?? false,
         commentLibrarySuggestionsEnabled: window.ENV.comment_library_suggestions_enabled ?? false,
         lateSubmissionInterval: window.ENV.late_policy?.late_submission_interval || 'day',
-        ltiIframeAllowances: iframeAllowances(),
-        pendo,
         permissions: {
-          canViewAuditTrail: window.ENV.can_view_audit_trail ?? false,
           canManageGrades: window.ENV.MANAGE_GRADES ?? false,
           // @ts-expect-error
           canViewAllGrades: window.ENV.VIEW_ALL_GRADES ?? false,
@@ -107,8 +85,6 @@ ready(() => {
           'UTC',
         // @ts-expect-error
         masquerade: window.ENV.masquerade ?? null,
-        // @ts-expect-error
-        isPeerReviewSubAssignment: window.ENV.IS_PEER_REVIEW_SUB_ASSIGNMENT ?? false,
         rceTrayProps: getRCSProps(),
       },
       features: {
@@ -125,26 +101,15 @@ ready(() => {
         restrictQuantitativeDataEnabled: window.ENV.RESTRICT_QUANTITATIVE_DATA_ENABLED ?? false,
         // @ts-expect-error
         gradeByStudentEnabled: window.ENV.GRADE_BY_STUDENT_ENABLED ?? false,
-        discussionCheckpointsEnabled: window.ENV.FEATURES.discussion_checkpoints ?? false,
         // @ts-expect-error
         stickersEnabled: window.ENV.STICKERS_ENABLED_FOR_ASSIGNMENT ?? false,
         filterSpeedGraderByStudentGroupEnabled:
           // @ts-expect-error
           window.ENV.FILTER_SPEEDGRADER_BY_STUDENT_GROUP_ENABLED ?? false,
         // @ts-expect-error
-        projectLhotseEnabled: window.ENV.PROJECT_LHOTSE_ENABLED ?? false,
-        gradingAssistanceFileUploadEnabled:
-          // @ts-expect-error
-          window.ENV.GRADING_ASSISTANCE_FILE_UPLOADS_ENABLED ?? false,
-        // @ts-expect-error
-        discussionInsightsEnabled: window.ENV.DISCUSSION_INSIGHTS_ENABLED ?? false,
-        // @ts-expect-error
         multiselectFiltersEnabled: window.ENV.MULTISELECT_FILTERS_ENABLED ?? false,
-        ltiAssetProcessor: window.ENV.FEATURES.lti_asset_processor ?? false,
         // @ts-expect-error
         commentBankPerAssignmentEnabled: window.ENV.COMMENT_BANK_PER_ASSIGNMENT_ENABLED ?? false,
-        peerReviewAllocationAndGrading:
-          window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED ?? false,
       },
     }
   }
@@ -209,8 +174,8 @@ ready(() => {
 
   // @ts-expect-error
   import('speedgrader/appInjector')
-    .then(async module => {
-      const props = await speedGraderProps()
+    .then(module => {
+      const props = speedGraderProps()
       module.render(mountPoint, props)
     })
     .catch(error => {

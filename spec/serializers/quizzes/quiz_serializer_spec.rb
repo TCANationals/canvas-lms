@@ -198,17 +198,6 @@ describe Quizzes::QuizSerializer do
     expect(serializer.as_json[:quiz][:question_count]).to eq 5
   end
 
-  it "sends the message_students_url when user can grade" do
-    result = true
-    allow(quiz.context).to receive(:grants_right?) { result }
-    expect(serializer.as_json[:quiz][:message_students_url]).to eq(
-      controller.send(:api_v1_course_quiz_submission_users_message_url, quiz, quiz.context)
-    )
-
-    result = false
-    expect(serializer.as_json[:quiz]).not_to have_key :message_students_url
-  end
-
   describe "access code" do
     it "is included if the user can grade" do
       expect(quiz.context).to receive(:grants_right?).with(@user, :manage_grades)
@@ -441,7 +430,7 @@ describe Quizzes::QuizSerializer do
     end
   end
 
-  it "includes all_dates for teachers and observers" do
+  it "includes all_dates for teachers" do
     quiz.due_at = 1.hour.from_now
 
     teacher_overrides = [{
@@ -528,18 +517,6 @@ describe Quizzes::QuizSerializer do
       allow(@quiz).to receive(:assignment).and_return assignment
 
       expect(@serializer.as_json[:quiz][:important_dates]).to be true
-    end
-  end
-
-  describe "enabled_course_paces" do
-    it "when enabled, quiz is 'in_paced_course'" do
-      @context.enable_course_paces = true
-      expect(@serializer.as_json[:quiz][:in_paced_course]).to be true
-    end
-
-    it "when disabled, quiz is not 'in_paced_course'" do
-      @context.enable_course_paces = false
-      expect(@serializer.as_json[:quiz][:in_paced_course]).to be false
     end
   end
 end

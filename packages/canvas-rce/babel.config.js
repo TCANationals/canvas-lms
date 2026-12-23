@@ -48,9 +48,6 @@ module.exports = {
           // https://github.com/babel/babel/issues/14289
           // https://bugs.webkit.org/show_bug.cgi?id=236843
           '@babel/plugin-proposal-class-properties',
-
-          // This is needed because New Quizzes build isn't configured to handle the ?? operator
-          '@babel/plugin-proposal-nullish-coalescing-operator',
         ],
       },
     ],

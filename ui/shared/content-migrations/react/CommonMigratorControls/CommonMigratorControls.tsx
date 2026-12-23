@@ -19,7 +19,6 @@
 import React, {type ComponentType, useCallback, useEffect, useState} from 'react'
 import {View} from '@instructure/ui-view'
 import {Text} from '@instructure/ui-text'
-import {Link} from '@instructure/ui-link'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Spinner} from '@instructure/ui-spinner'
 import {Checkbox, CheckboxGroup} from '@instructure/ui-checkbox'
@@ -36,15 +35,12 @@ const I18n = createI18nScope('content_migrations_redesign')
 
 type CommonMigratorControlsProps = {
   canSelectContent?: boolean
-  canImportAsNewQuizzes?: boolean
   canOverwriteAssessmentContent?: boolean
   canAdjustDates?: boolean
-  canImportBPSettings?: boolean
   onSubmit: onSubmitMigrationFormCallback
   onCancel: () => void
   fileUploadProgress: number | null
   isSubmitting: boolean
-  setIsQuestionBankDisabled?: (isDisabled: boolean) => void
   oldStartDate?: string | null
   oldEndDate?: string | null
   newStartDate?: string | null
@@ -55,52 +51,8 @@ type CommonMigratorControlsProps = {
   SubmittingLabel: ComponentType
   CancelLabel: ComponentType
 }
-const nqCheckboxId = 'existing_quizzes_as_new_quizzes'
 const overwriteAssesmentCheckboxId = 'overwrite_assessment_content'
 const adjustDatesCheckboxId = 'adjust_dates[enabled]'
-
-const generateNewQuizzesLabel = () => {
-  const isConvertQuizzes = ENV.NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS
-
-  const labelText = isConvertQuizzes
-    ? I18n.t('Convert content to New Quizzes')
-    : I18n.t('Import existing quizzes as New Quizzes')
-  const headingText = isConvertQuizzes ? I18n.t('Convert Quizzes') : I18n.t('New Quizzes')
-  const bodyText = isConvertQuizzes
-    ? I18n.t(
-        'Existing question banks and classic quizzes will be imported as Item Banks and New Quizzes.',
-      )
-    : I18n.t('New Quizzes is the new assessment engine for Canvas.')
-  const helpText = I18n.t('To learn more, please contact your system administrator or visit ')
-  const guideLink = I18n.t('#community.instructor_guide')
-  const guideText = I18n.t('Canvas Instructor Guide')
-  const buttonLabel = I18n.t('Import assessment as New Quizzes Help Icon')
-  const modalLabel = I18n.t('Import assessment as New Quizzes Help Modal')
-
-  return (
-    <>
-      <Text>{labelText}</Text>
-      <span style={{position: 'absolute', marginTop: '-0.55em'}}>
-        <InfoButton
-          heading={headingText}
-          body={
-            <>
-              <Text>{bodyText}</Text>
-              <br />
-              <Text>{helpText}</Text>
-              <Link href={guideLink} target="_blank" rel="noopener noreferrer">
-                {guideText}
-              </Link>
-              <Text>.</Text>
-            </>
-          }
-          buttonLabel={buttonLabel}
-          modalLabel={modalLabel}
-        />
-      </span>
-    </>
-  )
-}
 
 const generateOverwriteLabel = () => (
   <>
@@ -125,14 +77,11 @@ const generateOverwriteLabel = () => (
 
 export const CommonMigratorControls = ({
   canSelectContent = false,
-  canImportAsNewQuizzes = false,
   canOverwriteAssessmentContent = false,
   canAdjustDates = false,
-  canImportBPSettings = false,
   onSubmit,
   onCancel,
   isSubmitting,
-  setIsQuestionBankDisabled,
   oldStartDate,
   oldEndDate,
   newStartDate,
@@ -144,10 +93,6 @@ export const CommonMigratorControls = ({
   setStartDate,
 }: CommonMigratorControlsProps) => {
   const [selectiveImport, setSelectiveImport] = useState<null | boolean>(false)
-  const [importBPSettings, setImportBPSettings] = useState<null | boolean>(null)
-  const [importAsNewQuizzes, setImportAsNewQuizzes] = useState<boolean>(
-    !!ENV.NEW_QUIZZES_MIGRATION_DEFAULT,
-  )
   const [overwriteAssessmentContent, setOverwriteAssessmentContent] = useState<boolean>(false)
   const [showAdjustDates, setShowAdjustDates] = useState<boolean>(false)
   const [dateAdjustmentConfig, setDateAdjustmentConfig] = useState<DateAdjustmentConfig>({
@@ -178,63 +123,28 @@ export const CommonMigratorControls = ({
     }))
   }, [oldStartDate, newStartDate, oldEndDate, newEndDate])
 
-  const onCanImportAsNewQuizzesChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const target = e.target as HTMLInputElement
-      setImportAsNewQuizzes(target.checked)
-      setIsQuestionBankDisabled?.(target.checked)
-    },
-    [setImportAsNewQuizzes, setIsQuestionBankDisabled],
-  )
-
   const handleSubmit = useCallback(() => {
     const data: any = {settings: {}}
     setContentError(selectiveImport === null)
     data.errored = canSelectContent && selectiveImport === null // So the parent form can guard submit and show it's own errors
     canSelectContent && (data.selective_import = selectiveImport)
-    canImportBPSettings && (data.settings.import_blueprint_settings = importBPSettings)
     if (canAdjustDates && dateAdjustmentConfig) {
       dateAdjustmentConfig.adjust_dates && (data.adjust_dates = dateAdjustmentConfig.adjust_dates)
       data.date_shift_options = dateAdjustmentConfig.date_shift_options
     }
-    canImportAsNewQuizzes && (data.settings.import_quizzes_next = importAsNewQuizzes)
     canOverwriteAssessmentContent && (data.settings.overwrite_quizzes = overwriteAssessmentContent)
     onSubmit(data)
   }, [
     selectiveImport,
     canSelectContent,
-    canImportBPSettings,
-    importBPSettings,
     canAdjustDates,
     dateAdjustmentConfig,
-    canImportAsNewQuizzes,
-    importAsNewQuizzes,
     canOverwriteAssessmentContent,
     overwriteAssessmentContent,
     onSubmit,
   ])
 
-  const defaultChecks = []
-
-  if (ENV.NEW_QUIZZES_MIGRATION_DEFAULT) {
-    defaultChecks.push('existing_quizzes_as_new_quizzes')
-  }
-
   const options = [
-    ...(canImportAsNewQuizzes
-      ? [
-          <Checkbox
-            key={nqCheckboxId}
-            name={nqCheckboxId}
-            value={nqCheckboxId}
-            label={generateNewQuizzesLabel()}
-            disabled={
-              !ENV.QUIZZES_NEXT_ENABLED || ENV.NEW_QUIZZES_MIGRATION_REQUIRED || isSubmitting
-            }
-            onChange={onCanImportAsNewQuizzesChange}
-          />,
-        ]
-      : []),
     ...(canOverwriteAssessmentContent
       ? [
           <Checkbox
@@ -276,7 +186,7 @@ export const CommonMigratorControls = ({
         <Flex.Item margin="none">
           <Text size="small" color="primary">
             {I18n.t(
-              'The following content types will be imported: Course Settings, Syllabus Body, Modules, Assignments, Quizzes, Question Banks, Discussion Topics, Pages, Announcements, Rubrics, Files, and Calendar Events.',
+              'The following content types will be imported: Course Settings, Syllabus Body, Modules, Assignments, Quizzes, Question Banks, Pages, Rubrics, Files, and Calendar Events.',
             )}
           </Text>
         </Flex.Item>
@@ -316,21 +226,6 @@ export const CommonMigratorControls = ({
               checked={selectiveImport === true}
               disabled={isSubmitting}
             />
-            <>
-              {selectiveImport === false && canImportBPSettings ? (
-                <View as="div" padding="0 medium">
-                  <Checkbox
-                    label={I18n.t('Import Blueprint Course settings')}
-                    value="medium"
-                    disabled={isSubmitting}
-                    onChange={(e: React.SyntheticEvent<Element, Event>) => {
-                      const target = e.target as HTMLInputElement
-                      setImportBPSettings(target.checked)
-                    }}
-                  />
-                </View>
-              ) : null}
-            </>
             <RadioInput
               value="selective"
               label={I18n.t('Select specific content')}
@@ -352,7 +247,6 @@ export const CommonMigratorControls = ({
             name={I18n.t('Options')}
             layout="stacked"
             description={I18n.t('Options')}
-            defaultValue={defaultChecks}
           >
             {options}
           </CheckboxGroup>

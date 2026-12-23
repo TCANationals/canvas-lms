@@ -228,18 +228,6 @@ describe "Screenreader Gradebook" do
     expect(Gradebook::Cells.get_grade(@students[0], a2)).to eq(grades[1].to_s)
   end
 
-  it "can message students who..." do
-    a1 = basic_percent_setup
-    EnhancedSRGB.visit(@course.id)
-
-    EnhancedSRGB.select_assignment(a1)
-    EnhancedSRGB.message_students_button.click
-
-    EnhancedSRGB.message_students_input.send_keys("Hello!")
-
-    expect(EnhancedSRGB.message_students_submit_button).to be_enabled
-  end
-
   it "has total graded submission" do
     assignment = basic_percent_setup(2)
     assignment.grade_student(@students[0], grade: 15, grader: @teacher)

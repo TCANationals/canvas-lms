@@ -19,21 +19,6 @@
 import {type Root} from 'react-dom/client'
 import {NEW_ITEM_FIELDS} from '../utils/constants'
 
-export interface MasteryPathsData {
-  isCyoeAble: boolean
-  isTrigger: boolean
-  isReleased: boolean
-  releasedLabel: string | null
-}
-
-export interface Checkpoint {
-  dueAt?: string
-  name?: string
-  tag?: string
-  assignedToDates?: StandardizedDateHash[]
-  assignmentOverrides?: AssignmentOverrideGraphQLResult
-}
-
 export interface StandardizedDateHash {
   id?: string
   dueAt?: string
@@ -54,14 +39,6 @@ export type ExternalUrl = {
   isUrlValid?: boolean
 }
 
-export type ExternalToolUrl = {
-  url: string
-  name: string
-  newTab: boolean
-  selectedToolId?: string
-  isUrlValid?: boolean
-}
-
 export type NewItem = {
   name: string
   assignmentGroup: string
@@ -73,17 +50,13 @@ export type FormState = {
   indentation: number
   textHeader: string
   externalUrl: ExternalUrl
-  externalTool: ExternalToolUrl
   newItem: NewItem
-  selectedItemId: string
-  selectedItem: any | null
   selectedItemIds: string[]
   selectedItems: any[]
   tabIndex: number
   isLoading: boolean
 }
 
-// Add new menu actions here (e.g., 'delete', 'sendTo', 'copyTo')
 type MenuAction = 'duplicate'
 
 type PerModuleState<T> = Record<ModuleId, T>
@@ -99,14 +72,11 @@ export type ModuleItemContent = {
   type?:
     | 'Assignment'
     | 'Quiz'
-    | 'Discussion'
     | 'File'
     | 'Page'
     | 'ExternalUrl'
     | 'Attachment'
     | 'SubHeader'
-    | 'ModuleExternalTool'
-    | 'ExternalTool'
   pointsPossible?: number
   title?: string
   canUnpublish?: boolean
@@ -116,7 +86,6 @@ export type ModuleItemContent = {
   lockAt?: string
   unlockAt?: string
   cachedDueDate?: string
-  todoDate?: string
   submissionsConnection?: {
     nodes: Array<{
       _id: string
@@ -125,12 +94,8 @@ export type ModuleItemContent = {
     }>
   }
   url?: string
-  isLockedByMasterCourse?: boolean
   assignmentGroupId?: string
   submissionTypes?: string[]
-  discussionType?: string
-  replyToEntryRequiredCount?: number
-  checkpoints?: Checkpoint[]
   displayName?: string
   contentType?: string
   size?: string
@@ -148,7 +113,6 @@ export type ModuleItemContent = {
     assignmentOverrides?: AssignmentOverrideGraphQLResult
     assignedToDates?: StandardizedDateHash[]
   }
-  isNewQuiz?: boolean
 } | null
 
 interface AssignmentOverrideGraphQLResult {
@@ -309,18 +273,8 @@ export interface ModuleItem {
   indent: number
   position: number
   content: ModuleItemContent
-  masterCourseRestrictions: ModuleItemMasterCourseRestrictionType | null
   newTab?: boolean
   published?: boolean
-  masteryPaths?: ModuleItemMasteryPath
-}
-
-export interface ModuleItemMasteryPath {
-  awaitingChoice?: boolean
-  chooseUrl?: string
-  locked?: boolean
-  stillProcessing?: boolean
-  assignmentSetCount?: number
 }
 
 export type ModuleAction = 'move_module' | 'move_module_item' | 'move_module_contents'
@@ -331,68 +285,6 @@ export interface Folder {
   fullName: string
   id: string
   name: string
-}
-
-export type ExternalToolPlacementType =
-  | 'module_group_menu'
-  | 'module_menu_modal'
-  | 'module_menu'
-  | 'module_index_menu_modal'
-
-export interface ExternalToolPlacement {
-  message_type?: string
-  url?: string
-  title?: string
-  selection_width?: number
-  selection_height?: number
-  launch_width?: number
-  launch_height?: number
-}
-
-export interface ExternalToolTrayItem {
-  id: string
-  title: string
-  base_url: string
-  icon_url?: string | null
-  canvas_icon_class?: string | null
-}
-
-export interface ExternalToolModalItem {
-  definition_type: string
-  definition_id: string | number
-  url?: string
-  name: string
-  description?: string
-  domain?: string | null
-  placements: {
-    assignmentSelection?: ExternalToolPlacement
-    linkSelection?: ExternalToolPlacement
-    moduleGroupMenu?: ExternalToolPlacement
-    moduleMenuModal?: ExternalToolPlacement
-    moduleMenu?: ExternalToolPlacement
-    moduleIndexMenuModal?: ExternalToolPlacement
-    [key: string]: ExternalToolPlacement | undefined
-  }
-}
-
-export type ModuleCursorState = Record<string, string | null>
-
-export type ExternalTool = ExternalToolTrayItem | ExternalToolModalItem
-
-export interface ExternalToolLaunchOptions {
-  moduleId: string
-  placement: ExternalToolPlacementType
-  display?: 'borderless' | 'full'
-  contextModuleId?: string
-}
-
-export interface ModuleItemMasterCourseRestrictionType {
-  all: boolean | null
-  availabilityDates: boolean | null
-  content: boolean | null
-  dueDates: boolean | null
-  points: boolean | null
-  settings: boolean | null
 }
 
 export interface GraphQLError {
@@ -425,8 +317,6 @@ interface PaginatedNavigationGraphQLResult {
   legacyNode?: LegacyNodeModuleItemsConnection
   errors?: GraphQLError[]
 }
-
-export type QuizEngine = 'new' | 'classic'
 
 export type ModuleKBActionEvent = 'module-action'
 export type ModuleKBAction = 'edit' | 'delete' | 'new'

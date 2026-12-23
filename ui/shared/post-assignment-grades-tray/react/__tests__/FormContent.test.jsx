@@ -23,10 +23,6 @@ import {EVERYONE} from '../PostTypes'
 
 describe('PostAssignmentGradesTray FormContent', () => {
   const defaultProps = {
-    assignment: {
-      anonymousGrading: false,
-      gradesPublished: true,
-    },
     dismiss: vi.fn(),
     postBySections: true,
     postBySectionsChanged: vi.fn(),
@@ -120,34 +116,6 @@ describe('PostAssignmentGradesTray FormContent', () => {
     })
   })
 
-  describe('when grades are not published', () => {
-    const unpublishedProps = {
-      assignment: {...defaultProps.assignment, gradesPublished: false},
-    }
-
-    it('disables "Post types" inputs', () => {
-      const {container} = renderComponent(unpublishedProps)
-      const inputs = container.querySelectorAll('input[type="radio"]')
-      inputs.forEach(input => expect(input).toBeDisabled())
-    })
-
-    it('disables "Specific Section" toggle', () => {
-      const {container} = renderComponent(unpublishedProps)
-      const toggle = container.querySelector('input[type="checkbox"]')
-      expect(toggle).toBeDisabled()
-    })
-
-    it('disables "Close" button', () => {
-      const {getByText} = renderComponent(unpublishedProps)
-      expect(getByText('Close').closest('button')).toBeDisabled()
-    })
-
-    it('disables "Post" button', () => {
-      const {getByText} = renderComponent(unpublishedProps)
-      expect(getByText('Post').closest('button')).toBeDisabled()
-    })
-  })
-
   describe('when some submissions are unposted', () => {
     it('displays a summary of unposted submissions', () => {
       const {getByText} = renderComponent({unpostedCount: 1})
@@ -174,16 +142,6 @@ describe('PostAssignmentGradesTray FormContent', () => {
     it('does not show sections when postBySections is false', () => {
       const {queryByText} = renderComponent({sections: [], postBySections: false})
       expect(queryByText('Sophomores')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('Anonymous assignments', () => {
-    it('disables "Specific Sections"', () => {
-      const {container} = renderComponent({
-        assignment: {...defaultProps.assignment, anonymousGrading: true},
-      })
-      const toggle = container.querySelector('input[type="checkbox"]')
-      expect(toggle).toBeDisabled()
     })
   })
 

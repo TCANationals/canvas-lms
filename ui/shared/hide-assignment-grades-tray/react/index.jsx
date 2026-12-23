@@ -33,7 +33,7 @@ import {
   resolveHideAssignmentGradesStatus,
 } from './Api'
 import {isHideable} from '@canvas/grading/SubmissionHelper'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 const I18n = createI18nScope('hide_assignment_grades_tray')
 
@@ -84,7 +84,7 @@ export default class HideAssignmentGradesTray extends PureComponent {
   }
 
   async onHideClick() {
-    const {assignment, containerName, selectedSectionIds} = this.state
+    const {assignment, selectedSectionIds} = this.state
     let hideRequest
     let successMessage
 
@@ -115,12 +115,10 @@ export default class HideAssignmentGradesTray extends PureComponent {
       this.dismiss()
       this.state.onHidden(hiddenSubmissionInfo)
 
-      if (!assignment.anonymousGrading || containerName !== 'SPEED_GRADER') {
-        showFlashAlert({
-          message: successMessage,
-          type: 'success',
-        })
-      }
+      showFlashAlert({
+        message: successMessage,
+        type: 'success',
+      })
     } catch (_error) {
       showFlashAlert({
         message: I18n.t('There was a problem hiding assignment grades.'),
@@ -149,7 +147,7 @@ export default class HideAssignmentGradesTray extends PureComponent {
       return null
     }
 
-    const {assignment, containerName, onExited, sections, submissions, showSectionValidation} =
+    const {assignment, onExited, sections, submissions, showSectionValidation} =
       this.state
 
     const unhiddenCount = submissions.filter(submission => isHideable(submission)).length
@@ -177,8 +175,6 @@ export default class HideAssignmentGradesTray extends PureComponent {
         </View>
 
         <Layout
-          assignment={assignment}
-          containerName={containerName}
           dismiss={this.dismiss}
           hideBySections={this.state.hideBySections}
           hideBySectionsChanged={this.hideBySectionsChanged}

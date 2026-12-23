@@ -168,20 +168,7 @@ module Types
     def submission_statistics
       return {} unless current_user
 
-      if observer_with_observed_students?
-        Loaders::ObserverModuleStatisticsLoader.for(current_user:, request: context[:request]).load(context_module)
-      else
-        Loaders::ModuleStatisticsLoader.for(current_user:).load(context_module)
-      end
-    end
-
-    field :estimated_duration, GraphQL::Types::ISO8601Duration, null: true
-    def estimated_duration
-      module_items.then do |content_tags|
-        return nil if content_tags.all?(&:estimated_duration).nil?
-
-        content_tags.sum { |item| item.estimated_duration&.duration || 0 }.iso8601
-      end
+      Loaders::ModuleStatisticsLoader.for(current_user:).load(context_module)
     end
 
     field :progression, Types::ModuleProgressionType, null: true, description: "The current user's progression through the module"
@@ -190,11 +177,7 @@ module Types
 
       course = context_module.context
 
-      if observer_with_observed_students?
-        Loaders::ObserverModuleProgressionLoader.for(current_user:, session:, request: context[:request]).load(context_module)
-      else
-        ModuleProgressionLoader.for(current_user, session, course).load(context_module)
-      end
+      ModuleProgressionLoader.for(current_user, session, course).load(context_module)
     end
 
     field :has_active_overrides, Boolean, null: false
@@ -205,17 +188,8 @@ module Types
 
     private
 
-    def observer_with_observed_students?
-      return false unless current_user
-
-      course = context_module.context
-      observed_students = ObserverEnrollment.observed_students(course, current_user, include_restricted_access: false).keys
-      !observed_students.empty?
-    end
-
     def apply_module_item_filters(content_tags, filter)
       return content_tags if filter.blank?
-
       filtered_tags = content_tags.dup
 
       if filter[:search_term].present?

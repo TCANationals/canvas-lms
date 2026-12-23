@@ -29,24 +29,6 @@ vi.mock('../../../react/ConfirmDeleteModal', () => ({
   showConfirmDelete: vi.fn(),
 }))
 
-interface IndexMenuLtiTool {
-  id: string
-  title: string
-  base_url: string
-  tool_id: string
-  icon_url: string
-  canvas_icon_class: null | string
-}
-
-const indexMenuLtiTool: IndexMenuLtiTool = {
-  id: '18',
-  title: 'Named LTI Tool',
-  base_url: 'http://localhost/courses/1/external_tools/18?launch_type=wiki_index_menu',
-  tool_id: 'named_lti_tool',
-  icon_url: 'http://localhost:3001/icon.png',
-  canvas_icon_class: null,
-}
-
 describe('WikiPageIndexView', () => {
   let prevHtml: string
 
@@ -162,106 +144,6 @@ describe('WikiPageIndexView', () => {
       expect(trayComponent).toHaveBeenLastCalledWith(
         expect.objectContaining({
           open: false,
-        }),
-        {},
-      )
-    })
-
-    it('opens and closes the direct share user modal', () => {
-      const userModal = vi.spyOn(view, 'DirectShareUserModal').mockReturnValue(null)
-      ;(collection as any).trigger('fetch')
-      view.$el.find('.send-wiki-page-to').click()
-      expect(userModal).toHaveBeenCalledWith(
-        expect.objectContaining({
-          open: true,
-          courseId: 'a course',
-          contentShare: {
-            content_id: '42',
-            content_type: 'page',
-          },
-        }),
-        {},
-      )
-      ;(userModal.mock.calls[0][0] as any).onDismiss()
-      expect(userModal).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          open: false,
-        }),
-        {},
-      )
-    })
-  })
-
-  describe('open_external_tool', () => {
-    let view: any // WikiPageIndexView is a Backbone view
-    let collection: WikiPageCollection
-    let model: any // WikiPage is a Backbone model
-
-    beforeEach(() => {
-      fakeENV.setup({
-        COURSE_ID: 'a course',
-        context_asset_string: 'course_1',
-      })
-      model = new (WikiPage as any)({page_id: '42'})
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore - Backbone collection constructor accepts initial models
-      collection = new WikiPageCollection([model])
-      view = new (WikiPageIndexView as any)({
-        collection,
-        WIKI_RIGHTS: {
-          create_page: true,
-          manage: true,
-        },
-        wikiIndexPlacements: indexMenuLtiTool,
-      })
-    })
-
-    afterEach(() => {
-      fakeENV.teardown()
-      delete (window as any).ltiTrayState
-      vi.clearAllMocks()
-    })
-
-    it('opens and closes the lti tray and returns focus', () => {
-      const trayComponent = vi.spyOn(view, 'ContentTypeExternalToolTray').mockReturnValue(null)
-      ;(collection as any).trigger('fetch')
-      const toolbarKabobMenu = view.$el.find('.al-trigger')[0]
-      view.setExternalToolTray(indexMenuLtiTool, toolbarKabobMenu)
-      expect(trayComponent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tool: indexMenuLtiTool,
-          placement: 'wiki_index_menu',
-          acceptedResourceTypes: ['page'],
-          targetResourceType: 'page',
-          allowItemSelection: false,
-          selectableItems: [],
-          open: true,
-        }),
-        {},
-      )
-      ;(trayComponent.mock.calls[0][0] as any).onDismiss()
-      expect(trayComponent).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          open: false,
-        }),
-        {},
-      )
-    })
-
-    it('reloads page when closing tray if needed', () => {
-      const trayComponent = vi.spyOn(view, 'ContentTypeExternalToolTray').mockReturnValue(null)
-      ;(collection as any).trigger('fetch')
-      const toolbarKabobMenu = view.$el.find('.al-trigger')[0]
-      view.setExternalToolTray(indexMenuLtiTool, toolbarKabobMenu)
-      expect(trayComponent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tool: indexMenuLtiTool,
-          placement: 'wiki_index_menu',
-          acceptedResourceTypes: ['page'],
-          targetResourceType: 'page',
-          allowItemSelection: false,
-          selectableItems: [],
-          open: true,
         }),
         {},
       )

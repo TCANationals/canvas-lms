@@ -18,11 +18,6 @@
 
 export const ROUTES = {
   FORGOT_PASSWORD: '/login/canvas/forgot-password',
-  LDAP: '/login/ldap',
-  REGISTER: '/login/canvas/register',
-  REGISTER_PARENT: '/login/canvas/register/parent',
-  REGISTER_STUDENT: '/login/canvas/register/student',
-  REGISTER_TEACHER: '/login/canvas/register/teacher',
   // spa react-controlled entry point
   SIGN_IN: '/login/canvas',
 }

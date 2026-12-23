@@ -23,37 +23,21 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     _id
     allowedAttempts
     allowedExtensions
-    anonymizeStudents
-    anonymousGrading
-    anonymousInstructorAnnotations
     assignmentGroupId
     assignmentVisibility
-    checkpoints {
-      dueAt
-      lockAt
-      name
-      onlyVisibleToOverrides
-      pointsPossible
-      tag
-      unlockAt
-    }
     courseId
     createdAt
     dueAt(applyOverrides: false)
-    dueDateRequired
     gradedSubmissionsExist
     gradeGroupStudentsIndividually
-    gradesPublished
     gradingStandardId
     gradingType
     groupCategoryId
     hasRubric
-    hasSubAssignments
     hasSubmittedSubmissions
     htmlUrl
     importantDates
     lockAt(applyOverrides: false)
-    moderatedGradingEnabled
     moduleItems {
       position
       module {
@@ -62,85 +46,11 @@ const GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT = gql`
     }
     muted
     name
-    newQuizzesAnonymousParticipants
     omitFromFinalGrade
     onlyVisibleToOverrides
-    peerReviews {
-      anonymousReviews
-      automaticReviews
-      enabled
-      intraReviews
-    }
     pointsPossible
     position
     postManually
-    postToSis
-    published
-    state
-    submissionTypes
-    unlockAt(applyOverrides: false)
-    updatedAt
-    visibleToEveryone
-  }
-`
-
-const GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT = gql`
-  fragment GradebookPeerReviewSubAssignmentFields on PeerReviewSubAssignment {
-    _id
-    allowedAttempts
-    allowedExtensions
-    anonymizeStudents
-    anonymousGrading
-    anonymousInstructorAnnotations
-    assignmentGroupId
-    assignmentVisibility
-    checkpoints {
-      dueAt
-      lockAt
-      name
-      onlyVisibleToOverrides
-      pointsPossible
-      tag
-      unlockAt
-    }
-    courseId
-    createdAt
-    dueAt(applyOverrides: false)
-    dueDateRequired
-    gradedSubmissionsExist
-    gradeGroupStudentsIndividually
-    gradesPublished
-    gradingStandardId
-    gradingType
-    groupCategoryId
-    hasRubric
-    hasSubAssignments
-    hasSubmittedSubmissions
-    htmlUrl
-    importantDates
-    lockAt(applyOverrides: false)
-    moderatedGradingEnabled
-    moduleItems {
-      position
-      module {
-        _id
-      }
-    }
-    muted
-    name
-    newQuizzesAnonymousParticipants
-    omitFromFinalGrade
-    onlyVisibleToOverrides
-    peerReviews {
-      anonymousReviews
-      automaticReviews
-      enabled
-      intraReviews
-    }
-    pointsPossible
-    position
-    postManually
-    postToSis
     published
     state
     submissionTypes
@@ -161,10 +71,6 @@ export const GET_ASSIGNMENTS_QUERY = gql`
         filter: {
           gradingPeriodId: $gradingPeriodId
           submissionTypes: [
-            attendance
-            basic_lti_launch
-            discussion_topic
-            external_tool
             media_recording
             none
             not_graded
@@ -185,13 +91,9 @@ export const GET_ASSIGNMENTS_QUERY = gql`
         }
         nodes {
           ...GradebookAssignmentFields
-          peerReviewSubAssignment {
-            ...GradebookPeerReviewSubAssignmentFields
-          }
         }
       }
     }
   }
   ${GRADEBOOK_ASSIGNMENT_FIELDS_FRAGMENT}
-  ${GRADEBOOK_PEER_REVIEW_SUB_ASSIGNMENT_FIELDS_FRAGMENT}
 `

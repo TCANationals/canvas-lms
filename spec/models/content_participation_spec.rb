@@ -506,7 +506,7 @@ describe ContentParticipation do
                                       user_id: @student.id,
                                       artifact_id: @content.id,
                                       artifact_type: "Submission",
-                                      assessment_type: "peer_review",
+                                      assessment_type: "grading",
                                       rubric_id: @rubric.id,
                                       data: []
                                     }

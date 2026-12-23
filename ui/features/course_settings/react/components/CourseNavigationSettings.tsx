@@ -345,7 +345,6 @@ const NavItem = React.memo(
               }
             >
               <Menu.Item
-                data-pendo="navigation-menu-disable-enable"
                 onClick={() => onToggleEnabled(tab.internalId)}
                 type="button"
               >
@@ -357,7 +356,6 @@ const NavItem = React.memo(
                 </Flex>
               </Menu.Item>
               <Menu.Item
-                data-pendo="navigation-menu-move"
                 onClick={() => onMove(tab.internalId)}
                 type="button"
               >
@@ -370,7 +368,6 @@ const NavItem = React.memo(
               </Menu.Item>
               {isLinkTab(tab) && ENV.PERMISSIONS?.manage_nav_menu_links && (
                 <Menu.Item
-                  data-pendo="navigation-menu-delete"
                   onClick={() => onDelete(tab.internalId)}
                   disabled={tab.link_context_type === 'account'}
                   type="button"

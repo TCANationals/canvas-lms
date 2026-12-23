@@ -371,22 +371,6 @@ describe "Wiki Pages" do
       expect(lock_explanation).to match(/foo\s+must view the page/)
     end
 
-    it "does not honor unlock dates if course paces is enabled" do
-      @course.enable_course_paces = true
-      @course.save!
-      page = @course.wiki_pages.create!(title: "locked page", unlock_at: 1.day.from_now)
-      get "/courses/#{@course.id}/pages/#{page.url}"
-      expect(f("#content")).not_to include_text("This page is locked until")
-    end
-
-    it "does not honor lock dates if course paces is enabled" do
-      @course.enable_course_paces = true
-      @course.save!
-      page = @course.wiki_pages.create!(title: "locked page", lock_at: 1.day.ago)
-      get "/courses/#{@course.id}/pages/#{page.url}"
-      expect(f("#content")).not_to include_text("This page was locked")
-    end
-
     it "does not show the show all pages link if the pages tab is disabled" do
       @course.tab_configuration = [{ id: Course::TAB_PAGES, hidden: true }]
       @course.save!
@@ -397,24 +381,6 @@ describe "Wiki Pages" do
       expect(f("#content")).not_to contain_css(".view_all_pages")
     end
 
-    it "displays To-Do Date in user's time zone" do
-      @user.time_zone = "Alaska"
-      @user.save!
-      Time.use_zone("UTC") do
-        # Use a fixed time to avoid boundary issues (middle of the day, middle of the month)
-        # Use a time with minutes to avoid formatting ambiguity (6:30pm vs 6pm)
-        todo_date = Time.zone.parse("2024-07-15 18:30:00")
-        @course.wiki_pages.create!(title: "todo", todo_date:)
-        get "/courses/#{@course.id}/pages/todo"
-        Time.use_zone("Alaska") do
-          # The UI uses the date_at_time format which is "%b %-d at %l:%M%P"
-          # Convert UTC time to Alaska time before formatting
-          expected_date = todo_date.in_time_zone("Alaska").strftime("%b %-d at %l:%M%P").strip
-          elm = find_by_test_id("friendly-date-time")
-          expect(elm).to include_text "To-Do Date: #{expected_date}"
-        end
-      end
-    end
   end
 
   context "Permissions" do
@@ -423,8 +389,6 @@ describe "Wiki Pages" do
     end
 
     it "displays public content to unregistered users", priority: "1" do
-      Canvas::Plugin.register(:kaltura, nil, settings: { "partner_id" => 1, "subpartner_id" => 2, "kaltura_sis" => "1" })
-
       @course.is_public = true
       @course.workflow_state = "available"
       @course.save!

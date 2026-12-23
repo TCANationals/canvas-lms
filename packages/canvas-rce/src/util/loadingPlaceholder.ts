@@ -20,7 +20,7 @@ import {isAudio, isImage, isVideo} from '../rce/plugins/shared/fileTypeUtils'
 import {
   AUDIO_PLAYER_SIZE,
   videoDefaultSize,
-} from '../rce/plugins/instructure_record/VideoOptionsTray/TrayController'
+} from '../rce/plugins/instructure_record/MediaOptionsTray/TrayController'
 import formatMessage from '../format-message'
 import {trimmedOrNull} from './string-util'
 import {Editor} from 'tinymce'

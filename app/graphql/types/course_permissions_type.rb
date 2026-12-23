@@ -29,11 +29,6 @@ module Types
       perm_loader.load(:manage_grades)
     end
 
-    field :send_messages, Boolean, null: true
-    def send_messages
-      perm_loader.load(:send_messages)
-    end
-
     field :view_all_grades, Boolean, null: true
     def view_all_grades
       perm_loader.load(:view_all_grades)

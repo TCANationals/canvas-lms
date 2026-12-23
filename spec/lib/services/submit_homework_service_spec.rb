@@ -34,25 +34,6 @@ module Services
       )
     end
     let(:submit_assignment) { true }
-    let(:failure_email) do
-      instance_double(Message,
-                      from_name: "notifications@instructure.com",
-                      subject: "Submission upload failed: #{assignment.name}",
-                      to: user.email,
-                      path_type: "email",
-                      context: nil,
-                      context_type: nil,
-                      id: nil,
-                      global_id: nil,
-                      created_at: nil,
-                      reply_to_name: nil,
-                      html_body: nil,
-                      body: "Your file, #{attachment.display_name}, failed to upload to your " \
-                            "Canvas assignment, #{assignment.name}. Please re-submit to " \
-                            "the assignment or contact your instructor if you are no " \
-                            "longer able to do so.")
-    end
-    let(:eula_agreement_timestamp) { "1522419910" }
     let(:comment) { "what a comment" }
     let(:url) { "url" }
     let(:dup_handling) { false }
@@ -83,7 +64,7 @@ module Services
     describe ".submit_job" do
       let(:service) { described_class.new(attachment, progress) }
       let(:worker) do
-        described_class.submit_job(attachment, progress, eula_agreement_timestamp, comment, executor, submit_assignment)
+        described_class.submit_job(attachment, progress, comment, executor, submit_assignment)
       end
 
       before do
@@ -92,14 +73,14 @@ module Services
 
       it "clones and submit the url when submit_assignment is true" do
         expect(attachment).to receive(:clone_url).with(url, dup_handling, check_quota, opts)
-        expect(service).to receive(:submit).with(eula_agreement_timestamp, comment)
+        expect(service).to receive(:submit).with(comment)
         worker.perform
 
         expect(progress.reload.workflow_state).to eq "completed"
       end
 
       it "clones and not submit the url when submit_assignment is false" do
-        worker = described_class.submit_job(attachment, progress, eula_agreement_timestamp, comment, executor, false)
+        worker = described_class.submit_job(attachment, progress, comment, executor, false)
         allow(worker).to receive_messages(homework_service: service, attachment:)
         expect(attachment).to receive(:clone_url).with(url, dup_handling, check_quota, opts)
         expect(service).not_to receive(:submit)
@@ -123,12 +104,6 @@ module Services
           expect(AttachmentUploadStatus.upload_status(attachment)).to eq "failed"
         end
 
-        it "sends a failure email" do
-          email_job = Delayed::Job.order(:id).last
-          expect(email_job.handler).to match(/#{described_class::EmailWorker.name}/)
-          expect(Mailer).to receive(:deliver).with(Mailer.create_message(failure_email))
-          email_job.invoke_job
-        end
       end
 
       context "queues up a delayed job" do
@@ -141,7 +116,7 @@ module Services
     end
 
     describe "#submit" do
-      let(:submitted) { subject.submit(eula_agreement_timestamp, comment) }
+      let(:submitted) { subject.submit(comment) }
       let(:recent_assignment) { assignment.reload }
 
       it "sets submitted_at to the Progress#created_at" do
@@ -166,17 +141,5 @@ module Services
       end
     end
 
-    context "sending an email" do
-      let(:email_job) { Delayed::Job.last }
-
-      describe "#failure_email" do
-        it "enqueues a failure email" do
-          subject.failure_email
-          expect(email_job.handler).to match(/#{described_class::EmailWorker.name}/)
-          expect(Mailer).to receive(:deliver).with(Mailer.create_message(failure_email))
-          email_job.invoke_job
-        end
-      end
-    end
   end
 end

@@ -70,20 +70,6 @@ describe Mutations::HideAssignmentGrades do
       expect(result.dig("errors", 0, "message")).to eql "not found"
     end
 
-    it "returns an error when assignment is moderated and grades have yet to be published" do
-      assignment.update!(moderated_grading: true, grader_count: 2, final_grader: teacher)
-      result = execute_query(mutation_str(assignment_id: assignment.id), context)
-      expected_error = "Assignments under moderation cannot be hidden before grades are published"
-      expect(result.dig("errors", 0, "message")).to eql expected_error
-    end
-
-    it "does not return an error when assignment is moderated and grades have been published" do
-      now = Time.zone.now
-      assignment.update!(moderated_grading: true, grader_count: 2, final_grader: teacher, grades_published_at: now)
-      result = execute_query(mutation_str(assignment_id: assignment.id), context)
-      expect(result["errors"]).to be_nil
-    end
-
     describe "hiding the grades" do
       let(:hide_submissions_job) { Delayed::Job.where(tag: "Assignment#hide_submissions").order(:id).last }
 
@@ -241,23 +227,6 @@ describe Mutations::HideAssignmentGrades do
           progress = Progress.find(result.dig("data", "hideAssignmentGrades", "progress", "_id"))
           expect(progress.results[:user_ids]).to match_array [student.id]
         end
-      end
-    end
-
-    context "with a peer review sub assignment" do
-      let(:peer_review_sub_assignment) { peer_review_model(parent_assignment: assignment) }
-
-      it "hides grades when the feature flag is enabled" do
-        result = execute_query(mutation_str(assignment_id: peer_review_sub_assignment.id), context)
-        expect(result["errors"]).to be_nil
-        expect(result.dig("data", "hideAssignmentGrades", "progress")).to be_present
-      end
-
-      it "returns not found when the feature flag is disabled" do
-        id = peer_review_sub_assignment.id
-        course.disable_feature!(:peer_review_allocation_and_grading)
-        result = execute_query(mutation_str(assignment_id: id), context)
-        expect(result.dig("errors", 0, "message")).to eql "not found"
       end
     end
   end

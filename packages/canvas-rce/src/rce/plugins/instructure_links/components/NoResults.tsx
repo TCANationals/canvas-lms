@@ -30,8 +30,6 @@ export type CollectionType =
   | 'wikiPages'
   | 'assignments'
   | 'quizzes'
-  | 'announcements'
-  | 'discussions'
   | 'modules'
 
 type NoResultsProps = {
@@ -48,7 +46,6 @@ export function buildUrl(
 ): string {
   const typeMap: Partial<Record<CollectionType, string>> = {
     wikiPages: 'pages',
-    discussions: 'discussion_topics',
   }
   return `/${contextType}s/${contextId}/${typeMap[collectionType] ?? collectionType}`
 }
@@ -67,14 +64,6 @@ export function getMessage(collectionType: CollectionType, isSearchResult: boole
       return isSearchResult
         ? formatMessage('No quizzes found.')
         : formatMessage('No quizzes created yet.')
-    case 'announcements':
-      return isSearchResult
-        ? formatMessage('No announcements found.')
-        : formatMessage('No announcements created yet.')
-    case 'discussions':
-      return isSearchResult
-        ? formatMessage('No discussions found.')
-        : formatMessage('No discussions created yet.')
     case 'modules':
       return isSearchResult
         ? formatMessage('No modules found.')

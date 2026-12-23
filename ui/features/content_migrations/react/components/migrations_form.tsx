@@ -16,11 +16,11 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useEffect, useState, useCallback, useMemo} from 'react'
+import React, {useEffect, useState, useCallback} from 'react'
 import type {SetStateAction, Dispatch} from 'react'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {showFlashError, showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashError, showFlashSuccess} from '@canvas/alerts'
 import {SimpleSelect} from '@instructure/ui-simple-select'
 import {Text} from '@instructure/ui-text'
 import {Heading} from '@instructure/ui-heading'
@@ -38,13 +38,7 @@ import type {
   Migrator,
 } from './types'
 import CommonCartridgeImporter from './migrator_forms/common_cartridge'
-import MoodleZipImporter from './migrator_forms/moodle_zip'
-import QTIZipImporter from './migrator_forms/qti_zip'
 import {convertFormDataToMigrationCreateRequest} from '@canvas/content-migrations'
-import D2LImporter from './migrator_forms/d2l_importer'
-import AngelImporter from './migrator_forms/angel_importer'
-import BlackboardImporter from './migrator_forms/blackboard_importer'
-import ExternalToolImporter from './migrator_forms/external_tool_importer'
 import {compareMigrators} from './utils'
 
 const I18n = createI18nScope('content_migrations_redesign')
@@ -55,41 +49,19 @@ type MigratorProps = {
   onCancel: () => void
   fileUploadProgress: number | null
   isSubmitting: boolean
-  externalToolTitle?: string
 }
 
 const renderMigrator = (props: MigratorProps) => {
-  if (props.value.startsWith('context_external_tool_')) {
-    return (
-      <ExternalToolImporter
-        value={props.value}
-        onSubmit={props.onSubmit}
-        onCancel={props.onCancel}
-        isSubmitting={props.isSubmitting}
-        title={props.externalToolTitle || ''}
-      />
-    )
-  }
   switch (props.value) {
     case 'zip_file_importer':
       return <ZipFileImporter {...props} />
     case 'course_copy_importer':
       props.fileUploadProgress = null
       return <CourseCopyImporter {...props} />
-    case 'moodle_converter':
-      return <MoodleZipImporter {...props} />
     case 'canvas_cartridge_importer':
       return <CanvasCartridgeImporter {...props} />
     case 'common_cartridge_importer':
       return <CommonCartridgeImporter {...props} />
-    case 'qti_converter':
-      return <QTIZipImporter {...props} />
-    case 'd2l_exporter':
-      return <D2LImporter {...props} />
-    case 'angel_exporter':
-      return <AngelImporter {...props} />
-    case 'blackboard_exporter':
-      return <BlackboardImporter {...props} />
     default:
       return null
   }
@@ -119,10 +91,6 @@ export const ContentMigrationsForm = ({
   const [migrators, setMigrators] = useState<any>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [chosenMigrator, setChosenMigrator] = useState<string | null>(null)
-
-  const externalToolTitle = useMemo(() => {
-    return migrators.find((m: Migrator) => m.type === chosenMigrator)?.name
-  }, [migrators, chosenMigrator])
 
   const [fileUploadProgress, setFileUploadProgress] = useState<number | null>(null)
   const onResetForm = useCallback(() => {
@@ -189,9 +157,7 @@ export const ContentMigrationsForm = ({
     })
       // @ts-expect-error
       .then((response: {json: Migrator[]}) => {
-        // TODO: webct_scraper is not supported anymore, this should be removed from backend too.
-        const filteredMigrators = response.json.filter((m: Migrator) => m.type !== 'webct_scraper')
-        setMigrators(filteredMigrators.sort(compareMigrators))
+        setMigrators(response.json.sort(compareMigrators))
       })
       .catch(showFlashError(I18n.t("Couldn't load migrators")))
   }, [])
@@ -249,7 +215,6 @@ export const ContentMigrationsForm = ({
             onCancel: onResetForm,
             fileUploadProgress,
             isSubmitting,
-            externalToolTitle,
           })}
         </>
       )}

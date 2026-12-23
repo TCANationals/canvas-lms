@@ -21,7 +21,7 @@ import type {Root} from 'react-dom/client'
 import {render} from '@canvas/react'
 import {Module as ModuleType} from '@canvas/context-modules/differentiated-modules/react/types'
 import DifferentiatedModulesTray from '@canvas/context-modules/differentiated-modules/react/DifferentiatedModulesTray'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {InfiniteData} from '@tanstack/react-query'
 import type {
   HTMLElementWithRoot,
@@ -30,7 +30,7 @@ import type {
   PaginatedNavigationResponse,
 } from '../utils/types'
 import doFetchApi from '@canvas/do-fetch-api-effect'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {MODULE_ITEMS, MODULES} from '../utils/constants'
 import EditItemModal from '../componentsTeacher/EditItemModal'
 
@@ -79,8 +79,6 @@ const getResourceType = (type?: string): string => {
   switch (type) {
     case 'quiz':
       return 'quiz'
-    case 'discussion':
-      return 'discussion'
     case 'attachment':
     case 'file':
       return 'file'
@@ -89,10 +87,6 @@ const getResourceType = (type?: string): string => {
       return 'page'
     case 'externalurl':
       return 'externalUrl'
-    case 'context_external_tool':
-    case 'moduleexternaltool':
-    case 'externaltool':
-      return 'externalTool'
     default:
       return 'assignment'
   }
@@ -133,9 +127,7 @@ export const transformModuleItemsForTray = (rawModuleItems: any[]): any[] => {
     .map((item: any) => ({
       id: item._id || '',
       name: item.title || '',
-      resource: item.content?.isNewQuiz
-        ? 'quiz'
-        : getResourceType(item.content?.type?.toLowerCase()),
+      resource: getResourceType(item.content?.type?.toLowerCase()),
       graded: item.content?.graded,
       pointsPossible: item.content?.pointsPossible ? String(item.content.pointsPossible) : '',
     }))
@@ -240,7 +232,6 @@ export const handleOpeningModuleUpdateTray = (
     requirementCount,
     requirements,
     requireSequentialProgress: currentModule?.requireSequentialProgress || false,
-    publishFinalGrade: false,
     unlockAt: currentModule?.unlockAt,
     published: currentModule?.published || false,
   }
@@ -276,9 +267,7 @@ export const handleOpeningEditItemModal = (
     moduleId: moduleId,
     itemId: moduleItem._id,
     itemType: moduleItem.content?.type?.toLowerCase(),
-    masterCourseRestrictions: moduleItem.masterCourseRestrictions,
   }
-
   const mountPoint = document.getElementById('module-item-mount-point') as HTMLElementWithRoot
   let root = mountPoint.reactRoot
 

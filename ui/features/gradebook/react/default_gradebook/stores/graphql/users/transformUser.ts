@@ -43,8 +43,6 @@ export const transformUser = (user: User): Student & Record<string, unknown> => 
 
   // The following attributes are not used at all
   // only defining them to satisfy the type
-  sis_import_id: null,
-
   // TODO what are these!!!
   index: 0,
   section_ids: [],

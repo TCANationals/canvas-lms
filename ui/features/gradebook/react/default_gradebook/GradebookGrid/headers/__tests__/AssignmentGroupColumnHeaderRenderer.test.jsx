@@ -52,8 +52,6 @@ describe('GradebookGrid AssignmentGroupColumnHeaderRenderer', () => {
       grading_standard_points_based: true,
       context_id: '1',
       currentUserId: '1',
-      message_attachment_upload_folder_id: '1',
-      show_message_students_with_observers_dialog: true,
     })
     ENV.SETTINGS = {}
     vi.spyOn(gradebook, 'saveSettings')

@@ -26,6 +26,7 @@ describe PseudonymsController do
 
     context "unconfirmed communication channel" do
       it "changes the password if authorized" do
+        @cc.forgot_password!
         pword = @pseudonym.crypted_password
         code = @cc.confirmation_code
         post "change_password", params: { pseudonym_id: @pseudonym.id, nonce: @cc.confirmation_code, pseudonym: { password: "12341234", password_confirmation: "12341234" } }
@@ -46,6 +47,7 @@ describe PseudonymsController do
         @cc.reload
         expect(@cc).to be_active
         expect(@cc.confirmation_code_expires_at).to be_nil
+        @cc.forgot_password!
         pword = @pseudonym.crypted_password
         code = @cc.confirmation_code
         post "change_password", params: { pseudonym_id: @pseudonym.id, nonce: @cc.confirmation_code, pseudonym: { password: "12341234", password_confirmation: "12341234" } }
@@ -73,6 +75,24 @@ describe PseudonymsController do
       expect(@cc).not_to be_active
     end
 
+    it "does not accept ordinary confirmation codes for password changes" do
+      expect do
+        post :change_password, params: { pseudonym_id: @pseudonym.id, nonce: @cc.confirmation_code,
+                                         pseudonym: { password: "12341234", password_confirmation: "12341234" } }
+      end.not_to change { @pseudonym.reload.crypted_password }
+      assert_status(400)
+    end
+
+    it "does not change a managed password even with a reset code" do
+      user_with_managed_pseudonym
+      @cc.forgot_password!
+      expect do
+        post :change_password, params: { pseudonym_id: @pseudonym.id, nonce: @cc.confirmation_code,
+                                         pseudonym: { password: "12341234", password_confirmation: "12341234" } }
+      end.not_to change { @pseudonym.reload.crypted_password }
+      assert_status(400)
+    end
+
     it "accepts a non-expired password-change token" do
       Setting.set("password_reset_token_expiration_minutes", "60")
       @cc.forgot_password!
@@ -96,7 +116,7 @@ describe PseudonymsController do
 
       it "sends password-change email for a registered user" do
         pseudonym(@user)
-        get "forgot_password", params: { pseudonym_session: { unique_id_forgot: @pseudonym.unique_id } }
+        post "forgot_password", params: { pseudonym_session: { unique_id_forgot: @pseudonym.unique_id } }
         expect(response).to be_redirect
         expect(assigns[:ccs]).to include(@cc)
         expect(assigns[:ccs].detect { |cc| cc == @cc }.messages_sent).not_to be_nil
@@ -107,7 +127,7 @@ describe PseudonymsController do
         # Setup user with communication channel that has mixed case email
         pseudonym(@user)
         @cc = communication_channel_model(workflow_state: "active", path: "Victoria.Silvstedt@example.com")
-        get "forgot_password", params: { pseudonym_session: { unique_id_forgot: "victoria.silvstedt@example.com" } }
+        post "forgot_password", params: { pseudonym_session: { unique_id_forgot: "victoria.silvstedt@example.com" } }
         expect(response).to be_redirect
         expect(assigns[:ccs]).to include(@cc)
         expect(assigns[:ccs].detect { |cc| cc == @cc }.messages_sent).not_to be_nil
@@ -116,7 +136,7 @@ describe PseudonymsController do
 
       it "sends password-change email case insensitively" do
         pseudonym(@user, username: "user1@example.com")
-        get "forgot_password", params: { pseudonym_session: { unique_id_forgot: "USER1@EXAMPLE.COM" } }
+        post "forgot_password", params: { pseudonym_session: { unique_id_forgot: "USER1@EXAMPLE.COM" } }
         expect(response).to be_redirect
         expect(assigns[:ccs]).to include(@cc)
         expect(assigns[:ccs].detect { |cc| cc == @cc }.messages_sent).not_to be_nil
@@ -125,7 +145,7 @@ describe PseudonymsController do
 
       it "does not send password-change email for users with pseudonyms in a different account" do
         pseudonym(@user, account: Account.site_admin)
-        get "forgot_password", params: { pseudonym_session: { unique_id_forgot: @pseudonym.unique_id } }
+        post "forgot_password", params: { pseudonym_session: { unique_id_forgot: @pseudonym.unique_id } }
         expect(response).to be_redirect
         expect(assigns[:ccs]).not_to include(@cc)
       end
@@ -144,7 +164,7 @@ describe PseudonymsController do
           allow(Account.default).to receive(:trusted_account_ids).and_return([a2.id])
           allow(CommunicationChannel).to receive(:associated_shards).with(@pseudonym.unique_id).and_return([@shard1])
 
-          get "forgot_password", params: { pseudonym_session: { unique_id_forgot: @pseudonym.unique_id } }
+          post "forgot_password", params: { pseudonym_session: { unique_id_forgot: @pseudonym.unique_id } }
           expect(response).to be_redirect
           expect(assigns[:ccs]).to include(@cc)
           expect(assigns[:ccs].detect { |cc| cc == @cc }.messages_sent).not_to be_nil
@@ -155,18 +175,21 @@ describe PseudonymsController do
 
     it "renders confirm change password view for registered user's email" do
       @user.register
+      @cc.forgot_password!
       get "confirm_change_password", params: { pseudonym_id: @pseudonym.id, nonce: @cc.confirmation_code }
       expect(response).to be_successful
     end
 
     it "does not render confirm change password view for non-email channels" do
       @user.register
+      @cc.forgot_password!
       @cc.update(path_type: "sms")
       get "confirm_change_password", params: { pseudonym_id: @pseudonym.id, nonce: @cc.confirmation_code }
       expect(response).to be_redirect
     end
 
     it "renders confirm change password view for unregistered user" do
+      @cc.forgot_password!
       get "confirm_change_password", params: { pseudonym_id: @pseudonym.id, nonce: @cc.confirmation_code }
       expect(response).to be_successful
     end
@@ -218,7 +241,7 @@ describe PseudonymsController do
       @p2 = @user.pseudonyms.build(unique_id: "another_one@test.com", password: "password", password_confirmation: "password")
       @p2.sis_user_id = "another_one@test.com"
       @p2.save!
-      @p2.account.authentication_providers.create!(auth_type: "ldap")
+      @p2.account.authentication_providers.create!(auth_type: "saml")
       delete "destroy", params: { user_id: @user.id, id: @p2.id }
       assert_status(200)
       expect(@pseudonym).to be_active

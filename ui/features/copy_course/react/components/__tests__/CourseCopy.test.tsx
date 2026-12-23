@@ -27,14 +27,14 @@ import {
   enrollmentTermsFetchKey,
   createCourseAndMigrationKey,
 } from '../../types'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
 vi.mock('@canvas/util/globalUtils', () => ({
   assignLocation: vi.fn(),
 }))
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn(() => vi.fn()),
@@ -46,7 +46,6 @@ describe('CourseCopy', () => {
     courseId: '1',
     accountId: '2',
     rootAccountId: '3',
-    canImportAsNewQuizzes: true,
   }
 
   const courseData = {
@@ -58,7 +57,6 @@ describe('CourseCopy', () => {
     start_at: '2024-01-01T00:00:00Z',
     end_at: '2024-12-31T23:59:59Z',
     course_code: 'TEST101',
-    blueprint: false,
   }
   const termsData = [{id: '1', name: 'Test Term'}]
 

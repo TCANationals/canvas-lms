@@ -18,8 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require "feedjira"
-
 describe GroupsController do
   before :once do
     course_with_teacher(active_all: true)
@@ -132,7 +130,6 @@ describe GroupsController do
       role = custom_account_role("groups-view-only", account: a)
       a.role_overrides.create! role:, permission: "manage_groups", enabled: false
       a.role_overrides.create! role:, permission: "read_roster", enabled: true
-      a.role_overrides.create! role:, permission: "view_group_pages", enabled: true
 
       my_admin = User.create!(name: "my admin")
       a.account_users.create!(user: my_admin, role:)
@@ -188,7 +185,6 @@ describe GroupsController do
 
       context "teacher assigned group category" do
         before do
-          # Create a groupset that allows self-signup and requires group members to be in same section
           @group_category = GroupCategory.create(name: "Groups", context: @course)
           @group_category.save!
         end
@@ -237,41 +233,9 @@ describe GroupsController do
         end
       end
 
-      context "self-signup non-section restricted group category" do
-        it "does not hide any groups from section restricted students" do
-          # Group Category that does not restrict sections of students
-          @group_category_non_restricted = GroupCategory.student_organized_for(@course)
-          @group_category_non_restricted.configure_self_signup(true, false)
-          @group_category_non_restricted.save!
-
-          # Group with the restricted user
-          group_with_section_restricted_user = @course.groups.create(name: "restricted 1", group_category: @group_category_non_restricted)
-          group_with_section_restricted_user.add_user(@section_restricted_student)
-          group_with_section_restricted_user.save
-
-          # Group with student from another section
-          group_with_user_in_different_section = @course.groups.create(name: "different section", group_category: @group_category_non_restricted)
-          group_with_user_in_different_section.add_user(@other_student)
-          group_with_user_in_different_section.save
-
-          # Restricted user is logged in
-          user_session(@section_restricted_student)
-          get "index", params: { course_id: @course.id, section_restricted: true }, format: :json
-
-          expect(response).to be_successful
-          expect(json_parse(response.body).length).to be(2)
-          expect(assigns[:groups].length).to be(2)
-          expect(assigns[:groups].map(&:id).sort).to eql(@group_category_non_restricted.groups.map(&:id).sort)
-        end
-      end
-
-      context "self-signup restricted group category" do
+      context "with a team size limit" do
         before do
-          # Create a groupset that allows self-signup and requires group members to be in same section
-          @group_category = GroupCategory.student_organized_for(@course)
-          @group_category.configure_self_signup(true, true)
-          @group_category.group_limit = 2
-          @group_category.save!
+          @group_category = @course.group_categories.create!(name: "Groups", group_limit: 2)
         end
 
         it "does not remove groups for teachers" do
@@ -349,21 +313,6 @@ describe GroupsController do
       end
     end
 
-    context "self_signup_deadline_enabled ENV variable" do
-      it "set to true if enabled at account level" do
-        @course.account.enable_feature!(:self_signup_deadline)
-        user_session(@teacher)
-        get "index", params: { course_id: @course.id }
-        expect(assigns[:js_env][:self_signup_deadline_enabled]).to be_truthy
-      end
-
-      it "set to false if not enabled at account level" do
-        user_session(@teacher)
-        get "index", params: { course_id: @course.id }
-        expect(assigns[:js_env][:self_signup_deadline_enabled]).to be_falsey
-      end
-    end
-
     context "context_groups renders successfully" do
       it "for a student" do
         user_session(@student)
@@ -375,24 +324,6 @@ describe GroupsController do
         user_session(@teacher)
         get "index", params: { course_id: @course.id }, format: :html
         expect(response).to be_successful
-      end
-
-      context "with deprecate_context_groups_old_view FF enabled" do
-        before do
-          Account.site_admin.enable_feature!(:deprecate_context_groups_old_view)
-        end
-
-        it "for a student" do
-          user_session(@student)
-          get "index", params: { course_id: @course.id }, format: :html
-          expect(response).to be_successful
-        end
-
-        it "for a teacher" do
-          user_session(@teacher)
-          get "index", params: { course_id: @course.id }, format: :html
-          expect(response).to be_successful
-        end
       end
     end
 
@@ -487,7 +418,8 @@ describe GroupsController do
     describe "pagination" do
       before :once do
         group_with_user(group_context: @course, user: @student, active_all: true)
-        group_with_user(group_context: @course, user: @student, active_all: true)
+        category = @course.group_categories.create!(name: "Other teams")
+        group_with_user(group_context: @course, user: @student, group_category: category)
       end
 
       before do
@@ -511,7 +443,7 @@ describe GroupsController do
   describe "GET show" do
     it "requires authorization" do
       @group = Account.default.groups.create!(name: "some group")
-      get "show", params: { id: @group.id }
+      get "show", params: { group_id: @group.id }, format: :json
       assert_unauthorized
     end
 
@@ -520,57 +452,9 @@ describe GroupsController do
       @user = user_model
       user_session(@user)
       @group.add_user(@user)
-      get "show", params: { id: @group.id }
+      get "show", params: { group_id: @group.id }, format: :json
       expect(response).to be_successful
       expect(assigns[:group]).to eql(@group)
-      expect(assigns[:context]).to eql(@group)
-      expect(assigns[:stream_items]).to eql([])
-    end
-
-    it "allows user to join self-signup groups" do
-      user_session(@student)
-      category1 = @course.group_categories.create!(name: "category 1")
-      category1.configure_self_signup(true, false)
-      category1.save!
-      g1 = @course.groups.create!(name: "some group", group_category: category1)
-
-      get "show", params: { course_id: @course.id, id: g1.id, join: 1 }
-      g1.reload
-      expect(g1.users.map(&:id)).to include @student.id
-    end
-
-    it "allows user to leave self-signup groups" do
-      user_session(@student)
-      category1 = @course.group_categories.create!(name: "category 1")
-      category1.configure_self_signup(true, false)
-      category1.save!
-      g1 = @course.groups.create!(name: "some group", group_category: category1)
-      g1.add_user(@student)
-
-      get "show", params: { course_id: @course.id, id: g1.id, leave: 1 }
-      g1.reload
-      expect(g1.users.map(&:id)).not_to include @student.id
-    end
-
-    it "allows user to join student organized groups" do
-      user_session(@student)
-      category1 = GroupCategory.student_organized_for(@course)
-      g1 = @course.groups.create!(name: "some group", group_category: category1, join_level: "parent_context_auto_join")
-
-      get "show", params: { course_id: @course.id, id: g1.id, join: 1 }
-      g1.reload
-      expect(g1.users.map(&:id)).to include @student.id
-    end
-
-    it "allows user to leave student organized groups" do
-      user_session(@student)
-      category1 = @course.group_categories.create!(name: "category 1", role: "student_organized")
-      g1 = @course.groups.create!(name: "some group", group_category: category1)
-      g1.add_user(@student)
-
-      get "show", params: { course_id: @course.id, id: g1.id, leave: 1 }
-      g1.reload
-      expect(g1.users.map(&:id)).not_to include @student.id
     end
 
     it "allows teachers to view after conclusion" do
@@ -579,18 +463,10 @@ describe GroupsController do
       category = @course.group_categories.create(name: "category")
       group = @course.groups.create(name: "some group", group_category: category)
 
-      get "show", params: { id: group.id }
+      get "show", params: { group_id: group.id }, format: :json
 
       expect(response).to be_successful
       expect(assigns[:group]).to eql(group)
-    end
-  end
-
-  describe "GET new" do
-    it "requires authorization" do
-      @group = @course.groups.create!(name: "some group")
-      get "new", params: { course_id: @course.id }
-      assert_unauthorized
     end
   end
 
@@ -609,25 +485,6 @@ describe GroupsController do
       expect(response).to be_successful
       expect(assigns[:membership]).not_to be_nil
       expect(assigns[:membership].user).to eql(@user)
-    end
-
-    it "checks user section in restricted self-signup category" do
-      user_session(@teacher)
-      section1 = @course.course_sections.create
-      section2 = @course.course_sections.create
-      user1 = section1.enroll_user(user_model, "StudentEnrollment").user
-      user2 = section2.enroll_user(user_model, "StudentEnrollment").user
-      group_category = @course.group_categories.build(name: "My Category")
-      group_category.configure_self_signup(true, true)
-      group_category.save
-      group = group_category.groups.create(context: @course)
-      group.add_user(user1)
-
-      post "add_user", params: { group_id: group.id, user_id: user2.id }
-      expect(response).not_to be_successful
-      expect(assigns[:membership]).not_to be_nil
-      expect(assigns[:membership].user).to eql(user2)
-      expect(assigns[:membership].errors[:user_id]).not_to be_nil
     end
   end
 
@@ -685,13 +542,12 @@ describe GroupsController do
       expect(assigns[:group].group_category).to eq group_category
     end
 
-    it "does not honor group[group_category_id] when not permitted" do
+    it "does not let a student create a team in an existing category" do
       user_session(@student)
       group_category = @course.group_categories.create(name: "some category")
       post "create", params: { course_id: @course.id, group: { name: "some group", group_category_id: group_category.id } }
-      expect(response).to be_redirect
-      expect(assigns[:group]).not_to be_nil
-      expect(assigns[:group].group_category).to eq GroupCategory.student_organized_for(@course)
+      assert_unauthorized
+      expect(group_category.groups).to be_empty
     end
 
     it "fails when group[group_category_id] would be honored but doesn't exist" do
@@ -775,15 +631,6 @@ describe GroupsController do
       @group = @course.groups.create!(name: "some group", group_category:)
       put "update", params: { course_id: @course.id, id: @group.id, group: { group_category_id: 11_235 } }
       expect(response).not_to be_successful
-    end
-
-    it "is able to unset a leader" do
-      user_session(@teacher)
-      @group = @course.groups.create!(name: "some group")
-      @group.add_user(@student1)
-      @group.update_attribute(:leader, @student1)
-      put "update", params: { course_id: @course.id, id: @group.id, group: { leader: nil } }
-      expect(@group.reload.leader).to be_nil
     end
 
     it "doesn't overwrite stuck sis fields" do
@@ -1096,24 +943,6 @@ describe GroupsController do
       end
     end
 
-    it "includes all users if the category is student organized" do
-      user_session(@teacher)
-      u1 = @student1
-      u2 = @student2
-      u3 = @student3
-
-      group = @course.groups.create(name: "Group 1", group_category: GroupCategory.student_organized_for(@course))
-      group.add_user(u1)
-      group.add_user(u2)
-
-      get "unassigned_members", params: { course_id: @course.id, category_id: group.group_category.id }
-      expect(response).to be_successful
-      data = json_parse
-      expect(data).not_to be_nil
-      expect(data["users"].pluck("user_id").sort)
-        .to eq [u1, u2, u3].map(&:id).sort
-    end
-
     it "includes only users not in a group in the category otherwise" do
       user_session(@teacher)
       u1 = @student1
@@ -1158,7 +987,7 @@ describe GroupsController do
       user_session(@teacher)
       u1 = @student1
 
-      group = @course.groups.create(name: "Group 1", group_category: GroupCategory.student_organized_for(@course))
+      group = @course.groups.create(name: "Group 1")
       group.add_user(u1)
 
       get "unassigned_members", params: { course_id: @course.id, category_id: group.group_category.id }
@@ -1172,7 +1001,7 @@ describe GroupsController do
     it "includes the users' sections when available" do
       user_session(@teacher)
       u1 = @student1
-      group = @course.groups.create(name: "Group 1", group_category: GroupCategory.student_organized_for(@course))
+      group = @course.groups.create(name: "Group 1")
       group.add_user(u1)
 
       get "context_group_members", params: { group_id: group.id }
@@ -1192,81 +1021,11 @@ describe GroupsController do
       get "context_group_members", params: { group_id: group.id }
       expect(response).to be_successful
 
-      # u2 outside the group doesn't have :read_roster permission, since the
-      # group isn't self-signup and is invitation only (clear controller
-      # context permission cache, though)
+      # Clear the controller permission cache before switching to a nonmember.
       controller.instance_variable_set(:@context_all_permissions, nil)
       user_session(u2)
       get "context_group_members", params: { group_id: group.id }
       expect(response).not_to be_successful
-    end
-  end
-
-  describe "GET 'public_feed.atom'" do
-    before :once do
-      group_with_user(active_all: true)
-      @dt = @group.discussion_topics.create!(title: "hi", message: "intros", user: @user)
-      @wp = @group.wiki_pages.create! title: "a page"
-    end
-
-    it "requires authorization" do
-      get "public_feed", params: { feed_code: @group.feed_code + "x" }, format: "atom"
-      expect(assigns[:problem]).to match(/The verification code is invalid/)
-    end
-
-    it "includes absolute path for rel='self' link" do
-      get "public_feed", params: { feed_code: @group.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.feed_url).to match(%r{http://})
-    end
-
-    it "includes an author for each entry" do
-      get "public_feed", params: { feed_code: @group.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed).not_to be_nil
-      expect(feed.entries).not_to be_empty
-      expect(feed.entries.all? { |e| e.author.present? }).to be_truthy
-    end
-
-    it "excludes unpublished things" do
-      get "public_feed", params: { feed_code: @group.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed.entries.size).to eq 2
-
-      @wp.unpublish
-      @dt.unpublish! # yes, you really have to shout to unpublish a discussion topic :(
-
-      get "public_feed", params: { feed_code: @group.feed_code }, format: "atom"
-      feed = Feedjira.parse(response.body)
-      expect(feed.entries.size).to eq 0
-    end
-  end
-
-  describe "GET 'accept_invitation'" do
-    before :once do
-      @communities = GroupCategory.communities_for(Account.default)
-      group_model(group_category: @communities)
-      user_factory(active_user: true)
-      @membership = @group.add_user(@user, "invited", false)
-    end
-
-    before do
-      user_session(@user)
-    end
-
-    it "creates invitations" do
-      get "accept_invitation", params: { group_id: @group.id, uuid: @membership.uuid }
-      @group.reload
-      expect(@group.has_member?(@user)).to be_truthy
-      expect(@group.group_memberships.where(workflow_state: "invited").count).to eq 0
-    end
-
-    it "rejects an invalid invitation uuid" do
-      get "accept_invitation", params: { group_id: @group.id, uuid: @membership.uuid + "x" }
-      @group.reload
-      expect(@group.has_member?(@user)).to be_falsey
-      expect(@group.group_memberships.where(workflow_state: "invited").count).to eq 1
     end
   end
 
@@ -1623,11 +1382,6 @@ describe GroupsController do
     end
 
     describe "GET show" do
-      it "denies access for users when group is non-collaborative" do
-        get "show", params: { id: @non_collaborative_group.id }
-        expect(response).to have_http_status(:unauthorized)
-      end
-
       it "denies access for users without any manage tags permissions when group is non-collaborative and request is json format" do
         RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
           @course.account.role_overrides.create!(
@@ -1637,12 +1391,12 @@ describe GroupsController do
           )
         end
 
-        get "show", params: { id: @non_collaborative_group.id }, format: :json
+        get "show", params: { group_id: @non_collaborative_group.id }, format: :json
         expect(response).to have_http_status(:forbidden)
       end
 
       it "allows access for users with any manage tags permission when group is non-collaborative and request is json format" do
-        get "show", params: { id: @non_collaborative_group.id }, format: :json
+        get "show", params: { group_id: @non_collaborative_group.id }, format: :json
         expect(response).to be_successful
       end
 
@@ -1655,7 +1409,7 @@ describe GroupsController do
           )
         end
 
-        get "show", params: { id: @collaborative_group.id }
+        get "show", params: { group_id: @collaborative_group.id }, format: :json
         expect(response).to be_successful
       end
     end
@@ -1881,39 +1635,6 @@ describe GroupsController do
       end
     end
 
-    describe "POST invite" do
-      it "denies access for users without any manage tags permissions when group is non-collaborative" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-
-        post "invite", params: { group_id: @non_collaborative_group.id, invitees: ["student@example.com"] }
-        expect(response).to have_http_status(:unauthorized)
-      end
-
-      it "allows access for users with any manage tags permission when group is non-collaborative" do
-        post "invite", params: { group_id: @non_collaborative_group.id, invitees: ["student@example.com"] }
-        expect(response).to be_successful
-      end
-
-      it "allows access for users without manage tags permissions when group is collaborative" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-
-        post "invite", params: { group_id: @collaborative_group.id, invitees: ["student@example.com"] }
-        expect(response).to be_successful
-      end
-    end
-
     describe "GET 'unassigned_members'" do
       it "denies access for users without any manage tags permissions when group category is non-collaborative" do
         RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
@@ -1944,105 +1665,6 @@ describe GroupsController do
         end
 
         get "unassigned_members", params: { course_id: @course.id, category_id: @collaborative_group_category.id }
-        expect(response).to be_successful
-      end
-    end
-
-    describe "GET 'public_feed'" do
-      it "returns unauthorized when accessing non_collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        get "public_feed", params: { feed_code: @non_collaborative_group.feed_code }, format: "atom"
-        expect(response).to have_http_status(:unauthorized)
-        json = response.parsed_body
-        expect(json["message"]).to eq "Not authorized to manage differentiation tag."
-      end
-
-      it "allows access to non_collaborative group with proper permissions" do
-        get "public_feed", params: { feed_code: @non_collaborative_group.feed_code }, format: "atom"
-        expect(response).to be_successful
-      end
-
-      it "allows access to collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        get "public_feed", params: { feed_code: @collaborative_group.feed_code }, format: "atom"
-        expect(response).to be_successful
-      end
-    end
-
-    describe "GET 'activity_stream'" do
-      it "returns unauthorized when accessing non_collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        get "activity_stream", params: { group_id: @non_collaborative_group.id }
-        expect(response).to have_http_status(:unauthorized)
-        json = response.parsed_body
-        expect(json["message"]).to eq "Not authorized to manage differentiation tag."
-      end
-
-      it "allows access to non_collaborative group with proper permissions" do
-        get "activity_stream", params: { group_id: @non_collaborative_group.id }
-        expect(response).to be_successful
-      end
-
-      it "allows access to collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        get "activity_stream", params: { group_id: @collaborative_group.id }
-        expect(response).to be_successful
-      end
-    end
-
-    describe "GET 'activity_stream_summary'" do
-      it "returns unauthorized when accessing non_collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        get "activity_stream_summary", params: { group_id: @non_collaborative_group.id }
-        expect(response).to have_http_status(:unauthorized)
-        json = response.parsed_body
-        expect(json["message"]).to eq "Not authorized to manage differentiation tag."
-      end
-
-      it "allows access to non_collaborative group with proper permissions" do
-        get "activity_stream_summary", params: { group_id: @non_collaborative_group.id }
-        expect(response).to be_successful
-      end
-
-      it "allows access to collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        get "activity_stream_summary", params: { group_id: @collaborative_group.id }
         expect(response).to be_successful
       end
     end
@@ -2180,23 +1802,6 @@ describe GroupsController do
         end
         get "permissions", params: { group_id: @collaborative_group.id }
         expect(response).to be_successful
-      end
-    end
-
-    describe "GET 'accept_invitation'" do
-      it "returns unauthorized when accessing non_collaborative group without permissions" do
-        RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS.each do |permission|
-          @course.account.role_overrides.create!(
-            permission:,
-            role: teacher_role,
-            enabled: false
-          )
-        end
-        membership = @non_collaborative_group.invite_user(@user)
-        get "accept_invitation", params: { group_id: @non_collaborative_group.id, uuid: membership.uuid }
-        expect(response).to have_http_status(:unauthorized)
-        json = response.parsed_body
-        expect(json["message"]).to eq "Not authorized to manage differentiation tag."
       end
     end
 

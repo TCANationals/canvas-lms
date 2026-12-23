@@ -20,13 +20,12 @@ import $ from 'jquery'
 import React, {Suspense} from 'react'
 import {render} from '@canvas/react'
 import NavigationView from './backbone/views/NavigationView'
-import {ErrorBoundary} from '@instructure/platform-error-boundary'
+import {ErrorBoundary} from '@canvas/error-boundary'
 import {Spinner} from '@instructure/ui-spinner'
 import {Text} from '@instructure/ui-text'
 import CourseColorSelector from './react/components/CourseColorSelector'
 import CourseImageSelector from './react/components/CourseImageSelector'
 import LicenseHelpIcon from './react/components/LicenseHelpIcon'
-import VisibilityHelpIcon from './react/components/VisibilityHelpIcon'
 import configureStore from './react/store/configureStore'
 import initialState from './react/store/initialState'
 import './jquery/index'
@@ -42,7 +41,6 @@ declare const ENV: GlobalEnv & EnvCourseSettings
 
 const I18n = createI18nScope('course_settings')
 
-const BlueprintLockOptions = React.lazy(() => import('./react/components/BlueprintLockOptions'))
 const CourseTemplateDetails = React.lazy(() => import('./react/components/CourseTemplateDetails'))
 const CourseAvailabilityOptions = React.lazy(
   () => import('./react/components/CourseAvailabilityOptions'),
@@ -51,8 +49,6 @@ const QuantitativeDataOptions = React.lazy(
   () => import('./react/components/QuantitativeDataOptions'),
 )
 const CourseDefaultDueTime = React.lazy(() => import('./react/components/CourseDefaultDueTime'))
-const Integrations = React.lazy(() => import('@canvas/integrations/react/courses/Integrations'))
-const CourseApps = React.lazy(() => import('./react/components/CourseApps'))
 const CourseNavigationSettings = React.lazy(
   () => import('./react/components/CourseNavigationSettings'),
 )
@@ -69,24 +65,6 @@ ready(() => {
   const canEditContent = ENV.FEATURES?.course_navigation_and_feature_options_permissions
     ? ENV.PERMISSIONS?.manage_course_details === true
     : ENV.PERMISSIONS?.manage_course_content_edit !== false
-
-  const blueprint = document.getElementById('blueprint_menu')
-  if (blueprint) {
-    render(
-      <Suspense fallback={<Loading />}>
-        <ErrorBoundary errorComponent={<ErrorMessage />}>
-          <BlueprintLockOptions
-            isMasterCourse={ENV.IS_MASTER_COURSE}
-            disabledMessage={ENV.DISABLED_BLUEPRINT_MESSAGE}
-            generalRestrictions={ENV.BLUEPRINT_RESTRICTIONS}
-            useRestrictionsbyType={ENV.USE_BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE}
-            restrictionsByType={ENV.BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE}
-          />
-        </ErrorBoundary>
-      </Suspense>,
-      blueprint,
-    )
-  }
 
   const courseTemplate = document.getElementById('course_template_details')
   if (courseTemplate) {
@@ -183,11 +161,6 @@ ready(() => {
     render(<LicenseHelpIcon />, licenseHelpContainer)
   }
 
-  const visibilityHelpContainer = document.getElementById('visibility_mount')
-  if (visibilityHelpContainer) {
-    render(<VisibilityHelpIcon />, visibilityHelpContainer)
-  }
-
   if (ENV.COURSE_COLORS_ENABLED) {
     const courseColorPickerContainer = document.getElementById('course_color_picker_container')
     if (courseColorPickerContainer) {
@@ -196,30 +169,6 @@ ready(() => {
         courseColorPickerContainer,
       )
     }
-  }
-
-  const integrationsContainer = document.getElementById('tab-integrations-mount')
-  if (integrationsContainer) {
-    render(
-      <Suspense fallback={<Loading />}>
-        <ErrorBoundary errorComponent={<ErrorMessage />}>
-          <Integrations />
-        </ErrorBoundary>
-      </Suspense>,
-      integrationsContainer,
-    )
-  }
-
-  const appsMountpoint = document.getElementById('tab-apps-mount')
-  if (appsMountpoint) {
-    render(
-      <Suspense fallback={<Loading />}>
-        <ErrorBoundary errorComponent={<ErrorMessage />}>
-          <CourseApps />
-        </ErrorBoundary>
-      </Suspense>,
-      appsMountpoint,
-    )
   }
 
   const tabsMountpoint = document.getElementById('course_settings_tabs_mount')

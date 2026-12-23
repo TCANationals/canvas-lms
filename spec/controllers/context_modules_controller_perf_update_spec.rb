@@ -261,30 +261,6 @@ describe ContextModulesController do
             expect(assigns(:modules).first).to eql(context_module)
           end
 
-          context "when create_external_apps_side_tray_overrides FF is disabled" do
-            before(:once) do
-              Account.site_admin.disable_feature!(:create_external_apps_side_tray_overrides)
-            end
-
-            it "has the @menu_tools variable" do
-              finder_double = instance_double(Lti::ContextToolFinder)
-              tool_double_1 = instance_double(ContextExternalTool, has_placement?: true, cache_key: "key")
-              tool_double_2 = instance_double(ContextExternalTool, has_placement?: false, cache_key: "key")
-
-              allow_any_instance_of(ContextExternalToolsHelper)
-                .to receive(:external_tool_menu_item_tag).and_return("mocked_value")
-              allow(Lti::ContextToolFinder)
-                .to receive(:new)
-                .with(@course, placements: anything, current_user: anything)
-                .and_return(finder_double)
-              allow(finder_double).to receive(:all_tools_sorted_array).and_return([tool_double_1, tool_double_2])
-
-              subject
-
-              expect(assigns(:menu_tools).values).to all(eq([tool_double_1]))
-            end
-          end
-
           describe "rights load" do
             before { subject }
 
@@ -379,23 +355,6 @@ describe ContextModulesController do
             expect(assigns(:items).first).to eql(item2_position1)
             expect(assigns(:items).second).to eql(item1_position2)
           end
-
-          it "has the @menu_tools variable" do
-            finder_double = instance_double(Lti::ContextToolFinder)
-            tool_double_1 = instance_double(ContextExternalTool, has_placement?: true)
-            tool_double_2 = instance_double(ContextExternalTool, has_placement?: false)
-
-            allow(Lti::ContextToolFinder)
-              .to receive(:new)
-              .with(@course, placements: anything, current_user: anything)
-              .and_return(finder_double)
-            allow(finder_double).to receive(:all_tools_sorted_array).and_return([tool_double_1, tool_double_2])
-
-            subject
-
-            expect(assigns(:menu_tools).values).to all(eq([tool_double_1]))
-          end
-
           describe "rights load" do
             before { subject }
 
@@ -736,33 +695,6 @@ describe ContextModulesController do
     describe "GET assignment_info" do
       let(:action) { "content_tag_assignment_data" }
       let(:parsed_json) { json_parse(response.body).keys }
-      let(:expected_full_list) { [@context_module1_item1.id.to_s, @context_module2_item1.id.to_s] }
-      let(:expected_queried_element) { [@context_module1_item1.id.to_s] }
-
-      it_behaves_like "rendering when context_module_id is provided"
-
-      it_behaves_like "rendering when context_module_id is not provided"
-    end
-
-    describe "GET master_course_info" do
-      before do
-        @template = MasterCourses::MasterTemplate.set_as_master_course(@course)
-        MasterCourses::MasterContentTag.create!(master_template: @template, content: @assignment)
-      end
-
-      let(:action) { "content_tag_master_course_data" }
-      let(:parsed_json) { json_parse(response.body)["tag_restrictions"].keys }
-      let(:expected_full_list) { [@context_module1_item1.id.to_s, @context_module2_item1.id.to_s] }
-      let(:expected_queried_element) { [@context_module1_item1.id.to_s] }
-
-      it_behaves_like "rendering when context_module_id is provided"
-
-      it_behaves_like "rendering when context_module_id is not provided"
-    end
-
-    describe "GET content_tag_estimated_duration_data" do
-      let(:action) { "content_tag_estimated_duration_data" }
-      let(:parsed_json) { json_parse(response.body).values.flat_map(&:keys) }
       let(:expected_full_list) { [@context_module1_item1.id.to_s, @context_module2_item1.id.to_s] }
       let(:expected_queried_element) { [@context_module1_item1.id.to_s] }
 

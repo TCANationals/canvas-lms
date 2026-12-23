@@ -22,7 +22,6 @@ module Api::V1::Rubric
   include Api::V1::Json
   include Api::V1::RubricAssessment
   include Api::V1::RubricAssociation
-  include Api::V1::Outcome
 
   API_ALLOWED_RUBRIC_OUTPUT_FIELDS = {
     only: %w[
@@ -106,14 +105,11 @@ module Api::V1::Rubric
   def enhanced_rubrics_context_js_env(assignment = nil)
     return unless Rubric.enhanced_rubrics_assignments_enabled?(@context)
 
-    is_valid_self_assessment_assignment_type = !assignment.nil? && !assignment.quiz_lti? && !assignment.quiz? && !assignment.discussion_topic?
+    is_valid_self_assessment_assignment_type = !assignment.nil? && !assignment.quiz?
 
     rubrics_hash = {
-      ACCOUNT_LEVEL_MASTERY_SCALES: @context.root_account.feature_enabled?(:account_level_mastery_scales),
       COURSE_ID: @context.id,
-      ai_rubrics_enabled: Rubric.ai_rubrics_enabled?(@context),
-      rubric_self_assessment_ff_enabled: Rubric.rubric_self_assessment_enabled?(@context) && is_valid_self_assessment_assignment_type,
-      ROOT_OUTCOME_GROUP: outcome_group_json(@context.root_outcome_group, @current_user, session),
+      rubric_self_assessment_ff_enabled: Rubric.rubric_self_assessment_enabled?(@context) && is_valid_self_assessment_assignment_type
     }
     js_env(rubrics_hash)
   end

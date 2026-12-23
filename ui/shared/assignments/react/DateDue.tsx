@@ -35,7 +35,6 @@ export interface DateDueProps {
   multipleDueDates: boolean
   allDates: DateInfo[]
   singleSectionDueDate?: string | null
-  todoDate?: string | null
   linkHref?: string
 }
 
@@ -43,7 +42,6 @@ export default function DateDue({
   multipleDueDates,
   allDates,
   singleSectionDueDate,
-  todoDate,
   linkHref,
 }: DateDueProps) {
   const tooltipContent = () => {
@@ -96,21 +94,6 @@ export default function DateDue({
         </Text>{' '}
         <FriendlyDatetime
           dateTime={singleSectionDueDate}
-          format={I18n.t('#date.formats.date_at_time')}
-          alwaysUseSpecifiedFormat={true}
-        />
-      </>
-    )
-  }
-
-  if (todoDate) {
-    return (
-      <>
-        <Text weight="bold" size="x-small">
-          {I18n.t('To do')}
-        </Text>{' '}
-        <FriendlyDatetime
-          dateTime={todoDate}
           format={I18n.t('#date.formats.date_at_time')}
           alwaysUseSpecifiedFormat={true}
         />

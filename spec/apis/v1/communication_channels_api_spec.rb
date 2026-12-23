@@ -243,69 +243,10 @@ describe "CommunicationChannels API", type: :request do
         expect(response).to have_http_status :forbidden
       end
 
-      context "not configured push" do
-        let(:dk) { DeveloperKey.default }
-
-        before do
-          dk.update!(sns_arn: nil)
-          allow(DeveloperKey).to receive(:default).and_return(dk)
-        end
-
-        it "complains about sns not being configured" do
-          @post_params[:communication_channel] = { token: "registration_token", type: "push" }
-          raw_api_call(:post, @path, @path_options, @post_params)
-
-          expect(response).to have_http_status :bad_request
-        end
-      end
-
-      context "push" do
-        before { @post_params.merge!(communication_channel: { token: +"registration_token", type: "push" }) }
-
-        let(:client) { double }
-        let(:dk) { DeveloperKey.default }
-
-        it "works" do
-          allow(DeveloperKey).to receive(:sns).and_return(client)
-          $spec_api_tokens[@user] = @user.access_tokens.create!(developer_key: dk, purpose: "Test").full_token
-          expect(client).to receive(:create_platform_endpoint).once.and_return(endpoint_arn: "endpointarn")
-
-          json = api_call(:post, @path, @path_options, @post_params)
-          expect(json["type"]).to eq "push"
-          expect(json["workflow_state"]).to eq "active"
-          expect(@user.notification_endpoints.first.arn).to eq "endpointarn"
-        end
-
-        it "does not create two push channels regardless of case" do
-          allow(DeveloperKey).to receive(:sns).and_return(client)
-          $spec_api_tokens[@user] = @user.access_tokens.create!(developer_key: dk, purpose: "Test").full_token
-          expect(client).to receive(:create_platform_endpoint).once.and_return(endpoint_arn: "endpointarn")
-          @post_params[:communication_channel][:token].upcase!
-          api_call(:post, @path, @path_options, @post_params)
-          @post_params[:communication_channel][:token].downcase!
-          api_call(:post, @path, @path_options, @post_params)
-          expect(@user.notification_endpoints.count).to eq 1
-        end
-
-        context "shards" do
-          specs_require_sharding
-
-          it "does not have unique constraint error for push channel" do
-            allow(DeveloperKey).to receive(:sns).and_return(client)
-            $spec_api_tokens[@user] = @user.access_tokens.create!(developer_key: dk, purpose: "Test").full_token
-            expect(client).to receive(:create_platform_endpoint).once.and_return(endpoint_arn: "endpointarn")
-            api_call(:post, @path, @path_options, @post_params)
-            @shard1.activate { @new_user = User.create!(name: "shard one") }
-            # this is faster than a user_merge
-            @new_user.associate_with_shard(Shard.current)
-            @user.access_tokens.update_all(user_id: @new_user.id)
-            $spec_api_tokens[@new_user] = $spec_api_tokens[@user]
-            @user = @new_user
-            @path_options[:user_id] = @user.id
-            api_call(:post, "/api/v1/users/#{@user.id}/communication_channels", @path_options, @post_params)
-            expect(response).to be_successful
-          end
-        end
+      it "rejects a device token rather than registering it as an email" do
+        @post_params[:communication_channel] = { address: "device@example.org", type: "push" }
+        expect { raw_api_call(:post, @path, @path_options, @post_params) }.not_to change(CommunicationChannel, :count)
+        expect(response).to have_http_status :bad_request
       end
     end
   end
@@ -344,22 +285,6 @@ describe "CommunicationChannels API", type: :request do
                            })
       end
 
-      it "is able to delete institutionally assigned channels" do
-        Account.default.settings[:edit_institution_email] = false
-        Account.default.save!
-        someone.pseudonyms.first.update!(sis_communication_channel_id: channel.id)
-        json = api_call(:delete, path, path_options)
-
-        expect(json).to eq({
-                             "position" => 1,
-                             "address" => channel.path,
-                             "id" => channel.id,
-                             "workflow_state" => "retired",
-                             "user_id" => someone.id,
-                             "type" => "email",
-                             "created_at" => channel.created_at.iso8601
-                           })
-      end
     end
 
     context "a user" do

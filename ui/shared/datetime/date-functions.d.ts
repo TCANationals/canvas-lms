@@ -35,14 +35,6 @@ interface DateTimeOptions {
 export function datetimeString(datetime: DateInput, options?: DateTimeOptions): string
 
 /**
- * Formats a datetime for discussions display
- * @param datetime - The date/time to format
- * @param options - Formatting options
- * @returns Formatted string for discussions
- */
-export function discussionsDatetimeString(datetime: DateInput, options?: DateTimeOptions): string
-
-/**
  * Formats a date (without time) into a localized string
  * @param date - The date to format
  * @param options - Formatting options

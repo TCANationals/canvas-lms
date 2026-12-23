@@ -181,7 +181,6 @@ export default class UsersPane extends React.Component {
 
         {!isEmpty(users) && !isLoading && (
           <UsersList
-            roles={this.props.roles}
             searchFilter={this.state.userList.searchFilter}
             onUpdateFilters={this.handleUpdateSearchFilter}
             accountId={accountId.toString()}

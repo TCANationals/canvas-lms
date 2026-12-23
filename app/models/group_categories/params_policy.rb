@@ -29,15 +29,12 @@ module GroupCategories
     def populate_with(args, populate_opts = {})
       params = Params.new(args, populate_opts)
       group_category.name = (params.name || group_category.name)
-      group_category.self_signup = params.self_signup
-      group_category.auto_leader = params.auto_leader
       group_category.group_limit = params.group_limit
       group_category.group_by_section = params.group_by_section
       if context.is_a?(Course)
         group_category.non_collaborative = params.non_collaborative
         group_category.create_group_count = params.create_group_count
         group_category.create_group_member_count = params.create_group_member_count
-        group_category.self_signup_end_at = params.self_signup_end_at if context.account.feature_enabled?(:self_signup_deadline)
         unless params.assign_async
           group_category.assign_unassigned_members = params.assign_unassigned_members
         end

@@ -24,7 +24,6 @@ class Notification < Switchman::UnshardedRecord
   TYPES_TO_SHOW_IN_FEED = [
     # Assignment
     "Assignment Created",
-    "Checkpoints Created",
     "Assignment Changed",
     "Assignment Due Date Changed",
     "Assignment Due Date Override Changed",
@@ -35,108 +34,21 @@ class Notification < Switchman::UnshardedRecord
     "Grade Weight Changed",
     "Group Assignment Submitted Late",
 
-    # Mentions
-    "Discussion Mention",
-
     # Testing
     "Show In Feed",
   ].freeze
 
-  ALLOWED_PUSH_NOTIFICATION_CATEGORIES = %w[
-    announcement
-    appointment_availability
-    appointment_cancelations
-    calendar
-    conversation_message
-    course_content
-    discussion_mention
-    reported_reply
-    due_date
-    grading
-    invitation
-    student_appointment_signups
-    submission_comment
-    discussion
-    discussion_entry
+  SECURITY_EMAIL_NAMES = [
+    "Forgot Password",
+    "Pseudonym Suspended After Failed Login",
+    "Confirm Email Communication Channel",
+    "Manually Created Access Token Created",
+    "Access Token Created On Behalf Of User",
+    "Access Token Deleted",
+    "2fa"
   ].freeze
-
-  ALLOWED_PUSH_NOTIFICATION_TYPES = [
-    "Annotation Notification",
-    "Annotation Teacher Notification",
-    "Announcement Reply",
-    "Appointment Canceled By User",
-    "Appointment Deleted For User",
-    "Appointment Group Deleted",
-    "Appointment Group Published",
-    "Appointment Group Updated",
-    "Assignment Changed",
-    "Assignment Created",
-    "Assignment Due Date Changed",
-    "Assignment Due Date Override Changed",
-    "Assignment Unmuted",
-    "Collaboration Invitation",
-    "Conversation Message",
-    "Discussion Mention",
-    "Reported Reply",
-    "Event Date Changed",
-    "New Announcement",
-    "New Event Created",
-    "Peer Review Invitation",
-    "Quiz Regrade Finished",
-    "Rubric Assessment Submission Reminder",
-    "Submission Comment",
-    "Submission Comment For Teacher",
-    "Submission Grade Changed",
-    "Submission Graded",
-    "Submission Needs Grading",
-    "Upcoming Assignment Alert",
-    "Web Conference Invitation",
-    "New Discussion Topic",
-    "New Discussion Entry"
-  ].freeze
-
-  NON_CONFIGURABLE_TYPES = %w[Migration Registration Summaries Alert].freeze
-
-  COURSE_TYPES = [
-    # Course Activities
-    "Due Date",
-    "Grading Policies",
-    "Course Content",
-    "Files",
-    "Announcement",
-    "Announcement Created By You",
-    "Grading",
-    "Invitation",
-    "All Submissions",
-    "Late Grading",
-    "Submission Comment",
-    "Blueprint",
-
-    # Discussions
-    "Discussion",
-    "DiscussionEntry",
-    "DiscussionMention",
-    "ReportedReply",
-
-    # Scheduling
-    "Student Appointment Signups",
-    "Appointment Signups",
-    "Appointment Cancelations",
-    "Appointment Availability",
-    "Calendar",
-
-    # Conferences
-    "Recording Ready"
-  ].freeze
-
-  FREQ_IMMEDIATELY = "immediately"
-  FREQ_DAILY = "daily"
-  FREQ_WEEKLY = "weekly"
-  FREQ_NEVER = "never"
 
   has_many :messages
-  has_many :notification_policies, dependent: :destroy
-  has_many :notification_policy_overrides, inverse_of: :notification, dependent: :destroy
   before_save :infer_default_content
 
   validates :name, uniqueness: true
@@ -145,21 +57,6 @@ class Notification < Switchman::UnshardedRecord
 
   def self.all_cached
     @all ||= all.to_a.each(&:readonly!)
-  end
-
-  def self.valid_configurable_types
-    # this is ugly, but reading from file instead of defined notifications in db
-    # because this is used to define valid types in our graphql which needs to
-    # exists for specs to be able to use any graphql mutation in this space.
-    #
-    # the file is loaded by category, category_name so first, then last grabs all the types.
-    #  we have a deprecated type that we consider invalid
-    # graphql types cannot have spaces we have used underscores
-    # and we don't allow editing system notification types
-    @configurable_types ||= YAML.safe_load(ERB.new(File.read(Canvas::MessageHelper.find_message_path("notification_types.yml"))).result)
-                                .pluck("category")
-                                .reject { |type| type.include?("DEPRECATED") }
-                                .map { |c| c.gsub(/\s/, "_") } - NON_CONFIGURABLE_TYPES
   end
 
   def self.find(id)
@@ -187,32 +84,20 @@ class Notification < Switchman::UnshardedRecord
   end
   protected :infer_default_content
 
-  # Public: create (and dispatch, and queue delayed) a message
+  # Public: create and dispatch a message
   #  for this notification, associated with the given asset, sent to the given recipients
   #
-  # asset - what the message applies to. An assignment, a discussion, etc.
+  # asset - what the message applies to. An assignment, etc.
   # to_list - a list of who to send the message to. the list can contain Users, User ids, or communication channels
   # options - a hash of extra options to merge with the options used to build the Message
   #
   def create_message(asset, to_list, options = {})
-    if asset.respond_to?(:account)
-      return if asset.account&.root_account&.suppress_notification?(self)
-    end
-
-    if asset.respond_to?(:context) && asset.context.respond_to?(:root_account)
-      return if asset.context&.root_account&.suppress_notification?(self)
-    end
-
-    if asset.respond_to?(:context) && asset.context.respond_to?(:account)
-      return if asset.context.account&.root_account&.suppress_notification?(self)
-    end
-
     preload_asset_roles_if_needed(asset)
 
     NotificationMessageCreator.new(self, asset, options.merge(to_list:)).create_message
   end
 
-  TYPES_TO_PRELOAD_CONTEXT_ROLES = ["Assignment Created", "Checkpoints Created", "Assignment Due Date Changed"].freeze
+  TYPES_TO_PRELOAD_CONTEXT_ROLES = ["Assignment Created", "Assignment Due Date Changed"].freeze
   def preload_asset_roles_if_needed(asset)
     if TYPES_TO_PRELOAD_CONTEXT_ROLES.include?(name)
       case asset
@@ -226,339 +111,33 @@ class Notification < Switchman::UnshardedRecord
     end
   end
 
-  def sort_order
-    case category
-    when "Announcement"
-      1
-    when "Grading"
-      3
-    when "Late Grading"
-      4
-    when "Registration"
-      5
-    when "Invitation"
-      6
-    when "Grading Policies"
-      7
-    when "Submission Comment"
-      8
-    else
-      9
-    end
-  end
-
   def self.types_to_show_in_feed
     TYPES_TO_SHOW_IN_FEED
-  end
-
-  def self.categories_to_send_in_push
-    Setting.get("allowed_push_notification_categories", ALLOWED_PUSH_NOTIFICATION_CATEGORIES.join(",")).split(",")
-  end
-
-  def self.types_to_send_in_push
-    Setting.get("allowed_push_notification_types", ALLOWED_PUSH_NOTIFICATION_TYPES.join(",")).split(",")
   end
 
   def show_in_feed?
     category == "TestImmediately" || Notification.types_to_show_in_feed.include?(name)
   end
 
-  def is_course_type?
-    COURSE_TYPES.include? category
-  end
-
-  def registration?
-    category == "Registration"
-  end
-
-  def migration?
-    category == "Migration"
-  end
-
-  def summarizable?
-    !registration? && !migration?
-  end
+  NON_DASHBOARD_CATEGORIES = %w[Migration Registration Summaries Alert].freeze
 
   def dashboard?
-    NON_CONFIGURABLE_TYPES.exclude?(category)
+    NON_DASHBOARD_CATEGORIES.exclude?(category)
   end
 
-  def category_slug
-    (category || "").tr(" ", "_").gsub(/[^\w]/, "").downcase
+  def dashboard_activity?
+    dashboard? && show_in_feed?
   end
 
-  # if user is given, categories that aren't relevant to that user will be
-  # filtered out.
-  def self.dashboard_categories(user = nil)
-    seen_types = {}
-    res = []
-    Notification.all_cached.each do |n|
-      if !seen_types[n.category] && (user.nil? || n.relevant_to_user?(user))
-        seen_types[n.category] = true
-        res << n if n.category && n.dashboard?
-      end
-    end
-    res.sort_by { |n| (n.category == "Other") ? CanvasSort::Last : n.category }
-  end
-
-  # Return a hash with information for a related user option if one exists.
-  def related_user_setting(user, root_account)
-    if user.present? && category == "Grading" && root_account.settings[:allow_sending_scores_in_emails] != false
-      {
-        name: :send_scores_in_emails,
-        value: user.preferences[:send_scores_in_emails],
-        label: t(<<~TEXT),
-          Include scores when alerting about grades.
-          If your email is not an institution email this means sensitive content will be sent outside of the institution.
-        TEXT
-        id: "cat_#{id}_option",
-      }
-    end
-  end
-
-  def default_frequency(user = nil)
-    return FREQ_NEVER if user&.default_notifications_disabled?
-
-    case category
-    when "All Submissions",
-         "Announcement Created By You",
-         "Announcement Reply",
-         "Calendar",
-         "Course Content",
-         "Conversation Created",
-         "Discussion",
-         "Files",
-         "Student Appointment Signups",
-         "TestNever"
-      FREQ_NEVER
-    when "Account Notification",
-         "Added To Conversation",
-         "Announcement",
-         "Appointment Availability",
-         "Appointment Signups",
-         "Appointment Cancelations",
-         "Conversation Message",
-         "Grading",
-         "Invitation",
-         "DiscussionMention",
-         "Migration",
-         "Recording Ready",
-         "Registration",
-         "ReportedReply",
-         "TestImmediately"
-      FREQ_IMMEDIATELY
-    when "Due Date",
-         "Grading Policies",
-         "TestWeekly"
-      FREQ_WEEKLY
-    else
-      # 'Content Link Error',
-      # 'DiscussionEntry',
-      # 'Late Grading',
-      # 'Membership Update',
-      # 'Other',
-      # 'Reminder',
-      # 'Submission Comment',
-      # 'TestDaily'
-      FREQ_DAILY
-    end
-  end
-
-  # Translatable display text to use when representing the category to the user.
-  def category_display_name
-    case category
-    when "Announcement"
-      t(:announcement_display, "Announcement")
-    when "Announcement Created By You"
-      t(:announcement_created_by_you_display, "Announcement Created By You")
-    when "Course Content"
-      t(:course_content_display, "Course Content")
-    when "Files"
-      t(:files_display, "Files")
-    when "Discussion"
-      t(:discussion_display, "New Topic")
-    when "DiscussionEntry"
-      t(:discussion_post_display, "New Reply")
-    when "DiscussionMention"
-      t("New Mention")
-    when "ReportedReply"
-      t("Reported Reply")
-    when "Due Date"
-      t(:due_date_display, "Due Date")
-    when "Grading"
-      t(:grading_display, "Grading")
-    when "Late Grading"
-      t(:late_grading_display, "Late Grading")
-    when "All Submissions"
-      t(:all_submissions_display, "All Submissions")
-    when "Submission Comment"
-      t(:submission_comment_display, "Submission Comment")
-    when "Grading Policies"
-      t(:grading_policies_display, "Grading Policies")
-    when "Invitation"
-      t(:invitation_display, "Invitation")
-    when "Other"
-      t(:other_display, "Administrative Notifications")
-    when "Calendar"
-      t(:calendar_display, "Calendar")
-    when "Student Appointment Signups"
-      t(:student_appointment_display, "Student Appointment Signups")
-    when "Appointment Availability"
-      t(:appointment_availability_display, "Appointment Availability")
-    when "Appointment Signups"
-      t(:appointment_signups_display, "Appointment Signups")
-    when "Appointment Cancelations"
-      t(:appointment_cancelations_display, "Appointment Cancellations")
-    when "Conversation Message"
-      t(:conversation_message_display, "Conversation Message")
-    when "Added To Conversation"
-      t(:added_to_conversation_display, "Added To Conversation")
-    when "Conversation Created"
-      t(:conversation_created_display, "Conversations Created By Me")
-    when "Membership Update"
-      t(:membership_update_display, "Membership Update")
-    when "Reminder"
-      t(:reminder_display, "Reminder")
-    when "Recording Ready"
-      t(:recording_ready_display, "Recording Ready")
-    when "Blueprint"
-      t(:blueprint_display, "Blueprint Sync")
-    when "Content Link Error"
-      t(:content_link_error_display, "Content Link Error")
-    when "Account Notification"
-      t(:account_notification_display, "Global Announcements")
-    else
-      t(:missing_display_display, "For %{category} notifications", category:)
-    end
-  end
-
-  def category_description
-    case category
-    when "Announcement"
-      t(:announcement_description_legend, "New Announcement in your course")
-    when "Announcement Created By You"
-      mt(:announcement_created_by_you_description_legend, <<~MD)
-        * Announcements created by you
-        * Replies to announcements you've created
-      MD
-    when "Course Content"
-      mt(:course_content_description_legend, <<~MD)
-        Change to course content:
-
-        * Page content
-        * Quiz content
-        * Assignment content
-      MD
-    when "Files"
-      t(:files_description_legend, "New file added to your course")
-    when "Discussion"
-      t(:discussion_description_legend, "New Discussion topic in your course")
-    when "DiscussionEntry"
-      t(:discussion_post_description_legend, "New reply on a topic you're subscribed to")
-    # Remove the feature flag explanation when :react_discussions_post feature flag is removed
-    when "DiscussionMention"
-      mt(:discussion_mention_description_legend, <<~MD)
-        New Mention in a Discussion
-
-        *(Discussion Mentions are only available for courses or accounts that have the Discussions/Announcements Redesign feature flag turned on)*
-      MD
-    when "ReportedReply"
-      t(:reported_reply_description_legend, "New reported reply in a Discussion")
-    when "Due Date"
-      t(:due_date_description_legend, "Assignment due date change")
-    when "Grading"
-      mt(:grading_description_legend, <<~MD)
-        Includes:
-
-        * Assignment/submission grade entered/changed
-        * Grade weight changed
-      MD
-    when "Late Grading"
-      mt(:late_grading_description_legend, "*(Instructor and Admin only)* Late assignment submission")
-    when "All Submissions"
-      mt(:all_submissions_description_legend, "*(Instructor and Admin only)* Assignment submission/resubmission, except quizzes")
-    when "Submission Comment"
-      t(:submission_comment_description_legend, "Assignment submission comment")
-    when "Grading Policies"
-      t(:grading_policies_description_legend, "Course grading policy change")
-    when "Invitation"
-      mt(:invitation_description_legend, <<~MD)
-        Invitation for:
-
-        * Web conference
-        * Group
-        * Collaboration
-        * Peer Review & reminder
-      MD
-    when "Other"
-      mt(:other_description_legend, <<~MD)
-        *(Instructor and Admin only)*
-
-        * Course enrollment
-        * Report generated
-        * Content export
-        * Migration report
-        * New account user
-        * New student group
-      MD
-    when "Calendar"
-      t(:calendar_description_legend, "New and changed items on your course calendar")
-    when "Student Appointment Signups"
-      mt(:student_appointment_description_legend, "*(Instructor and Admin only)* Student appointment sign-up")
-    when "Appointment Availability"
-      t("New appointment timeslots are available for signup")
-    when "Appointment Signups"
-      t(:appointment_signups_description_legend, "New appointment on your calendar")
-    when "Appointment Cancelations"
-      t(:appointment_cancelations_description_legend, "Appointment cancellation")
-    when "Conversation Message"
-      t(:conversation_message_description_legend, "New Inbox messages")
-    when "Added To Conversation"
-      t(:added_to_conversation_description_legend, "You are added to a conversation")
-    when "Conversation Created"
-      t(:conversation_created_description_legend, "You created a conversation")
-    when "Recording Ready"
-      t(:web_conference_recording_ready_legend, "A conference recording is ready")
-    when "Membership Update"
-      mt(:membership_update_description_legend, <<~MD)
-        *(Admin only)*
-
-        * pending enrollment activated
-        * Group enrollment accepted/rejected
-      MD
-    when "Blueprint"
-      mt(:blueprint_description_legend, "*(Instructor and Admin only)* Content was synced from a blueprint course to associated courses")
-    when "Content Link Error"
-      mt(:content_link_error_description_legend, "*(Instructor and Admin only)* Location and content of a failed link that a student has interacted with")
-    when "Account Notification"
-      mt(:account_notification_description_legend, "Institution-wide announcements (also displayed on Dashboard pages)")
-    else
-      t(:missing_description_description_legend, "For %{category} notifications", category:)
-    end
+  def security_email?
+    SECURITY_EMAIL_NAMES.include?(name)
   end
 
   def display_category
-    case category
-    when "Student Appointment Signups", "Appointment Availability",
-           "Appointment Signups", "Appointment Cancelations"
-      "Calendar"
-    else
-      category
-    end
+    category
   end
-
   def type_name
     category
   end
 
-  def relevant_to_user?(user)
-    case category
-    when "All Submissions", "Late Grading"
-      user.teacher_enrollments.count > 0 || user.ta_enrollments.count > 0
-    when "Added To Conversation", "Conversation Message", "Conversation Created"
-      !user.disabled_inbox?
-    else
-      true
-    end
-  end
 end

@@ -28,8 +28,8 @@ import type {TagAsModalProps} from '../TagAsModal'
 import {singleTagCategory, multipleTagsCategory} from '../../util/tagCategoryCardMocks'
 import type {DifferentiationTagCategory} from '../../types'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn(() => vi.fn()),
@@ -37,7 +37,7 @@ vi.mock('@instructure/platform-alerts', async () => {
   }
 })
 
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
 const BULK_MANAGE_URL = '*/group_categories/bulk_manage_differentiation_tag'
 

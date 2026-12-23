@@ -103,12 +103,7 @@ ContentCheckboxView.prototype.iconClasses = {
   assignments: 'icon-assignment',
   quizzes: 'icon-quiz',
   assessment_question_banks: 'icon-collection',
-  discussion_topics: 'icon-discussion',
   wiki_pages: 'icon-note-light',
-  context_external_tools: 'icon-lti',
-  tool_profiles: 'icon-lti',
-  announcements: 'icon-announcement',
-  calendar_events: 'icon-calendar-days',
   rubrics: 'icon-rubric',
   groups: 'icon-group',
   learning_outcomes: 'icon-outcomes',
@@ -116,9 +111,7 @@ ContentCheckboxView.prototype.iconClasses = {
   attachments: 'icon-document',
   assignment_groups: 'icon-folder',
   folders: 'icon-folder',
-  blueprint_settings: 'icon-settings',
 }
-
 ContentCheckboxView.prototype.getIconClass = function () {
   return this.iconClasses[this.model.get('type')]
 }

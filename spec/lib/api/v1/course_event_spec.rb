@@ -29,10 +29,6 @@ describe Api::V1::CourseEvent do
     URI::DEFAULT_PARSER.escape("#{url_root}/api/v1/courses/#{course}")
   end
 
-  def feeds_calendar_url(feed_code)
-    "feed_calendar_url(#{feed_code.inspect})"
-  end
-
   def service_enabled?(_type)
     false
   end
@@ -52,8 +48,6 @@ describe Api::V1::CourseEvent do
                           })
     end
 
-    @sis_batch_id = 1
-
     allow(PageView).to receive_messages(
       find_by: @page_view,
       find_all_by_id: [@page_view]
@@ -65,7 +59,7 @@ describe Api::V1::CourseEvent do
       @course.start_at = Time.zone.today + index.days
       @course.conclude_at = @course.start_at + 7.days
 
-      @event = Auditors::Course.record_updated(@course, @teacher, @course.changes, { source: :api, sis_batch_id: @sis_batch_id })
+      @event = Auditors::Course.record_updated(@course, @teacher, @course.changes, { source: :api })
       @events << @event
     end
   end
@@ -79,12 +73,11 @@ describe Api::V1::CourseEvent do
     expect(event[:event_data]).to eq @event.event_data
     expect(event[:event_source]).to eq @event.event_source
 
-    expect(event[:links].keys.sort).to eq %i[course page_view sis_batch user]
+    expect(event[:links].keys.sort).to eq %i[course page_view user]
 
     expect(event[:links][:course]).to eq Shard.relative_id_for(@course, Shard.current, Shard.current).to_s
     expect(event[:links][:page_view]).to eq @page_view.id.to_s
     expect(event[:links][:user]).to eq Shard.relative_id_for(@teacher, Shard.current, Shard.current).to_s
-    expect(event[:links][:sis_batch]).to eq Shard.relative_id_for(@sis_batch_id, Shard.current, Shard.current).to_s
   end
 
   it "is formatted as an array of course content event hashes" do
@@ -99,7 +92,6 @@ describe Api::V1::CourseEvent do
     expect(json_hash[:links]).to eq({
                                       "events.course" => "#{url_root}/api/v1/courses/{events.course}",
                                       "events.user" => nil,
-                                      "events.sis_batch" => nil
                                     })
 
     expect(json_hash[:events]).to eq course_events_json(@events, @user, @session)

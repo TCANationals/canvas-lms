@@ -16,7 +16,9 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
- @import "bundles/learning_outcomes.scss";
+@import "base/environment";
+@import "pages/rubrics";
+
 
  $rubric-builder-footer-height: 62px;
  $student-view-banner-height: 50px;

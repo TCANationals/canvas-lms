@@ -33,8 +33,6 @@ export default class DashboardView extends View {
       'click .stream_header': 'toggleDetails',
       'click .stream_header .links a': 'stopPropagation',
       'click .stream-details': 'handleDetailsClick',
-      'click .close_conference_link': 'closeConference',
-      'focus .todo-tooltip': 'handleTooltipFocus',
       'beforeremove .stream-category': 'updateCategoryCounts', // ujsLinks event
     }
   }
@@ -74,47 +72,7 @@ export default class DashboardView extends View {
   }
 
   getCategoryText(category, count, forExpand) {
-    if (category === 'Announcement') {
-      if (forExpand) {
-        return I18n.t(
-          'announcements_expand',
-          {
-            one: 'Expand %{count} announcement',
-            other: 'Expand %{count} announcements',
-          },
-          {count},
-        )
-      } else {
-        return I18n.t(
-          'announcements_collapse',
-          {
-            one: 'Collapse %{count} announcement',
-            other: 'Collapse %{count} announcements',
-          },
-          {count},
-        )
-      }
-    } else if (category === 'Conversation') {
-      if (forExpand) {
-        return I18n.t(
-          'conversations_expand',
-          {
-            one: 'Expand %{count} conversation message',
-            other: 'Expand %{count} conversation messages',
-          },
-          {count},
-        )
-      } else {
-        return I18n.t(
-          'conversations_collapse',
-          {
-            one: 'Collapse %{count} conversation message',
-            other: 'Collapse %{count} conversation messages',
-          },
-          {count},
-        )
-      }
-    } else if (category === 'Assignment') {
+    if (category === 'Assignment') {
       if (forExpand) {
         return I18n.t(
           'assignments_expand',
@@ -134,31 +92,8 @@ export default class DashboardView extends View {
           {count},
         )
       }
-    } else if (category === 'DiscussionTopic') {
-      if (forExpand) {
-        return I18n.t(
-          'discussions_expand',
-          {
-            one: 'Expand %{count} discussion',
-            other: 'Expand %{count} discussions',
-          },
-          {count},
-        )
-      } else {
-        return I18n.t(
-          'discussions_collapse',
-          {
-            one: 'Collapse %{count} discussion',
-            other: 'Collapse %{count} discussions',
-          },
-          {count},
-        )
-      }
-    } else {
-      return ''
-    }
+    } else return ''
   }
-
   handleDetailsClick(event) {
     const row = $(event.target).closest('tr')
     return row.find('a')
@@ -177,30 +112,5 @@ export default class DashboardView extends View {
     return this.setShowMoreLink($(event.target).closest('.stream-category'))
   }
 
-  handleTooltipFocus(event) {
-    // needed so that the screenreader will read target element before points possible on focus
-    setTimeout(
-      () =>
-        $.screenReaderFlashMessage($(event.target).find('.screenreader_points_possible').text()),
-      6000,
-    )
-  }
-
-  closeConference(e) {
-    e.preventDefault()
-    if (
-      !window.confirm(
-        I18n.t(
-          'confirm.close',
-          'Are you sure you want to end this conference?\n\nYou will not be able to reopen it.',
-        ),
-      )
-    )
-      return
-    const link = $(e.currentTarget)
-    return $.ajaxJSON(link.attr('href'), 'POST', {}, _data =>
-      link.parents('.ic-notification.conference').hide(),
-    )
-  }
 }
 DashboardView.initClass()

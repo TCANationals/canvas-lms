@@ -62,7 +62,7 @@ describe Role do
       expect(role).to be_valid
 
       role.base_role_type = "ObserverEnrollment"
-      expect(role).to be_valid
+      expect(role).not_to be_valid
 
       role.base_role_type = "RidiculousEnrollment"
       expect(role).not_to be_valid
@@ -201,7 +201,7 @@ describe Role do
       @account.roles.create name: "Auditor", base_role_type: "StudentEnrollment"
       @account.roles.create name: "1337 Student", base_role_type: "StudentEnrollment"
       roles = @account.available_course_roles.sort_by(&:display_sort_index)
-      expect(roles.map(&:label)).to eq ["Student", "1337 Student", "Auditor", "Teacher", "TA", "Designer", "Observer"]
+      expect(roles.map(&:label)).to eq ["Student", "1337 Student", "Auditor", "Teacher", "TA", "Designer"]
     end
 
     it "sorts account roles with built-in first, then case-insensitive name" do
@@ -288,11 +288,10 @@ describe Role do
       end
 
       describe "does all the addable/deleteable by user stuff right" do
-        roles_to_test = %w[designer observer ta teacher student].freeze # rubocop:disable RSpec/LeakyLocalVariable
+        roles_to_test = %w[designer ta teacher student].freeze # rubocop:disable RSpec/LeakyLocalVariable
         let(:role_names) do
           {
             "designer" => "DesignerEnrollment",
-            "observer" => "ObserverEnrollment",
             "ta" => "TaEnrollment",
             "teacher" => "TeacherEnrollment",
             "student" => "StudentEnrollment"
@@ -322,17 +321,8 @@ describe Role do
         end
       end
 
-      it "sets addable_by_user correctly in a blueprint course" do
-        @admin = account_admin_user(account: @course.account)
-        MasterCourses::MasterTemplate.set_as_master_course(@course)
-        roles = Role.role_data(@course, @admin)
-        expect(roles.find { |r| r[:name] == "TeacherEnrollment" }[:addable_by_user]).to be_truthy
-        expect(roles.find { |r| r[:name] == "StudentEnrollment" }[:addable_by_user]).to be_falsey
-        expect(roles.find { |r| r[:name] == "ObserverEnrollment" }[:addable_by_user]).to be_falsey
-      end
     end
   end
-
   describe "cross-shard built-in role translation" do
     specs_require_sharding
     it "uses the built-in role on the correct shard when setting for associations" do
@@ -343,25 +333,6 @@ describe Role do
         ro = account.role_overrides.create!(role: built_in_role, enabled: false, permission: :allow_course_admin_actions)
         expect(ro.role).to eq Role.get_built_in_role("AccountAdmin", root_account_id: account.id)
       end
-    end
-  end
-
-  describe "enrollment_type_labels context passing" do
-    before :once do
-      account_model
-    end
-
-    it "passes the account as context to RoleOverride.enrollment_type_labels in .all_enrollment_roles_for_account" do
-      allow(RoleOverride).to receive(:enrollment_type_labels).and_call_original
-      Role.all_enrollment_roles_for_account(@account)
-      expect(RoleOverride).to have_received(:enrollment_type_labels).with(@account)
-    end
-
-    it "passes the account as context to RoleOverride.enrollment_type_labels in #label for course roles" do
-      allow(RoleOverride).to receive(:enrollment_type_labels).and_call_original
-      role = @account.roles.create!(name: "StudentEnrollment", base_role_type: "StudentEnrollment", workflow_state: "built_in", root_account_id: @account.resolved_root_account_id)
-      role.label
-      expect(RoleOverride).to have_received(:enrollment_type_labels).with(@account)
     end
   end
 end

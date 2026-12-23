@@ -45,7 +45,6 @@ ready(() => {
       'avatar_url',
       'enrollments',
       'email',
-      'observed_users',
       'can_be_removed',
       'custom_links',
     ],

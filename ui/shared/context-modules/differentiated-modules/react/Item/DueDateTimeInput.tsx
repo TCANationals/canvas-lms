@@ -38,7 +38,6 @@ export function DueDateTimeInput({
   handleDueDateChange,
   validationErrors,
   unparsedFieldKeys,
-  blueprintDateLocks,
   dateInputRefs,
   timeInputRefs,
   handleBlur,
@@ -66,7 +65,7 @@ export function DueDateTimeInput({
 
   const dueDateProps = {
     id: key,
-    disabled: Boolean(blueprintDateLocks?.includes('due_dates')) || disabledWithGradingPeriod,
+      disabled: disabledWithGradingPeriod,
     description: I18n.t('Choose a due date and time'),
     dateRenderLabel: I18n.t('Due Date'),
     value: dueDate,

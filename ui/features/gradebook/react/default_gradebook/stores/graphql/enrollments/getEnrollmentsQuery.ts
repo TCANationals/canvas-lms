@@ -49,9 +49,6 @@ query Gradebook__GetEnrollments($after: String, $courseId: ID!, $userIds: [ID!])
         type
         updatedAt
         userId
-        associatedUser {
-          _id
-        }
         course {
           _id
         }

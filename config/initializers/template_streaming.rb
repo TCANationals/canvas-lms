@@ -33,16 +33,12 @@ end
 ActionController::Base.include(MarkTemplateStreaming)
 
 module StreamingViewExtensions
-  # still have stuff like `provide :wizard_box` work in the handful of places we do it
-  # but skip them for streaming templates (so we're not waiting for it)
   def self.prepended(klass)
     klass.send(:attr_reader, :skipped_keys)
   end
 
-  # e.g. skip_for_streaming :wizard_box, except: "eportfolios/show"
-  # will skip the block for all streaming template other than the eportfolios/show endpoint
-  def skip_for_streaming(name, except: nil)
-    if @streaming_template && !Array(except).include?("#{controller_name}/#{action_name}")
+  def skip_for_streaming(name)
+    if @streaming_template
       @skipped_keys ||= []
       @skipped_keys << name
     else
@@ -74,10 +70,9 @@ module StreamingContentChecks
   # so we don't wait forever for it
   def append!(key, value)
     if @view.skipped_keys&.include?(key)
-      raise "Streaming template tried to provide content for #{key.inspect} but it's currently being skipped -
-        may need to render normally or add an exception to `skip_for_streaming`"
+      raise "Streaming template tried to provide content for #{key.inspect} while it was skipped"
     end
-    @provided_keys ||= [:wizard_box, :keyboard_navigation]
+    @provided_keys ||= [:keyboard_navigation]
     @provided_keys << key
     super
   end

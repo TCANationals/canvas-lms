@@ -25,7 +25,6 @@ import {
   TEACHER_ENROLLMENT,
   TA_ENROLLMENT,
   DESIGNER_ENROLLMENT,
-  OBSERVER_ENROLLMENT,
   PENDING_ENROLLMENT,
   INACTIVE_ENROLLMENT,
 } from '../../../../util/constants'
@@ -248,24 +247,6 @@ describe('RosterTableRow', () => {
       }
       const {queryByTestId} = renderRosterTableRow(props)
 
-      expect(queryByTestId(`options-menu-user-${mockedUser._id}`)).not.toBeInTheDocument()
-    })
-
-    it('hides menu for observers when canManageStudents and canAllowCourseAdminActions are false', () => {
-      ;(useCoursePeopleContext as any).mockReturnValue({
-        ...defaultContextValues,
-        canManageStudents: false,
-        canAllowCourseAdminActions: false,
-      })
-      const props = {
-        user: mockUser({
-          firstEnrollment: mockEnrollment({
-            enrollmentType: OBSERVER_ENROLLMENT,
-            canBeRemoved: false,
-          }),
-        }),
-      }
-      const {queryByTestId} = renderRosterTableRow(props)
       expect(queryByTestId(`options-menu-user-${mockedUser._id}`)).not.toBeInTheDocument()
     })
   })

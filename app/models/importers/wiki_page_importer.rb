@@ -37,10 +37,6 @@ module Importers
     end
 
     def self.process_migration(data, migration)
-      migration.context.conditional_release? # preload it so we don't try to do it inside a page transaction
-      if migration.for_master_course_import? # make a tag if it doesn't exist
-        migration.context.wiki.load_tag_for_master_course_import!(migration.child_subscription_id)
-      end
 
       wikis = data["wikis"] || []
       wikis.each do |wiki|
@@ -70,7 +66,6 @@ module Importers
       item ||= WikiPage.where(wiki_id: context.wiki, id: hash[:id]).first
       item ||= WikiPage.where(wiki_id: context.wiki, migration_id: hash[:migration_id]).first
       item ||= context.wiki_pages.temp_record(wiki: context.wiki)
-      item.mark_as_importing!(migration)
 
       block_editor = hash["block_editor"]
 
@@ -92,9 +87,7 @@ module Importers
       end
       hide_from_students = hash[:hide_from_students] unless hash[:hide_from_students].nil?
       state = hash[:workflow_state]
-      if state && migration.for_master_course_import?
-        item.workflow_state = state
-      elsif state || !hide_from_students.nil?
+      if state || !hide_from_students.nil?
         if state == "active" && !item.unpublished? && Canvas::Plugin.value_to_boolean(hide_from_students) == false
           item.workflow_state = "active"
         elsif item.new_record? || item.deleted?
@@ -104,23 +97,13 @@ module Importers
         item.workflow_state = "unpublished"
       end
 
-      if migration.for_master_course_import?
-        if context.wiki.can_update_front_page_for_master_courses?
-          if hash[:front_page]
-            context.wiki.set_front_page_url!(item.url) unless item.unpublished?
-          elsif item.persisted? && context.wiki.front_page == item
-            context.wiki.unset_front_page!
-          end
-        end
-      elsif !!hash[:front_page] && context.wiki.has_no_front_page
+      if hash[:front_page] && context.wiki.has_no_front_page
         item.set_as_front_page!
       end
       item.migration_id = hash[:migration_id]
-      item.todo_date = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:todo_date])
       item.publish_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:publish_at])
       item.lock_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:lock_at])
       item.unlock_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:unlock_at])
-
       migration.add_imported_item(item)
 
       (hash[:contents] || []).each do |sub_item|
@@ -187,9 +170,6 @@ module Importers
                 name = sub_item[:linked_resource_title] || file.name
                 contents += " <li><a href=\"/courses/#{context.id}/files/#{file.id}/download\">#{name}</a></li>"
               end
-            when "DISCUSSION_TOPIC_TYPE"
-              obj = context.discussion_topics.where(migration_id: sub_item[:linked_resource_id]).first
-              contents += "  <li><a href='/courses/#{context.id}/discussion_topics/#{obj.id}'>#{obj.title}</a></li>\n" if obj
             when "URL_TYPE"
               contents += if sub_item["title"] && sub_item["description"] && sub_item["title"] != "" && sub_item["description"] != ""
                             " <li><a href='#{sub_item["url"]}'>#{sub_item["title"]}</a><ul><li>#{sub_item["description"]}</li></ul></li>\n"
@@ -211,27 +191,6 @@ module Importers
 
         item.body = description
         allow_save = false if description.blank?
-      # elsif hash[:page_type] == "module_toc"
-      elsif hash[:topics]
-        item.title = t("title_for_topics_category", "%{category} Topics", category: hash[:category_name])
-        description = hash[:category_description].to_s
-        description += "\n\n<ul>\n"
-        topic_count = 0
-        hash[:topics].each do |topic|
-          topic = Importers::DiscussionTopicImporter.import_from_migration(topic.merge({
-                                                                                         topics_to_import: hash[:topics_to_import],
-                                                                                         topic_entries_to_import: hash[:topic_entries_to_import]
-                                                                                       }),
-                                                                           context,
-                                                                           migration)
-          if topic
-            topic_count += 1
-            description += "  <li><a href='/#{context.class.to_s.downcase.pluralize}/#{context.id}/discussion_topics/#{topic.id}'>#{topic.title}</a></li>\n"
-          end
-        end
-        description += "</ul>"
-        item.body = description
-        return nil if topic_count == 0
       elsif hash[:title] && (hash[:text] || block_editor)
         # it's an actual wiki page
         item.title = hash[:title].presence || item.url.presence || "unnamed page"
@@ -249,14 +208,6 @@ module Importers
         allow_save = false
       end
       if allow_save && hash[:migration_id]
-        if hash[:assignment].present? && context.conditional_release?
-          hash[:assignment][:title] ||= item.title
-          item.assignment = Importers::AssignmentImporter.import_from_migration(
-            hash[:assignment], context, migration
-          )
-        else
-          item.assignment = nil
-        end
         if item.changed?
           item.user = nil
         end

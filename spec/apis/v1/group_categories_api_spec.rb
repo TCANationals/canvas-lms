@@ -27,8 +27,6 @@ describe "Group Categories API", type: :request do
       "id" => category.id,
       "name" => category.name,
       "role" => category.role,
-      "self_signup" => category.self_signup,
-      "self_signup_end_at" => category.self_signup_end_at,
       "context_type" => category.context_type,
       "#{category.context_type.downcase}_id" => category.context_id,
       "created_at" => category.created_at.iso8601,
@@ -36,12 +34,9 @@ describe "Group Categories API", type: :request do
       "groups_count" => category.groups.size,
       "unassigned_users_count" => category.unassigned_users.count(:all),
       "protected" => false,
-      "allows_multiple_memberships" => false,
-      "auto_leader" => category.auto_leader,
       "is_member" => false
     }
     json["sis_group_category_id"] = category.sis_source_id if category.root_account.grants_any_right?(user, :read_sis, :manage_sis)
-    json["sis_import_id"] = category.sis_batch_id if category.root_account.grants_right?(user, :manage_sis)
     json
   end
 
@@ -53,7 +48,7 @@ describe "Group Categories API", type: :request do
   describe "course group categories" do
     before :once do
       @course = course_factory(course_name: "Math 101", account: @account, active_course: true)
-      @category = GroupCategory.student_organized_for(@course)
+      @category = @course.group_categories.create!(name: "Project teams")
     end
 
     describe "export" do
@@ -266,21 +261,20 @@ describe "Group Categories API", type: :request do
                         "/api/v1/group_categories/#{@category.id}",
                         @category_path_options.merge(action: "update",
                                                      group_category_id: @category.to_param),
-                        { :name => @name, :self_signup => "enabled", "create_group_count" => 3 }
+                        { :name => @name, "create_group_count" => 3 }
         category = GroupCategory.find(json["id"])
-        expect(category.self_signup).to eq "enabled"
-        groups = @category.groups.active
+        groups = category.groups.active
         expect(groups.count).to eq 3
       end
 
       it "does not allow a teacher to update a category in other courses" do
         og_course = @course
         course = course_factory(course_name: "Math 101", account: @account, active_course: true)
-        category2 = GroupCategory.student_organized_for(course)
+        category2 = course.group_categories.create!(name: "Project teams")
         json = api_call(:put,
                         "/api/v1/group_categories/#{category2.id}",
                         @category_path_options.merge(action: "update", group_category_id: category2.to_param),
-                        { :name => @name, :self_signup => "enabled", "create_group_count" => 3, :course_id => og_course.id },
+                        { :name => @name, "create_group_count" => 3, :course_id => og_course.id },
                         {},
                         { expected_status: 403 })
         expect(json["status"]).to eq "unauthorized"
@@ -317,50 +311,7 @@ describe "Group Categories API", type: :request do
         expect(groups[2].users.count).to eq 2
       end
 
-      it "creates self signup groups" do
-        json = api_call(:post,
-                        "/api/v1/courses/#{@course.id}/group_categories",
-                        @category_path_options.merge(action: "create",
-                                                     course_id: @course.to_param),
-                        { "name" => @name, "self_signup" => "enabled", "create_group_count" => 3 })
-        category = GroupCategory.find(json["id"])
-        expect(category.self_signup).to eq "enabled"
-        groups = category.groups.active
-        expect(groups.count).to eq 3
-      end
-
-      it "creates restricted self sign up groups" do
-        json = api_call(:post,
-                        "/api/v1/courses/#{@course.id}/group_categories",
-                        @category_path_options.merge(action: "create",
-                                                     course_id: @course.to_param),
-                        {
-                          "name" => @name,
-                          "self_signup" => "restricted",
-                          "create_group_count" => 3
-                        })
-        category = GroupCategory.find(json["id"])
-        expect(category.self_signup).to eq "restricted"
-        groups = category.groups.active
-        expect(groups.count).to eq 3
-      end
-
-      it "ignores 'split_group_count' if 'enable_self_signup'" do
-        json = api_call(:post,
-                        "/api/v1/courses/#{@course.id}/group_categories",
-                        @category_path_options.merge(action: "create",
-                                                     course_id: @course.to_param),
-                        {
-                          "name" => @name,
-                          "enable_self_signup" => "1",
-                          "split_group_count" => 3
-                        })
-        category = GroupCategory.find(json["id"])
-        expect(category.self_signup).to eq "enabled"
-        expect(category.groups.active).to be_empty
-      end
-
-      it "prefers 'split_group_count' over 'create_group_count' if not 'enable_self_signup'" do
+      it "prefers 'split_group_count' over 'create_group_count'" do
         json = api_call(:post,
                         "/api/v1/courses/#{@course.id}/group_categories",
                         @category_path_options.merge(action: "create",
@@ -417,28 +368,6 @@ describe "Group Categories API", type: :request do
           expect(category.name).to eq @name
         end
 
-        it "allows a teacher to update a category to self_signup enabled for a course" do
-          api_call :put,
-                   "/api/v1/group_categories/#{@category.id}",
-                   @category_path_options.merge(action: "update",
-                                                group_category_id: @category.to_param),
-                   { name: @name, self_signup: "enabled" }
-          category = GroupCategory.find(@category.id)
-          expect(category.self_signup).to eq "enabled"
-          expect(category.name).to eq @name
-        end
-
-        it "allows a teacher to update a category to self_signup restricted for a course" do
-          api_call :put,
-                   "/api/v1/group_categories/#{@category.id}",
-                   @category_path_options.merge(action: "update",
-                                                group_category_id: @category.to_param),
-                   { name: @name, self_signup: "restricted" }
-          category = GroupCategory.find(@category.id)
-          expect(category.self_signup).to eq "restricted"
-          expect(category.name).to eq @name
-        end
-
         it "allows a teacher to delete a category for a course" do
           project_groups = @course.group_categories.build
           project_groups.name = @name
@@ -462,22 +391,6 @@ describe "Group Categories API", type: :request do
                    @category_path_options.merge(action: "destroy",
                                                 group_category_id: project_groups.to_param)
           expect(GroupCategory.find(project_groups.id).deleted_at).not_to be_nil
-        end
-
-        it "does not allow a teacher to delete the communities category for a course" do
-          project_groups = @course.group_categories.build
-          project_groups.name = @name
-          project_groups.role = "communities"
-          project_groups.save
-          expect(GroupCategory.find(project_groups.id)).not_to be_nil
-          api_call :delete,
-                   "/api/v1/group_categories/#{project_groups.id}",
-                   @category_path_options.merge(action: "destroy",
-                                                group_category_id: project_groups.to_param),
-                   {},
-                   {},
-                   { expected_status: 401 }
-          expect(GroupCategory.find(project_groups.id).deleted_at).to be_nil
         end
 
         it "allows a teacher to create a course group category" do
@@ -523,15 +436,6 @@ describe "Group Categories API", type: :request do
                      @category_path_options.merge(action: "create",
                                                   course_id: @course.to_param),
                      { "name" => name })
-        expect(response).to have_http_status :forbidden
-      end
-
-      it "does not allow a teacher to delete the student groups category" do
-        expect(GroupCategory.find(@category.id)).not_to be_nil
-        raw_api_call :delete,
-                     "/api/v1/group_categories/#{@category.id}",
-                     @category_path_options.merge(action: "destroy",
-                                                  group_category_id: @category.to_param)
         expect(response).to have_http_status :forbidden
       end
 
@@ -583,42 +487,6 @@ describe "Group Categories API", type: :request do
         assert_status(404)
       end
 
-      it "fails for student organized groups" do
-        course_with_teacher_logged_in(active_all: true)
-        category = GroupCategory.student_organized_for(@course)
-
-        raw_api_call :post,
-                     "/api/v1/group_categories/#{category.id}/assign_unassigned_members",
-                     @category_path_options.merge(action: "assign_unassigned_members",
-                                                  group_category_id: category.to_param),
-                     { "sync" => true }
-        assert_status(400)
-      end
-
-      it "fails for restricted self signup groups" do
-        course_with_teacher_logged_in(active_all: true)
-        category = @course.group_categories.build(name: "Group Category")
-        category.configure_self_signup(true, true)
-        category.save
-
-        raw_api_call :post,
-                     "/api/v1/group_categories/#{category.id}/assign_unassigned_members",
-                     @category_path_options.merge(action: "assign_unassigned_members",
-                                                  group_category_id: category.to_param),
-                     { "sync" => true }
-        assert_status(400)
-
-        category.configure_self_signup(true, false)
-        category.save
-
-        raw_api_call :post,
-                     "/api/v1/group_categories/#{category.id}/assign_unassigned_members",
-                     @category_path_options.merge(action: "assign_unassigned_members",
-                                                  group_category_id: category.to_param),
-                     { "sync" => true }
-        expect(response).to be_successful
-      end
-
       it "otherwises assign ungrouped users to groups in the category" do
         course_with_teacher_logged_in(active_all: true)
         teacher = @user
@@ -663,7 +531,7 @@ describe "Group Categories API", type: :request do
 
   describe "account group categories" do
     before :once do
-      @communities = GroupCategory.communities_for(@account)
+      @account_category = @account.group_categories.create!(name: "Account teams")
     end
 
     describe "admin actions" do
@@ -677,7 +545,7 @@ describe "Group Categories API", type: :request do
                         @category_path_options.merge(action: "index",
                                                      account_id: @account.to_param))
         expect(json.count).to eq 1
-        expect(json.first["id"]).to eq @communities.id
+        expect(json.first["id"]).to eq @account_category.id
       end
 
       it "ignores 'split_group_count' for a non course group" do
@@ -695,10 +563,10 @@ describe "Group Categories API", type: :request do
 
       it "allows admins to retrieve a group category" do
         json = api_call(:get,
-                        "/api/v1/group_categories/#{@communities.id}",
+                        "/api/v1/group_categories/#{@account_category.id}",
                         @category_path_options.merge(action: "show",
-                                                     group_category_id: @communities.to_param))
-        expect(json["id"]).to eq @communities.id
+                                                     group_category_id: @account_category.to_param))
+        expect(json["id"]).to eq @account_category.id
       end
 
       it "returns a 'not found' error if there is no group_category" do
@@ -710,14 +578,14 @@ describe "Group Categories API", type: :request do
       end
 
       it "lists all groups in category for a admin" do
-        @community = group_model(name: "Algebra Teacher",
-                                 group_category: @communities,
+        @account_team = group_model(name: "Algebra Teacher",
+                                 group_category: @account_category,
                                  context: @account)
         json = api_call(:get,
-                        "/api/v1/group_categories/#{@communities.id}/groups",
+                        "/api/v1/group_categories/#{@account_category.id}/groups",
                         @category_path_options.merge(action: "groups",
-                                                     group_category_id: @communities.to_param))
-        expect(json.first["id"]).to eq @community.id
+                                                     group_category_id: @account_category.to_param))
+        expect(json.first["id"]).to eq @account_team.id
       end
 
       it "allows an admin to create an account group category" do
@@ -736,37 +604,24 @@ describe "Group Categories API", type: :request do
 
       it "allows an admin to update a category for an account" do
         api_call :put,
-                 "/api/v1/group_categories/#{@communities.id}",
+                 "/api/v1/group_categories/#{@account_category.id}",
                  @category_path_options.merge(action: "update",
                                               sis_group_category_id: "gc101",
-                                              group_category_id: @communities.to_param),
+                                              group_category_id: @account_category.to_param),
                  { name: "name" }
-        category = GroupCategory.find(@communities.id)
+        category = GroupCategory.find(@account_category.id)
         expect(category.name).to eq "name"
         expect(category.sis_source_id).to eq "gc101"
       end
 
       it "allows an admin to delete a category for an account" do
         account_category = GroupCategory.create(name: "Groups", context: @account)
-        expect(GroupCategory.find(@communities.id)).not_to be_nil
+        expect(GroupCategory.find(@account_category.id)).not_to be_nil
         raw_api_call :delete,
                      "/api/v1/group_categories/#{account_category.id}",
                      @category_path_options.merge(action: "destroy",
                                                   group_category_id: account_category.to_param)
         expect(GroupCategory.find(account_category.id).deleted_at).not_to be_nil
-      end
-
-      it "does not allow 'enable_self_signup' for a non course group" do
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@account.id}/group_categories",
-                     @category_path_options.merge(action: "create",
-                                                  account_id: @account.to_param),
-                     {
-                       "name" => "name",
-                       "enable_self_signup" => "1",
-                       "create_group_count" => 3
-                     })
-        expect(response).to have_http_status :bad_request
       end
 
       describe "sis permissions" do
@@ -785,20 +640,17 @@ describe "Group Categories API", type: :request do
 
         it "shows SIS fields if the user has permission", priority: 3 do
           expect(json[0]).to have_key("sis_group_category_id")
-          expect(json[0]).to have_key("sis_import_id")
         end
 
         it "shows only sis_group_category_id without manage_sis permission", priority: 3 do
           @account.role_overrides.create(role: admin, enabled: false, permission: :manage_sis)
           expect(json[0]).to have_key("sis_group_category_id")
-          expect(json[0]).not_to have_key("sis_import_id")
         end
 
         it "does not show SIS fields if the user doesn't have permission", priority: 3 do
           @account.role_overrides.create(role: admin, enabled: false, permission: :read_sis)
           @account.role_overrides.create(role: admin, enabled: false, permission: :manage_sis)
           expect(json[0]).not_to have_key("sis_group_category_id")
-          expect(json[0]).not_to have_key("sis_import_id")
         end
       end
     end
@@ -813,9 +665,9 @@ describe "Group Categories API", type: :request do
 
     it "does not allow non-admins to retrieve a group category" do
       raw_api_call(:get,
-                   "/api/v1/group_categories/#{@communities.id}",
+                   "/api/v1/group_categories/#{@account_category.id}",
                    @category_path_options.merge(action: "show",
-                                                group_category_id: @communities.to_param))
+                                                group_category_id: @account_category.to_param))
       expect(response).to have_http_status :unauthorized
     end
 
@@ -830,9 +682,9 @@ describe "Group Categories API", type: :request do
 
     it "does not list all groups in category for a non-admin" do
       raw_api_call(:get,
-                   "/api/v1/group_categories/#{@communities.id}/groups",
+                   "/api/v1/group_categories/#{@account_category.id}/groups",
                    @category_path_options.merge(action: "groups",
-                                                group_category_id: @communities.to_param))
+                                                group_category_id: @account_category.to_param))
       expect(response).to have_http_status :unauthorized
     end
 
@@ -847,9 +699,9 @@ describe "Group Categories API", type: :request do
 
     it "does not allow a non-admin to update a category for an account" do
       raw_api_call :put,
-                   "/api/v1/group_categories/#{@communities.id}",
+                   "/api/v1/group_categories/#{@account_category.id}",
                    @category_path_options.merge(action: "update",
-                                                group_category_id: @communities.to_param),
+                                                group_category_id: @account_category.to_param),
                    { name: "name" }
       expect(response).to have_http_status :unauthorized
     end

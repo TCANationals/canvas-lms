@@ -21,18 +21,11 @@
 module Messages::AssignmentResubmitted
   class SMSPresenter < Presenter
     def subject
-      if anonymous?
-        I18n.t(
-          "A student just turned in their anonymous assignment (again), %{assignment_title}",
-          assignment_title: assignment.title
-        )
-      else
-        I18n.t(
-          "%{user_name} just turned in their assignment (again), %{assignment_title}",
-          assignment_title: assignment.title,
-          user_name: submission.user.name
-        )
-      end
+      I18n.t(
+        "%{user_name} just turned in their assignment (again), %{assignment_title}",
+        assignment_title: assignment.title,
+        user_name: submission.user.name
+      )
     end
 
     def body

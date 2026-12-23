@@ -42,11 +42,9 @@ describe('SpeedGrader Timeouts', () => {
     document.body.innerHTML = `
       <div id="hide-assignment-grades-tray"></div>
       <div id="post-assignment-grades-tray"></div>
-      <div id="speed_grader_assessment_audit_tray_mount_point"></div>
       <span id="speed_grader_post_grades_menu_mount_point"></span>
       <span id="speed_grader_settings_mount_point"></span>
       <div id="speed_grader_rubric_assessment_tray_wrapper"><div>
-      <div id="speed_grader_assessment_audit_button_mount_point"></div>
       <div id="speed_grader_submission_comments_download_mount_point"></div>
       <div id="speed_grader_hidden_submission_pill_mount_point"></div>
       <div id="grades-loading-spinner"></div>
@@ -98,11 +96,9 @@ describe('SpeedGrader Timeouts', () => {
     fakeENV.setup({
       assignment_id: '17',
       course_id: '29',
-      grading_role: 'moderator',
       help_url: 'example.com/support',
       show_help_menu_item: false,
       assignment_title: 'Assignment Title',
-      SINGLE_NQ_SESSION_ENABLED: true,
     })
 
     // Stub domReady to prevent actual initialization

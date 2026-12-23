@@ -39,7 +39,6 @@ export type RubricAssociation = {
   hidePoints: boolean
   hideScoreTotal: boolean
   useForGrading: boolean
-  hideOutcomeResults: boolean
   id: string
   canUpdate?: boolean
   canDelete?: boolean
@@ -51,12 +50,8 @@ export type RubricCriterion = {
   description: string
   longDescription?: string
   ignoreForScoring?: boolean
-  masteryPoints?: number
   criterionUseRange: boolean
   ratings: RubricRating[]
-  learningOutcomeId?: string
-  outcome?: RubricOutcome
-  isGenerated?: boolean // frontend only, for tracking LLM generated criteria
 }
 
 export type RubricRating = {
@@ -72,7 +67,6 @@ export type RubricAssessment = {
   rubricAssociationId: string
   artifactType: string
   artifactId: string
-  artifactOutcomeId: string
   assessmentType: string
   data: RubricAssessmentData[]
   workflowState: string
@@ -83,7 +77,6 @@ export type RubricAssessmentData = {
   points?: number
   pointsPossible?: number
   criterionId: string
-  learningOutcomeId?: string
   comments: string
   commentsEnabled?: boolean
   description: string
@@ -105,11 +98,6 @@ export type RubricAssessmentSelect = {
   id: string
   name: string | null
 }[]
-
-export type RubricOutcome = {
-  displayName: string
-  title: string
-}
 
 export type RubricImport = {
   attachment: {

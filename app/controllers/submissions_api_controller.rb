@@ -116,7 +116,7 @@
 #           "type": "integer"
 #         },
 #         "grader_id": {
-#           "description": "The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder and autograding LTI tools).  Specifically autograded quizzes set grader_id to the negative of the quiz id.  Submissions autograded by LTI tools set grader_id to the negative of the tool id.",
+#           "description": "The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder).  Specifically autograded quizzes set grader_id to the negative of the quiz id.",
 #           "example": 86,
 #           "type": "integer"
 #         },
@@ -181,11 +181,6 @@
 #           "example": 10,
 #           "type": "number"
 #         },
-#         "anonymous_id": {
-#           "description": "A unique short ID identifying this submission without reference to the owning user. Only included if the caller has administrator access for the current account.",
-#           "example": "acJ4Q",
-#           "type": "string"
-#         },
 #         "posted_at" : {
 #           "description": "The date this submission was posted to the student, or nil if it has not been posted.",
 #           "example": "2020-01-02T11:10:30Z",
@@ -211,11 +206,10 @@
 #     }
 #
 class SubmissionsApiController < ApplicationController
+  include GradingRevisionGuard
   before_action :get_course_from_section, :require_context, :require_user
-  batch_jobs_in_actions only: [:update, :update_anonymous], batch: { priority: Delayed::LOW_PRIORITY }
+  batch_jobs_in_actions only: [:update], batch: { priority: Delayed::LOW_PRIORITY }
   before_action :ensure_submission, only: %i[show
-                                             document_annotations_read_state
-                                             mark_document_annotations_read
                                              rubric_assessments_read_state
                                              mark_rubric_assessments_read
                                              mark_submission_item_read]
@@ -236,8 +230,8 @@ class SubmissionsApiController < ApplicationController
   #
   # @response_field assignment_id The unique identifier for the assignment.
   # @response_field user_id The id of the user who submitted the assignment.
-  # @response_field grader_id The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder and autograding LTI tools).  Specifically autograded quizzes set grader_id to the negative of the quiz id.  Submissions autograded by LTI tools set grader_id to the negative of the tool id.
-  # @response_field canvadoc_document_id The id for the canvadoc document associated with this submission, if it was a file upload.
+  # @response_field grader_id The id of the user who graded the submission. This will be null for submissions that haven't been graded yet. It will be a positive number if a real user has graded the submission and a negative number if the submission was graded by a process (e.g. Quiz autograder).  Specifically autograded quizzes set grader_id to the negative of the quiz id.
+
   # @response_field submitted_at The timestamp when the assignment was submitted, if an actual submission has been made.
   # @response_field score The raw score for the assignment submission.
   # @response_field attempt If multiple submissions have been made, this is the attempt number.
@@ -254,7 +248,7 @@ class SubmissionsApiController < ApplicationController
   # @returns [Submission]
   def index
     if authorized_action(@context, @current_user, [:manage_grades, :view_all_grades])
-      assignment_scope = AbstractAssignment.assignment_or_peer_review.where(context: @context).active
+      assignment_scope = @context.assignments.active
       @assignment = api_find(assignment_scope, params[:assignment_id])
       includes = Array.wrap(params[:include])
 
@@ -268,7 +262,7 @@ class SubmissionsApiController < ApplicationController
                                                            section_ids)
                               .pluck(:user_id)
                     end
-      submissions = @assignment.submissions.where(user_id: student_ids).preload(:originality_reports)
+      submissions = @assignment.submissions.where(user_id: student_ids)
       submissions = submissions.preload(:quiz_submission) if @assignment.quiz?
 
       json = if includes.include?("visibility")
@@ -304,8 +298,7 @@ class SubmissionsApiController < ApplicationController
   # @argument student_ids[] [String]
   #   List of student ids to return submissions for. If this argument is
   #   omitted, return submissions for the calling user. Students may only list
-  #   their own submissions. Observers may only list those of associated
-  #   students. The special id "all" will return submissions for all students
+  #   their own submissions. The special id "all" will return submissions for all students
   #   in the course/section as appropriate.
   #
   # @argument assignment_ids[] [String]
@@ -315,11 +308,6 @@ class SubmissionsApiController < ApplicationController
   # @argument grouped [Boolean]
   #   If this argument is present, the response will be grouped by student,
   #   rather than a flat array of submissions.
-  #
-  # @argument post_to_sis [Boolean]
-  #   If this argument is set to true, the response will only include
-  #   submissions for assignments that have the post_to_sis flag set to true and
-  #   user enrollments that were added through sis.
   #
   # @argument submitted_since [DateTime]
   #   If this argument is set, the response will only include submissions that
@@ -359,7 +347,7 @@ class SubmissionsApiController < ApplicationController
   #   Determines whether ordered results are returned in ascending or descending
   #   order.  Defaults to "ascending".  Doesn't affect results for "grouped" mode.
   #
-  # @argument include[] [String, "submission_history"|"submission_comments"|"submission_html_comments"|"rubric_assessment"|"assignment"|"total_scores"|"visibility"|"course"|"user"|"sub_assignment_submissions"|"peer_review_submissions"|"student_entered_score"]
+  # @argument include[] [String, "submission_history"|"submission_comments"|"submission_html_comments"|"rubric_assessment"|"assignment"|"total_scores"|"visibility"|"course"|"user"|"student_entered_score"]
   #   Associations to include with the group. `total_scores` requires the
   #   `grouped` argument.
   #
@@ -400,26 +388,10 @@ class SubmissionsApiController < ApplicationController
         return render_unauthorized_action
       end
     else
-      # can view observees
-      allowed_student_ids = @context.observer_enrollments
-                                    .where(user_id: @current_user.id, workflow_state: "active")
-                                    .where.not(associated_user_id: nil)
-                                    .pluck(:associated_user_id)
+      return render_unauthorized_action unless @context.grants_right?(@current_user, session, :read_grades)
+      return render_unauthorized_action unless all || (student_ids - [@current_user.id]).empty?
 
-      # can view self?
-      if @context.grants_right?(@current_user, session, :read_grades)
-        allowed_student_ids << @current_user.id
-      end
-      return render_unauthorized_action if allowed_student_ids.empty?
-
-      if all
-        student_ids = allowed_student_ids
-      else
-        # if any student_ids exist that the current_user shouldn't have access to, return an error
-        # (student looking at other students, observer looking at student out of their scope)
-        inaccessible_students = student_ids - allowed_student_ids
-        return render_unauthorized_action unless inaccessible_students.empty?
-      end
+      student_ids = [@current_user.id] if all
     end
 
     if student_ids.is_a?(Array) && student_ids.length > Api::MAX_PER_PAGE
@@ -444,25 +416,10 @@ class SubmissionsApiController < ApplicationController
       student_ids = enrollments.where(user_id: student_ids).select(:user_id)
     end
 
-    if value_to_boolean(params[:post_to_sis])
-      student_ids = if student_ids.is_a?(Array)
-                      enrollments.where(user_id: student_ids).where.not(sis_batch_id: nil).select(:user_id)
-                    else
-                      student_ids.where.not(sis_batch_id: nil)
-                    end
-    end
-
     includes = Array(params[:include])
 
-    assignment_scope = AbstractAssignment.assignment_or_peer_review.where(context: @context).published.preload(:quiz, :discussion_topic, :post_policy)
-    if includes.include?("sub_assignment_submissions") && @context.discussion_checkpoints_enabled?
-      assignment_scope = assignment_scope.preload(:sub_assignments)
-    end
-    if includes.include?("peer_review_submissions") && @context.feature_enabled?(:peer_review_allocation_and_grading)
-      assignment_scope = assignment_scope.preload(:peer_review_sub_assignment)
-    end
+    assignment_scope = @context.assignments.published.preload(:quiz, :post_policy)
 
-    assignment_scope = assignment_scope.where(post_to_sis: true) if value_to_boolean(params[:post_to_sis])
     requested_assignment_ids = Array(params[:assignment_ids]).map(&:to_i)
     if requested_assignment_ids.present?
       assignment_scope = assignment_scope.where(id: requested_assignment_ids)
@@ -530,7 +487,7 @@ class SubmissionsApiController < ApplicationController
         submissions_scope = submissions_scope.where(workflow_state: params[:workflow_state])
       end
 
-      submission_preloads = [:originality_reports, { quiz_submission: :versions }, :submission_comments]
+      submission_preloads = [{ quiz_submission: :versions }, :submission_comments]
       submission_preloads << :attachment unless params[:exclude_response_fields]&.include?("attachments")
 
       if includes.include?("group")
@@ -601,7 +558,7 @@ class SubmissionsApiController < ApplicationController
       submissions = submissions.where(workflow_state: params[:workflow_state]) if params[:workflow_state].present?
       submissions = submissions.where("submitted_at>?", submitted_since_date) if submitted_since_date
       submissions = submissions.where("graded_at>?", graded_since_date) if graded_since_date
-      submissions = submissions.preload(:user, :originality_reports, { quiz_submission: :versions })
+      submissions = submissions.preload(:user, { quiz_submission: :versions })
       submissions = submissions.preload(:attachment) unless params[:exclude_response_fields]&.include?("attachments")
       if includes.include?("has_postable_comments") || includes.include?("submission_comments")
         submissions = submissions.preload(:submission_comments)
@@ -656,28 +613,13 @@ class SubmissionsApiController < ApplicationController
           session,
           @context,
           includes,
-          params.merge(anonymize_user_id: !!@anonymize_user_id)
+          params
         )
       else
         @unauthorized_message = t("#application.errors.submission_unauthorized", "You cannot access this submission.")
         render_unauthorized_action
       end
     end
-  end
-
-  # @API Get a single submission by anonymous id
-  #
-  # Get a single submission, based on the submission's anonymous id.
-  #
-  # @argument include[] [String, "submission_history"|"submission_comments"|"rubric_assessment"|"full_rubric_assessment"|"visibility"|"course"|"user"|"read_status"]
-  #   Associations to include with the group.
-  def show_anonymous
-    assignment_scope = AbstractAssignment.assignment_or_peer_review.where(context: @context).active
-    @assignment = api_find(assignment_scope, params[:assignment_id])
-    @submission = @assignment.submissions.find_by!(anonymous_id: params[:anonymous_id])
-    @user = get_user_considering_section(@submission.user_id)
-    @anonymize_user_id = true
-    show
   end
 
   # @API Upload a file
@@ -765,13 +707,10 @@ class SubmissionsApiController < ApplicationController
   #   Attach files to this comment that were previously uploaded using the
   #   Submission Comment API's files action
   #
-  # @argument include[] [String, "submission_comments"|"visibility"|"sub_assignment_submissions"|"peer_review_submissions"|"provisional_grades"|"group"]
+  # @argument include[] [String, "submission_comments"|"visibility"|"group"]
   #   Associations to include with the submission. "submission_comments" is always included by default.
   #   - "submission_comments": Comments on the submission (always included)
   #   - "visibility": Whether the assignment is visible to the owner of the submission
-  #   - "sub_assignment_submissions": Sub-assignment submissions for discussion checkpoints
-  #   - "peer_review_submissions": Peer review submission data when peer review allocation and grading is enabled
-  #   - "provisional_grades": Provisional grades (only available for moderated assignments)
   #   - "group": Group information (id and name) for group assignments
   #
   # @argument prefer_points_over_scheme [Boolean]
@@ -819,14 +758,6 @@ class SubmissionsApiController < ApplicationController
   # @argument submission[seconds_late_override] [Integer]
   #   Sets the seconds late if late policy status is "late"
   #
-  # @argument submission[peer_review] [Boolean]
-  #   When true, updates the peer review sub assignment submission instead of
-  #   the parent assignment submission. The parent assignment must have peer reviews
-  #   enabled, the peer_review_allocation_and_grading feature flag must be enabled
-  #   for the course, and the assignment must have an associated peer review
-  #   sub assignment. If any of these conditions are not met, the API will
-  #   return a 422 error.
-  #
   # @argument rubric_assessment [RubricAssessment]
   #   Assign a rubric assessment to this assignment submission. The
   #   sub-parameters here depend on the rubric for the assignment. The general
@@ -871,23 +802,8 @@ class SubmissionsApiController < ApplicationController
   #   Then a possible set of values for rubric_assessment would be:
   #       rubric_assessment[crit1][points]=3&rubric_assessment[crit1][rating_id]=rat1&rubric_assessment[crit2][points]=5&rubric_assessment[crit2][rating_id]=rat2&rubric_assessment[crit2][comments]=Well%20Done.
   def update
-    assignment_scope = AbstractAssignment.assignment_or_peer_review.where(context: @context).active
-    assignment_scope = assignment_scope.preload(:parent_assignment) if params[:assignment_id]
+    assignment_scope = @context.assignments.active
     @assignment ||= api_find(assignment_scope, params[:assignment_id])
-
-    if peer_review_direct?
-      parent = @assignment.parent_assignment
-      return render_peer_review_error(error: I18n.t("This peer review sub assignment does not have a parent assignment"), status: :unprocessable_entity) unless parent
-
-      validation_error = validate_parent_assignment_for_peer_review_grading(parent)
-      return render_peer_review_error(validation_error) if validation_error
-    end
-
-    if params[:submission] && params[:submission][:posted_grade] && !params[:submission][:provisional] &&
-       @assignment.moderated_grading && !@assignment.grades_published?
-      render_unauthorized_action
-      return
-    end
 
     @user ||= get_user_considering_section(params[:user_id])
     unless @assignment.assigned?(@user) || @assignment.students_with_visibility.include?(@user)
@@ -902,7 +818,12 @@ class SubmissionsApiController < ApplicationController
                    authorized_action(@submission, @current_user, :comment)
                  end
 
-    if authorized
+    return unless authorized
+
+    grade_write = params[:rubric_assessment] || (params[:submission].is_a?(ActionController::Parameters) &&
+      (params[:submission].key?(:posted_grade) || params[:submission].key?(:excuse)))
+    revision = expected_grading_revision if grade_write || params.key?(:grading_revision)
+    @submission.with_grading_revision(revision) do
       track_update_metrics(@submission, params)
 
       submission = { grader: @current_user }
@@ -924,19 +845,6 @@ class SubmissionsApiController < ApplicationController
           submission[:sticker] = params[:submission].delete(:sticker)
         end
 
-        if params.key?(:sub_assignment_tag) && @assignment.context.discussion_checkpoints_enabled?
-          submission[:sub_assignment_tag] = params.delete(:sub_assignment_tag)
-        end
-
-        submission[:provisional] = value_to_boolean(params[:submission][:provisional])
-        submission[:final] = value_to_boolean(params[:submission][:final]) && @assignment.permits_moderation?(@current_user)
-        if params[:submission][:submission_type] == "basic_lti_launch" && (!@submission.has_submission? || @submission.submission_type == "basic_lti_launch")
-          submission[:submission_type] = params[:submission][:submission_type]
-          submission[:url] = params[:submission][:url]
-        end
-        if params[:submission][:submission_type] == "ams" && !@submission.has_submission?
-          submission[:submission_type] = params[:submission][:submission_type]
-        end
         submission[:prefer_points_over_scheme] = value_to_boolean(params[:prefer_points_over_scheme])
       end
 
@@ -973,9 +881,7 @@ class SubmissionsApiController < ApplicationController
           custom_status = @context.custom_grade_statuses.find(submission[:custom_grade_status_id])
         end
 
-        @submissions.each do |original_sub|
-          sub = original_sub.effective_checkpoint_submission(submission[:sub_assignment_tag])
-
+        @submissions.each do |sub|
           if custom_status
             sub.custom_grade_status = custom_status
           elsif submission.key?(:late_policy_status)
@@ -991,7 +897,7 @@ class SubmissionsApiController < ApplicationController
           # new submission version on this request.
           previously_graded = graded_just_now && (sub.grade.present? || sub.excused?)
           previously_graded ? sub.save! : sub.with_versioning(explicit: true) { sub.save! }
-          original_sub.reload
+          sub.reload
         end
       end
 
@@ -1026,7 +932,6 @@ class SubmissionsApiController < ApplicationController
         }.merge(
           comment.permit(:media_comment_id, :media_comment_type, :group_comment).to_unsafe_h
         ).with_indifferent_access
-        comment[:provisional] = value_to_boolean(submission[:provisional])
         if (file_ids = params[:comment][:file_ids])
           attachments = Attachment.where(id: file_ids).to_a
           attachable = attachments.all? do |a|
@@ -1045,11 +950,11 @@ class SubmissionsApiController < ApplicationController
       # submission without going through the model instance -- it'd be nice to
       # fix this at some point.
       @submission.reload
+      response.set_header("X-Grading-Revision", @submission.grading_revision) if revision
       Submission.bulk_load_attachments_and_previews([@submission])
 
       includes = %w[submission_comments]
-      includes.concat(Array.wrap(params[:include]) & %w[visibility sub_assignment_submissions peer_review_submissions])
-      includes << "provisional_grades" if submission[:provisional]
+      includes.concat(Array.wrap(params[:include]) & %w[visibility])
       visiblity_included = includes.include?("visibility")
       if visiblity_included
         user_ids = @submissions.map(&:user_id)
@@ -1068,7 +973,7 @@ class SubmissionsApiController < ApplicationController
         session,
         @context,
         includes,
-        params.merge(anonymize_user_id: !!@anonymize_user_id)
+        params
       )
 
       includes.delete("submission_comments")
@@ -1085,149 +990,16 @@ class SubmissionsApiController < ApplicationController
           session,
           @context,
           includes,
-          params.merge(anonymize_user_id: !!@anonymize_user_id)
+          params
         )
       end
       render json:
     end
   end
 
-  # @API Grade or comment on a submission by anonymous id
-  #
-  # Comment on and/or update the grading for a student's assignment submission,
-  # fetching the submission by anonymous id (instead of user id). If any
-  # submission or rubric_assessment arguments are provided, the user must
-  # have permission to manage grades in the appropriate context (course or
-  # section).
-  #
-  # @argument comment[text_comment] [String]
-  #   Add a textual comment to the submission.
-  #
-  # @argument comment[group_comment] [Boolean]
-  #   Whether or not this comment should be sent to the entire group (defaults
-  #   to false). Ignored if this is not a group assignment or if no text_comment
-  #   is provided.
-  #
-  # @argument comment[media_comment_id] [String]
-  #   Add an audio/video comment to the submission. Media comments can be added
-  #   via this API, however, note that there is not yet an API to generate or
-  #   list existing media comments, so this functionality is currently of
-  #   limited use.
-  #
-  # @argument comment[media_comment_type] [String, "audio"|"video"]
-  #   The type of media comment being added.
-  #
-  # @argument comment[file_ids][] [Integer]
-  #   Attach files to this comment that were previously uploaded using the
-  #   Submission Comment API's files action
-  #
-  # @argument include[] [String, "submission_comments"|"visibility"|"sub_assignment_submissions"|"peer_review_submissions"|"provisional_grades"|"group"]
-  #   Associations to include with the submission. "submission_comments" is always included by default.
-  #   - "submission_comments": Comments on the submission (always included)
-  #   - "visibility": Whether the assignment is visible to the owner of the submission
-  #   - "sub_assignment_submissions": Sub-assignment submissions for discussion checkpoints
-  #   - "peer_review_submissions": Peer review submission data when peer review allocation and grading is enabled
-  #   - "provisional_grades": Provisional grades (only available for moderated assignments)
-  #   - "group": Group information (id and name) for group assignments
-  #
-  # @argument submission[posted_grade] [String]
-  #   Assign a score to the submission, updating both the "score" and "grade"
-  #   fields on the submission record. This parameter can be passed in a few
-  #   different formats:
-  #
-  #   points:: A floating point or integral value, such as "13.5". The grade
-  #     will be interpreted directly as the score of the assignment.
-  #     Values above assignment.points_possible are allowed, for awarding
-  #     extra credit.
-  #   percentage:: A floating point value appended with a percent sign, such as
-  #      "40%". The grade will be interpreted as a percentage score on the
-  #      assignment, where 100% == assignment.points_possible. Values above 100%
-  #      are allowed, for awarding extra credit.
-  #   letter grade:: A letter grade, following the assignment's defined letter
-  #      grading scheme. For example, "A-". The resulting score will be the high
-  #      end of the defined range for the letter grade. For instance, if "B" is
-  #      defined as 86% to 84%, a letter grade of "B" will be worth 86%. The
-  #      letter grade will be rejected if the assignment does not have a defined
-  #      letter grading scheme. For more fine-grained control of scores, pass in
-  #      points or percentage rather than the letter grade.
-  #   "pass/complete/fail/incomplete":: A string value of "pass" or "complete"
-  #      will give a score of 100%. "fail" or "incomplete" will give a score of
-  #      0.
-  #
-  #   Note that assignments with grading_type of "pass_fail" can only be
-  #   assigned a score of 0 or assignment.points_possible, nothing inbetween. If
-  #   a posted_grade in the "points" or "percentage" format is sent, the grade
-  #   will only be accepted if the grade equals one of those two values.
-  #
-  # @argument submission[excuse] [Boolean]
-  #   Sets the "excused" status of an assignment.
-  #
-  # @argument submission[late_policy_status] [String]
-  #   Sets the late policy status to either "late", "missing", "extended", "none", or null.
-  #     NB: "extended" values can only be set in the UI when the "UI features for 'extended' Submissions" Account Feature is on
-  #
-  # @argument submission[seconds_late_override] [Integer]
-  #   Sets the seconds late if late policy status is "late"
-  #
-  # @argument rubric_assessment [RubricAssessment]
-  #   Assign a rubric assessment to this assignment submission. The
-  #   sub-parameters here depend on the rubric for the assignment. The general
-  #   format is, for each row in the rubric:
-  #
-  #   The points awarded for this row.
-  #     rubric_assessment[criterion_id][points]
-  #
-  #   The rating id for the row.
-  #     rubric_assessment[criterion_id][rating_id]
-  #
-  #   Comments to add for this row.
-  #     rubric_assessment[criterion_id][comments]
-  #
-  #
-  #   For example, if the assignment rubric is (in JSON format):
-  #     !!!javascript
-  #     [
-  #       {
-  #         'id': 'crit1',
-  #         'points': 10,
-  #         'description': 'Criterion 1',
-  #         'ratings':
-  #         [
-  #           { 'id': 'rat1', 'description': 'Good', 'points': 10 },
-  #           { 'id': 'rat2', 'description': 'Poor', 'points': 3 }
-  #         ]
-  #       },
-  #       {
-  #         'id': 'crit2',
-  #         'points': 5,
-  #         'description': 'Criterion 2',
-  #         'ratings':
-  #         [
-  #           { 'id': 'rat1', 'description': 'Exemplary', 'points': 5 },
-  #           { 'id': 'rat2', 'description': 'Complete', 'points': 5 },
-  #           { 'id': 'rat3', 'description': 'Incomplete', 'points': 0 }
-  #         ]
-  #       }
-  #     ]
-  #
-  #   Then a possible set of values for rubric_assessment would be:
-  #       rubric_assessment[crit1][points]=3&rubric_assessment[crit1][rating_id]=rat1&rubric_assessment[crit2][points]=5&rubric_assessment[crit2][rating_id]=rat2&rubric_assessment[crit2][comments]=Well%20Done.
-  def update_anonymous
-    assignment_scope = AbstractAssignment.assignment_scope_for_context(@context).active
-    @assignment = api_find(assignment_scope, params[:assignment_id])
-    @submission = @assignment.submissions.find_by!(anonymous_id: params[:anonymous_id])
-    @user = get_user_considering_section(@submission.user_id)
-    @anonymize_user_id = true
-    update
-  end
-
   # @API List gradeable students
   #
   # A paginated list of gradeable students for the assignment. The caller must have permission to view grades.
-  #
-  # If anonymous grading is enabled for the current assignment and the allow_new_anonymous_id parameter is passed,
-  # the returned data will not include any values identifying the student, but will instead include an
-  # assignment-specific anonymous ID for each student.
   #
   # Section-limited instructors will only see students in their own sections.
   #
@@ -1237,60 +1009,24 @@ class SubmissionsApiController < ApplicationController
   # @argument order [String, "asc"|"desc"]
   #   The sorting order. Defaults to 'asc'.
   #
-  # @returns [UserDisplay] if anonymous grading is not enabled for the assignment or if the
-  #   allow_new_anonymous_id parameter is not true
-  # @returns [AnonymousUserDisplay] if anonymous grading is enabled for the assignment and the
-  #   allow_new_anonymous_id parameter is true
+  # @returns [UserDisplay]
   def gradeable_students
     if authorized_action(@context, @current_user, [:manage_grades, :view_all_grades])
       @assignment = api_find(@context.assignments.active, params[:assignment_id])
-      includes = Array(params[:include])
-
-      # When mobile supports new anonymous we can remove the allow_new flag
-      allow_new_anonymous_id = value_to_boolean(params[:allow_new_anonymous_id])
-      can_view_student_names = allow_new_anonymous_id ? @assignment.can_view_student_names?(@current_user) : true
-
       student_scope = context.students_visible_to(@current_user, include: :inactive)
       submission_scope = @assignment.submissions.except(:preload).where(user_id: student_scope)
 
       if params[:sort] == "name"
         order = (params[:order].to_s.downcase == "desc") ? "DESC" : "ASC"
-        if can_view_student_names
-          order_clause = User.sortable_name_order_by_clause("users")
-          order_clause = "#{order_clause} #{order}"
-          submission_scope = submission_scope.joins(:user).order(Arel.sql(order_clause))
-        else
-          # For anonymous grading, we can't sort by name, so fall back to anonymous_id
-          submission_scope = submission_scope.order("anonymous_id #{order}")
-        end
+        order_clause = User.sortable_name_order_by_clause("users")
+        order_clause = "#{order_clause} #{order}"
+        submission_scope = submission_scope.joins(:user).order(Arel.sql(order_clause))
       else
-        submission_scope = submission_scope.order(can_view_student_names ? :user_id : :anonymous_id)
+        submission_scope = submission_scope.order(:user_id)
       end
-      submission_scope = submission_scope.preload(:user) if can_view_student_names
-      if (include_pg = includes.include?("provisional_grades"))
-        render_unauthorized_action and return unless @assignment.permits_moderation?(@current_user)
-
-        submission_scope = submission_scope.preload(provisional_grades: :selection)
-      end
+      submission_scope = submission_scope.preload(:user)
       submissions = Api.paginate(submission_scope, self, api_v1_course_assignment_gradeable_students_url(@context, @assignment))
-      render json: submissions.map { |submission|
-        json = can_view_student_names ? user_display_json(submission.user, @context) : anonymous_user_display_json(submission, @assignment)
-        if include_pg
-          selection = submission.provisional_grades.find(&:selection)
-          json[:in_moderation_set] = selection.present?
-          json[:selected_provisional_grade_id] = selection&.provisional_grade_id
-          pg_list = submission_provisional_grades_json(
-            course: @context,
-            assignment: @assignment,
-            submission:,
-            current_user: @current_user,
-            avatars: service_enabled?(:avatars) && !@assignment.grade_as_group?,
-            includes:
-          )
-          json[:provisional_grades] = pg_list
-        end
-        json
-      }
+      render json: submissions.map { |submission| user_display_json(submission.user, @context) }
     end
   end
 
@@ -1592,52 +1328,6 @@ class SubmissionsApiController < ApplicationController
     render json: { read: true }
   end
 
-  # @API Get document annotations read state
-  #
-  # Return whether annotations made on a submitted document have been read by the student
-  #
-  # @example_request
-  #
-  #   curl 'https://<canvas>/api/v1/courses/<course_id>/assignments/<assignment_id>/submissions/<user_id>/document_annotations/read' \
-  #        -H "Authorization: Bearer <token>"
-  #
-  # @example_response
-  #   {
-  #     "read": false
-  #   }
-  #
-  def document_annotations_read_state
-    if authorized_action(@submission, @current_user, :read)
-      render json: { read: !@user.unread_submission_annotations?(@submission) }
-    end
-  end
-
-  # @API Mark document annotations as read
-  #
-  # Indicate that annotations made on a submitted document have been read by the student.
-  # Only the student who owns the submission can use this endpoint.
-  #
-  # NOTE: Document annotations will be marked as read automatically when they are viewed in Canvas web.
-  #
-  # @example_request
-  #
-  #   curl 'https://<canvas>/api/v1/courses/<course_id>/assignments/<assignment_id>/submissions/<user_id>/document_annotations/read' \
-  #        -X PUT \
-  #        -H "Authorization: Bearer <token>" \
-  #        -H "Content-Length: 0"
-  #
-  # @example_response
-  #   {
-  #     "read": true
-  #   }
-  #
-  def mark_document_annotations_read
-    return render_unauthorized_action unless @user == @current_user
-
-    @user.mark_submission_annotations_read!(@submission)
-    render json: { read: true }
-  end
-
   def map_user_ids(user_ids)
     Api.map_ids(user_ids, User, @domain_root_account, @current_user)
   end
@@ -1705,25 +1395,6 @@ class SubmissionsApiController < ApplicationController
     value_to_boolean(params[:include_deactivated])
   end
 
-  def peer_review_direct?
-    @assignment.is_a?(PeerReviewSubAssignment)
-  end
-
-  def render_peer_review_error(error_hash)
-    render json: { errors: [{ message: error_hash[:error] }] },
-           status: error_hash[:status]
-  end
-
-  def validate_parent_assignment_for_peer_review_grading(parent_assignment)
-    unless parent_assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-      return { error: I18n.t("Peer review allocation and grading feature is not enabled for this course"), status: :unprocessable_entity }
-    end
-
-    unless parent_assignment.peer_reviews
-      { error: I18n.t("This assignment does not have peer reviews enabled"), status: :unprocessable_entity }
-    end
-  end
-
   def change_topic_read_state(new_state)
     @assignment = api_find(@context.assignments.active, params[:assignment_id])
     @user = get_user_considering_section(params[:user_id])
@@ -1775,7 +1446,7 @@ class SubmissionsApiController < ApplicationController
   end
 
   def ensure_submission
-    assignment_scope = AbstractAssignment.assignment_or_peer_review.where(context: @context).active
+    assignment_scope = @context.assignments.active
     @assignment = api_find(assignment_scope, params[:assignment_id])
     @user = get_user_considering_section(params[:user_id])
     @submission = @assignment.submission_for_student(@user)

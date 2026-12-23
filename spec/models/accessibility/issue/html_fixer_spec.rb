@@ -106,70 +106,6 @@ describe Accessibility::Issue::HtmlFixer do
       end
     end
 
-    context "with a discussion topic" do
-      let(:discussion_topic) { discussion_topic_model(context: course, message: "<div><h1>Discussion Title</h1></div>") }
-
-      let(:html_fixer) do
-        described_class.new(
-          Accessibility::Rules::HeadingsStartAtH2Rule.id,
-          discussion_topic,
-          "./div/h1",
-          "Change heading level to Heading 2"
-        )
-      end
-
-      it "updates the resource successfully" do
-        html_fixer.apply_fix!
-
-        expect(discussion_topic.reload.message).to eq "<div><h2>Discussion Title</h2></div>"
-      end
-
-      it "returns the full document with the fix applied" do
-        result = html_fixer.apply_fix!
-
-        expect(result).to eq(
-          {
-            status: :ok,
-            json: {
-              success: true
-            },
-          }
-        )
-      end
-    end
-
-    context "with an announcement" do
-      let(:announcement) { announcement_model(context: course, message: "<div><h1>Announcement Title</h1></div>") }
-
-      let(:html_fixer) do
-        described_class.new(
-          Accessibility::Rules::HeadingsStartAtH2Rule.id,
-          announcement,
-          "./div/h1",
-          "Change heading level to Heading 2"
-        )
-      end
-
-      it "updates the resource successfully" do
-        html_fixer.apply_fix!
-
-        expect(announcement.reload.message).to eq "<div><h2>Announcement Title</h2></div>"
-      end
-
-      it "returns the full document with the fix applied" do
-        result = html_fixer.apply_fix!
-
-        expect(result).to eq(
-          {
-            status: :ok,
-            json: {
-              success: true
-            },
-          }
-        )
-      end
-    end
-
     context "with a course syllabus" do
       before do
         course_with_teacher(active_all: true)
@@ -351,60 +287,6 @@ describe Accessibility::Issue::HtmlFixer do
       end
     end
 
-    context "with a discussion topic" do
-      let(:discussion_topic) { discussion_topic_model(context: course, message: "<div><h1>Discussion Title</h1></div>") }
-
-      let(:html_fixer) do
-        described_class.new(
-          Accessibility::Rules::HeadingsStartAtH2Rule.id,
-          discussion_topic,
-          "./div/h1",
-          "Change heading level to Heading 2"
-        )
-      end
-
-      it "works with discussion topic messages" do
-        result = html_fixer.preview_fix
-
-        expect(result).to eq(
-          {
-            status: :ok,
-            json: {
-              content: "<div><h2>Discussion Title</h2></div>",
-              path: "./div/h2"
-            },
-          }
-        )
-      end
-    end
-
-    context "with an announcement" do
-      let(:announcement) { announcement_model(context: course, message: "<div><h1>Announcement Title</h1></div>") }
-
-      let(:html_fixer) do
-        described_class.new(
-          Accessibility::Rules::HeadingsStartAtH2Rule.id,
-          announcement,
-          "./div/h1",
-          "Change heading level to Heading 2"
-        )
-      end
-
-      it "works with announcement messages" do
-        result = html_fixer.preview_fix
-
-        expect(result).to eq(
-          {
-            status: :ok,
-            json: {
-              content: "<div><h2>Announcement Title</h2></div>",
-              path: "./div/h2"
-            },
-          }
-        )
-      end
-    end
-
     context "with a course syllabus" do
       before do
         course_with_teacher(active_all: true)
@@ -527,22 +409,6 @@ describe Accessibility::Issue::HtmlFixer do
 
       it "returns :description" do
         expect(described_class.target_attribute(assignment)).to eq(:description)
-      end
-    end
-
-    context "with DiscussionTopic" do
-      let(:discussion_topic) { discussion_topic_model(context: course) }
-
-      it "returns :message" do
-        expect(described_class.target_attribute(discussion_topic)).to eq(:message)
-      end
-    end
-
-    context "with Announcement" do
-      let(:announcement) { announcement_model(context: course) }
-
-      it "returns :message" do
-        expect(described_class.target_attribute(announcement)).to eq(:message)
       end
     end
 

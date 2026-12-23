@@ -42,14 +42,6 @@ class GradesPresenter
     @student_enrollments ||= current_enrollments.select(&:student?).index_by(&:course)
   end
 
-  def observed_enrollments
-    @observed_enrollments ||= observer_enrollments.map do |e|
-      e.shard.activate do
-        StudentEnrollment.active.where(user_id: e.associated_user_id, course_id: e.course_id).first
-      end
-    end.uniq.compact
-  end
-
   def course_grade_summaries
     @course_grade_summaries ||= begin
       summaries = {}
@@ -78,21 +70,17 @@ class GradesPresenter
   end
 
   def has_single_enrollment?
-    student_enrollments.length + teacher_enrollments.length + observed_enrollments.length == 1
+    student_enrollments.length + teacher_enrollments.length == 1
   end
 
   def single_enrollment
-    student_enrollments.values.first || teacher_enrollments.first || observed_enrollments.first
+    student_enrollments.values.first || teacher_enrollments.first
   end
 
   private
 
   def hide_all_grading_periods_grade?(course:, grading_period:)
     grading_period.present? && grading_period[:selected_period_id] == 0 && !course.display_totals_for_all_grading_periods?
-  end
-
-  def observer_enrollments
-    @observer_enrollments ||= current_enrollments.select { |e| e.is_a?(ObserverEnrollment) && e.associated_user_id }
   end
 
   def current_enrollments

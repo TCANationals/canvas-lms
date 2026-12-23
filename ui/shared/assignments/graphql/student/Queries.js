@@ -18,8 +18,6 @@
 import {gql} from '@apollo/client'
 
 import {Assignment} from './Assignment'
-import {ExternalTool} from './ExternalTool'
-import {ProficiencyRating} from './ProficiencyRating'
 import {Rubric} from './Rubric'
 import {RubricAssessment} from './RubricAssessment'
 import {RubricAssociation} from './RubricAssociation'
@@ -27,19 +25,6 @@ import {Submission} from './Submission'
 import {SubmissionHtmlComment} from './SubmissionComment'
 import {SubmissionHistory} from './SubmissionHistory'
 import {UserGroups} from './UserGroups'
-
-export const EXTERNAL_TOOLS_QUERY = gql`
-  query ExternalTools($courseID: ID!) {
-    course(id: $courseID) {
-      externalToolsConnection(filter: {placement: homework_submission}) {
-        nodes {
-          ...ExternalTool
-        }
-      }
-    }
-  }
-  ${ExternalTool.fragment}
-`
 
 export const RUBRIC_QUERY = gql`
   query GetRubric(
@@ -60,7 +45,6 @@ export const RUBRIC_QUERY = gql`
     }
     submission(id: $submissionID) {
       id
-      autoGradeResultPresent
       rubricAssessmentsConnection(filter: {forAttempt: $submissionAttempt}) {
         nodes {
           ...RubricAssessment
@@ -71,25 +55,6 @@ export const RUBRIC_QUERY = gql`
   ${Rubric.fragment}
   ${RubricAssessment.fragment}
   ${RubricAssociation.fragment}
-`
-
-export const COURSE_PROFICIENCY_RATINGS_QUERY = gql`
-  query GetCourseProficiencyRatings($courseID: ID!, $cursor: String) {
-    course(id: $courseID) {
-      outcomeProficiency {
-        proficiencyRatingsConnection (after: $cursor) {
-          pageInfo {
-            endCursor
-            hasNextPage
-          }
-          nodes {
-            ...ProficiencyRating
-          }
-        }
-      }
-    }
-  }
-  ${ProficiencyRating.fragment}
 `
 
 export const STUDENT_VIEW_QUERY = gql`
@@ -105,30 +70,6 @@ export const STUDENT_VIEW_QUERY = gql`
       }
     }
     submission(id: $submissionID) {
-      ...StudentAssignmentSubmission
-    }
-  }
-  ${Assignment.fragment}
-  ${Rubric.fragment}
-  ${Submission.fragment}
-`
-
-export const STUDENT_VIEW_QUERY_WITH_REVIEWER_SUBMISSION = gql`
-  query GetStudentAssignmentWithReviewerSubmission($assignmentLid: ID!, $submissionID: ID!, $reviewerSubmissionID: ID!) {
-    assignment(id: $assignmentLid) {
-      ...StudentAssignment
-      rubric {
-        ...Rubric
-      }
-      rubricAssociation {
-        _id
-        hidePoints
-      }
-    }
-    submission(id: $submissionID) {
-      ...StudentAssignmentSubmission
-    }
-    reviewerSubmission: submission(id: $reviewerSubmissionID) {
       ...StudentAssignmentSubmission
     }
   }
@@ -155,14 +96,13 @@ export const SUBMISSION_COMMENT_QUERY = gql`
     $submissionId: ID!
     $submissionAttempt: Int!
     $cursor: String
-    $peerReview: Boolean = false
   ) {
     submissionComments: node(id: $submissionId) {
       ... on Submission {
         commentsConnection(
           last: 20
           before: $cursor
-          filter: {forAttempt: $submissionAttempt, peerReview: $peerReview}
+          filter: {forAttempt: $submissionAttempt}
         ) {
           pageInfo {
             startCursor

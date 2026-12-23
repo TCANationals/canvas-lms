@@ -19,13 +19,11 @@
 import {IconDownloadLine} from '@instructure/ui-icons/es/svg'
 import formatMessage from '../format-message'
 import {closest, getData, hide, insertAfter, setData, show} from './jqueryish_funcs'
-import {isExternalLink, showFilePreview, youTubeID} from './instructure_helper'
+import {isExternalLink, showFilePreview} from './instructure_helper'
 import mediaCommentThumbnail from './media_comment_thumbnail'
-import {addParentFrameContextToUrl} from '../rce/plugins/instructure_rce_external_tools/util/addParentFrameContextToUrl'
 import {MathJaxDirective, Mathml} from './mathml'
 import {makeExternalLinkIcon} from './external_links'
 import getTranslations from '../getTranslations'
-import {createOverlay} from './youtube_overlay'
 
 // in jest the es directory doesn't exist so stub the undefined svg
 const IconDownloadSVG = IconDownloadLine?.src || '<svg></svg>'
@@ -55,63 +53,8 @@ function makeDownloadButton(download_url, filename) {
   return a
 }
 
-function handleYoutubeLink($link) {
-  const href = $link.getAttribute('href')
-  const id = youTubeID(href || '')
-  if (id && !$link.classList.contains('inline_disabled')) {
-    const $after = document.createElement('a')
-    $after.setAttribute('href', href)
-    $after.setAttribute('class', 'youtubed')
-
-    const img = document.createElement('img')
-    img.src = '/images/play_overlay.png'
-    img.className = 'media_comment_thumbnail'
-    img.alt = getData($link, 'preview-alt') || ''
-    img.style.backgroundImage = `url(//img.youtube.com/vi/${id}/2.jpg)`
-    $after.appendChild(img)
-
-    $after.addEventListener('click', function (event) {
-      event.preventDefault()
-      const $this = event.currentTarget
-      const $video = document.createElement('span')
-      $video.setAttribute('class', 'youtube_holder')
-      $video.style.display = 'block'
-
-      const iframe = document.createElement('iframe')
-      iframe.src = `//www.youtube.com/embed/${id}?autoplay=1&rel=0&hl=en_US&fs=1`
-      iframe.setAttribute('frameborder', '0')
-      iframe.setAttribute('width', '425')
-      iframe.setAttribute('height', '344')
-      iframe.setAttribute('allowfullscreen', '')
-      $video.appendChild(iframe)
-
-      const br = document.createElement('br')
-      $video.appendChild(br)
-
-      const link = document.createElement('a')
-      link.href = '#'
-      link.setAttribute('style', 'font-size: 0.8em;')
-      link.setAttribute('class', 'hide_youtube_embed_link')
-      link.textContent = formatMessage('Minimize Video')
-      $video.appendChild(link)
-
-      $video.querySelectorAll('.hide_youtube_embed_link').forEach($elem => {
-        $elem.addEventListener('click', function (event2) {
-          event2.preventDefault()
-          $video.parentElement.removeChild($video)
-          show($after)
-        })
-      })
-
-      insertAfter($video, $this)
-      hide($this)
-    })
-    $link.classList.add('youtubed')
-    insertAfter($after, $link)
-  }
-}
-
 let preview_counter = 0
+
 function previewId() {
   return `preview_${++preview_counter}`
 }
@@ -124,38 +67,10 @@ function buildUrl(url) {
   }
 }
 
-const addResourceIdentifiersToStudioContent = content => {
-  content.querySelectorAll('iframe.lti-embed').forEach(iframe => {
-    const url = buildUrl(iframe.getAttribute('src'))
-    if (
-      !url ||
-      !url.pathname.includes('external_tools/retrieve') ||
-      !url.search.includes('instructuremedia.com') ||
-      !url.search.includes('custom_arc_media_id')
-    ) {
-      return
-    }
-    const userContentContainer = iframe.closest('.user_content')
-    if (userContentContainer?.dataset?.resourceType && userContentContainer?.dataset?.resourceId) {
-      url.searchParams.set(
-        'com_instructure_course_canvas_resource_type',
-        userContentContainer.dataset.resourceType,
-      )
-      url.searchParams.set(
-        'com_instructure_course_canvas_resource_id',
-        userContentContainer.dataset.resourceId,
-      )
-      iframe.src = url.href
-    }
-  })
-}
-
 export function enhanceUserContent(container = document, opts = {}) {
   const {
     customEnhance,
     canvasOrigin,
-    kalturaSettings,
-    disableGooglePreviews,
     canvasLinksTarget,
 
     /**
@@ -166,15 +81,9 @@ export function enhanceUserContent(container = document, opts = {}) {
     locale,
 
     /**
-     * When used inside of an LTI tool, this contains the canvas global id of the tool.
-     */
-    containingCanvasLtiToolId,
-
-    /**
      * Contingency plan in case new instfs media links cause problems in rich content.
      */
     replaceInstFSLinksWithOldLinks,
-    showYoutubeAdOverlay,
   } = opts
 
   getTranslations(locale)
@@ -192,18 +101,7 @@ export function enhanceUserContent(container = document, opts = {}) {
     document.getElementById('content') ||
     document
 
-  const showFilePreviewEx = event => showFilePreview(event, {canvasOrigin, disableGooglePreviews})
-
-  if (showYoutubeAdOverlay) {
-    const youtubeIframes = content.querySelectorAll(
-      [
-        '.user_content:not(.enhanced) iframe[src*="youtube.com/embed/"]',
-        '.user_content:not(.enhanced) iframe[src*="youtube-nocookie.com/embed/"]',
-      ].join(', '),
-    )
-
-    createOverlay(youtubeIframes)
-  }
+  const showFilePreviewEx = event => showFilePreview(event, {canvasOrigin})
 
   content.querySelectorAll('.user_content:not(.enhanced)').forEach(elem => {
     elem.classList.add('unenhanced')
@@ -285,26 +183,6 @@ export function enhanceUserContent(container = document, opts = {}) {
       })
     }
 
-    // add parent_frame_context to canvas iframes to allow them loading inside another LTI tool
-    if (containingCanvasLtiToolId != null) {
-      unenhanced_elem.querySelectorAll('iframe[src]').forEach(iframeElem => {
-        const src = iframeElem.getAttribute('src')
-
-        if (src.startsWith(canvasOrigin)) {
-          iframeElem.setAttribute('src', addParentFrameContextToUrl(src, containingCanvasLtiToolId))
-        }
-      })
-    }
-
-    // tell LTI tools that they are launching from within the active RCE
-    unenhanced_elem.querySelectorAll('iframe[src]').forEach(iframeElem => {
-      const src = iframeElem.getAttribute('src')
-
-      if (src.startsWith(canvasOrigin)) {
-        iframeElem.setAttribute('src', src.replace('display=in_rce', 'display=borderless'))
-      }
-    })
-
     unenhanced_elem.querySelectorAll('a:not(.not_external):not(.external)').forEach(childLink => {
       if (!isExternalLink(childLink, canvasOrigin)) return
       if (childLink.tagName === 'IMG' || childLink.querySelectorAll('img').length > 0) return
@@ -320,7 +198,6 @@ export function enhanceUserContent(container = document, opts = {}) {
       childLink.appendChild(externalLinkIcon)
     })
 
-    addResourceIdentifiersToStudioContent(unenhanced_elem)
   })
 
   content
@@ -420,16 +297,13 @@ export function enhanceUserContent(container = document, opts = {}) {
 
     if ($anchor.matches('.instructure_inline_media_comment')) {
       $anchor.classList.remove('no-underline')
-      mediaCommentThumbnail($anchor, 'normal', false, kalturaSettings)
+      mediaCommentThumbnail($anchor, 'normal', false)
     }
 
     if ($anchor.matches('.instructure_video_link, .instructure_audio_link')) {
-      mediaCommentThumbnail($anchor, 'normal', true, kalturaSettings)
+      mediaCommentThumbnail($anchor, 'normal', true)
     }
 
-    if (!$anchor.matches('.youtubed')) {
-      handleYoutubeLink($anchor)
-    }
   })
 
   if (typeof customEnhance === 'function') customEnhance()

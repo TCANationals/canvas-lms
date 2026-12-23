@@ -105,22 +105,6 @@ export const getActionMenuProps = () => {
     gradebookImportUrl: 'http://gradebookImportUrl',
     currentUserId: '42',
     gradebookExportUrl: 'http://gradebookExportUrl',
-    postGradesLtis: [
-      {
-        id: '1',
-        name: 'Pinnacle',
-        onSelect: () => {},
-      },
-    ],
-    postGradesFeature: {
-      enabled: false,
-      label: '',
-      store: {},
-      returnFocusTo: {
-        focus: () => {},
-      },
-    },
-    publishGradesToSis: {isEnabled: false},
     gradingPeriodId: '1234',
     updateExportState: () => {},
     setExportManager: () => {},

@@ -25,10 +25,10 @@ describe "Api::V1::Pseudonym" do
     let(:api) { Class.new { include Api::V1::Pseudonym }.new }
 
     it "includes the authentication_provider_type if there is one" do
-      aac = AuthenticationProvider.new(auth_type: "ldap")
+      aac = AuthenticationProvider.new(auth_type: "saml")
       pseudonym.authentication_provider = aac
       json = api.pseudonym_json(pseudonym, user, session)
-      expect(json[:authentication_provider_type]).to eq("ldap")
+      expect(json[:authentication_provider_type]).to eq("saml")
     end
 
     it "ignores the authentication_provider_type if it's absent" do

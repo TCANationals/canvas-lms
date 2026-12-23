@@ -20,19 +20,16 @@ import {useState, forwardRef} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {IconButton} from '@instructure/ui-buttons'
 import {
-  IconAiSolid,
   IconArrowDownLine,
   IconArrowUpLine,
   IconDuplicateLine,
   IconEditLine,
   IconMoreLine,
-  IconOutcomesLine,
   IconTrashLine,
 } from '@instructure/ui-icons'
 import {Popover} from '@instructure/ui-popover'
 import {Menu} from '@instructure/ui-menu'
 import {View} from '@instructure/ui-view'
-import RegenerateCriteriaModal from './AIGeneratedCriteria/RegenerateCriteriaModal'
 
 const I18n = createI18nScope('rubrics-criterion-row-popover')
 
@@ -41,12 +38,9 @@ type CriterionRowPopoverProps = {
   isLastIndex: boolean
   onMoveUp: () => void
   onMoveDown: () => void
-  isLearningOutcome?: boolean
-  isRegenerating?: boolean
   onEditCriterion?: () => void
   onDeleteCriterion?: () => void
   onDuplicateCriterion?: () => void
-  onRegenerate?: (additionalPrompt: string) => void
 }
 export const CriterionRowPopover = forwardRef<HTMLSpanElement, CriterionRowPopoverProps>(
   (
@@ -55,48 +49,20 @@ export const CriterionRowPopover = forwardRef<HTMLSpanElement, CriterionRowPopov
       isLastIndex,
       onMoveUp,
       onMoveDown,
-      isLearningOutcome,
-      isRegenerating,
       onEditCriterion,
       onDeleteCriterion,
       onDuplicateCriterion,
-      onRegenerate,
     },
     ref,
   ) => {
     const [isPopoverOpen, setPopoverIsOpen] = useState(false)
-    const [isRegenerateModalOpen, setIsRegenerateModalOpen] = useState(false)
-    const [additionalPrompt, setAdditionalPrompt] = useState('')
-
-    const onRegenerateClose = () => {
-      setIsRegenerateModalOpen(false)
-      setAdditionalPrompt('')
-    }
-
-    const handleRegenerate = () => {
-      onRegenerate?.(additionalPrompt)
-      onRegenerateClose()
-    }
-
     const closeAndCall = (fn: () => void) => () => {
       fn()
       setPopoverIsOpen(false)
     }
 
-    const editLabel = isLearningOutcome
-      ? I18n.t('View Outcome Criterion')
-      : I18n.t('Edit Criterion')
-
     return (
       <span ref={ref}>
-        <RegenerateCriteriaModal
-          open={isRegenerateModalOpen}
-          isCriterion={true}
-          additionalPrompt={additionalPrompt}
-          onClose={onRegenerateClose}
-          onRegenerate={handleRegenerate}
-          onAdditionalPromptChange={setAdditionalPrompt}
-        />
         <Popover
           renderTrigger={
             <IconButton
@@ -152,16 +118,15 @@ export const CriterionRowPopover = forwardRef<HTMLSpanElement, CriterionRowPopov
                 onClick={closeAndCall(onEditCriterion)}
                 data-testid="edit-criterion-menu-item"
               >
-                {isLearningOutcome ? <IconOutcomesLine /> : <IconEditLine />}
+                <IconEditLine />
                 <View as="span" margin="0 0 0 x-small">
-                  {editLabel}
+                  {I18n.t('Edit Criterion')}
                 </View>
               </Menu.Item>
             )}
             {onDeleteCriterion && (
               <Menu.Item
                 value="delete"
-                disabled={isRegenerating}
                 onClick={closeAndCall(onDeleteCriterion)}
                 data-testid="delete-criterion-menu-item"
               >
@@ -174,26 +139,12 @@ export const CriterionRowPopover = forwardRef<HTMLSpanElement, CriterionRowPopov
             {onDuplicateCriterion && (
               <Menu.Item
                 value="duplicate"
-                disabled={isRegenerating}
                 onClick={closeAndCall(onDuplicateCriterion)}
                 data-testid="duplicate-criterion-menu-item"
               >
                 <IconDuplicateLine />
                 <View as="span" margin="0 0 0 x-small">
                   {I18n.t('Duplicate Criterion')}
-                </View>
-              </Menu.Item>
-            )}
-            {onRegenerate && <Menu.Separator />}
-            {onRegenerate && (
-              <Menu.Item
-                value="regenerate"
-                onClick={closeAndCall(() => setIsRegenerateModalOpen(true))}
-                data-testid="regenerate-criterion-menu-item"
-              >
-                <IconAiSolid />
-                <View as="span" margin="0 0 0 x-small">
-                  {I18n.t('Regenerate')}
                 </View>
               </Menu.Item>
             )}

@@ -17,7 +17,7 @@
  */
 
 import doFetchApi from '@canvas/do-fetch-api-effect'
-import {showFlashSuccess, showFlashError} from '@instructure/platform-alerts'
+import {showFlashSuccess, showFlashError} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {getItemType, renderItemAssignToManager} from '../utils/assignToUtils'
 import type {GlobalEnv} from '@canvas/global/env/GlobalEnv'
@@ -114,12 +114,6 @@ export const handleAssignTo = (
     return
   }
 
-  const isCheckpointed = !!(
-    content?.type === 'Discussion' &&
-    content?.checkpoints &&
-    content.checkpoints.length > 0
-  )
-
   renderItemAssignToManager(true, document.activeElement as HTMLElement, {
     courseId,
     moduleItemName: title || 'Untitled Item',
@@ -127,7 +121,6 @@ export const handleAssignTo = (
     moduleItemContentId: content?._id,
     pointsPossible: content?.pointsPossible,
     moduleId,
-    isCheckpointed,
     isGraded: !!content?.graded,
     cursor,
   })
@@ -257,16 +250,6 @@ export const handleIncreaseIndent = async (
   }
 }
 
-export const handleSendTo = (
-  setIsDirectShareOpen: (isOpen: boolean) => void,
-  setIsMenuOpen?: (isOpen: boolean) => void,
-) => {
-  setIsDirectShareOpen(true)
-  if (setIsMenuOpen) {
-    setIsMenuOpen(false)
-  }
-}
-
 export const handleCopyTo = (
   setIsDirectShareCourseOpen: (isOpen: boolean) => void,
   setIsMenuOpen?: (isOpen: boolean) => void,
@@ -308,13 +291,6 @@ export const handleRemove = (
         showFlashError(I18n.t('Failed to remove item'))
       })
   }
-  if (setIsMenuOpen) {
-    setIsMenuOpen(false)
-  }
-}
-
-export const handleMasteryPaths = (_id: string, setIsMenuOpen?: (isOpen: boolean) => void) => {
-  window.location.href = `${ENV.CONTEXT_URL_ROOT}/modules/items/${_id}/edit_mastery_paths`
   if (setIsMenuOpen) {
     setIsMenuOpen(false)
   }

@@ -120,7 +120,7 @@ describe Quizzes::QuizzesController do
         expect(response.body).not_to match(/SpeedGrader/)
       end
 
-      it "does not link to SpeedGrader when moderated grader limit is reached" do
+      it "does not link to SpeedGrader without SpeedGrader access" do
         allow_any_instance_of(Assignment).to receive(:can_view_speed_grader?).and_return(false)
         get "/courses/#{@course.id}/quizzes/#{@quiz.id}"
         expect(response.body).not_to match(/SpeedGrader/)

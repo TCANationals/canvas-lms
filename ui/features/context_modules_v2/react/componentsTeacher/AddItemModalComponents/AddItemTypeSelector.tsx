@@ -48,17 +48,11 @@ const AddItemTypeSelector: React.FC<AddItemTypeSelectorProps> = ({itemType, onCh
       <SimpleSelect.Option id="page" value="page">
         {I18n.t('Page')}
       </SimpleSelect.Option>
-      <SimpleSelect.Option id="discussion" value="discussion">
-        {I18n.t('Discussion')}
-      </SimpleSelect.Option>
       <SimpleSelect.Option id="context_module_sub_header" value="context_module_sub_header">
         {I18n.t('Text Header')}
       </SimpleSelect.Option>
       <SimpleSelect.Option id="external_url" value="external_url">
         {I18n.t('External URL')}
-      </SimpleSelect.Option>
-      <SimpleSelect.Option id="external_tool" value="external_tool">
-        {I18n.t('External Tool')}
       </SimpleSelect.Option>
     </SimpleSelect>
   )

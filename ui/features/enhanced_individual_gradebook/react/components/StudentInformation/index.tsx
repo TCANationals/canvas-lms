@@ -26,7 +26,7 @@ import type {
   FinalGradeOverride,
 } from '@canvas/grading/grading.d'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {Text} from '@instructure/ui-text'
 import {IconWarningLine} from '@instructure/ui-icons'
 import {
@@ -82,7 +82,6 @@ export default function StudentInformation({
     contextId,
     contextUrl,
     finalGradeOverrideEnabled,
-    gradeCalcIgnoreUnpostedAnonymousEnabled,
     gradingPeriodSet,
     gradingStandard,
     gradingStandardScalingFactor,
@@ -130,7 +129,6 @@ export default function StudentInformation({
         submissions: filteredSubmissions,
         assignmentGroupMap,
         groupWeightingScheme,
-        gradeCalcIgnoreUnpostedAnonymousEnabled,
         gradingPeriodSet,
         studentId: student?.id,
       }),
@@ -138,7 +136,6 @@ export default function StudentInformation({
       filteredSubmissions,
       assignmentGroupMap,
       groupWeightingScheme,
-      gradeCalcIgnoreUnpostedAnonymousEnabled,
       gradingPeriodSet,
       student,
     ],

@@ -24,15 +24,15 @@ describe RoleOverride do
 
     role = teacher_role
     RoleOverride.create!(context: @account,
-                         permission: "moderate_forum",
+                         permission: "read_email_addresses",
                          role:,
                          enabled: false)
-    permissions = RoleOverride.permission_for(Account.default, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(Account.default, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be false
 
-    permissions = RoleOverride.permission_for(@account, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(@account, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_falsey
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be true
@@ -45,25 +45,25 @@ describe RoleOverride do
 
     role = teacher_role(root_account_id: a1.id)
     RoleOverride.create!(context: a1,
-                         permission: "moderate_forum",
+                         permission: "read_email_addresses",
                          role:,
                          enabled: false)
     RoleOverride.create!(context: a2,
-                         permission: "moderate_forum",
+                         permission: "read_email_addresses",
                          role:,
                          enabled: true)
 
-    permissions = RoleOverride.permission_for(a1, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(a1, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_falsey
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be true
 
-    permissions = RoleOverride.permission_for(a2, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(a2, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_falsey
     expect(permissions[:explicit]).to be true
 
-    permissions = RoleOverride.permission_for(a3, :moderate_forum, role)
+    permissions = RoleOverride.permission_for(a3, :read_email_addresses, role)
     expect(permissions[:enabled]).to be_truthy
     expect(permissions[:prior_default]).to be_truthy
     expect(permissions[:explicit]).to be false
@@ -82,16 +82,16 @@ describe RoleOverride do
     c2.enroll_student(u2, role:)
 
     ro = RoleOverride.create!(context: a1,
-                              permission: "moderate_forum",
+                              permission: "read_email_addresses",
                               role:,
                               enabled: true)
     RoleOverride.create!(context: a2,
-                         permission: "moderate_forum",
+                         permission: "read_email_addresses",
                          role:,
                          enabled: false)
 
-    expect(c1.grants_right?(u1, :moderate_forum)).to be_truthy
-    expect(c2.grants_right?(u2, :moderate_forum)).to be_falsey
+    expect(c1.grants_right?(u1, :read_email_addresses)).to be_truthy
+    expect(c2.grants_right?(u2, :read_email_addresses)).to be_falsey
 
     ro.locked = true
     ro.save!
@@ -99,7 +99,7 @@ describe RoleOverride do
     AdheresToPolicy::Cache.clear
     c2 = Course.find(c2.id)
 
-    expect(c2.grants_right?(u2, :moderate_forum)).to be_truthy
+    expect(c2.grants_right?(u2, :read_email_addresses)).to be_truthy
   end
 
   it "does not fail when a context's associated accounts are missing" do
@@ -114,7 +114,7 @@ describe RoleOverride do
     account = account_model(parent_account: Account.default)
     role = teacher_role
     role_override = RoleOverride.create!(context: account,
-                                         permission: "moderate_forum",
+                                         permission: "read_email_addresses",
                                          role:,
                                          enabled: false)
     role.update!(updated_at: 1.day.ago)
@@ -137,7 +137,7 @@ describe RoleOverride do
     it "assigns root_account_id if it is not set" do
       override = RoleOverride.create!(
         context: @account,
-        permission: "moderate_forum",
+        permission: "read_email_addresses",
         role: @role,
         enabled: false
       )
@@ -148,7 +148,7 @@ describe RoleOverride do
     it "does not try to reassign it on save if it is already set" do
       override = RoleOverride.create!(
         context: @account,
-        permission: "moderate_forum",
+        permission: "read_email_addresses",
         role: @role,
         enabled: false
       )
@@ -163,7 +163,7 @@ describe RoleOverride do
 
   describe "student view permissions" do
     it "mirrors student permissions" do
-      permission = "moderate_forum"
+      permission = "read_email_addresses"
 
       course_with_teacher(active_all: true)
       student_in_course(active_all: true)
@@ -277,7 +277,7 @@ describe RoleOverride do
       @role = @account.roles.new(name: "NewRole")
       @role.base_role_type = "AccountMembership"
       @role.save!
-      @permission = :view_group_pages
+      @permission = :read_email_addresses
     end
 
     def check_permission(role, enabled)
@@ -631,162 +631,6 @@ describe RoleOverride do
       account_model
     end
 
-    describe "manage_temp_enroll" do
-      let(:add_perm) { RoleOverride.permissions[:temporary_enrollments_add] }
-      let(:edit_perm) { RoleOverride.permissions[:temporary_enrollments_edit] }
-      let(:del_perm) { RoleOverride.permissions[:temporary_enrollments_delete] }
-
-      it "is true for AccountAdmin by default" do
-        expect(edit_perm[:true_for]).to match_array ["AccountAdmin"]
-        expect(del_perm[:true_for]).to match_array ["AccountAdmin"]
-        expect(add_perm[:true_for]).to match_array ["AccountAdmin"]
-      end
-
-      it "is available to admin role types" do
-        expect(edit_perm[:available_to]).to match_array %w[AccountAdmin AccountMembership]
-        expect(add_perm[:available_to]).to match_array %w[AccountAdmin AccountMembership]
-        expect(del_perm[:available_to]).to match_array %w[AccountAdmin AccountMembership]
-      end
-    end
-
-    describe "manage_proficiency_calculations" do
-      let(:permission) { RoleOverride.permissions[:manage_proficiency_calculations] }
-
-      it "is enabled by default for account admins" do
-        expect(permission[:true_for]).to match_array %w[AccountAdmin]
-      end
-
-      it "is available to account admins, account memberships, teachers, and designers" do
-        expect(permission[:available_to]).to match_array %w[AccountAdmin AccountMembership DesignerEnrollment TeacherEnrollment]
-      end
-    end
-
-    describe "manage_proficiency_scales" do
-      let(:permission) { RoleOverride.permissions[:manage_proficiency_scales] }
-
-      it "is enabled by default for account admins" do
-        expect(permission[:true_for]).to match_array %w[AccountAdmin]
-      end
-
-      it "is available to account admins, account memberships, teachers, and designers" do
-        expect(permission[:available_to]).to match_array %w[AccountAdmin AccountMembership DesignerEnrollment TeacherEnrollment]
-      end
-    end
-
-    describe "select_final_grade" do
-      let(:permission) { RoleOverride.permissions[:select_final_grade] }
-
-      it "is enabled by default for account admins, teachers, and TAs" do
-        expect(permission[:true_for]).to match_array %w[AccountAdmin TeacherEnrollment TaEnrollment]
-      end
-
-      it "is available to account admins, account memberships, teachers, and TAs" do
-        expect(permission[:available_to]).to match_array %w[AccountAdmin AccountMembership TeacherEnrollment TaEnrollment]
-      end
-    end
-
-    describe "view_audit_trail" do
-      let(:permission) { RoleOverride.permissions[:view_audit_trail] }
-
-      it "is enabled by default for teachers, TAs and admins" do
-        expect(permission[:true_for]).to match_array %w[AccountAdmin]
-      end
-
-      it "is available to teachers, TAs, admins and account memberships" do
-        expect(permission[:available_to]).to match_array %w[TeacherEnrollment AccountAdmin AccountMembership]
-      end
-    end
-
-    describe "manage_rules" do
-      let(:view_perm) { RoleOverride.permissions[:manage_rules_view] }
-      let(:add_perm) { RoleOverride.permissions[:manage_rules_add] }
-      let(:edit_perm) { RoleOverride.permissions[:manage_rules_edit] }
-      let(:delete_perm) { RoleOverride.permissions[:manage_rules_delete] }
-
-      describe "account_allows" do
-        it "allows when account is a horizon account with horizon_autopilot enabled" do
-          allow(@account).to receive(:horizon_account?).and_return(true)
-          @account.root_account.enable_feature!(:horizon_autopilot)
-
-          expect(view_perm[:account_allows].call(@account)).to be true
-          expect(add_perm[:account_allows].call(@account)).to be true
-          expect(edit_perm[:account_allows].call(@account)).to be true
-          expect(delete_perm[:account_allows].call(@account)).to be true
-        end
-
-        it "does not allow when account is not a horizon account" do
-          allow(@account).to receive(:horizon_account?).and_return(false)
-          @account.root_account.enable_feature!(:horizon_autopilot)
-
-          expect(view_perm[:account_allows].call(@account)).to be false
-          expect(add_perm[:account_allows].call(@account)).to be false
-          expect(edit_perm[:account_allows].call(@account)).to be false
-          expect(delete_perm[:account_allows].call(@account)).to be false
-        end
-
-        it "does not allow when horizon_autopilot feature flag is disabled" do
-          allow(@account).to receive(:horizon_account?).and_return(true)
-
-          expect(view_perm[:account_allows].call(@account)).to be false
-          expect(add_perm[:account_allows].call(@account)).to be false
-          expect(edit_perm[:account_allows].call(@account)).to be false
-          expect(delete_perm[:account_allows].call(@account)).to be false
-        end
-
-        it "does not allow when neither condition is met" do
-          allow(@account).to receive(:horizon_account?).and_return(false)
-
-          expect(view_perm[:account_allows].call(@account)).to be false
-          expect(add_perm[:account_allows].call(@account)).to be false
-          expect(edit_perm[:account_allows].call(@account)).to be false
-          expect(delete_perm[:account_allows].call(@account)).to be false
-        end
-      end
-    end
-
-    describe "manage_institutional_tags" do
-      let(:view_perm) { RoleOverride.permissions[:manage_institutional_tags_view] }
-      let(:create_perm) { RoleOverride.permissions[:manage_institutional_tags_create] }
-      let(:edit_perm) { RoleOverride.permissions[:manage_institutional_tags_edit] }
-      let(:sub_account) { @account.sub_accounts.create! }
-      let(:sub_admin) { account_admin_user(account: sub_account) }
-
-      it "is not restricted to root accounts" do
-        expect(view_perm[:account_only]).to be_nil
-        expect(create_perm[:account_only]).to be_nil
-        expect(edit_perm[:account_only]).to be_nil
-      end
-
-      it "grants the permissions to a sub-account AccountAdmin when the flag is enabled at the root" do
-        @account.enable_feature!(:institutional_tags)
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_view)).to be_truthy
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_create)).to be_truthy
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_edit)).to be_truthy
-      end
-
-      it "grants the permissions when the flag is enabled only on the sub-account" do
-        @account.allow_feature!(:institutional_tags)
-        sub_account.enable_feature!(:institutional_tags)
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_view)).to be_truthy
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_create)).to be_truthy
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_edit)).to be_truthy
-      end
-
-      it "denies the permissions when the sub-account disables the flag even though the root has it on" do
-        @account.enable_feature!(:institutional_tags)
-        sub_account.disable_feature!(:institutional_tags)
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_view)).to be_falsey
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_create)).to be_falsey
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_edit)).to be_falsey
-      end
-
-      it "denies the permissions when the flag is not enabled anywhere in the chain" do
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_view)).to be_falsey
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_create)).to be_falsey
-        expect(sub_account.grants_right?(sub_admin, :manage_institutional_tags_edit)).to be_falsey
-      end
-    end
-
     describe "manage_course_details" do
       let(:permission) { RoleOverride.permissions[:manage_course_details] }
 
@@ -834,7 +678,7 @@ describe RoleOverride do
 
       expect(RoleOverride).to receive(:uncached_permission_for).once.and_call_original
       [enrollment1, enrollment2].each do |e|
-        expect(Course.find(e.course_id).grants_right?(e.user, :read_forum)).to be true
+        expect(Course.find(e.course_id).grants_right?(e.user, :read_roster)).to be true
       end
     end
 
@@ -844,7 +688,7 @@ describe RoleOverride do
 
       expect(RoleOverride).to receive(:uncached_permission_for).once.and_call_original
       [enrollment1, enrollment2].each do |e|
-        expect(Course.find(e.course_id).grants_right?(e.user, :read_forum)).to be true
+        expect(Course.find(e.course_id).grants_right?(e.user, :read_roster)).to be true
       end
     end
 
@@ -854,20 +698,20 @@ describe RoleOverride do
 
       expect(RoleOverride).to receive(:uncached_permission_for).twice.and_call_original
       [enrollment1, enrollment2].each do |e|
-        expect(Course.find(e.course_id).grants_right?(e.user, :read_forum)).to be true
+        expect(Course.find(e.course_id).grants_right?(e.user, :read_roster)).to be true
       end
     end
 
     it "caches correctly across separate accounts" do
       enrollment1 = student_in_course(active_all: true)
       @account2 = Account.default.sub_accounts.create!
-      @account2.role_overrides.create!(role: student_role, permission: :read_forum, enabled: false)
+      @account2.role_overrides.create!(role: student_role, permission: :read_roster, enabled: false)
       course2 = course_factory(active_all: true, account: @account2)
       enrollment2 = student_in_course(active_all: true, course: course2)
 
       expect(RoleOverride).to receive(:uncached_permission_for).twice.and_call_original
-      expect(enrollment1.course.grants_right?(enrollment1.user, :read_forum)).to be true
-      expect(enrollment2.course.grants_right?(enrollment2.user, :read_forum)).to be false
+      expect(enrollment1.course.grants_right?(enrollment1.user, :read_roster)).to be true
+      expect(enrollment2.course.grants_right?(enrollment2.user, :read_roster)).to be false
     end
 
     it "uncaches correctly when role overrides change upstream" do
@@ -876,11 +720,11 @@ describe RoleOverride do
       course = course_factory(active_all: true, account: @sub_account)
       student_in_course(active_all: true, course:)
 
-      expect(course.grants_right?(@student, :read_forum)).to be true
-      Account.default.role_overrides.create!(role: student_role, permission: :read_forum, enabled: false)
+      expect(course.grants_right?(@student, :read_roster)).to be true
+      Account.default.role_overrides.create!(role: student_role, permission: :read_roster, enabled: false)
 
       @student.touch # clear the existing permissions cache
-      expect(Course.find(course.id).grants_right?(@student, :read_forum)).to be false
+      expect(Course.find(course.id).grants_right?(@student, :read_roster)).to be false
     end
 
     it "uncaches correctly when the account chain changes" do
@@ -889,13 +733,13 @@ describe RoleOverride do
       course = course_factory(active_all: true, account: @sub_account1)
       student_in_course(active_all: true, course:)
       @sub_account2 = Account.default.sub_accounts.create!
-      @sub_account2.role_overrides.create!(role: student_role, permission: :read_forum, enabled: false)
+      @sub_account2.role_overrides.create!(role: student_role, permission: :read_roster, enabled: false)
 
-      expect(course.grants_right?(@student, :read_forum)).to be true
+      expect(course.grants_right?(@student, :read_roster)).to be true
 
       @sub_account1.update_attribute(:parent_account, @sub_account2)
       @student.touch
-      expect(Course.find(course.id).grants_right?(@student, :read_forum)).to be false
+      expect(Course.find(course.id).grants_right?(@student, :read_roster)).to be false
     end
 
     it "does not try to hit caches inside permission_for if caching == false" do
@@ -904,105 +748,27 @@ describe RoleOverride do
       cache_key = "role_override_calculation/#{Shard.global_id_for(role)}"
       expect(RoleOverride).to receive(:uncached_permission_for).once.and_call_original
       expect(RequestCache).not_to receive(:cache).with(cache_key, account)
-      RoleOverride.permission_for(account, :moderate_forum, role, account, caching: false)
+      RoleOverride.permission_for(account, :read_email_addresses, role, account, caching: false)
     end
   end
 
   describe "enrollment_type_labels" do
-    let(:regular_account) { account_model }
-    let(:horizon_account) { account_model }
+    it "returns default enrollment type labels" do
+      labels = RoleOverride.enrollment_type_labels
 
-    before do
-      allow(horizon_account).to receive(:horizon_account?).and_return(true)
-      allow(regular_account).to receive(:horizon_account?).and_return(false)
-    end
+      expect(labels).to be_an(Array)
 
-    context "without CanvasCareer::LabelOverrides" do
-      it "returns default enrollment type labels" do
-        labels = RoleOverride.enrollment_type_labels(regular_account)
+      student_label = labels.find { |l| l[:name] == "StudentEnrollment" }
+      expect(student_label[:label].call).to eq("Student")
+      expect(student_label[:plural_label].call).to eq("Students")
 
-        expect(labels).to be_an(Array)
-        expect(labels.length).to eq(5) # Number of enrollment types
-
-        student_label = labels.find { |l| l[:name] == "StudentEnrollment" }
-        expect(student_label[:label].call).to eq("Student")
-        expect(student_label[:plural_label].call).to eq("Students")
-
-        teacher_label = labels.find { |l| l[:name] == "TeacherEnrollment" }
-        expect(teacher_label[:label].call).to eq("Teacher")
-        expect(teacher_label[:plural_label].call).to eq("Teachers")
-      end
-
-      it "returns default labels when context is nil" do
-        labels = RoleOverride.enrollment_type_labels(nil)
-
-        student_label = labels.find { |l| l[:name] == "StudentEnrollment" }
-        expect(student_label[:label].call).to eq("Student")
-        expect(student_label[:plural_label].call).to eq("Students")
-      end
-    end
-
-    context "with CanvasCareer::LabelOverrides" do
-      before do
-        # Mock the CanvasCareer::LabelOverrides module behavior
-        allow(CanvasCareer::LabelOverrides).to receive(:enrollment_type_overrides).with(horizon_account).and_return({
-                                                                                                                      "StudentEnrollment" => {
-                                                                                                                        label: -> { "Learner" },
-                                                                                                                        plural_label: -> { "Learners" }
-                                                                                                                      },
-                                                                                                                      "TeacherEnrollment" => {
-                                                                                                                        label: -> { "Instructor" },
-                                                                                                                        plural_label: -> { "Instructors" }
-                                                                                                                      }
-                                                                                                                    })
-
-        allow(CanvasCareer::LabelOverrides).to receive(:enrollment_type_overrides).with(regular_account).and_return({})
-      end
-
-      it "applies label overrides for horizon accounts" do
-        labels = RoleOverride.enrollment_type_labels(horizon_account)
-
-        student_label = labels.find { |l| l[:name] == "StudentEnrollment" }
-        expect(student_label[:label].call).to eq("Learner")
-        expect(student_label[:plural_label].call).to eq("Learners")
-
-        teacher_label = labels.find { |l| l[:name] == "TeacherEnrollment" }
-        expect(teacher_label[:label].call).to eq("Instructor")
-        expect(teacher_label[:plural_label].call).to eq("Instructors")
-      end
-
-      it "applies partial overrides and keeps defaults for non-overridden fields" do
-        allow(CanvasCareer::LabelOverrides).to receive(:enrollment_type_overrides).with(horizon_account).and_return({
-                                                                                                                      "StudentEnrollment" => {
-                                                                                                                        label: -> { "Learner" }
-                                                                                                                        # plural_label not overridden
-                                                                                                                      }
-                                                                                                                    })
-
-        labels = RoleOverride.enrollment_type_labels(horizon_account)
-
-        student_label = labels.find { |l| l[:name] == "StudentEnrollment" }
-        expect(student_label[:label].call).to eq("Learner")
-        expect(student_label[:plural_label].call).to eq("Students") # Default value
-      end
-
-      it "leaves non-overridden enrollment types unchanged" do
-        labels = RoleOverride.enrollment_type_labels(horizon_account)
-
-        ta_label = labels.find { |l| l[:name] == "TaEnrollment" }
-        expect(ta_label[:label].call).to eq("TA")
-        expect(ta_label[:plural_label].call).to eq("TAs")
-
-        designer_label = labels.find { |l| l[:name] == "DesignerEnrollment" }
-        expect(designer_label[:label].call).to eq("Designer")
-        expect(designer_label[:plural_label].call).to eq("Designers")
-      end
+      teacher_label = labels.find { |l| l[:name] == "TeacherEnrollment" }
+      expect(teacher_label[:label].call).to eq("Teacher")
+      expect(teacher_label[:plural_label].call).to eq("Teachers")
     end
   end
-
   describe "manageable_permissions" do
     let(:regular_account) { account_model }
-    let(:horizon_account) { account_model }
     let(:mock_permissions) do
       {
         manage_account_memberships: {
@@ -1020,110 +786,23 @@ describe RoleOverride do
       }
     end
 
-    before do
-      allow(horizon_account).to receive(:horizon_account?).and_return(true)
-      allow(regular_account).to receive(:horizon_account?).and_return(false)
+    it "returns default permission labels" do
+      allow(Permissions).to receive(:retrieve).and_return(mock_permissions)
+      permissions = RoleOverride.manageable_permissions(regular_account)
+
+      expect(permissions[:manage_account_memberships][:label].call).to eq("Admins - add / remove")
+      expect(permissions[:read_course_content][:label].call).to eq("Course Content - view")
     end
 
-    context "without CanvasCareer::LabelOverrides" do
-      before do
-        allow(Permissions).to receive(:retrieve).and_return(mock_permissions)
-        allow(CanvasCareer::LabelOverrides).to receive(:permission_label_overrides).with(regular_account).and_return({})
-      end
-
-      it "returns default permission labels" do
-        permissions = RoleOverride.manageable_permissions(regular_account)
-
-        expect(permissions[:manage_account_memberships][:label].call).to eq("Admins - add / remove")
-        expect(permissions[:read_course_content][:label].call).to eq("Course Content - view")
-      end
+    it "only returns permissions available to the base role" do
+      allow(Permissions).to receive(:retrieve).and_return(mock_permissions)
+      permissions = RoleOverride.manageable_permissions(regular_account, "TeacherEnrollment")
+      expect(permissions.keys).to eq([:read_course_content])
     end
-
-    context "with CanvasCareer::LabelOverrides" do
-      before do
-        allow(Permissions).to receive(:retrieve).and_call_original
-        allow(CanvasCareer::LabelOverrides).to receive(:permission_label_overrides).with(horizon_account).and_return({
-                                                                                                                       manage_account_memberships: {
-                                                                                                                         label: -> { "Manage Instructors" }
-                                                                                                                       },
-                                                                                                                       read_course_content: {
-                                                                                                                         label: -> { "View Program Content" }
-                                                                                                                       }
-                                                                                                                     })
-        allow(CanvasCareer::LabelOverrides).to receive(:permission_label_overrides).with(regular_account).and_return({})
-      end
-
-      it "applies label overrides for horizon accounts" do
-        permissions = RoleOverride.manageable_permissions(horizon_account)
-
-        expect(permissions[:manage_account_memberships][:label].call).to eq("Manage Instructors")
-        expect(permissions[:read_course_content][:label].call).to eq("View Program Content")
-      end
-
-      it "applies partial overrides and keeps defaults for non-overridden fields" do
-        allow(CanvasCareer::LabelOverrides).to receive(:permission_label_overrides).with(horizon_account).and_return({
-                                                                                                                       manage_account_memberships: {
-                                                                                                                         label: -> { "Manage Instructors" }
-                                                                                                                       }
-                                                                                                                     })
-
-        permissions = RoleOverride.manageable_permissions(horizon_account)
-
-        expect(permissions[:manage_account_memberships][:label].call).to eq("Manage Instructors")
-        expect(permissions[:manage_account_memberships][:account_only]).to be(true)
-        expect(permissions[:manage_account_memberships]).not_to have_key(:group_label)
-      end
-
-      it "leaves non-overridden permissions unchanged" do
-        allow(CanvasCareer::LabelOverrides).to receive(:permission_label_overrides).with(horizon_account).and_return({
-                                                                                                                       manage_account_memberships: {
-                                                                                                                         label: -> { "Manage Instructors" }
-                                                                                                                       }
-                                                                                                                     })
-
-        permissions = RoleOverride.manageable_permissions(horizon_account)
-
-        expect(permissions[:read_course_content][:label].call).to eq("Course Content - view")
-      end
-
-      it "does not modify original permission definitions" do
-        original_permissions = RoleOverride.permissions
-        original_manage_account_memberships_label = original_permissions[:manage_account_memberships][:label]
-
-        RoleOverride.manageable_permissions(horizon_account)
-
-        # Original permissions should not be modified
-        expect(original_permissions[:manage_account_memberships][:label]).to eq(original_manage_account_memberships_label)
-      end
-    end
-
-    context "with base_role_type filtering" do
-      before do
-        allow(Permissions).to receive(:retrieve).and_call_original
-      end
-
-      it "respects base_role_type parameter with label overrides" do
-        allow(CanvasCareer::LabelOverrides).to receive(:permission_label_overrides).with(horizon_account).and_return({
-                                                                                                                       read_sis: {
-                                                                                                                         label: -> { "View SIS Data" }
-                                                                                                                       }
-                                                                                                                     })
-
-        permissions = RoleOverride.manageable_permissions(horizon_account, "TeacherEnrollment")
-
-        expect(permissions[:read_sis][:label].call).to eq("View SIS Data")
-        expect(permissions).to have_key(:read_sis)
-      end
-    end
-
     context "integration with existing filtering logic" do
-      let(:site_admin_account) { Account.site_admin }
-      let(:root_account) { Account.default }
-      let(:sub_account) { account_model(parent_account: root_account) }
+      let(:sub_account) { account_model(parent_account: Account.default) }
 
       before do
-        allow(site_admin_account).to receive(:site_admin?).and_return(true)
-        allow(root_account).to receive(:root_account?).and_return(true)
         allow(sub_account).to receive_messages(site_admin?: false, root_account?: false)
 
         # Mock permissions with different account restrictions
@@ -1148,20 +827,12 @@ describe RoleOverride do
                                                             })
       end
 
-      it "applies label overrides while respecting account restrictions" do
-        allow(Permissions).to receive(:retrieve).and_call_original
-
-        allow(CanvasCareer::LabelOverrides).to receive(:permission_label_overrides).with(sub_account).and_return({
-                                                                                                                   read_course_content: {
-                                                                                                                     label: -> { "Override Course Content" }
-                                                                                                                   }
-                                                                                                                 })
-
+      it "respects sub-account restrictions" do
         permissions = RoleOverride.manageable_permissions(sub_account)
 
         expect(permissions).not_to have_key(:site_admin_only)
         expect(permissions).not_to have_key(:root_only)
-        expect(permissions[:read_course_content][:label].call).to eq("Override Course Content")
+        expect(permissions).to have_key(:read_course_content)
       end
     end
   end

@@ -17,25 +17,22 @@
  */
 
 import {resetCardCache} from '@canvas/dashboard-card'
-import {MOCK_ASSIGNMENTS, MOCK_EVENTS} from '@canvas/k5/react/__tests__/fixtures'
-import {resetPlanner} from '@canvas/planner'
 import {act, screen, render as testingLibraryRender, waitFor} from '@testing-library/react'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import React from 'react'
 import {
-  MOCK_TODOS,
-  createPlannerMocks,
+  dashboardCardsHandler,
   defaultEnv,
   defaultK5DashboardProps as defaultProps,
 } from './mocks'
 
-import {destroyContainer} from '@instructure/platform-alerts'
+import {destroyContainer} from '@canvas/alerts'
 import K5Dashboard from '../K5Dashboard'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
 import {MockedQueryProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 
 vi.mock('@canvas/util/globalUtils', () => ({
   reloadWindow: vi.fn(),
@@ -47,34 +44,8 @@ const render = children =>
 const server = setupServer()
 
 // Track requests for assertions
-let requestLog = []
-const trackRequest = url => requestLog.push(url)
 
 // Mock data
-const announcements = [
-  {
-    id: '20',
-    context_code: 'course_2',
-    title: 'Announcement here',
-    message: '<p>This is the announcement</p>',
-    html_url: 'http://google.com/announcement',
-    permissions: {update: true},
-    attachments: [
-      {
-        display_name: 'exam1.pdf',
-        url: 'http://google.com/download',
-        filename: '1608134586_366__exam1.pdf',
-      },
-    ],
-  },
-  {
-    id: '21',
-    context_code: 'course_1',
-    title: "This sure isn't a homeroom",
-    message: '<p>Definitely not!</p>',
-    html_url: '/courses/1/announcements/21',
-  },
-]
 const gradeCourses = [
   {
     id: '1',
@@ -95,14 +66,6 @@ const syllabus = {
   id: '2',
   syllabus_body: "<p>Here's the grading scheme for this class.</p>",
 }
-const apps = [
-  {
-    id: '17',
-    course_navigation: {text: 'Google Apps', icon_url: 'google.png'},
-    context_id: '1',
-    context_name: 'Economics 101',
-  },
-]
 const staff = [
   {
     id: '1',
@@ -121,50 +84,21 @@ const staff = [
 ]
 
 // Store for dynamic assignment responses
-let assignmentResponse = MOCK_ASSIGNMENTS
 
 beforeAll(() => {
   server.listen()
 })
 
 beforeEach(() => {
-  requestLog = []
-  assignmentResponse = MOCK_ASSIGNMENTS
 
   server.use(
-    ...createPlannerMocks(),
-    http.get(/\/api\/v1\/announcements.*/, ({request}) => {
-      trackRequest(request.url)
-      return HttpResponse.json(announcements)
-    }),
+    dashboardCardsHandler,
     http.get(/\/api\/v1\/users\/self\/courses.*/, () => HttpResponse.json(gradeCourses)),
     http.get('api/v1/courses/2', () =>
       HttpResponse.json({id: '2', syllabus_body: syllabus.syllabus_body}),
     ),
-    http.get(/\/api\/v1\/external_tools\/visible_course_nav_tools.*/, ({request}) => {
-      trackRequest(request.url)
-      return HttpResponse.json(apps)
-    }),
     http.get(/\/api\/v1\/courses\/2\/users.*/, () => HttpResponse.json(staff)),
-    http.get(/\/api\/v1\/users\/self\/todo.*/, () => HttpResponse.json(MOCK_TODOS)),
     http.put('/api/v1/users/self/settings', () => HttpResponse.json({})),
-    http.get('/api/v1/calendar_events', ({request}) => {
-      const url = new URL(request.url)
-      trackRequest(request.url)
-      const type = url.searchParams.get('type')
-      const importantDates = url.searchParams.get('important_dates')
-
-      if (importantDates === 'true' && type === 'assignment') {
-        return HttpResponse.json(assignmentResponse)
-      }
-      if (importantDates === 'true' && type === 'event') {
-        return HttpResponse.json(MOCK_EVENTS)
-      }
-      return HttpResponse.json([])
-    }),
-    http.post(/\/api\/v1\/calendar_events\/save_selected_contexts.*/, () =>
-      HttpResponse.json({status: 'ok'}),
-    ),
     http.put(/\/api\/v1\/users\/\d+\/colors.*/, () => HttpResponse.json([])),
   )
   fakeENV.setup(defaultEnv)
@@ -173,7 +107,6 @@ beforeEach(() => {
 afterEach(() => {
   server.resetHandlers()
   fakeENV.teardown()
-  resetPlanner()
   resetCardCache()
   queryClient.clear()
   sessionStorage.clear()
@@ -233,18 +166,6 @@ describe('K-5 Dashboard', () => {
       expect(getByText('Important Info')).toBeInTheDocument()
     })
 
-    it("shows apps installed in the user's courses", async () => {
-      const wrapper = render(<K5Dashboard {...defaultProps} defaultTab="tab-resources" />)
-
-      const button = await wrapper.findByTestId('k5-app-button')
-      expect(button).toBeInTheDocument()
-      expect(button).toHaveTextContent('Google Apps')
-
-      const icon = wrapper.getByTestId('renderedIcon')
-      expect(icon).toBeInTheDocument()
-      expect(icon.src).toContain('google.png')
-    })
-
     it('shows the staff contact info for each staff member in all homeroom courses', async () => {
       const wrapper = render(<K5Dashboard {...defaultProps} defaultTab="tab-resources" />)
       expect(await wrapper.findByText('Mrs. Thompson')).toBeInTheDocument()
@@ -255,23 +176,4 @@ describe('K-5 Dashboard', () => {
     })
   })
 
-  describe('Todos Section', () => {
-    it('displays todo tab to teachers', async () => {
-      const {findByText} = render(<K5Dashboard {...defaultProps} currentUserRoles={['teacher']} />)
-      const todoTab = await findByText('To Do')
-      expect(todoTab).toBeInTheDocument()
-      act(() => todoTab.click())
-
-      const gradeButton = await findByText('Grade Plant a plant')
-      expect(gradeButton).toBeInTheDocument()
-    })
-
-    it('does not show the todos tab to students or admins', async () => {
-      const {findByRole, queryByRole} = render(
-        <K5Dashboard {...defaultProps} currentUserRoles={['admin', 'student']} />,
-      )
-      expect(await findByRole('tab', {name: 'Homeroom', selected: true})).toBeInTheDocument()
-      expect(queryByRole('tab', {name: 'To Do'})).not.toBeInTheDocument()
-    })
-  })
 })

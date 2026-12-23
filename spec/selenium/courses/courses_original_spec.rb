@@ -49,7 +49,6 @@ describe "courses" do
 
       it "allows publishing of the course through the course status actions" do
         @course.workflow_state = "claimed"
-        @course.lock_all_announcements = true
         @course.save!
         get "/courses/#{@course.id}"
         course_status_button = f("#course_publish_button button")
@@ -62,7 +61,6 @@ describe "courses" do
         validate_action_button("Unpublish")
 
         @course.reload
-        expect(@course.lock_all_announcements).to be_truthy
       end
 
       it "displays a creative commons license when set", priority: "1" do
@@ -296,7 +294,7 @@ describe "courses" do
     end
 
     before do
-      course_with_teacher(active_all: true, name: "discussion course")
+      course_with_teacher(active_all: true, name: "test course")
       @student = user_with_pseudonym(active_user: true, username: "student@example.com", name: "student@example.com", password: "asdfasdf")
       Account.default.settings[:allow_invitation_previews] = true
       Account.default.save!
@@ -343,96 +341,4 @@ describe "courses" do
     end
   end
 
-  context "announcements on course home" do
-    before :once do
-      course_with_teacher active_all: true
-
-      @text = "here's some html or whatever"
-      @html = "<p>#{@text}</p>"
-      @course.announcements.create!(title: "something", message: @html)
-
-      @course.wiki_pages.create!(title: "blah").set_as_front_page!
-
-      @course.reload
-      @course.default_view = "wiki"
-      @course.show_announcements_on_home_page = true
-      @course.home_page_announcement_limit = 5
-      @course.save!
-    end
-
-    before do
-      user_session @teacher
-    end
-
-    it "is displayed if enabled and is wiki" do
-      get "/courses/#{@course.id}"
-
-      expect(f("#announcements_on_home_page")).to be_displayed
-      expect(f("#announcements_on_home_page")).to include_text(@text)
-      expect(f("#announcements_on_home_page")).not_to include_text(@html)
-    end
-
-    %w[wiki syllabus feed assignments modules].each do |view|
-      it "displays with an h2 header when course home is #{view}" do
-        @course.update_column(:default_view, view)
-        get "/courses/#{@course.id}"
-        expect(f("#announcements_on_home_page h2")).to include_text("Recent Announcements")
-      end
-    end
-
-    it "does not show on k5 subject even with setting on" do
-      toggle_k5_setting(@course.account)
-      get "/courses/#{@course.id}"
-
-      expect(f("#content")).not_to contain_css("#announcements_on_home_page")
-    end
-  end
-
-  it "properly applies visible sections to announcement limit" do
-    course_with_teacher(active_course: true)
-    @course.show_announcements_on_home_page = true
-    @course.home_page_announcement_limit = 2
-    @course.save!
-
-    section1 = @course.course_sections.create!(name: "Section 1")
-    section2 = @course.course_sections.create!(name: "Section 2")
-
-    # first, create an announcement for the entire course
-    @course.announcements.create!(
-      user: @teacher,
-      message: "hello, course!"
-    ).save!
-
-    # next, create 2 announcements outside student1's section
-    ["sec an 1", "sec an 2"].each do |msg|
-      sec_an = @course.announcements.create!(
-        user: @teacher,
-        message: msg
-      )
-      sec_an.is_section_specific = true
-      sec_an.course_sections = [section2]
-      sec_an.save!
-    end
-
-    # last, create 1 announcement inside student1's section
-    a2 = @course.announcements.create!(
-      user: @teacher,
-      message: "hello, section!"
-    )
-    a2.is_section_specific = true
-    a2.course_sections = [section1]
-    a2.save!
-
-    student1, _student2 = create_users(2, return_type: :record)
-    @course.enroll_student(student1, enrollment_state: "active")
-    student_in_section(section1, user: student1)
-    user_session student1
-    get "/courses/#{@course.id}"
-    wait_for(method: nil, timeout: 10) { ff("div.ic-announcement-row__content") }
-    contents = ff("div.ic-announcement-row__content")
-    # these expectations make sure pagination, scope filtration, and announcement ordering works
-    expect(contents.count).to eq 2
-    expect(contents[0].text).to eq "hello, section!"
-    expect(contents[1].text).to eq "hello, course!"
-  end
 end

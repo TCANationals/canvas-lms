@@ -24,7 +24,6 @@ describe('SpeedGrader Options Menu', () => {
   let userSettings
   let saveUserSettings
   let SpeedGraderHelpers
-  let QuizzesNextSpeedGrading
 
   beforeEach(() => {
     fixtures = document.createElement('div')
@@ -37,7 +36,6 @@ describe('SpeedGrader Options Menu', () => {
           <option value="submitted_at">Submission Date</option>
         </select>
         <input type="checkbox" id="hide_student_names" />
-        <input type="checkbox" id="enable_speedgrader_grade_by_question" />
       </form>
     `
 
@@ -60,35 +58,20 @@ describe('SpeedGrader Options Menu', () => {
       reloadPage: vi.fn(),
     }
 
-    QuizzesNextSpeedGrading = {
-      postGradeByQuestionChangeMessage: vi.fn(),
-    }
-
     // Mock the form submission handler
     const form = document.getElementById('settings_form')
     form.addEventListener('submit', e => {
       e.preventDefault()
       const hideNamesCheckbox = document.getElementById('hide_student_names')
       const sortBySelect = document.getElementById('eg_sort_by')
-      const gradeByQuestionCheckbox = document.getElementById(
-        'enable_speedgrader_grade_by_question',
-      )
 
       const hideNamesChanged = hideNamesCheckbox.checked
       const sortByChanged = sortBySelect.selectedIndex === 1
       const isClassicQuiz = !!window.jsonData.context.quiz
       const needsReload = hideNamesChanged || sortByChanged || isClassicQuiz
 
-      if (needsReload && !gradeByQuestionCheckbox.checked) {
+      if (needsReload) {
         SpeedGraderHelpers.reloadPage()
-      }
-
-      if (gradeByQuestionCheckbox.checked !== gradeByQuestionCheckbox.defaultChecked) {
-        QuizzesNextSpeedGrading.postGradeByQuestionChangeMessage(
-          null,
-          gradeByQuestionCheckbox.checked,
-        )
-        gradeByQuestionCheckbox.defaultChecked = gradeByQuestionCheckbox.checked
       }
     })
   })
@@ -128,19 +111,9 @@ describe('SpeedGrader Options Menu', () => {
     expect(SpeedGraderHelpers.reloadPage).toHaveBeenCalled()
   })
 
-  it('does not refresh the page on submit when "grade by question" changes', async () => {
-    await awhile()
-    document.getElementById('enable_speedgrader_grade_by_question').checked = true
-    const form = document.getElementById('settings_form')
-    const event = new Event('submit')
-    form.dispatchEvent(event)
-    await saveUserSettings
-    expect(SpeedGraderHelpers.reloadPage).not.toHaveBeenCalled()
-  })
-
   it('does not consider "sort by" changed if it has never been stored in localStorage', async () => {
     userSettings.get.mockReturnValue(undefined)
-    document.getElementById('enable_speedgrader_grade_by_question').checked = true
+    window.jsonData.context.quiz = null
     const form = document.getElementById('settings_form')
     const event = new Event('submit')
     form.dispatchEvent(event)
@@ -148,28 +121,4 @@ describe('SpeedGrader Options Menu', () => {
     expect(SpeedGraderHelpers.reloadPage).not.toHaveBeenCalled()
   })
 
-  it('sends a postMessage only when "grade_by_question" changes', async () => {
-    await awhile()
-    const postMessageStub = vi.spyOn(QuizzesNextSpeedGrading, 'postGradeByQuestionChangeMessage')
-    const checkbox = document.getElementById('enable_speedgrader_grade_by_question')
-    const form = document.getElementById('settings_form')
-
-    // First change - should trigger postMessage
-    checkbox.checked = true
-    form.dispatchEvent(new Event('submit'))
-    expect(postMessageStub).toHaveBeenCalledWith(null, true)
-
-    postMessageStub.mockClear()
-
-    // Second change - should trigger postMessage
-    checkbox.checked = false
-    form.dispatchEvent(new Event('submit'))
-    expect(postMessageStub).toHaveBeenCalledWith(null, false)
-
-    postMessageStub.mockClear()
-
-    // No change - should not trigger postMessage
-    form.dispatchEvent(new Event('submit'))
-    expect(postMessageStub).not.toHaveBeenCalled()
-  })
 })

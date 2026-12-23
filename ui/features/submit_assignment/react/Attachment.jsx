@@ -17,7 +17,7 @@
  */
 
 import React, {useEffect, useRef, useState, useCallback} from 'react'
-import Focus from '@canvas/outcomes/react/Focus'
+import Focus from '@canvas/util/react/Focus'
 import PropTypes, {arrayOf} from 'prop-types'
 import UploadFileSVG from '../images/UploadFile.svg'
 import WebcamModal from './WebcamModal'

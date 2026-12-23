@@ -19,14 +19,9 @@
 #
 class WikiPagesController < ApplicationController
   include Api::V1::WikiPage
-  include KalturaHelper
   include SubmittableHelper
 
   before_action :require_context
-
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index, :show]
 
   before_action :get_wiki_page, except: [:front_page]
   before_action :set_front_page, only: [:front_page]
@@ -34,7 +29,6 @@ class WikiPagesController < ApplicationController
   before_action :set_js_rights
   before_action :set_js_wiki_data
   before_action :rce_js_env, only: %i[edit index new]
-  skip_before_action :require_user, only: %i[front_page index show show_redirect]
 
   include K5Mode
 
@@ -86,7 +80,7 @@ class WikiPagesController < ApplicationController
     GuardRail.activate(:secondary) do
       if authorized_action(@context.wiki, @current_user, :read) && tab_enabled?(@context.class::TAB_PAGES)
         log_asset_access(["pages", @context], "pages", "other")
-        js_env(ConditionalRelease::Service.env_for(@context))
+
         wiki_pages_js_env(@context)
         set_tutorial_js_env
         @padless = true
@@ -96,7 +90,7 @@ class WikiPagesController < ApplicationController
 
   def show
     GuardRail.activate(:secondary) do
-      conditional_release_js_env
+
       if @page.new_record?
         wiki_page = @context.wiki_pages.deleted_last.where(url: @page.url).first
         if @page.grants_any_right?(@current_user, session, :update, :update_content)
@@ -124,28 +118,8 @@ class WikiPagesController < ApplicationController
         add_crumb(@page.title)
         log_asset_access(@page, "wiki", @wiki)
         wiki_pages_js_env(@context)
-        set_master_course_js_env_data(@page, @context)
         @mark_done = MarkDonePresenter.new(self, @context, params["module_item_id"], @current_user, @page)
         @padless = true
-        if @context.is_a?(Course) && @context.feature_enabled?(:study_assist) && @context.user_is_student?(@current_user)
-          @show_study_assist = true
-          js_env[:FEATURES][:study_assist] = true
-          js_env({
-                   WIKI_PAGE_ID: @page.url,
-                   STUDY_ASSIST_TOOLS: study_assist_enabled_tools
-                 })
-          js_bundle :study_assist
-        end
-        if @context.is_a?(Course) && @context.account.feature_enabled?(:notebook) && @context.user_is_student?(@current_user)
-          @show_notebook = true
-          js_env[:FEATURES][:notebook] = true
-          js_env({
-                   WIKI_PAGE_ID: @page.url,
-                   WIKI_PAGE_UPDATED_AT: @page.updated_at.iso8601,
-                   JOURNEY_URL: CanvasCareer::Config.new(@domain_root_account).public_app_config(request).dig("hosts", "journey"),
-                 })
-          js_bundle :notebook
-        end
       end
 
       js_bundle :wiki_page_show
@@ -165,9 +139,7 @@ class WikiPagesController < ApplicationController
   end
 
   def edit
-    if @page.grants_any_right?(@current_user, session, :update, :update_content) && !@page.editing_restricted?(:content)
-      set_master_course_js_env_data(@page, @context)
-      js_env(ConditionalRelease::Service.env_for(@context))
+    if @page.grants_any_right?(@current_user, session, :update, :update_content)
       wiki_pages_js_env(@context)
       if enforce_assignment_visible(@page)
         add_crumb(@page.title)
@@ -226,10 +198,7 @@ class WikiPagesController < ApplicationController
     editor_feature = determine_editor_feature(context)
 
     @wiki_pages_env ||= {
-      wiki_page_menu_tools: external_tools_display_hashes(:wiki_page_menu),
-      wiki_index_menu_tools: external_tools_display_hashes(:wiki_index_menu),
       DISPLAY_SHOW_ALL_LINK: tab_enabled?(context.class::TAB_PAGES, no_render: true) && !@k5_details_view,
-      CAN_SET_TODO_DATE: context.grants_any_right?(@current_user, session, :manage_content, :manage_course_content_edit),
       ALLOW_ASSIGN_TO_DIFFERENTIATION_TAGS: assign_to_tags,
       CAN_MANAGE_DIFFERENTIATION_TAGS: @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
       EDITOR_FEATURE: editor_feature
@@ -256,28 +225,7 @@ class WikiPagesController < ApplicationController
       @wiki_pages_env[:TITLE_AVAILABILITY_PATH] = title_availability_path
     end
     js_env(@wiki_pages_env)
-    set_block_content_editor_ai_alt_text_js_env
     @wiki_pages_env
   end
 
-  def set_block_content_editor_ai_alt_text_js_env
-    ai_enabled = Account.site_admin.feature_enabled?(:block_content_editor_ai_alt_text) &&
-                 !!@context.try(:block_content_editor_enabled?) &&
-                 !!CedarClient.try(:enabled?)
-
-    ai_alt_text_generation_url = ai_enabled ? ai_alt_text_generation_url_for_context(@context) : nil
-
-    js_env({ ai_alt_text_generation_url: })
-  end
-
-  def ai_alt_text_generation_url_for_context(context)
-    case context
-    when Course
-      "/api/v1/courses/#{context.id}/pages_ai/alt_text"
-    when Group
-      "/api/v1/groups/#{context.id}/pages_ai/alt_text"
-    else
-      nil
-    end
-  end
 end

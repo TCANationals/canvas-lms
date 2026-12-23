@@ -78,13 +78,6 @@ module CC::Importer::Standard
       item = nil
       if (resource = @resources[item_node["identifierref"]])
         case resource[:type]
-        when /assessment\z/
-          item = {
-            indent:,
-            linked_resource_type: "ASSESSMENT",
-            linked_resource_id: resource[:migration_id],
-            linked_resource_title: get_node_val(item_node, "title"),
-          }
         when /\Aassignment/
           item = {
             indent:,
@@ -98,30 +91,6 @@ module CC::Importer::Standard
           title, item[:url] = get_weblink_title_and_url(resource)
           item[:linked_resource_title] ||= title
           item = nil if item[:url].blank?
-        when /\Aimsbasiclti/
-          item = if (asmnt = find_assignment(resource[:migration_id]))
-                   {
-                     indent:,
-                     linked_resource_type: "ASSIGNMENT",
-                     linked_resource_id: asmnt[:migration_id],
-                     linked_resource_title: get_node_val(item_node, "title")
-                   }
-                 else
-                   {
-                     indent:,
-                     linked_resource_type: "CONTEXTEXTERNALTOOL",
-                     linked_resource_id: resource[:migration_id],
-                     linked_resource_title: get_node_val(item_node, "title"),
-                     url: resource[:url]
-                   }
-                 end
-        when /\Aimsdt/
-          item = {
-            indent:,
-            linked_resource_type: "DISCUSSION",
-            linked_resource_id: resource[:migration_id],
-            linked_resource_title: get_node_val(item_node, "title")
-          }
         when /webcontent|learning-application-resource\z/
           item = { indent: }
           item[:linked_resource_id] = item_node["identifierref"]

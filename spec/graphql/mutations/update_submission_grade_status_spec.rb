@@ -21,7 +21,7 @@
 require_relative "../graphql_spec_helper"
 
 RSpec.describe Mutations::UpdateSubmissionGrade do
-  def mutation_str(submission_id: nil, late_policy_status: nil, custom_grade_status_id: nil)
+  def mutation_str(submission_id: nil, late_policy_status: nil, custom_grade_status_id: nil, grading_revision: nil)
     late_policy_status = late_policy_status ? "\"#{late_policy_status}\"" : "null"
     custom_grade_status_id = custom_grade_status_id ? "\"#{custom_grade_status_id}\"" : "null"
     <<~GQL
@@ -29,6 +29,7 @@ RSpec.describe Mutations::UpdateSubmissionGrade do
         updateSubmissionGradeStatus(
           input: {
             submissionId: #{submission_id}
+            gradingRevision: #{grading_revision.to_json}
             latePolicyStatus: #{late_policy_status}
             customGradeStatusId: #{custom_grade_status_id}
           }
@@ -68,6 +69,15 @@ RSpec.describe Mutations::UpdateSubmissionGrade do
       submission_type: "online_text_entry",
       body: "body"
     )
+  end
+
+  it "does not excuse a submission over a newer manual grade" do
+    revision = @submission.grading_revision
+    @assignment.grade_student(@student, grader: @teacher, score: 7)
+    result = run_mutation({ submission_id: @submission.id, grading_revision: revision, late_policy_status: "excused" })
+    expect(result.dig(:data, :updateSubmissionGradeStatus, :errors, 0, :message)).to eq("stale_grading_revision")
+    expect(@submission.reload.score).to eq(7)
+    expect(@submission).not_to be_excused
   end
 
   it "can update a submission grade status" do

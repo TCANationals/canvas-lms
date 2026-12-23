@@ -47,11 +47,6 @@ describe "course people" do
   end
 
   describe "course users" do
-    def select_from_auto_complete(text)
-      select = f("[aria-label='Observee select']")
-      select.send_keys(text)
-      click_option(select, text)
-    end
 
     def go_to_people_page
       get "/courses/#{@course.id}/users"
@@ -205,15 +200,6 @@ describe "course people" do
       expect(@enrollment.workflow_state).to eq "active"
     end
 
-    def use_link_dialog(observer, role = nil)
-      cog = open_kyle_menu(observer, role)
-      f('a[data-event="linkToStudents"]', cog).click
-      wait_for_ajaximations
-      yield
-      f("[aria-label='Update']").click
-      wait_for_ajaximations
-    end
-
     def use_edit_sections_dialog(user, role = nil)
       cog = open_kyle_menu(user, role)
       f('a[data-event="editSections"]', cog).click
@@ -221,72 +207,6 @@ describe "course people" do
       yield
       f("[data-testid='save-button']").click
       wait_for_ajaximations
-    end
-
-    it "deals with observers linked to multiple students" do
-      students = []
-      obs = user_with_pseudonym(name: "The Observer")
-      2.times do |i|
-        student_in_course(name: "Student #{i}")
-        students << @student
-        e = @course.observer_enrollments.create!(user: obs, workflow_state: "active")
-        e.associated_user_id = @student.id
-        e.save!
-      end
-      student_in_course(name: "Student 3")
-      students << @student
-
-      go_to_people_page
-
-      observer_row = ff("#user_#{obs.id}").map(&:text).join(",")
-      expect(observer_row).to include students[0].name
-      expect(observer_row).to include students[1].name
-      # remove an observer
-      use_link_dialog(obs) do
-        f("[aria-label='Observee select']").send_keys(:backspace)
-      end
-      # expect
-      expect(obs.reload.not_ended_enrollments.count).to eq 1
-      # add an observer
-      use_link_dialog(obs) do
-        select_from_auto_complete(students[2].name)
-      end
-      # expect
-      expect(obs.reload.not_ended_enrollments.count).to eq 2
-      expect(obs.reload.not_ended_enrollments.map(&:associated_user_id).sort).to include(students[2].id)
-    end
-
-    it "handles deleted observee enrollments" do
-      custom_observer_role = custom_observer_role("obob")
-
-      obs = user_model(name: "The Observer")
-      student_in_course(name: "Student 1", active_all: true, role: @custom_student_role)
-      @course.enroll_user(obs, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id, role: custom_observer_role)
-      student_in_course(name: "Student 2", active_all: true, role: @custom_student_role)
-      obs_enrollment =
-        @course.enroll_user(
-          obs,
-          "ObserverEnrollment",
-          enrollment_state: "active",
-          associated_user_id: @student.id,
-          allow_multiple_enrollments: true,
-          role: custom_observer_role
-        )
-
-      # bye bye Student 2
-      obs_enrollment.destroy
-
-      go_to_people_page
-
-      observer_row = ff("#user_#{obs.id}").map(&:text).join(",")
-      expect(observer_row).to include "Student 1"
-      expect(observer_row).not_to include "Student 2"
-
-      # dialog loads too
-      use_link_dialog(obs) do
-        expect(f("[type=button][title$='Student 1']")).to be_truthy
-        expect { f("[type=button][title$='Student 2']") }.to raise_error(Selenium::WebDriver::Error::NoSuchElementError)
-      end
     end
 
     %w[ta designer].each do |et|
@@ -312,37 +232,7 @@ describe "course people" do
       expect(f("#content")).not_to contain_css(".student_enrollments #user_#{@fake_student.id}")
     end
 
-    context "multiple enrollments" do
-      it "links an observer enrollment when other enrollment types exist" do
-        course_with_student course: @course, active_all: true, name: "teh student"
-        course_with_ta user: user_with_pseudonym, course: @course, active_all: true
-        course_with_observer course: @course, active_all: true, user: @ta
-
-        go_to_people_page
-        use_link_dialog(@observer, "ObserverEnrollment") do
-          select_from_auto_complete(@student.name)
-        end
-
-        expect(@observer.enrollments.where(associated_user_id: @student)).to be_exists
-        expect(f("#user_#{@observer.id}.ObserverEnrollment").text).to include("Observing: #{@student.name}")
-      end
-    end
-
     context "custom roles" do
-      it "creates new observer enrollments as custom type when adding observees" do
-        role = custom_observer_role("custom observer")
-        student_in_course course: @course
-        course_with_observer(course: @course, role:)
-
-        go_to_people_page
-
-        use_link_dialog(@observer) do
-          select_from_auto_complete(@student.name)
-        end
-
-        @observer.reload
-        @observer.enrollments.each { |e| expect(e.role_id).to eq role.id }
-      end
 
       it "creates new enrollments as custom type when adding sections" do
         add_user_to_second_section(@custom_student_role)
@@ -356,7 +246,7 @@ describe "course people" do
         click_INSTUI_Select_option("#role_id", type)
       end
 
-      %w[student teacher ta designer observer].each do |base_type|
+      %w[student teacher ta designer].each do |base_type|
         it "allows adding custom #{base_type} enrollments" do
           user = user_with_pseudonym(active_all: true, username: "#{base_type}@example.com", name: "#{base_type}@example.com")
           send :"custom_#{base_type}_role", "custom"

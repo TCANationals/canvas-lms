@@ -25,7 +25,6 @@ const USER_TYPES = [
   {value: 'student', label: I18n.t('Students')},
   {value: 'teacher', label: I18n.t('Teachers')},
   {value: 'admin', label: I18n.t('Admins')},
-  {value: 'observer', label: I18n.t('Observers')},
   {value: 'unenrolled', label: I18n.t('Unenrolled')},
 ]
 

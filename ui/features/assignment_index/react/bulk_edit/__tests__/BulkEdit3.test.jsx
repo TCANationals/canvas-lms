@@ -52,14 +52,6 @@ function standardAssignmentResponse() {
           lock_at: '2020-04-11T00:00:00Z',
           can_edit: true,
         },
-        {
-          id: 'override_1',
-          title: '2 students',
-          unlock_at: '2020-03-29T00:00:00Z',
-          due_at: '2020-03-30T00:00:00Z',
-          lock_at: '2020-04-21T00:00:00Z',
-          can_edit: true,
-        },
       ],
     },
     {
@@ -73,19 +65,10 @@ function standardAssignmentResponse() {
 
 function restrictedAssignmentResponse() {
   const data = standardAssignmentResponse()
-  data[0].all_dates[1].can_edit = false
-  data[0].all_dates[1].in_closed_grading_period = true
-  data[0].all_dates.push({
-    id: 'override_2',
-    title: 'blah',
-    unlock_at: '2020-03-20T00:00:00Z',
-    due_at: '2020-03-21T00:00:00Z',
-    lock_at: '2020-03-22T00:00:00Z',
-    can_edit: false,
-  })
+  data[0].all_dates[0].can_edit = false
+  data[0].all_dates[0].in_closed_grading_period = true
   data[1].can_edit = false
   data[1].all_dates[0].can_edit = false
-  data[1].moderated_grading = true
   return data
 }
 
@@ -230,14 +213,6 @@ describe('Assignment Bulk Edit Dates', () => {
               lock_at: moment.tz('2020-04-11T11:59:59', 'Asia/Tokyo').toISOString(),
               can_edit: true,
             },
-            {
-              id: 'override_1',
-              title: '2 students',
-              unlock_at: moment.tz('2020-03-29T00:00:00', 'Asia/Tokyo').toISOString(),
-              due_at: moment.tz('2020-03-30T11:59:59', 'Asia/Tokyo').toISOString(),
-              lock_at: moment.tz('2020-04-21T11:59:59', 'Asia/Tokyo').toISOString(),
-              can_edit: true,
-            },
           ],
         },
         {
@@ -246,7 +221,7 @@ describe('Assignment Bulk Edit Dates', () => {
           can_edit: true,
           all_dates: [
             {
-              id: 'override_2',
+              base: true,
               unlock_at: moment.tz('2020-03-22T00:00:00', 'Asia/Tokyo').toISOString(),
               due_at: moment.tz('2020-03-23T11:59:59', 'Asia/Tokyo').toISOString(),
               lock_at: null,
@@ -356,8 +331,8 @@ describe('Assignment Bulk Edit Dates', () => {
         {},
         assignmentListWithDates(),
       )
-      changeAndBlurInput(getByLabelText('Selection start date'), '2020-03-29')
-      changeAndBlurInput(getByLabelText('Selection end date'), '2020-03-29')
+      changeAndBlurInput(getByLabelText('Selection start date'), '2020-03-19')
+      changeAndBlurInput(getByLabelText('Selection end date'), '2020-03-19')
       fireEvent.click(getByText(/^Apply$/))
       const checkboxes = getAllByLabelText(/Select assignment:/)
       expect(checkboxes.map(cb => cb.checked)).toEqual([true, false, false, false])
@@ -368,8 +343,8 @@ describe('Assignment Bulk Edit Dates', () => {
         {},
         assignmentListWithDates(),
       )
-      changeAndBlurInput(getByLabelText('Selection start date'), '2020-04-21')
-      changeAndBlurInput(getByLabelText('Selection end date'), '2020-04-21')
+      changeAndBlurInput(getByLabelText('Selection start date'), '2020-04-11')
+      changeAndBlurInput(getByLabelText('Selection end date'), '2020-04-11')
       fireEvent.click(getByText(/^Apply$/))
       const checkboxes = getAllByLabelText(/Select assignment:/)
       expect(checkboxes.map(cb => cb.checked)).toEqual([true, false, false, false])

@@ -1182,10 +1182,6 @@ ca:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "ID de període acadèmic d’inscripció"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Moderació d'ePortfolio"
-      page_title: "Moderació d'ePortfolio"
-      title: "Moderació d'ePortfolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1558,7 +1554,6 @@ ca:
         enable_alerts: "Avisos (beta)"
         enable_content_a11y_checker: "Verificador d'accessibilitat al contingut"
         enable_course_catalog: "Mostra una llista d'assignatures que admeti la cerca en aquest usuari arrel amb la marca \"Inclou aquesta assignatura a l'índex públic d'assignatures\" habilitada."
-        enable_eportfolios: ePortfolios
         enable_fullstory: "Permet el seguiment amb FullStory"
         enable_google_analytics: "Permet el seguiment amb Google Analytics"
         enable_inbox_auto_response: "Activa la resposta automàtica a la safata d'entrada"
@@ -2324,7 +2319,6 @@ ca:
   add_recipient_s_by_42f57d3a: "Afegeix destinataris per"
   add_remove_in_courses_d65aaee3: "afegeix / elimina a les assignatures"
   add_remove_in_courses_fa1c9081: "Afegeix/suprimeix als cursos"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Afegiu, suprimiu o reorganitzeu les seccions d'aquest portafolis"
   add_requirement_357585bc: "Afegeix un requisit"
   add_role_3dc4d273: "Afegeix un rol"
   add_row_action_a84eadc1: "Afegeix una acció de fila"
@@ -2492,8 +2486,6 @@ ca:
   administration_nickname_f45ea9a3: "Àlies d'administració:"
   administrative_links_816228e2: "Enllaços administratius"
   administrator_f325c186: Administrador
-  administrators_and_author_only_flagged_as_possible_42345cba: "Només els administradors i l'autor (marcat com a possible correu brossa)"
-  administrators_and_author_only_marked_as_spam_184becce: "Només els administradors i l'autor (marcat com a correu brossa)"
   admins_3e1dce15: Administradors
   admins_add_remove_26811ce5: "Administradors - afegeix/suprimeix"
   advanced_36b35b8: Avançat
@@ -3432,7 +3424,6 @@ ca:
   allows_user_to_view_the_delete_this_course_button__6edc6b46: "Permet a l'usuari visualitzar el botó Suprimeix aquest curs. Permet a l'usuari visualitzar el botó Restableix el contingut del curs."
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Permet a l’usuari visualitzar l’enllaç Fòrums a Navegació de l'assignatura."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Permet a l'usuari visualitzar l'enllaç Debats a la Navegació del curs. Permet a l'usuari visualitzar els debats del curs."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Permet a l'usuari visualitzar la pàgina de moderació de l'ePortfolio i administrar el contingut de correu brossa de l'ePortfolio."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Permet a l'usuari visualitzar l'enllaç Diari del professorat a la Navegació global."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Permet a l'usuari visualitzar les pàgines inicials de tots els grups d'estudiants. Permet als estudiants accedir a altres grups d'estudiants dins d'un conjunt de grups amb un enllaç directe."
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: "Permet a l’usuari visualitzar les pàgines inicials de tots els grups d’estudiants."
@@ -3462,12 +3453,9 @@ ca:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Permet als usuaris accedir a la característica opcional Consulta les teves dades de Dades intel·ligents, interaccionar-hi i utilitzar-la."
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Permet als usuaris accedir a la característica opcional Consulta les teves dades de Dades intel·ligents."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Permet als usuaris afegir una descripció imparcial de les competències perquè els estudiants i els pares puguin visualitzar-la al llibre de notes de domini de l'aprenentatge de l'estudiant."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Permet als usuaris afegir una inscripció temporal amb una data d'inici, una data de finalització i un rol"
   allows_users_to_add_conferences_from_the_calendar_f36c5008: "Permet que els usuaris afegeixin conferències del calendari"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Permet que els usuaris afegeixin eines d'LTI amb el tipus d'ubicació conference_selection"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Permet que els usuaris arxivin les competències i els grups de competències que ja no s’utilitzin."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Permet als usuaris suprimir una inscripció temporal"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Permet als usuaris editar una inscripció temporal existent"
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Permet als usuaris habilitar l'opció \"Inicia SpeedGrader filtrat per grups d'estudiants\" per a les assignatures a la pàgina de configuració de l'assignatura. Si està actiu i se selecciona un grup d'estudiants al Llibre de notes nou, SpeedGrader només carregarà els estudiants del grup seleccionat."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Permet als usuaris activar l’expedient acadèmic de manera escalonada per als mitjans multimèdia del Canvas i sol·licitar subtítols per als mitjans multimèdia afegits al contingut de l’editor de contingut enriquit."
   allows_users_to_import_groups_in_a_course_a8b5c73e: "Permet a l'usuari importar grups en una assignatura."
@@ -4328,13 +4316,6 @@ ca:
   assign_module_to_individuals_or_sections_bd638c03: "Assigneu els continguts a individus o a seccions."
   assign_reviews_3fb2932a: "Assigna revisions"
   assign_reviews_on_date_7e48ec50: "Assigna revisions a la data"
-  assign_temporary_enrollments_bdaaa58a: "Assigna inscripcions temporals"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Assigna inscripcions temporals a %{recipient}"
-    other: "Assigna inscripcions temporals a %{count} usuaris"
-    zero: "Assigna inscripcions temporals a %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "Assigna inscripcions temporals a %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Assigna inscripcions temporals a %{recipient}"
   assign_this_assignment_ac3ca379: "Assigna aquesta activitat"
   assign_this_module_a4685e57: "Assigna aquests continguts"
   assign_this_quiz_e7d789f: "Assigna aquesta prova"
@@ -5580,12 +5561,9 @@ ca:
   bold_34b9d97e: Negreta
   bolivia_591_9b8a7a5c: "Bolívia (+591)"
   bookmark_bank_46d729be: "Afegeix %{bank} als preferits"
-  bookmark_id_4dbb3ed3: "ID dels preferits"
   bookmark_service: 
     default_title: "Sense títol"
   bookmarking_for_enrollments_index_api_840be156: "Afegir als preferits per a l'API d'índex d'inscripcions"
-  bookmarks_5b5b81c9: "Adreces d’interès"
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Preferits que el subjecte ha desat al Canvas."
   boone_assignment_submission_87d53fc0: "Entrega de l'activitat de Boone"
   border_5b08b06d: Vora
   bosnian_6603d3e6: Bosnià
@@ -6311,7 +6289,6 @@ ca:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "En cancel·lar aquest intent, se suprimirà permanentment qualsevol feina que hàgiu fet durant aquest intent. Voleu continuar i suprimir la vostra feina?"
   cancelled_move_of_item_6fc9a757: "S’ha cancel·lat el desplaçament de %{item}"
   cannot_access_group_in_concluded_course_90a8db52: "No es pot accedir al grup d'una assignatura finalitzada"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "No es pot afegir una inscripció temporal a una assignatura finalitzada"
   cannot_add_role_name_name_already_in_use_a523639c: "No es pot afegir el nom de rol %{name}: ja s'està utilitzant"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "No es pot afegir una secció a un fòrum que no sigui específic de la secció"
   cannot_autograde_at_this_time_a146ad9d: "No es pot autoqualificar en aquests moments"
@@ -6342,7 +6319,6 @@ ca:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "No pot canviar la data de lliurament d'una substitució si és dins d'un període de qualificació tancat"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "No pot canviar la data de lliurament a una data dins d'un període de qualificació tancat"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "No pot canviar la data de lliurament si venç dins d'un període de qualificació tancat"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "No es pot crear una inscripció temporal amb un rol inactiu"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "no es pot crear cap grup de cites per a una assignatura del Canvas Career"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "no es pot crear un grup de cites per a una assignatura finalitzada"
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "no es pot crear cap grup de cites per a una assignatura horitzó."
@@ -7271,7 +7247,6 @@ ca:
   collapse_threads_ef7ca000: "Contrau els fils"
   collapse_tutorial_tray_66ee7dc1: "Redueix la safata de tutorial"
   collapsed_510aa02a: Reduït
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "S’estan recopilant els recursos de l’ePortfolio. Pot ser que aquesta acció duri una estona si teniu molts fitxers a l'ePortfolio."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Recopilació de millores adaptatives realitzades al Canvas"
   colombia_57_c6c75620: "Colòmbia (+57)"
   color_a363e1b0: Color
@@ -7710,7 +7685,6 @@ ca:
   configure_tool_app_3b1bb50b: "Voleu configurar l'aplicació %{tool}?"
   configure_toolname_app_651371be: "Configura l'aplicació %{toolName}"
   confirm_6556b3a6: Confirma
-  confirm_as_spam_2f8b7105: "Confirma com a correu brossa"
   confirm_changes_fe60b7ff: "Confirmeu els canvis"
   confirm_communication_channel_81c48d08: "Confirma el canal de comunicació"
   confirm_contact_method_29d6fe4b: "Confirma el mètode de contacte"
@@ -9019,16 +8993,9 @@ ca:
     other: "%{count} canvis sense desar"
   count_unsynced_changes_1fc147e5: "%{count} canvis no sincronitzats"
   count_users_374d6e47: "(%{count} usuaris)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "Hi ha un usuari que està a punt perquè li assignin inscripcions temporals."
-    other: "Hi ha %{count} usuaris que estan a punt perquè els assignin inscripcions temporals"
-    zero: "No hi ha cap usuari que estigui a punt; seleccioneu un usuari dels duplicats que hi ha a sota."
   count_users_available_e7f67e76: 
     one: "1 usuari disponible"
     other: "%{count} usuaris disponibles"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{enroll} rebrà inscripcions temporals de %{user}"
-    other: "%{count} usuaris rebran inscripcions temporals de %{user}"
   count_weeks_11fbd2dc: 
     one: "1 setmana"
     other: "%{count} setmanes"
@@ -10020,16 +9987,12 @@ ca:
   create_a_parent_account_d2234b14: "Crea un compte principal"
   create_a_student_account_1d21a00: "Crea un compte d’estudiant"
   create_a_teacher_account_212622b9: "Crea un compte de professor"
-  create_a_temporary_enrollment_167f05f1: "Crea una inscripció temporal"
-  create_a_temporary_enrollment_43de562a: "Creeu una inscripció temporal"
-  create_a_temporary_enrollment_for_name_2c9828f7: "Creeu una inscripció temporal per a %{name}"
   create_account_263ec6: "Crea un usuari"
   create_ai_experience_940a7936: "Creeu una experiència amb IA"
   create_ai_rubric_93a23236: "Crea una rúbrica amb IA"
   create_allocation_rules_for_peer_reviews_821e718c: "Creeu regles d’assignació per a revisions entre companys"
   create_an_account_b6439234: "crea un compte."
   create_an_ba36d171: "Crea una"
-  create_an_eportfolio_1841e34a: "Crea un ePortfolio"
   create_and_edit_line_items_cacad0fa: "Crea i edita els elements de línia"
   create_and_edit_scores_4177662c: "Crea i edita les puntuacions"
   create_announcement_668ed3bd: "Creeu un anunci"
@@ -10110,10 +10073,6 @@ ca:
   create_subject_86de5618: "Crea una matèria"
   create_tag_b0b3d96f: "Crea una etiqueta"
   create_teacher_account_a7ea06e7: "Crea un compte de professor"
-  create_temporary_enrollment_3d4eaa33: "Crea una inscripció temporal"
-  create_temporary_enrollment_68eff9e8: "Crea una inscripció temporal"
-  create_temporary_enrollment_based_on_name_5291381e: "Creeu una inscripció temporal basada en %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Crea un emparellament d’inscripció temporal per a %{name}"
   create_theme_based_on_40651ed3: "Crea un tema basat en"
   create_update_delete_ab4ba2f4: crear/actualitzar/suprimir
   create_update_delete_view_245d1ed: crear/actualitzar/suprimir/visualitzar
@@ -10153,7 +10112,6 @@ ca:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "La creació de grups encara no es gestiona al nou flux d'activitats. Voleu anar a la pàgina heretada d'activitats?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "La creació d'una exportació de l'entrega us permetrà baixar un fitxer zip amb totes les entregues de les vostres activitats de totes les assignatures presents i passades. Pot ser que sigui un fitxer gran i que, per tant, trigui una estona. Podeu sortir de la pàgina i tornar-hi més tard."
   creating_conference_95b59116: "S'està creant la conferència"
-  creating_eportfolio_1df183f3: "S’està creant un ePortfolio"
   creating_folder_fcac662b: "S’està creant una carpeta"
   creating_group_17bd69ce: "S'està creant el grup"
   creating_key_8a026e61: "S'està creant la clau"
@@ -10209,7 +10167,6 @@ ca:
     copy_course: "Copia l'assignatura"
     developer_keys: "Claus de desenvolupador"
     discussions: Fòrums
-    eportfolio_welcome: "Us donem la benvinguda al vostre ePortfolio"
     error_reports: "Informes d’errors"
     files: Fitxers
     grades: Notes
@@ -10884,7 +10841,6 @@ ca:
       Un fitxer d’entrega normalment només es suprimeix quan un estudiant publica material privat o inadequat.
       
       Aquesta acció és irreversible. Segur que voleu suprimir %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "La supressió d'un usuari destruirà tots els seus ePortfolios. Alternativament, els ePortfolios es poden marcar individualment com a \"correu brossa\" o com a \"segurs\" per modificar-ne la visibilitat."
   deleting_allocations_4a3b4f82: "S’estan suprimint les assignacions"
   deleting_app_9b50f706: "S'està suprimint l'aplicació"
   deleting_assignment_22d5851d: "s'està suprimint l'activitat"
@@ -11525,7 +11481,6 @@ ca:
   displayname_loading_in_progress_2be325fd: "La càrrega de %{displayName} està en curs"
   displayname_loading_pending_3aa2723e: "La càrrega de %{displayName} està pendent"
   displayname_loading_success_8177d735: "S’ha carregat %{displayName} correctament"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Mostra un botó per iniciar l’Agent d’aprenentatge en una pestanya a part."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Mostra un enllaç a l’enquesta per a la traducció dels fòrums i per a la informació dels fòrums"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Mostra confeti per als professors que executen el validador d'enllaços en
@@ -12498,7 +12453,6 @@ ca:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: "Millora la llegibilitat del text en el cas d’usuaris amb dislèxia"
   enroll_in_a_course_301c4edd: "Inscriviu-vos en una assignatura"
   enroll_in_subject_9c1f1c18: "Inscriu-te en la matèria"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} rebrà inscripcions temporals de %{user}"
   enrolled_a6a517cd: Inscrit
   enrolled_as_272da3b9: "Inscrit com a"
   enrolled_as_enrollment_type_a008e44a: "Inscrit com a: %{enrollment_type}"
@@ -12706,20 +12660,14 @@ ca:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Introdueix les àrees o els temes en què vols que se centri el resum"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Introduïu la data a la qual voleu navegar."
   enter_the_description_91ececc1: "Introdueix la descripció"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Introduïu l'adreça electrònica de l’usuari que vulgueu inscriure temporalment"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Introduïu les adreces electròniques dels usuaris que vulgueu inscriure temporalment"
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Escriviu les adreces electròniques dels usuaris que vulgueu afegir, separades per comes o salts de línia"
   enter_the_grade_41d5c97d: "Introdueix la nota"
   enter_the_high_water_mark_value_optional_2308ae75: "Introduïu el valor alt de la marca d’aigua (opcional)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Introduïu l’identificador del límit de classificació (per exemple, UTID, ID de client, etc.)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Introduïu l'ID d'inici de sessió de l’usuari que vulgueu inscriure temporalment"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Escriviu els IDs d'inici de sessió dels usuaris que vulgueu afegir, separats per comes o salts de línia."
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Introduïu els ID d'inici de sessió dels usuaris que vulgueu inscriure temporalment"
   enter_the_name_c86bd140: "Introdueix el nom"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Introduïu el valor de la classificació de les despeses (opcional)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Introduïu l'ID del SIS de l’usuari que vulgueu inscriure temporalment"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Escriviu els IDs del SIS dels usuaris que vulgueu afegir, separats per comes o salts de línia."
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Introduïu els ID del SIS dels usuaris que vulgueu inscriure temporalment"
   enter_the_title_for_your_ai_experience_36d96509: "Introduïu el títol de l’experiència amb IA"
   enter_url_e8bb8a33: "Introduïu l'URL"
   enter_user_id_e36217a2: "Introduïu un ID d'usuari"
@@ -12740,268 +12688,6 @@ ca:
   environment_68aed6d3: L’entorn
   environment_confirmation_2f5e2438: "Confirmació de l’entorn"
   environment_confirmation_for_featureoption_839839c6: "Confirmació de l’entorn per a %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Edició acabada"
-      manage_sections: "Administra les secciones"
-    confirm_delete_message: "Segur que voleu suprimir aquest missatge?"
-    confirm_delete_page: "Voleu suprimir aquesta pàgina i tot el seu contingut?"
-    confirm_delete_section: "Voleu suprimir aquesta secció i totes les seves pàgines?"
-    default_description: "Aquesta és la meva entrega de %{assignment} per a %{course}."
-    eportfolio_settings: "Configuració de l'ePortfolio"
-    errors: 
-      compiling: "S'ha produït un error en compilar el vostre ePortfolio.  Torneu-ho a provar d'aquí a una estona."
-      missing_file: "Seleccioneu un fitxer"
-      name_required: "El nom és obligatori"
-      name_too_long: "El nom és massa llarg"
-      section_name_invalid: "El nom de la secció no és vàlid"
-      section_name_too_long: "El nom de la secció és massa llarg"
-      upload_failed: "La carrega ha fallat."
-    first_category: Inici
-    first_entry: 
-      content: "Encara no s'ha introduït res"
-      title: Benvinguda
-    titles: 
-      add_submission: "Afegeix una pàgina per a l'entrega"
-      download_eportfolio: "Baixa l'ePortfolio"
-      section_list: "Arrossegueu per ordenar, feu clic per editar"
-  eportfolio_3c009f9c: ePortfolio
-  eportfolio_categories: 
-    default_name: "Pàgina nova"
-    errors: 
-      missing_page: "No s'ha trobat la pàgina"
-  eportfolio_category: 
-    default_section: "Nom de la secció"
-  eportfolio_deprecation_notice_be0d441e: "Avís de deprecació de l’ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "No s'ha trobat"
-    notices: 
-      missing_page: "No s'ha trobat la pàgina"
-  eportfolio_entry: 
-    atom_author: "Entrada de l'ePortfolio"
-    click_through: "Feu clic per visualitzar el contingut de la pàgina"
-    default_content: "Encara no s'ha afegit cap contingut"
-    default_name: "Nom de la pàgina"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Moderació d'ePortfolio"
-  eportfolio_moderation_feb0ffd3: "Moderació d'ePortfolio"
-  eportfolio_moderation_legacy_8aba311: "Moderació de l'ePortfolio (heretat)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Informe de ePortfolio"
-  eportfolio_settings_75ba1f9a: "Configuració de l'ePortfolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Càrrega d'imatge/fitxer"
-        html: "Contingut incrustat/HTML"
-        rich_text: "Contingut de text enriquit"
-        submission: "Entrega de l'assignatura"
-    crumb: ePortfolios
-    edit_link_text: "%{edit_icon} Edita aquesta pàgina"
-    eportfolio: 
-      entry_count: 
-        one: "*Una* pàgina"
-        other: "*%{count}* pàgines"
-      updated_at: "última actualització el %{updated_at}"
-    help_link_text: "%{help_icon} Com puc...?"
-    manage_pages_link_text: "Organitza/Administra pàgines"
-    manage_sections_link_text: "Organitza seccions"
-    notices: 
-      created: "L'ePortfolio s'ha creat correctament"
-      deleted: "L'ePortfolio s'ha suprimit correctament"
-      updated: "L'ePortfolio s'ha actualitzat correctament"
-      zipping: "La compressió dels fitxers encara s'està processant..."
-    page_list: 
-      buttons: 
-        done_editing: "Edició acabada"
-      headers: 
-        page_list: "Pàgines d'aquesta secció"
-      links: 
-        add_page: "Afegeix una altra pàgina"
-      titles: 
-        manage_pages: "Afegiu, suprimiu o reorganitzeu les pàgines d'aquesta secció"
-    page_section: 
-      links: 
-        download_attachment: "Feu clic aquí per baixar *%{attachment}*"
-      rich_text: 
-        default_content: "Encara no s'ha introduït res"
-      section_types: 
-        attachment: "Càrrega d'imatge/fitxer"
-        html: "Contingut incrustat/HTML"
-        rich_text: "Contingut de text enriquit"
-        submission: "Entrega de l'assignatura"
-      titles: 
-        delete_section: "Suprimeix aquesta secció"
-        move_section: "Arrossegueu per reorganitzar les seccions"
-    page_section_static: 
-      headers: 
-        submission: "Entrega de l'estudiant per a %{assignment}, creada el %{created_date}"
-      links: 
-        download_attachment: "Feu clic aquí per baixar *%{attachment}*"
-        submission_url: "Visualitza l'URL enviada per a aquesta activitat"
-      not_rendered: "Aquí hi havia una entrega, però no s'ha trobat o no és compatible amb el tipus d'entrega per a l'exportació."
-      rich_text: 
-        default_content: "Encara no s'ha introduït res"
-    show: 
-      add_submission: "Per crear una pàgina nova per a aquesta entrega, seleccioneu una secció i introduïu el nom de la pàgina nova."
-      attachment_count: 
-        one: "1 fitxer adjunt"
-        other: "%{count} fitxers adjunts"
-      buttons: 
-        add_comment: "Afegeix un comentari"
-        add_page: "Afegeix una pàgina"
-        delete: "Suprimeix l'ePortfolio"
-        keep_editing: "Continua l’edició"
-        preview: "Visualització prèvia"
-        save_page: "Desa la pàgina"
-        select_submission: "Selecciona l'entrega"
-        update_eportfolio: "Actualitza l'ePortfolio"
-        upload_file: "Selecciona/Carrega un fitxer"
-      current_pages: "Pàgines actuals"
-      delete_confirm: 
-        one: "Actualment teniu una pàgina en aquesta ePortfolio. Segur que voleu suprimir tot l'ePortfolio?"
-        other: "Actualment teniu %{count} pàgines en aquesta ePortfolio. Segur que voleu suprimir tot l'ePortfolio?"
-      headers: 
-        add_content: "Afegeix contingut"
-        export_progress: "S'estan recopilant els recursos de l'ePortfolio, pot ser que trigui una estona si teniu molts fitxers a l'ePortfolio."
-        private_eportfolio: "El vostre ePortfolio és privat"
-        public_eportfolio: "El vostre ePortfolio és públic"
-        recent_submissions: "Entregues recents"
-        welcome: "Us donem la benvinguda al vostre ePortfolio"
-      headings: 
-        page_comments: "Comentaris de la pàgina"
-      labels: 
-        add_comment: "Afegeix un comentari nou"
-        allow_comments: "Permet els comentaris en aquesta pàgina"
-        choose_submission: "Seleccioneu una entrega d'activitat per incrustar-la en aquesta pàgina"
-        eportfolio_name: "Nom de l'ePortfolio"
-        file_select: "Seleccioneu un fitxer per incloure'l en aquesta pàgina"
-        file_upload: "O bé carregueu un fitxer nou"
-        html_content: "Copieu i enganxeu el vostre codi HTML al quadre següent"
-        loading_submission: "S'està carregant l'entrega"
-        make_public: "Fes-lo públic"
-        page_name: "Nom de la pàgina"
-        section: Secció
-        show_comments: "Fes públics els comentaris"
-        uploading_file: "S'està penjant"
-      links: 
-        back: "Torna al Panell de control del portafolis"
-        choose_submission: "Entrega de l'assignatura"
-        delete: "Suprimeix aquest ePortfolio"
-        download_eportfolio: "Baixa el contingut d'aquest ePortfolio com a fitxer zip"
-        download_file: "Feu clic aquí per baixar %{filename}"
-        file_uload: "Càrrega d'imatge/fitxer"
-        html_content: "Contingut incrustat/HTML"
-        portfolio: "Ves a l'ePortfolio real"
-        rich_content: "Contingut de text enriquit"
-        share: "Copieu i compartiu aquest enllaç per donar accés a altres persones al vostre ePortfolio privat:"
-        view_original: "Visualitza el fitxer original"
-        wizard: "Auxiliar per començar"
-      login_required: "Per fer comentaris en aquesta pàgina, heu *d'iniciar la sessió*."
-      new_section: "Secció nova"
-      no_comments: "Sense comentaris"
-      no_files: "No s'ha carregat cap fitxer"
-      no_submissions: "No s'ha trobat cap entrega"
-      private_comments: "Ara mateix sou l'únic que pot veure els comentaris de la pàgina. Si voleu fer públics els comentaris, *canvieu la configuració de la pàgina*."
-      private_eportfolio: "Això vol dir que les altres persones no el podran trobar ni tan sols visualitzar sense permís. En el vostre cas, podeu veure’l perquè és el vostre portafolis, però si voleu permetre que qualsevol altra persona el vegi, haureu de copiar i compartir el següent enllaç especial perquè puguin accedir al vostre portafolis:"
-      public_eportfolio: "Això vol dir que qualsevol persona que sàpiga l'adreça del vostre portafolis el podrà visualitzar. Per fer el vostre portafolis privat, *canvieu la configuració del portafolis*."
-      recent_submissions: "Feu clic en una entrega per afegir-la a una pàgina nova del vostre ePortfolio."
-      titles: 
-        already_used: "Aquesta entrega ja està inclosa al vostre portafolis"
-        view_submission: "Visualitza l'entrega"
-      welcome: "Si sou aquí per primera vegada, podeu obrir l'auxiliar i veure com començar. Si no, podeu afegir ràpidament les entregues recents o passar directament al portafolis."
-      write_only_comments: "Els comentaris d'aquesta pàgina són privats. Podeu fer comentaris, però només els podrà veure el propietari del portafolis."
-    show_me: mostra-m'ho
-    static_page: 
-      created_with_canvas: "Creat amb el Canvas"
-      links: 
-        skip_navigation: "Omet la navegació"
-      logo: logotip
-    title: "Canal de continguts de %{portfolio_name}"
-    titles: 
-      feed: "Canal Atom de l'ePortfolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Fes un ePortfolio"
-      defaults: 
-        eportfolio_name: "El meu portafolis"
-      headers: 
-        add_eportfolio: "Fes un ePortfolio"
-        eportfolios: ePortfolios
-        my_eportfolios: "Els meus ePortfolios"
-        what: "Què és un ePortfolio?"
-      labels: 
-        eportfolio_name: "Nom de l'ePortfolio"
-        make_public: "Fes-lo públic"
-      links: 
-        create: "Crea un ePortfolio"
-      page_title: "Els meus ePortfolios"
-      what: 
-        details: |-
-            Els ePortfolios són un lloc per mostrar i debatre les entregues
-            importants i les experiències que es produeixen durant el procés
-            d'aprenentatge. Podeu utilitzar un ePortfolio per: 
-            
-            * Mostrar les tasques de les quals esteu orgullós perquè les puguin veure més persones a part de l'instructor,
-            * Parlar sobre les idees i la feina que hi ha darrera de les vostres entregues a la classe
-            * Obtenir una vista general de la vostra experiència educativa
-            * Compartir la vostra feina amb amics, futurs ocupadors, etc.
-            
-            Els ePortfolios poden ser públics perquè tothom els vegi, o privats perquè només els vegin les persones a qui
-            doneu permís, i podeu canviar aquesta configuració en qualsevol moment.
-            
-            Esteu a punt per començar?
-        details1: |-
-            El ePortfolios són un lloc per visualitzar i debatre sobre les entregues
-            importants i les experiències que es produeixen durant el procés
-            d'aprenentatge. Podeu utilitzar un ePortfolio per a: 
-            
-            * mostrar les tasques de les quals esteu orgullós perquè les puguin veure més persones a part de l'instructor,
-            * parlar sobre les idees i la feina que hi ha darrera de les vostres entregues a la classe,
-            * obtenir una vista general de la vostra experiència educativa,
-            * compartir la vostra feina amb amics, futurs ocupadors, etc.
-            
-            Els ePortfolios poden ser públics perquè tothom els vegi, o privats perquè només els vegin les persones a qui
-            doneu permís, i podeu canviar aquesta configuració en qualsevol moment.
-            
-            Esteu a punt per començar? Feu clic al botó.
-    wizard_box: 
-      finish: 
-        body: "Esteu a punt per començar? Sempre podeu tornar a aquest auxiliar des de qualsevol pàgina. Per fer-ho, feu clic a l'enllaç \"%{help_link_text}\" que hi veureu."
-      headers: 
-        finish: Som-hi
-        getting_started: "Com començar"
-        instructions: "Ús d'un ePortfolio"
-        introduction: Introducció
-        page_content: "Contingut de la pàgina"
-        pages: "Pàgines de la secció"
-        sections: "Seccions del portafolis"
-        settings: "Configuració de l'ePortfolio"
-        submissions: "Addició d'entregues"
-      introduction: 
-        body: "Els ePortfolios són el lloc per mostrar la vostra feina. Inclouen seccions i pàgines. La llista de seccions es troba a l'esquerra de la finestra (%{showme1}). Cada secció pot tenir diverses pàgines, que es mostren a la dreta de la finestra (%{showme2})."
-      links: 
-        portfolio: "Visualitza el portafolis"
-      page_content: 
-        body1: "El contingut que veieu en una pàgina és el mateix contingut que veuran els visitants. Per editar aquest contingut, feu clic a l'enllaç \"%{edit_link_text}\" (%{showme}) i la pàgina canviarà al mode d'edició."
-        body2: "Esteu en mode d'edició! Si voleu, podeu canviar el nom de la pàgina o canviar les opcions de comentaris (%{showme1}). Per desar, obtenir una visualització prèvia o cancel·lar els canvis en qualsevol moment, feu clic al botó de la dreta (%{showme2})."
-        body3: "El contingut es divideix en seccions secundàries, delimitades per una vora de punts. Per suprimir o editar el contingut d'una secció secundària, feu clic a les icones %{edit_icon} o %{delete_icon} a l'angle superior dret de la secció secundària."
-        body4: "Per afegir més seccions secundàries, cerqueu el tipus de contingut que voleu afegir a la llista d'opcions a la dreta de la pàgina, i feu-hi clic (%{showme})."
-      pages: 
-        body1: "Les seccions tenen diverses pàgines. Podeu veure la llista de pàgines de la secció actual a la dreta de la finestra (%{showme1}). Per organitzar o editar una pàgina, feu clic a %{manage_pages}."
-        body2: "Al menú emergent, feu clic a “Canvia el nom” per canviar el nom de qualsevol secció, a “Desplaça a…” per reorganitzar les seccions o a “Suprimeix” per suprimir-les."
-      sections: 
-        body1: "Les seccions s'enumeren a l'esquerra de la finestra (%{showme1}). Cada secció pot tenir diverses pàgines. Per organitzar o editar una secció, feu clic a %{manage_sections}."
-        body2: "Al menú emergent, feu clic a “Canvia el nom” per canviar el nom de qualsevol secció, a “Desplaça a…” per reorganitzar les seccions o a “Suprimeix” per suprimir-les."
-      settings: 
-        body: "Per canviar la configuració de l'ePortfolio, feu clic a l'enllaç \"Configuració de l'ePortfolio\" (%{showme}). Podeu canviar el nom del portafolis i també canviar si és públic o privat. Els portafolis privats només són visibles per a aquelles persones a qui concediu accés."
-      submissions: 
-        body1: "Pot ser que hàgiu vist que a la part inferior de la pàgina hi ha una llista d'entregues recents de les vostres classes (%{showme}). Des d'aquesta pàgina, podeu afegir entregues ràpidament a pàgines noves del vostre portafolis. Només heu de fer clic a l'entrega que vulgueu afegir i apareixerà un quadre de diàleg."
-        body2: "Genial! Ara, per acabar d'afegir l'entrega, heu de triar a quina secció la voleu afegir i donar-li un nom a la pàgina. Quan feu clic a \"Afegeix una pàgina\", accedireu a la pàgina nova per editar-la més detalladament, si voleu."
-  eportfolios_f6dc4579: ePortfolios
-  eportfolios_legacy_38b70d54: "ePortfolios (heretat)"
-  eportfolios_will_be_sunset_fef453e7: "Es retiraran els ePortfolios"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Exportació a ePub"
   epub_exports_3822c3f8: "Exportacions a ePub"
@@ -13622,10 +13308,6 @@ ca:
   failed_to_create_page_76bba4d7: "No s'ha pogut crear la pàgina"
   failed_to_create_rate_limit_setting_f5edf2ec: "No s’ha pogut crear el paràmetre del límit de classificació"
   failed_to_create_section_94e3dc58: "No s'ha pogut crear la secció"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "No s’ha pogut crear l’aparellament d’inscripció temporal"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "No s’ha pogut crear l’aparellament d’inscripció temporal a causa d’un error desconegut"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "No s’ha pogut crear la inscripció temporal; torneu-ho a provar més endavant"
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "No s’ha pogut crear la inscripció temporal; torneu-ho a provar."
   failed_to_create_to_do_item_please_try_again_38b4b19: "No s'ha pogut crear la tasca pendent. Torneu a provar-ho."
   failed_to_cross_list_section_4162b0b3: "No s’ha pogut crear una llista de referències creuades de la secció"
   failed_to_de_cross_list_section_fb549318: "No s’ha pogut anul·lar la llista de referències creuades de la secció"
@@ -13654,8 +13336,6 @@ ca:
   failed_to_delete_role_label_27959de3: "No s’ha pogut suprimir el rol %{label}"
   failed_to_delete_section_152a9f09: "No s'ha pogut suprimir la secció"
   failed_to_delete_selected_pages_26fa87db: "No s’han pogut suprimir les pàgines seleccionades"
-  failed_to_delete_temporary_enrollment_a448a32a: "No s’ha pogut suprimir la inscripció temporal"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "No s’ha pogut suprimir la inscripció temporal a causa d’un error desconegut"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "No s'ha pogut suprimir l’element seleccionat. Torneu a provar-ho."
   failed_to_delete_to_do_64edff49: "No s'han pogut suprimir les tasques pendents"
   failed_to_download_jwks_from_url_7401e843: "No s’ha pogut baixar el fitxer JWKS de %{url}"
@@ -13679,14 +13359,11 @@ ca:
   failed_to_fetch_matching_products_2c135237: "No s’han pogut obtenir productes coincidents"
   failed_to_fetch_migration_issues_data_a896da98: "No s’han pogut obtenir les dades dels problemes de migració."
   failed_to_fetch_quizzes_6a469b90: "No s'han pogut obtenir les proves"
-  failed_to_fetch_temporary_enrollment_data_9422003: "No s’han pogut obtenir les dades de la inscripció temporal"
   failed_to_gather_and_compress_files_7fab00aa: "No s’han pogut recopilar ni comprimir els fitxers."
   failed_to_generate_alt_text_a7d0e8ef: "No s’ha pogut generar el text alternatiu."
   failed_to_generate_criteria_2cc9e8a7: "No s’han pogut generar els criteris."
   failed_to_get_image_4129d48c: "No s'ha pogut obtenir la imatge"
   failed_to_get_new_activity_17e7ec7c: "No s'ha pogut obtenir cap activitat nova"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "No s’han pogut obtenir inscripcions temporals per al proveïdor"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "No s’han pogut obtenir inscripcions temporals per al destinatari"
   failed_to_ignore_assignment_46565fa3: "No s’ha pogut ignorar l’activitat"
   failed_to_import_media_objects_4c1fcb4f: "No s’han pogut importar els objectes multimèdia"
   failed_to_import_some_lti_resource_links_ab124c3f: "No s’han pogut importar alguns enllaços de recursos d’LTI"
@@ -13727,8 +13404,6 @@ ca:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "No s’ha pogut la informació de CSP, proveu d’actualitzar la pàgina."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "No s’ha pogut carregar la configuració de la pàgina Detecció. Tanqueu-la i torneu a provar-ho."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "No s’han pogut carregar les aplicacions de processament de documents: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "No s'han pogut carregar les pàgines de l'ePortfolio"
-  failed_to_load_eportfolio_sections_45b98e4: "No s'han pogut carregar les seccions de l'ePortfolio"
   failed_to_load_events_in_important_dates_2195b227: "No s’han pogut carregar esdeveniments en dates importants."
   failed_to_load_external_feeds_7ac8411d: "No s’han pogut carregar els canals de continguts externs"
   failed_to_load_folder_data_6008cdcc: "No s'han pogut carregar les dades de la carpeta."
@@ -13798,8 +13473,6 @@ ca:
   failed_to_retrieve_folder_information_7eebdc0c: "No s’ha pogut recuperar la informació de la carpeta"
   failed_to_retrieve_history_67e65267: "No s’ha pogut recuperar l’historial"
   failed_to_retrieve_page_list_a425e67e: "No s'ha pogut recuperar la llista de pàgines."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "No s’ha pogut recuperar l’aparellament d’inscripció temporal a causa d’un error desconegut"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "No s’ha pogut recuperar l’aparellament d’inscripció temporal"
   failed_to_revert_account_please_try_again_6ef1f42c: "No s’ha pogut revertir el compte. Torneu a provar-ho."
   failed_to_revert_sub_account_please_try_again_5451d2ef: "No s’ha pogut revertir el compte secundari. Torneu a provar-ho."
   failed_to_save_ai_experience_error_ae7e1de2: "No s'ha pogut desar l’experiència amb IA: %{error}"
@@ -13855,7 +13528,6 @@ ca:
   failed_to_update_missing_submission_policy_setting_95fbc669: "No s’ha pogut actualitzar la configuració de la política d’entregues no presentades."
   failed_to_update_page_23766e21: "No s'ha pogut actualitzar la pàgina"
   failed_to_update_permission_33c493f: "No s'ha pogut actualitzar el permís"
-  failed_to_update_portfolio_be886af7: "No s'ha pogut actualitzar el portafolis"
   failed_to_update_publication_date_83c5b171: "No s’ha pogut actualitzar la data de publicació"
   failed_to_update_rate_limit_setting_84699fff: "No s'ha pogut actualitzar la configuració dels límits de classificació"
   failed_to_update_remediation_status_4f55598f: "No s'ha pogut actualitzar l'estat de la resolució"
@@ -14183,9 +13855,6 @@ ca:
       bookmark_search: "Cerca als preferits: %{service_name}"
   find_8d605019: Troba
   find_a_course_94301b4d: "Cerca una assignatura"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Cerca un destinatari d’inscripcions temporals"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "Cerqueu un receptor d’inscripcions temporals de %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "Cerqueu un beneficiari d’inscripcions temporals de %{name}"
   find_an_existing_grading_scheme_d836ea: "Cerca un esquema de qualificació existent"
   find_an_outcome_919328e6: "Cerca una competència"
   find_and_replace_rce_plugin_23b67e6c: "Cerca i substitueix el complement de l’RCE"
@@ -14210,8 +13879,6 @@ ca:
       find_outcome: "Cerca una competència"
   find_outcome_746cc57e: "Cerca una competència"
   find_questions_4930b38f: "Cerca preguntes"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "Cerca destinataris d’inscripcions temporals de %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Cerca destinataris d’inscripcions temporals"
   find_role_7a6fb821: "Cerca un rol"
   find_rubric_98ba2ce: "Cerca una rúbrica"
   find_training_resources_and_more_help_f148612c: "Cercar recursos de formació i més ajuda"
@@ -14256,9 +13923,7 @@ ca:
       quan el flux del servidor intermediari descodifica els paràmetres SAMLRequest. Sense aquesta correcció, els senyals “més”
       a les dades codificades per base64 s’interpreten com a espais, cosa que causa errors SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Corregeix l’aplicador de polítiques que falta per inserir registres a l’historial del llibre de notes per a cada entrega marcada com a no presentada."
-  flagged_as_possible_spam_ebbc4683: "Marcat com a possible correu brossa"
   flags_ce30e8e3: Marques
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Marca el contingut nou d'ePortfolio que coincideixi amb paraules clau concretes com a possible correu brossa i permet als administradors confirmar els ePortfolios marcats o marcar-los com a segurs."
   flags_tab_updates_c4c209f1: "Marca les actualitzacions de pestanyes"
   flash_6afbf65a: Flash
   flash_ab3ad95e: flash
@@ -17653,7 +17318,6 @@ ca:
   learner_passport_prototype_1c3446b3: "Prototip de Learner Passport"
   learner_passport_prototype_r2_98517178: "Prototip de Learner Passport R2"
   learner_preview_562438f0: "Visualització prèvia de l’alumne"
-  learning_agent_button_5b3f09c8: "Botó de l’Agent d’aprenentatge"
   learning_design_7a7cac04: "Disseny de l’aprenentatge"
   learning_design_7dd0a932: "Disseny de l’aprenentatge"
   learning_mastery_5fc34276: "Domini de l'aprenentatge"
@@ -17953,7 +17617,6 @@ ca:
   list_of_observers_for_student_name_807daf97: "Llista d’observadors per a %{student_name}"
   list_of_pages_9ff8fb4c: "Llista de pàgines"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Llista de pseudònims per als quals s’ha d’obtenir un informe"
-  list_of_sections_for_eportfolio_32b7de2e: "Llista de seccions per a %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Llista d’estudiants i observadors"
   list_of_the_currently_attainable_trophies_959b2518: "Llista dels trofeus que es poden aconseguir actualment"
   list_structure_c06aa051: "Estructura de la llista"
@@ -18066,8 +17729,6 @@ ca:
   loading_document_processing_apps_9baa554e: "S’estan carregant les aplicacions de processament de documents…"
   loading_enrollment_form_2af5d9d3: "S'està carregant el formulari d'inscripció"
   loading_enrollments_4fe0d951: "S'estan carregant les inscripcions"
-  loading_eportfolio_pages_2d306be2: "S’estan carregant les pàgines de l'ePortfolio"
-  loading_eportfolio_sections_a273b6c0: "S’estan carregant les seccions de l'ePortfolio"
   loading_external_tool_d839042c: "S'està carregant l'eina externa"
   loading_f99d93d4: "...S'està carregant"
   loading_feature_options_82e07ee4: "S'estan carregant les característiques opcionals"
@@ -18577,8 +18238,6 @@ ca:
   manage_lti_8fcdc6ba: "Gestiona l’LTI, interoperabilitat d'eines d'aprenentatge"
   manage_module_name_dfe16816: "Administra %{module_name}"
   manage_name_7f55f792: "Administra %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "Gestiona els proveïdors d’inscripcions temporals de %{name}"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "Gestiona els destinataris d’inscripcions temporals de %{name}"
   manage_options_for_name_83278ad0: "Administra les opcions de %{name}"
   manage_pages_4d2adeb6: "Administra pàgines"
   manage_profile_pictures_40c958ce: "Administra les imatges del perfil"
@@ -18595,9 +18254,6 @@ ca:
   manage_subject_coursecontext_2328e1ff: "Administra la matèria: %{courseContext}"
   manage_subject_f9835769: "Administra la matèria"
   manage_tags_51a9d0fd: "Administra les etiquetes"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Gestiona els proveïdors d’inscripcions temporals per a %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Gestiona els destinataris d’inscripcions temporals per a %{name}"
-  manage_temporary_enrollments_4c4f21ef: "Gestiona les inscripcions temporals"
   manage_update_23de23a1: "Administra l'actualització"
   manage_update_for_toolname_f8e3b2fb: "Administra l'actualització de %{toolName}"
   manage_usage_rights_c5a8c216: "Administra els drets d'ús"
@@ -18637,8 +18293,6 @@ ca:
   mark_as_public_3657dec: "Marca-ho com a públic"
   mark_as_read_47ec83dd: "Marca-ho com a llegit"
   mark_as_read_e7de2ce3: "Marca-ho com a llegit"
-  mark_as_safe_c01fea35: "Marcat com a segur"
-  mark_as_spam_9c613d87: "Marca com a correu brossa"
   mark_as_unread_4a413c41: "Marca-ho com a no llegit"
   mark_as_unread_4ded3977: "Marca-ho com a no llegit"
   mark_done_9d81bcd9: "Marca com a fet"
@@ -18651,10 +18305,6 @@ ca:
   mark_title_as_incomplete_71140b5e: "Marqueu %{title} com a incomplet"
   mark_title_as_read_5e567e94: "Marqueu %{title} com a llegit"
   mark_title_as_unread_6cad1599: "Marqueu %{title} com no llegit"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Marcat com a segur: Un administrador ha revisat aquest ePortfolio i l'ha marcat com a segur. És visible per al públic previst originàriament."
-  marked_as_safe_f7f953df: "Marcat com a segur"
-  marked_as_spam_ab87846d: "Marcat com a correu brossa"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Marcat com a correu brossa: Un administrador ha revisat aquest ePortfolio i l'ha marcat com a correu brossa. Només el poden veure els autors originals i els administradors."
   marked_done_9fd646f: "Marcat com a fet"
   marked_incomplete_1bfc7235: "S’ha marcat com a incomplet"
   master_lock_590266b6: "Bloqueig del domini"
@@ -21131,7 +20781,6 @@ ca:
   name_is_currently_status_9065c996: "*name* està actualment **status**."
   name_is_locked_click_to_unlock_7aad9928: "%{name} està bloquejat. Feu clic per desbloquejar"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} està bloquejat. Feu clic per desbloquejar."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} està a punt perquè se li assignin inscripcions temporals."
   name_is_required_4341f774: "El nom és obligatori"
   name_is_required_ba379522: "El nom és obligatori"
   name_is_required_cec146b: "El nom és obligatori."
@@ -21161,8 +20810,6 @@ ca:
   name_removed_1db8aca8: "S'ha suprimit %{name}"
   name_reply_to_topic_65235b4a: "%{name} (resposta al tema)"
   name_required_replies_cc3fc744: "%{name} (respostes necessàries)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "Proveïdors d’inscripcions temporals de %{name}"
-  name_s_temporary_enrollment_recipients_2af382a9: "Destinataris d’inscripcions temporals de %{name}"
   name_selected_843590e9: "S’ha seleccionat %{name}"
   name_successfully_moved_to_foldername_90eec95f: "S’ha desplaçat correctament %{name} a %{folderName}."
   name_template_8bfc30ec: "Plantilla %{name}"
@@ -21218,8 +20865,6 @@ ca:
   needs_grading_9143d47c: "S'ha de qualificar"
   needs_review_39ceb97a: "S’ha de revisar"
   needs_review_3e62bc4c: "Requereix revisió"
-  needs_review_flagged_as_possible_spam_233657fb: "S'ha de revisar: marcat com a possible correu brossa"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'S'ha de revisar: marcat com a possible correu brossa: Els sistemes de l'Instructure han identificat aquest ePortfolio com a possible correu brossa i cal que el revisi l'administrador. Només el poden veure els autors originals i els administradors."
   negative_points_fda45730: "Punts negatius"
   nepali_911f1072: Nepalès
   netherlands_31_63e4f1b9: "Països Baixos (+31)"
@@ -21699,7 +21344,6 @@ ca:
   no_teacher_interaction_de8d91bc: "Cap interacció del professor"
   no_template_accounts_in_this_region_5e84955d: "No hi ha cap compte de la plantilla en aquesta regió"
   no_template_selected_f59e797: "No s’ha seleccionat cap plantilla"
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "No hi ha cap inscripció temporal; feu clic per crear-ne una"
   no_terms_eab5ee7b: "Cap període acadèmic"
   no_text_8ecc1274: "Sense text"
   no_time_limit_for_long_running_conferences_d49fdfad: "Sense límit de temps (per a conferències llargues)"
@@ -22474,8 +22118,6 @@ ca:
   only_csv_files_are_supported_e1ad5270: "Només s'admeten fitxers CSV."
   only_graders_can_like_fe2a2f09: "Només els qualificadors poden marcar com a M'agrada"
   only_impact_if_enrollments_selected_676f3bf8: "(Només afecta si se seleccionen inscripcions)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Inclou només els ePortfolios dels usuaris sense inscripcions"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Inclou només els ePortfolios que s’han suprimit"
   only_most_recent_grading_period_shown_f1ad6458: "*Només es mostra el període de qualificació més recent."
   only_needed_if_enrollments_selected_ee620ce3: "Només cal si se seleccionen inscripcions"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "només ObserverEnrollments poden tenir un associated_user_id"
@@ -22495,7 +22137,6 @@ ca:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Amb l’inquilí “microsoft”, només s'admeten “tid+oid”, “sub” o “oid”"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Només els artefactes sense qualificar la data de lliurament dels quals ja ha passat"
   only_us_mobile_numbers_are_supported_7ce4295d: "Només s’admeten els números de telèfons mòbils dels EUA."
-  only_users_with_no_enrollments_c636e6f9: "Només usuaris sense inscripcions"
   oops_something_went_wrong_importing_name_d382cac1: "Vaja! S'ha produït un error en importar \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Vaja! S'ha produït un error en clonar les alineacions de \"%{originalAssignmentName}\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Vaja! S'ha produït un error en clonar les alineacions de \"%{original_assignment_name}\""
@@ -22910,11 +22551,6 @@ ca:
   package_export_from_d6e2b073: "Exportació de paquet des de"
   page_50c4823d: Pàgina
   page_bulk_deleting_74860a80: "Supressió de pàgines en massa"
-  page_comment: 
-    default_user_name: Anònim
-  page_comments: 
-    errors: 
-      create_failed: "No s'ha pogut crear el comentari"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "El contingut de la pàgina s’envia al model per generar materials d’estudi."
   page_duration_7b562e65: "Durada de la pàgina"
   page_editor_9023aaa1: "Editor de la pàgina"
@@ -23325,9 +22961,6 @@ ca:
     send_messages: "Envia missatges a membres individuals de l'assignatura"
     send_messages_all: "Envia missatges a tota la classe"
     share_banks_with_subaccounts: "Comparteix els bancs d'elements amb comptes secundaris"
-    temporary_enrollments_add: "Afegeix les inscripcions temporals"
-    temporary_enrollments_delete: "Suprimiu les inscripcions temporals"
-    temporary_enrollments_edit: "Editeu les inscripcions temporals"
     undelete_courses: "Desfés la supressió de les assignatures"
     unified_tool_id_bulk_load: "Càrrega en massa d’ID de l'eina unificada (extrem de l’usuari del servei)"
     users_facilitators: "Usuaris: facilitadors"
@@ -24169,31 +23802,11 @@ ca:
   pointsprefix_points_pointsinputvalue_out_of_totalp_c3cc9125: "%{pointsPrefix} punts %{pointsInputValue} de %{totalPointsValue}"
   poland_48_e77cc14d: "Polònia (+48)"
   polish_4cf2ecaf: Polonès
-  poll_sessions_516c4c26: "Sessions de sondeig"
-  pollchoices_f1cd038c: OpcionsDeSondeig
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "L'assignatura és obligatòria."
-      validations: 
-        section_belongs_to_course: "Aquesta secció de l'assignatura no pertany a l'assignatura existent."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Aquesta elecció del sondeig no pertany al sondeig existent."
-        poll_is_published: "Aquesta secció del sondeig no admet entregues."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "només es pot enviar una elecció per sessió del sondeig."
-  polls_d8096fb7: Sondejos
-  pollsubmissions_ce0ef4d: EntreguesDeSondeig
   poor_1150a0f8: Deficient
   poor_score_715306e2: "Puntuació deficient"
   pop_up_message_content_60c9e87c: "Contingut del missatge emergent"
   popover_dialog_example_f949d4ac: "Exemple de quadre de diàleg de finestra emergent"
   port_75f69d1: Port
-  portfolio_name_f0750b27: "Nom del portafolis"
   portuguese_9c212cf4: Portuguès
   portuguese_brazil_6bbcfe6e: "Portuguès (Brasil)"
   portuguese_portugal_36d33e6c: "Portuguès (Portugal)"
@@ -24711,7 +24324,6 @@ ca:
   provider_attribute_b1cad655: "Atribut del proveïdor"
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "El proveïdor aplica MFA *En iniciar la sessió a través d’aquest proveïdor, el Canvas ometrà explícitament l’aplicació d’MFA. Això només s’ha d’utilitzar si el proveïdor ja ha garantit MFA abans que SSO al Canvas.*"
   provider_icon_5064fa6e: "Icona de proveïdor"
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "Proveïdor d’inscripcions temporals; feu clic per editar"
   provides_a_button_which_navigates_straight_to_the__5891d96a: "Proporciona un botó per anar directament a la pantalla Compila al menú Kebab per trobar elements de qüestionaris nous a la pàgina Mòduls."
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "Proporciona un botó que dirigeix directament a la pantalla Compilació al menú kebab per als elements de Proves noves a les pàgines Continguts, Activitats i Proves."
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "Proporciona un marcador a la clau de desenvolupador per admetre la inclusió de paràmetres a les sol·licituds de l’API"
@@ -26277,7 +25889,6 @@ ca:
       other: "%{count} seccions"
   recipient_is_required_b827adc4: "El destinatari és obligatori"
   recipient_name_93fa7115: "Nom del destinatari"
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "Destinatari d’inscripcions temporals; feu clic per editar"
   recipients_a69b5e55: "Destinataris:"
   recipients_restricted_by_role_22c4c843: "Destinataris restringits per rol"
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "Destinataris: Estudiants que no s'han unit a cap grup"
@@ -27074,9 +26685,6 @@ ca:
       manage_site_settings: "Administra la configuració dels complements de tot el lloc"
       manage_storage_quotas: "Administra les quotes d'emmagatzematge"
       manage_students: "Afegeix/suprimeix estudiants de l'assignatura"
-      manage_temp_enroll_add: "Afegeix inscripcions temporals"
-      manage_temp_enroll_delete: "Suprimeix les inscripcions temporals"
-      manage_temp_enroll_edit: "Edita les inscripcions temporals"
       manage_user_logins: "Modifica els detalls d'inici de sessió dels usuaris"
       manage_user_notes: "Administra les entrades al diari del professorat"
       manage_user_observers: "Administra els observadors dels usuaris"
@@ -27095,9 +26703,6 @@ ca:
       send_messages_all: "Envia missatges a tota la classe"
       share_banks_with_subaccounts: "Comparteix els bancs d'elements amb comptes secundaris"
       suspend_accounts: "Suspèn els comptes"
-      temporary_enrollments_add: "Afegiu les inscripcions temporals"
-      temporary_enrollments_delete: "Suprimiu les inscripcions temporals"
-      temporary_enrollments_edit: "Editeu les inscripcions temporals"
       undelete_courses: "Desfés la supressió de les assignatures"
       view_all_grades: "Visualitza totes les notes"
       view_analytics: "Analítica: visualitza les pàgines"
@@ -28946,7 +28551,6 @@ ca:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Mostra una casella de selecció que permet opcionalment a un administrador del compte publicar els cursos
       automàticament després que s'associïn i se sincronitzin amb un curs plantilla
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Mostreu un avís de deprecació a les pàgines de l’ePortfolio als usuaris de comptes en què estiguin activats els ePortfolios"
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Mostra una llista de les pàgines visitades recentment a la navegació global del Canvas"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "En editar, mostreu les notificacions del verificador d'accessibilitat."
   show_account_calendar_for_name_c79359a0: "Mostreu el calendari del compte d’usuari per a %{name}"
@@ -29037,8 +28641,6 @@ ca:
   show_only_disabled_calendars_cb8e2bdc: "Mostreu només els calendaris desactivats"
   show_only_enabled_calendars_8caef0df: "Mostreu només els calendaris activats"
   show_only_public_courses_517ad255: "Mostreu únicament les assignatures públiques"
-  show_only_temporary_enrollment_providers_f25e70b9: "Mostreu únicament els proveïdors d’inscripcions temporals"
-  show_only_temporary_enrollment_recipients_620b3174: "Mostreu únicament els receptors d’inscripcions temporals"
   show_outcome_distribution_a2c0d80: "Mostreu la distribució de competències"
   show_outcome_information_db2c0c3f: "Mostreu la informació de les competències"
   show_outcomes_statistics_3c2b34eb: "Mostra l’estadística de competències"
@@ -30509,7 +30111,6 @@ ca:
     conferences: Conferències
     course_paces: "Ritme de l’assignatura"
     discussions: Fòrums
-    eportfolios: ePortfolios
     files: Fitxers
     grades: Notes
     groups: Grups
@@ -30627,25 +30228,7 @@ ca:
   template_name_fba74b9c: "Nom de la plantilla"
   template_quick_look_734f92bc: "Plantilla: Examinació ràpida"
   templates_4ca13d07: Plantilles
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Inscriviu temporalment un usuari en una assignatura. Aquesta inscripció temporal s’aparella amb una altra inscripció de l’assignatura."
-  temporarily_enroll_name_8acb66ce: "Inscriviu temporalment %{name}"
   temporary_9c54e959: "Temporal:"
-  temporary_active_94fbe167: "temporal: actiu"
-  temporary_completed_983c2f4b: "temporal: completat"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Inscripció temporal %{enrollmentType} per a %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Enllaços de les opcions d’inscripció temporal"
-  temporary_enrollment_pairings_56f35f5c: "Emparellament d’inscripcions temporals"
-  temporary_enrollment_status_5df96f90: "Estat d’inscripció temporal"
-  temporary_enrollment_was_successfully_created_78b48a7a: "S'ha creat correctament una inscripció temporal."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "S'ha actualitzat correctament una inscripció temporal."
-  temporary_enrollments_add_373181b7: "Inscripcions temporals: afegeix"
-  temporary_enrollments_delete_52ffaae4: "Inscripcions temporals: suprimeix"
-  temporary_enrollments_edit_67c01325: "Inscripcions temporals: edita"
-  temporary_enrollments_f0937c5a: "Inscripcions temporals"
-  temporary_enrollments_were_successfully_created_7e0f3178: "S'han creat correctament les inscripcions temporals."
-  temporary_future_170e2ced: "temporal: futur"
-  temporary_inactive_3ff93d03: "temporal: inactiu"
-  temporary_rolename_c67d0df4: "Temporal: %{roleName}"
   tenant_d2a41f78: Inquilí
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Falta l’inquilí o s’ha inhabilitat la sincronització. Comproveu la configuració de la integració de Microsoft Sync de l'assignatura i de l'usuari."
   tenant_name_e174f404: "Nom de l’inquilí"
@@ -31030,7 +30613,6 @@ ca:
   the_entry_was_successfully_marked_as_read_2b1f714: "L’entrada s’ha marcat correctament com a llegida."
   the_entry_was_successfully_marked_as_unread_177d264: "L’entrada s’ha marcat correctament com a no llegida."
   the_entry_was_successfully_updated_e6eb3b86: "S'ha actualitzat correctament l’entrada."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "S’ha planificat la deprecació de la característica opcional ePortfolios. Recomanem exportar o migrar qualsevol contingut important. Consulteu els temps i les alternatives a les properes notes sobre el llançament."
   the_error_stack_trace_if_there_is_one_b7e008a1: "El rastreig de la pila d’errors, si n’hi ha algun"
   the_event_was_successfully_created_31326d98: "S'ha creat correctament l’esdeveniment"
   the_event_was_successfully_updated_45944cd7: "S'ha actualitzat correctament l’esdeveniment"
@@ -31279,7 +30861,6 @@ ca:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "S’ha produït un error durant la sincronització i no s’ha completat"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "El paràmetre Sincronitza amb el SIS no s'ha pogut habilitar per a l'activitat \"%{assignment_name}\" sense una data de lliurament."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "No s’ha pogut crear l’equip perquè el grup de Microsoft no té cap propietari. Es pot tractar d’un error intermitent: proveu de tornar a sincronitzar i contacteu amb l’equip d'assistència tècnica si el problema persisteix."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "L’usuari inscrit temporalment  només pot veure una assignatura i participar-hi entre les dates d’inici i de finalització triades en fer la inscripció temporal."
   the_term_for_export_data_5aad7a0a: "El període acadèmic per a les dades d’exportació"
   the_term_for_grade_export_data_d55a6be7: "El període acadèmic per a les dades d’exportació de les notes"
   the_term_id_to_report_on_4479d2fc: "L’ID del període acadèmic sobre el qual s’ha d’informar"
@@ -31307,7 +30888,6 @@ ca:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "L’URL que un usuari amb suficients privilegis podria utilitzar per emmascarar-se com a usuari encarregat d’informar a la mateixa pàgina i provar de reproduir el problema"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "L’URL de la pàgina en què estava l’usuari quan va informar de l’error"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "L’entrega de l’URL està buida o no és vàlida."
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: "L’usuari indicat a continuació està a punt perquè se li assignin inscripcions temporals."
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "L’usuari pot tornar a autenticar-se immediatament per accedir de nou al Canvas si té credencials vàlides. Aquesta acció no es pot desfer. Per restablir l’accés, l’usuari haurà de tornar a autoritzar individualment totes les integracions. "
   the_user_found_matches_the_provider_please_search__60e29949: "L’usuari que s'ha trobat coincideix amb el proveïdor. Cerqueu un usuari destinatari nou."
   the_user_found_matches_the_provider_please_search__7a2c46b8: "L’usuari que s'ha trobat coincideix amb el proveïdor. Cerqueu un usuari diferent."
@@ -31429,7 +31009,6 @@ ca:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "S’ha produït un erro en comprovar l’estat de publicació del pla."
   there_was_an_error_creating_a_new_filter_e93bb765: "S'ha produït un error en crear un filtre."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "S'ha produït un error en crear la carpeta. Torneu a provar-ho."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "S'ha produït un error en crear el vostre ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "S'ha produït un error en suprimir “%{appName}”"
   there_was_an_error_deleting_name_aa3050e5: "S'ha produït un error en suprimir “%{name}”."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "S'ha produït un error en suprimir l'excepció. Si l’error persisteix, poseu-vos en contacte amb l'equip d’assistència tècnica."
@@ -31695,10 +31274,6 @@ ca:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Aquest extrem només funciona per a les etiquetes de diferenciació"
   this_endpoint_requires_a_post_request_7007a8dd: "Aquest extrem requereix una sol·licitud POST"
   this_environment_is_currently_being_updated_with_a_235f1875: "En aquest moment s’està actualitzant aquest entorn amb una còpia de les darreres dates de producció. Torneu-ho a comprovar més endavant."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Aquest ePortfolio s'ha marcat com a possible correu brossa. Fins que el revisi un administrador, només serà visible per a vós. Poseu-vos en contacte amb l'administrador si teniu alguna pregunta."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Aquest ePortfolio s'ha identificat com a possible correu brossa. Actualment només ho poden veure els administradors i l'autor. Si esteu segur que aquest contingut no és correu brossa, podeu marcar-lo com a segur. Altrament, el podeu confirmar com a correu brossa."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Aquest ePortfolio s'ha identificat com a correu brossa i només és visible per a vós. Poseu-vos en contacte amb l'administrador si teniu alguna pregunta."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Aquest ePortfolio s'ha identificat com a correu brossa. Actualment només ho poden veure els administradors i l'autor. Si esteu segur que aquest contingut no és correu brossa, podeu marcar-lo com a segur."
   this_event_b437db90: "Aquest esdeveniment"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Aquesta excepció hereta la disponibilitat del compte principal i no té cap efecte."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Aquesta característica opcional afegeix les dates d’inici, de finalització i de tancament dels períodes de qualificació al filtre Període de qualificació."
@@ -32039,7 +31614,6 @@ ca:
   this_report_gives_information_about_api_requests_t_6d59d572: "En aquest informe es proporciona informació sobre les sol·licituds d’API que no tenen cap capçalera Usuari-Agent. En aquest moment, aquestes sol·licituds estan bloquejades en beta i estan en camí de passar a la fase de prova i producció; consulteu-ne les dates exactes al *registre de canvis d’API*."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "En aquest informe es resumeix una sol·licitud de servei detallada (DSR) relativa a la plataforma d'ensenyament virtual del Canvas. La finalitat d’aquest document és proporcionar una visió general exhaustiva de la sol·licitud i assegurar-se que totes les parts interessades corresponents entenen clarament els artefactes i l’abast de l’informe."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "En aquest informe es proporciona una llista de totes les claus de desenvolupador disponibles per a la institució. Aquestes claus es poden instal·lar directament al compte arrel en què s’executa l’informe o es poden heretar dels comptes arrel principals. Les claus de desenvolupador poden ser d’API o d’LTI."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Aquest informe proporciona tots els ePortfolios actius per a la institució actual. Opcionalment, seleccioneu “Inclou només els ePortfolios dels usuaris sense inscripcions” per reduir l’abast dels resultats del ePortfolio a només aquells usuaris sense inscripcions. També podeu executar l’informe amb “Inclou els objectes suprimits”, per incloure només els ePortfolios que s’han suprimit."
   this_report_provides_transparency_regarding_instru_6f9e227e: "En aquest informe es parla amb transparència sobre l’accés al compte per part dels empleats d’Instructure. Una concessió d’accés permet que un empleat d’Instructure accedeixi al compte durant un temps limitat (per exemple, en realitzar tasques d’assistència al compte o respondre a un incident). Si la concessió caduca, l’empleat ha de renovar-la abans d’accedir al compte a través de la interfície d’usuari o de l’API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Aquest informe mostra totes les competències d'aprenentatge que existeixen dins d'aquest usuari. El fitxer CSV resultant tindrà una fila per a cada competència i mostrarà els detalls dels atributs associats amb cada competència."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -32137,7 +31711,6 @@ ca:
   this_user_has_not_generated_any_access_tokens_f7325ae6: "Aquest usuari no ha generat cap testimoni d'accés."
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: "Aquest usuari encara no ha acceptat la invitació a l'assignatura"
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: "Aquest usuari actualment no pot accedir a l'assignatura"
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: "Aquest usuari està a punt perquè se li assignin inscripcions temporals."
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "La darrera activitat d’aquest usuari a l'assignatura va ser el %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: "Les dades de visualització de la pàgina d’aquest usuari no estan disponibles per exportar-les."
   this_user_will_be_created_in_3b2a2b52: "Aquest usuari es crearà a:"
@@ -33728,7 +33301,6 @@ ca:
   update_rating_6d29c2ef: "Actualitza la classificació"
   update_report_7623967f: "Actualitzeu l’informe"
   update_settings_9b422d0f: "Actualitza la configuració"
-  update_settings_for_portfolioname_1e2d7e97: "Actualitza la configuració de %{portfolioName}"
   update_summary_d6b180ff: "Actualitzeu el resum"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Actualitza el botó de llançament del tipus d'entrega d’activitat"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -33770,7 +33342,6 @@ ca:
   updating_app_9d772fe4: "S'està actualitzant l’aplicació"
   updating_avatar_5c194b5c: "S'està actualitzant l’avatar"
   updating_discussion_failed_aadb2d35: "No s'ha pogut actualitzar el fòrum"
-  updating_eportfolio_settings_e0bf211f: "S'està actualitzant la configuració de l'ePortfolio"
   updating_page_a12b22e9: "S’està actualitzant la pàgina"
   updating_password_82362751: "S’està actualitzant la contrasenya"
   updating_publication_date_62cc1622: "S’està actualitzant la data de publicació"
@@ -34228,7 +33799,6 @@ ca:
   username_could_not_be_found_6c3e8383: "No s'ha trobat el nom d'usuari"
   username_is_required_b2706c6b: "El nom d’usuari és obligatori."
   username_must_be_max_characters_or_fewer_60fb777f: "El nom d’usuari ha de tenir %{max} caràcters com a màxim."
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "Inscripció temporal a %{enrollmentType} de %{userName}"
   username_saved_successfully_9303974f: "*%{userName}* s'ha desat correctament!"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}* s'ha desat correctament! Hauria de rebre un correu de confirmació aviat."
   users: 
@@ -34473,7 +34043,6 @@ ca:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Actualment, els usuaris poden establir la data de lliurament per defecte d’una assignatura en només uns minuts"
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Els usuaris encara poden reorganitzar i ocultar els enllaços personalitzats sense aquest permís."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Els usuaris encara poden reorganitzar els enllaços personalitzats sense aquest permís."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Els usuaris poden inscriure temporalment un altre usuari en una assignatura. Un cop finalitzada la inscripció, se suprimeix l’usuari assignat de l'assignatura."
   users_create_dsr_export_9b00fc85: "Usuaris: crea una exportació de fitxer DSR"
   users_d1b60cb0: Usuaris
   users_designers_22195c6f: "Usuaris - Dissenyadors"
@@ -34493,7 +34062,6 @@ ca:
   users_successfully_added_to_the_course_fc06253: "S’han afegit correctament els usuaris a l'assignatura."
   users_tas_27117894: "Usuaris - Auxiliars de professors"
   users_teachers_a5d5d1af: "Usuaris - Professors"
-  users_temporary_enrollments_88c4b8da: "Usuaris: inscripcions temporals"
   users_view_list_861c7a3f: "Usuaris - visualitza la llista"
   users_view_login_ids_a2e6a85: "Usuaris - visualitza els IDs d'inici de sessió"
   users_view_primary_email_address_14f4978f: "Usuaris - visualitza l'adreça electrònica principal"

@@ -31,6 +31,22 @@ module Canvas::Migration
 
     QUIZ_FILE_DIRECTORY = "Quiz Files"
 
+    # Check source dates before date shifting or skipping an unsupported target.
+    # Equivalent dates inherit the item schedule, including any import shift.
+    def self.validate_common_dates!(item)
+      item[:assignment_overrides]&.each do |override|
+        AssignmentOverride.overridden_dates.each do |field|
+          next unless override.key?(field)
+
+          base = item[field]
+          base ||= item[:due_date] || item.dig(:grading, :due_at) || item.dig(:grading, :due_date) if field == :due_at
+          next if get_utc_time_from_timestamp(override[field]) == get_utc_time_from_timestamp(base)
+
+          raise ArgumentError, I18n.t("Cannot import %{title}: a custom %{field} differs from the common date.", title: item[:title], field:)
+        end
+      end
+    end
+
     def self.get_utc_time_from_timestamp(timestamp)
       return nil if timestamp.nil?
 
@@ -165,7 +181,6 @@ module Canvas::Migration
       end
     end
 
-    # still used by standard/quiz_converter
     def self.prepend_id_to_questions(questions, prepend_value, existing_ids = nil)
       key_types = { migration_id: :assessment_questions,
                     question_bank_id: :assessment_question_banks,
@@ -243,24 +258,6 @@ module Canvas::Migration
       end
     end
 
-    def add_learning_outcome_to_overview(overview, outcome, parent_children = nil, parent_migration_id = nil, selectable_outcomes: false)
-      child_groups = []
-      if outcome[:type] == "learning_outcome_group"
-        if selectable_outcomes
-          log = { migration_id: outcome[:migration_id], title: outcome[:title], child_groups: }
-          (parent_children || overview[:learning_outcome_groups]) << log
-        end
-      else
-        lo = { migration_id: outcome[:migration_id], title: outcome[:title] }
-        lo[:parent_migration_id] = parent_migration_id if selectable_outcomes
-        overview[:learning_outcomes] << lo
-      end
-      outcome[:outcomes]&.each do |sub_outcome|
-        overview = add_learning_outcome_to_overview(overview, sub_outcome, child_groups, outcome[:migration_id], selectable_outcomes:)
-      end
-      overview
-    end
-
     def overview
       return @overview if @overview
 
@@ -284,7 +281,6 @@ module Canvas::Migration
       @overview[:error_file_path] = @course[:error_file_path]
       @overview[:all_files_export] = @course[:all_files_export] if @course[:all_files_export]
       @overview[:file_map] = @course[:file_map] if @course[:file_map]
-      @overview[:all_questions_qti_export] = @course[:all_questions_qti_export] if @course[:all_questions_qti_export]
       @overview[:course_outline] = @course[:course_outline] if @course[:course_outline]
       @overview[:error_count] = @error_count
 
@@ -317,31 +313,6 @@ module Canvas::Migration
         end
       end
 
-      if @course[:calendar_events]
-        @overview[:calendar_events] = []
-        @course[:calendar_events].each do |e|
-          event = {}
-          dates << e[:start_timestamp] if e[:start_timestamp]
-          dates << e[:end_timestamp] if e[:end_timestamp]
-          @overview[:calendar_events] << event
-          event[:title] = e[:title]
-          event[:migration_id] = e[:migration_id]
-          event[:start_timestamp] = e[:start_timestamp]
-          event[:error_message] = e[:error_message] if e[:error_message]
-        end
-      end
-      if @course[:announcements]
-        @overview[:announcements] = []
-        @course[:announcements].each do |e|
-          announcement = {}
-          dates << e[:start_date] if e[:start_date]
-          @overview[:announcements] << announcement
-          announcement[:title] = e[:title]
-          announcement[:migration_id] = e[:migration_id]
-          announcement[:start_date] = e[:start_date]
-          announcement[:error_message] = e[:error_message] if e[:error_message]
-        end
-      end
       if @course[:rubrics]
         @overview[:rubrics] = []
         @course[:rubrics].each do |r|
@@ -371,30 +342,6 @@ module Canvas::Migration
           assign[:quiz_migration_id] = a[:quiz_migration_id] if a[:quiz_migration_id]
           assign[:assignment_group_migration_id] = a[:assignment_group_migration_id] if a[:assignment_group_migration_id]
           assign[:error_message] = a[:error_message] if a[:error_message]
-        end
-      end
-      if @course[:announcements]
-        @overview[:announcements] = []
-        @course[:announcements].each do |t|
-          ann = {}
-          @overview[:announcements] << ann
-          ann[:title] = t[:title]
-          ann[:migration_id] = t[:migration_id]
-          ann[:error_message] = t[:error_message] if t[:error_message]
-        end
-      end
-      if @course[:discussion_topics]
-        @overview[:discussion_topics] = []
-        @course[:discussion_topics].each do |t|
-          topic = {}
-          @overview[:discussion_topics] << topic
-          topic[:title] = t[:title]
-          topic[:migration_id] = t[:migration_id]
-          topic[:error_message] = t[:error_message] if t[:error_message]
-          if t[:assignment] && (a_mig_id = t[:assignment][:migration_id])
-            topic[:assignment_migration_id] = a_mig_id
-            ensure_linked_assignment(t[:assignment], topic_migration_id: t[:migration_id])
-          end
         end
       end
       if @course[:assignment_groups]
@@ -430,43 +377,6 @@ module Canvas::Migration
           end
         end
       end
-      if @course[:external_tools]
-        @overview[:external_tools] = []
-        @course[:external_tools].each do |ct|
-          next unless ct
-
-          tool = {}
-          @overview[:external_tools] << tool
-          tool[:migration_id] = ct[:migration_id]
-          tool[:title] = ct[:title]
-        end
-      end
-
-      if @course[:tool_profiles]
-        @overview[:tool_profiles] = []
-        @course[:tool_profiles].each do |tool_profile|
-          title = tool_profile.dig("tool_profile", "product_instance", "product_info", "product_name", "default_value")
-          next unless title
-
-          profile = {
-            migration_id: tool_profile["migration_id"],
-            title:
-          }
-          @overview[:tool_profiles] << profile
-        end
-      end
-
-      selectable_outcomes = content_migration.respond_to?(:root_account)
-
-      if @course[:learning_outcomes]
-        @overview[:learning_outcomes] = []
-        @overview[:learning_outcome_groups] = [] if selectable_outcomes
-        @course[:learning_outcomes].each do |outcome|
-          next unless outcome
-
-          add_learning_outcome_to_overview(@overview, outcome, nil, nil, selectable_outcomes:)
-        end
-      end
 
       unless dates.empty?
         @overview[:start_timestamp] ||= dates.min
@@ -499,11 +409,11 @@ module Canvas::Migration
       mod
     end
 
-    def ensure_linked_assignment(topic_or_quiz_assignment_hash, related_object_link)
+    def ensure_linked_assignment(assignment_hash, related_object_link)
       @overview[:assignments] ||= []
-      ah = @overview[:assignments].detect { |a| a[:migration_id] == topic_or_quiz_assignment_hash[:migration_id] }
+      ah = @overview[:assignments].detect { |a| a[:migration_id] == assignment_hash[:migration_id] }
       unless ah
-        ah = topic_or_quiz_assignment_hash.slice(:title, :migration_id, :assignment_group_migration_id)
+        ah = assignment_hash.slice(:title, :migration_id, :assignment_group_migration_id)
         @overview[:assignments] << ah
       end
       ah.merge!(related_object_link)

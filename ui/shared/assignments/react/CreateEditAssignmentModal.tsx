@@ -22,7 +22,6 @@ import {Modal} from '@instructure/ui-modal'
 import {Flex} from '@instructure/ui-flex'
 import {DateTimeInput} from '@instructure/ui-date-time-input'
 import {Button, IconButton} from '@instructure/ui-buttons'
-import {Checkbox} from '@instructure/ui-checkbox'
 import {IconXSolid} from '@instructure/ui-icons'
 import {NumberInput} from '@instructure/ui-number-input'
 import {TextInput} from '@instructure/ui-text-input'
@@ -32,7 +31,7 @@ import {View} from '@instructure/ui-view'
 import type {FormMessage} from '@instructure/ui-form-field'
 import DateValidator from '@canvas/grading/DateValidator'
 import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
-import useInputFocus from '@canvas/outcomes/react/hooks/useInputFocus'
+import useInputFocus from '@canvas/util/react/hooks/useInputFocus'
 
 const I18n = createI18nScope('CreateEditAssignmentModal')
 
@@ -47,7 +46,6 @@ export type ModalAssignment = {
   isPublished: boolean
   multipleDueDates: boolean
   differentiatedAssignment: boolean
-  peerReviewInGradedMode?: boolean
   frozenFields: string[] | undefined
 }
 
@@ -56,7 +54,6 @@ export type SaveProps = {
   name: string
   dueAt: string | undefined
   points: number
-  syncToSIS: boolean
   publish: boolean
 }
 
@@ -65,7 +62,6 @@ export type MoreOptionsProps = {
   name: string
   dueAt: string
   points: number
-  syncToSIS: boolean
 }
 
 export type CreateEditAssignmentModalProps = {
@@ -77,11 +73,8 @@ export type CreateEditAssignmentModalProps = {
   timezone: string
   validDueAtRange: any | undefined
   defaultDueTime: string
-  dueDateRequired: boolean
   maxNameLength: number
   minNameLength: number
-  syncGradesToSISFF: boolean
-  shouldSyncGradesToSIS: boolean
   courseHasGradingPeriods: boolean
   activeGradingPeriods: any[] | undefined
 }
@@ -90,9 +83,7 @@ type AssignmentTypeIndex = {
   [type: string]: string
 }
 
-const assignmentTypeOptions = ENV.horizon_course
-  ? ['none', 'external_tool', 'not_graded']
-  : ['none', 'discussion_topic', 'online_quiz', 'external_tool', 'not_graded']
+const assignmentTypeOptions = ['none', 'online_quiz', 'not_graded']
 
 const CreateEditAssignmentModal = ({
   assignment,
@@ -103,11 +94,8 @@ const CreateEditAssignmentModal = ({
   timezone,
   validDueAtRange,
   defaultDueTime = '23:59',
-  dueDateRequired = false,
   maxNameLength = 255,
   minNameLength = 1,
-  syncGradesToSISFF = false,
-  shouldSyncGradesToSIS = false,
   courseHasGradingPeriods = false,
   activeGradingPeriods,
 }: CreateEditAssignmentModalProps) => {
@@ -120,7 +108,6 @@ const CreateEditAssignmentModal = ({
   const [name, setName] = useState<string>(isEditMode ? assignment.name : '')
   const [dueAt, setDueAt] = useState<string>(isEditMode && assignment.dueAt ? assignment.dueAt : '')
   const [points, setPoints] = useState<string>(isEditMode ? String(assignment.points) : '0')
-  const [syncToSIS, setSyncToSIS] = useState<boolean>(shouldSyncGradesToSIS)
 
   const [saveDisabled, setSaveDisabled] = useState<boolean>(false)
 
@@ -142,9 +129,7 @@ const CreateEditAssignmentModal = ({
 
   const assignmentTypeLabels: AssignmentTypeIndex = {
     none: I18n.t('Assignment'),
-    discussion_topic: I18n.t('Discussion'),
     online_quiz: I18n.t('Quiz'),
-    external_tool: I18n.t('External Tool'),
     not_graded: I18n.t('Not Graded'),
   }
 
@@ -156,8 +141,7 @@ const CreateEditAssignmentModal = ({
   const enablePointsInput = !assignment?.frozenFields?.includes('points')
   const enableDueDateInput = !assignment?.frozenFields?.includes('due_at')
 
-  const showDueDateInput =
-    !assignment?.differentiatedAssignment && !assignment?.peerReviewInGradedMode
+  const showDueDateInput = !assignment?.differentiatedAssignment
   const [showDueDatePreviewMessage, setShowDueDatePreviewMessage] = useState<boolean>(true)
 
   // Sanatize default due time (remove milliseconds if present)
@@ -213,7 +197,6 @@ const CreateEditAssignmentModal = ({
       hasGradingPeriods: courseHasGradingPeriods,
       gradingPeriods: GradingPeriodsAPI.deserializePeriods(activeGradingPeriods || []),
       userIsAdmin,
-      postToSIS: syncToSIS,
     })
     const errors = dateValidator.validateDatetimes(data)
     // If errors are empty, then we have a valid due date
@@ -260,20 +243,6 @@ const CreateEditAssignmentModal = ({
     return true
   }
 
-  const validateForSIS = () => {
-    if (!syncGradesToSISFF || !syncToSIS) return true
-
-    // The only thing we must check is if a due date is is required
-    if (dueDateRequired && !assignment?.multipleDueDates && (dueAt === '' || dueAt === undefined)) {
-      setDueDateInputMessage([
-        {text: I18n.t('Due date is required to enable "Sync to SIS"'), type: 'newError'},
-      ])
-      return false
-    }
-
-    return true
-  }
-
   const setFocusToErrorField = (validName: boolean, validDueAt: boolean, validPoints: boolean) => {
     let errorField = null
 
@@ -297,7 +266,7 @@ const CreateEditAssignmentModal = ({
     const validDueAt = validateAssignmentDueAt(dueAt)
     const validPoints = validateAssignmentPoints()
 
-    const valid = validType && validName && validDueAt && validPoints && validateForSIS()
+    const valid = validType && validName && validDueAt && validPoints
 
     // Put focus on inputs with errors if any
     if (!valid) {
@@ -374,7 +343,6 @@ const CreateEditAssignmentModal = ({
         points: Number(points),
         name,
         dueAt,
-        syncToSIS,
       },
       isNewAssignment,
     )
@@ -394,7 +362,6 @@ const CreateEditAssignmentModal = ({
         points: Number(points),
         name,
         dueAt,
-        syncToSIS,
         publish: false,
       },
       !isEditMode,
@@ -416,7 +383,6 @@ const CreateEditAssignmentModal = ({
         points: Number(points),
         name,
         dueAt,
-        syncToSIS,
         publish: true,
       },
       !isEditMode,
@@ -522,11 +488,9 @@ const CreateEditAssignmentModal = ({
               renderLabel={I18n.t('Due at')}
               interaction="disabled"
               value={
-                assignment.peerReviewInGradedMode
-                  ? I18n.t('Peer Review Due Date')
-                  : assignment.multipleDueDates
-                    ? I18n.t('Multiple Due Dates')
-                    : I18n.t('Differentiated Due Date')
+                assignment.multipleDueDates
+                  ? I18n.t('Multiple Due Dates')
+                  : I18n.t('Differentiated Due Date')
               }
               onChange={() => {}}
               data-testid="multiple-due-dates-message"
@@ -545,18 +509,6 @@ const CreateEditAssignmentModal = ({
               onChange={onPointsInputChange}
               messages={pointsInputMessage}
               data-testid="points-input"
-            />
-          </View>
-        )}
-        {syncGradesToSISFF && (
-          <View>
-            <hr />
-            <Checkbox
-              variant="toggle"
-              label={I18n.t('Sync to SIS')}
-              checked={syncToSIS}
-              onChange={event => setSyncToSIS(!!event.target.checked)}
-              data-testid="sync-sis-toggle"
             />
           </View>
         )}

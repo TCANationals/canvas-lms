@@ -27,9 +27,7 @@ import parseLinkHeader from 'link-header-parsing/parseLinkHeaderFromXHR'
 // -------------------
 
 // the student groups store is in charge of fetching groups
-// in a course - currently used on the assignment & discussion
-// edit pages when selection an assignemnt override's set in
-// the due date picker
+// for the assignment override due date picker.
 
 // -------------------
 //     Initialize

@@ -6,18 +6,15 @@
       <h2>{{#t 'headings.course_groups'}}Student Groups{{/t}}</h2>
     </div>
     {{#if ENV.permissions.can_add_groups}}
-      {{#unless ENV.horizon_course}}
-        <div class='ic-Action-header__Secondary'>
-          <button id='add-group-set' class='btn btn-primary' title="{{#t}}Add Group Set{{/t}}" aria-label="{{#t}}Add Group Set{{/t}}"><i class='icon-plus'></i> {{#t 'group_set'}}Group Set{{/t}}</button>
-        </div>
-      {{/unless}}
+      <div class='ic-Action-header__Secondary'>
+        <button id='add-group-set' class='btn btn-primary' title="{{#t}}Add Group Set{{/t}}" aria-label="{{#t}}Add Group Set{{/t}}"><i class='icon-plus'></i> {{#t 'group_set'}}Group Set{{/t}}</button>
+      </div>
     {{/if}}
   </div>
     <p>
       {{#t 'course_group_explanation'}}
         Student groups are a useful way to organize students for things like group projects or
-        papers.  Every student group gets their own calendar, discussion board and collaboration
-        tools so they can organize themselves and work together more effectively.
+        papers.
       {{/t}}
     </p>
 
@@ -34,18 +31,14 @@
       <h2>{{#t 'headings.account_groups'}}Account-level Student Groups{{/t}}</h2>
     </div>
     {{#if ENV.permissions.can_add_groups}}
-      {{#unless ENV.horizon_course}}
-        <div class='ic-Action-header__Secondary'>
-          <button id='add-group-set' class='btn btn-primary' title="{{#t}}Add Group Set{{/t}}" aria-label="{{#t}}Add Group Set{{/t}}"><i class='icon-plus'></i> {{#t 'group_set'}}Group Set{{/t}}</button>
-        </div>
-      {{/unless}}
+      <div class='ic-Action-header__Secondary'>
+        <button id='add-group-set' class='btn btn-primary' title="{{#t}}Add Group Set{{/t}}" aria-label="{{#t}}Add Group Set{{/t}}"><i class='icon-plus'></i> {{#t 'group_set'}}Group Set{{/t}}</button>
+      </div>
     {{/if}}
   </div>
     <p>{{#t 'account_group_explanation'}}
       Account-level student groups are a good way to group students without being
-      tied to a specific course. Every student group gets their own calendar, discussion
-      board and collaboration tools so they can organize themselves and work together
-      more effectively.
+      tied to a specific course.
     {{/t}}
     </p>
   {{/ifEqual}}
@@ -58,11 +51,9 @@
   </div>
 <div id="group_categories_tabs" class="ui-tabs-minimal">
   {{#if ENV.permissions.can_add_groups}}
-    {{#unless ENV.horizon_course}}
-    <div class='pull-right group-categories-actions'>
-      <button id='add-group-set' class='btn btn-primary' title="{{#t}}Add Group Set{{/t}}" aria-label="{{#t}}Add Group Set{{/t}}"><i class='icon-plus'></i> {{#t 'group_set'}}Group Set{{/t}}</button>
-    </div>
-    {{/unless}}
+  <div class='pull-right group-categories-actions'>
+    <button id='add-group-set' class='btn btn-primary' title="{{#t}}Add Group Set{{/t}}" aria-label="{{#t}}Add Group Set{{/t}}"><i class='icon-plus'></i> {{#t 'group_set'}}Group Set{{/t}}</button>
+  </div>
   {{/if}}
   <ul class='collectionViewItems'>
   </ul>

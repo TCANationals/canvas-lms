@@ -24,5 +24,4 @@ export type CourseOption = {
   end_at: string
   start_at_locale: string | null
   end_at_locale: string | null
-  blueprint: boolean
 }

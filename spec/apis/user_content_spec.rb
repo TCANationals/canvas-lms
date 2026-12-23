@@ -41,31 +41,6 @@ describe UserContent, type: :request do
       @doc = Nokogiri::HTML5.fragment(json["description"])
     end
 
-    context "with verifiers and group context file links" do
-      before do
-        @group = @course.groups.create!(name: "course group")
-        @attachment1 = attachment_model(context: @group)
-        @group.add_user(@teacher)
-      end
-
-      double_testing_with_disable_adding_uuid_verifier_in_api_ff do
-        it "translates group file download links to directly-downloadable urls" do
-          @group.add_user(@teacher)
-          @group_topic = @group.discussion_topics.create!(title: "group topic", user: @teacher, saving_user: @teacher, message: "<img src=\"/groups/#{@group.id}/files/#{@attachment1.id}/download\" alt=\"important\">")
-          json = api_call(:get,
-                          "/api/v1/groups/#{@group.id}/discussion_topics/#{@group_topic.id}",
-                          { controller: "discussion_topics_api",
-                            action: "show",
-                            format: "json",
-                            group_id: @group.id.to_s,
-                            topic_id: @group_topic.id.to_s })
-
-          @doc = Nokogiri::HTML5.fragment(json["message"])
-          expect(@doc.at_css("img")["src"]).to eq "http://www.example.com/groups/#{@group.id}/files/#{@attachment1.id}/download#{"?verifier=#{@attachment1.uuid}" unless disable_adding_uuid_verifier_in_api}"
-        end
-      end
-    end
-
     context "with verifiers and replacing files" do
       before do
         @attachment.destroy
@@ -132,9 +107,8 @@ describe UserContent, type: :request do
       expect(video["class"]).to match(/\binstructure_inline_media_comment\b/)
       expect(video["data-media_comment_type"]).to eq "video"
       expect(video["data-media_comment_id"]).to eq "qwerty"
-      expect(video["poster"]).to match(%r{http://www.example.com/media_objects/qwerty/thumbnail})
-      expect(video["src"]).to match(%r{http://www.example.com/courses/#{@course.id}/media_download})
-      expect(video["src"]).to match(/entryId=qwerty/)
+      expect(video["poster"]).to be_nil
+      expect(video["src"]).to eq "http://www.example.com/media_objects/qwerty/redirect"
       # we leave width/height out of it, since browsers tend to have good
       # defaults and it makes it easier to set via client css rules
       expect(video["width"]).to be_nil
@@ -150,8 +124,7 @@ describe UserContent, type: :request do
       expect(audio["data-media_comment_type"]).to eq "audio"
       expect(audio["data-media_comment_id"]).to eq "abcde"
       expect(audio["poster"]).to be_blank
-      expect(audio["src"]).to match(%r{http://www.example.com/courses/#{@course.id}/media_download})
-      expect(audio["src"]).to match(/entryId=abcde/)
+      expect(audio["src"]).to eq "http://www.example.com/media_objects/abcde/redirect"
     end
 
     it "does not translate links from content not viewable by user" do
@@ -214,8 +187,6 @@ describe UserContent, type: :request do
             <a href='/courses/#{@course.id}/pages'>wiki index</a>
             <a href='/courses/#{@course.id}/pages/test-wiki-page'>wiki page</a>
             <a href='/courses/#{@course.id}/pages/test-wiki%20page-2?titleize=0'>wiki page</a>
-            <a href='/courses/#{@course.id}/discussion_topics'>discussion index</a>
-            <a href='/courses/#{@course.id}/discussion_topics/456'>discussion topic</a>
             <a href='/courses/#{@course.id}/files'>files index</a>
             <a href='/courses/#{@course.id}/files/789/download?verifier=lolcats'>files index</a>
             <a href='/files/789/download?verifier=lolcats'>file</a>
@@ -223,7 +194,6 @@ describe UserContent, type: :request do
             <a href='/courses/#{@course.id}/quizzes/999'>quiz</a>
             <a href='/courses/#{@course.id}/modules'>modules index</a>
             <a href='/courses/#{@course.id}/modules/1024'>module</a>
-            <a href='/courses/#{@course.id}/external_tools/retrieve?url=http://lti-tool-provider.example.com/lti_tool'>LTI Launch</a>
           </p>
         HTML
         @wiki_page.workflow_state = "active"
@@ -247,8 +217,6 @@ describe UserContent, type: :request do
           "http://www.example.com/api/v1/courses/#{@course.id}/pages",
           "http://www.example.com/api/v1/courses/#{@course.id}/pages/test-wiki-page",
           "http://www.example.com/api/v1/courses/#{@course.id}/pages/test-wiki%2520page-2",
-          "http://www.example.com/api/v1/courses/#{@course.id}/discussion_topics",
-          "http://www.example.com/api/v1/courses/#{@course.id}/discussion_topics/456",
           "http://www.example.com/api/v1/courses/#{@course.id}/folders/root",
           "http://www.example.com/api/v1/courses/#{@course.id}/files/789",
           "http://www.example.com/api/v1/files/789",
@@ -256,73 +224,28 @@ describe UserContent, type: :request do
           "http://www.example.com/api/v1/courses/#{@course.id}/quizzes/999",
           "http://www.example.com/api/v1/courses/#{@course.id}/modules",
           "http://www.example.com/api/v1/courses/#{@course.id}/modules/1024",
-          "http://www.example.com/api/v1/courses/#{@course.id}/external_tools/sessionless_launch?url=http%3A%2F%2Flti-tool-provider.example.com%2Flti_tool"
         ]
         expect(doc.css("a").pluck("data-api-returntype")).to eq(
-          %w([Assignment] Assignment [Page] Page Page [Page] Page Page [Discussion] Discussion Folder File File [Quiz] Quiz [Module] Module SessionlessLaunchUrl)
-        )
-      end
-    end
-
-    context "group context" do
-      it "processes links to each type of object" do
-        group_with_user(active_all: true)
-        @wiki_page = @group.wiki_pages.build(title: "title")
-        @wiki_page.body = <<~HTML
-          <p>
-            <a href='/groups/#{@group.id}/wiki'>wiki index</a>
-            <a href='/groups/#{@group.id}/wiki/some-page'>wiki page</a>
-            <a href='/groups/#{@group.id}/pages'>wiki index</a>
-            <a href='/groups/#{@group.id}/pages/some-page'>wiki page</a>
-            <a href='/groups/#{@group.id}/discussion_topics'>discussion index</a>
-            <a href='/groups/#{@group.id}/discussion_topics/1~123'>discussion topic</a>
-            <a href='/groups/#{@group.id}/files'>files index</a>
-            <a href='/groups/#{@group.id}/files/789/preview'>file</a>
-          </p>
-        HTML
-        @wiki_page.workflow_state = "active"
-        @wiki_page.saving_user = @group.users.first
-        @wiki_page.save!
-
-        json = api_call(:get,
-                        "/api/v1/groups/#{@group.id}/pages/#{@wiki_page.url}",
-                        { controller: "wiki_pages_api",
-                          action: "show",
-                          format: "json",
-                          group_id: @group.id.to_s,
-                          url_or_id: @wiki_page.url })
-        doc = Nokogiri::HTML5.fragment(json["body"])
-        expect(doc.css("a").pluck("data-api-endpoint")).to eq [
-          "http://www.example.com/api/v1/groups/#{@group.id}/pages",
-          "http://www.example.com/api/v1/groups/#{@group.id}/pages/some-page",
-          "http://www.example.com/api/v1/groups/#{@group.id}/pages",
-          "http://www.example.com/api/v1/groups/#{@group.id}/pages/some-page",
-          "http://www.example.com/api/v1/groups/#{@group.id}/discussion_topics",
-          "http://www.example.com/api/v1/groups/#{@group.id}/discussion_topics/1~123",
-          "http://www.example.com/api/v1/groups/#{@group.id}/folders/root",
-          "http://www.example.com/api/v1/groups/#{@group.id}/files/789"
-        ]
-        expect(doc.css("a").pluck("data-api-returntype")).to eq(
-          %w([Page] Page [Page] Page [Discussion] Discussion Folder File)
+          %w([Assignment] Assignment [Page] Page Page [Page] Page Page Folder File File [Quiz] Quiz [Module] Module)
         )
       end
     end
 
     context "user context" do
       it "processes links to each type of object" do
-        @topic = @course.discussion_topics.create!(message: <<~HTML, user: @teacher, saving_user: @teacher)
+        @page = @course.wiki_pages.create!(title: "Links", body: <<~HTML, workflow_state: "active", saving_user: @teacher)
           <a href='/users/#{@teacher.id}/files'>file index</a>
           <a href='/users/#{@teacher.id}/files/789/preview'>file</a>
         HTML
 
         json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/discussion_topics/#{@topic.id}",
-                        controller: "discussion_topics_api",
+                        "/api/v1/courses/#{@course.id}/pages/#{@page.url}",
+                        controller: "wiki_pages_api",
                         action: "show",
                         format: "json",
                         course_id: @course.id.to_s,
-                        topic_id: @topic.id.to_s)
-        doc = Nokogiri::HTML5.fragment(json["message"])
+                        url_or_id: @page.url)
+        doc = Nokogiri::HTML5.fragment(json["body"])
         expect(doc.css("a").pluck("data-api-endpoint")).to eq [
           "http://www.example.com/api/v1/users/#{@teacher.id}/folders/root",
           "http://www.example.com/api/v1/users/#{@teacher.id}/files/789"

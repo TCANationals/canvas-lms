@@ -18,7 +18,6 @@
 
 import fetchMock from 'fetch-mock'
 import {
-  youTubeID,
   isExternalLink,
   getTld,
   showFilePreview,
@@ -41,23 +40,6 @@ function mockFetchPreview(href) {
 const canvasOrigin = 'http://localhost'
 
 describe('enhanced_user_content/instructure_helpers', () => {
-  describe('youTubeID', () => {
-    it('finds video id in shortened form of a youtube url', () => {
-      const id = youTubeID('https://youtu.be/xyzzy')
-      expect(id).toEqual('xyzzy')
-    })
-
-    it('finds the video id in the long form url', () => {
-      const id = youTubeID('https://www.youtube.com/watch?v=xyzzy')
-      expect(id).toEqual('xyzzy')
-    })
-
-    it('returns null for a non-youtube url', () => {
-      const id = youTubeID('https://example.com/xyzzy')
-      expect(id).toBeNull()
-    })
-  })
-
   describe('isExternalLink', () => {
     // in jsdom, window.location is http://localhost/
 
@@ -197,7 +179,7 @@ describe('enhanced_user_content/instructure_helpers', () => {
       )
     })
 
-    it('posts a message with the access token and instfs_id', () => {
+    it('does not forward credentials from embedded links', () => {
       const link = document.createElement('a')
       link.href = 'http://localhost/courses/1/files/2?instfs_id=stuff&access_token=xyzzy'
       const event = makeEvent({target: link})
@@ -206,8 +188,6 @@ describe('enhanced_user_content/instructure_helpers', () => {
         {
           subject: 'preview_file',
           file_id: '2',
-          access_token: 'xyzzy',
-          instfs_id: 'stuff',
         },
         canvasOrigin,
       )
@@ -249,6 +229,17 @@ describe('enhanced_user_content/instructure_helpers', () => {
       fetchMock.restore()
     })
 
+    it('does not fetch author-supplied external or non-file URLs as preview metadata', () => {
+      for (const href of ['https://outside.example/files/17', '/courses/1/settings']) {
+        const link = document.createElement('a')
+        link.href = href
+        const event = makeEvent({currentTarget: link})
+        showFilePreviewInline(event)
+        expect(event.preventDefault).not.toHaveBeenCalled()
+        expect(fetchMock.called(link.href)).toBe(false)
+      }
+    })
+
     it('fetches the file', () => {
       const link = document.createElement('a')
       link.href = 'http://localhost/courses/1/files/2'
@@ -271,7 +262,7 @@ describe('enhanced_user_content/instructure_helpers', () => {
   })
 
   describe('showFilePreview', () => {
-    const opts = {canvasOrigin, disableGooglePreviews: false}
+    const opts = {canvasOrigin}
     beforeEach(() => {
       jest.spyOn(window, 'postMessage')
     })

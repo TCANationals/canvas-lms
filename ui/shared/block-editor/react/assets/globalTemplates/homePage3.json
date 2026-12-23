@@ -502,11 +502,11 @@
         },
         "isCanvas": false,
         "props": {
-          "text": "Announcements",
+          "text": "Course Files",
           "href": "",
           "size": "medium",
           "variant": "text",
-          "iconName": "announcement"
+          "iconName": "briefcase"
         },
         "displayName": "Button",
         "custom": {

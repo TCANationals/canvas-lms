@@ -21,8 +21,6 @@ module Importers
   class ContextModuleImporter < Importer
     self.item_class = ContextModule
 
-    MAX_URL_LENGTH = 2000
-
     def self.linked_resource_type_class(type)
       case type
       when /wiki_type|wikipage/i
@@ -31,12 +29,8 @@ module Importers
         Attachment
       when /assignment|project/i
         Assignment
-      when /discussion|topic/i
-        DiscussionTopic
       when /assessment|quiz/i
         Quizzes::Quiz
-      when /contextexternaltool/i
-        ContextExternalTool
       end
     end
 
@@ -117,29 +111,22 @@ module Importers
       item.migration_id = hash[:migration_id]
       migration.add_imported_item(item)
       item.name = hash[:title] || hash[:description]
-      item.mark_as_importing!(migration)
-
-      if item.deleted? && migration.for_master_course_import? &&
-         migration.master_course_subscription.content_tag_for(item)&.downstream_changes&.include?("manually_deleted")
-        return # it's been deleted downstream, just leave it (and any imported items) alone and return
-      end
 
       if hash[:workflow_state] == "unpublished"
-        item.workflow_state = "unpublished" if item.new_record? || item.deleted? || migration.for_master_course_import? # otherwise leave it alone
+        item.workflow_state = "unpublished" if item.new_record? || item.deleted?
       else
         item.workflow_state = "active"
       end
 
       position = (hash[:position] || hash[:order])&.to_i
       # For regular imports, offset new modules to append after existing ones instead of interweaving positions.
-      # For Blueprint/Master Course imports, preserve absolute positions to maintain module order across syncs.
-      if (item.new_record? || item.workflow_state_was == "deleted") && migration.try(:last_module_position) && !migration.for_master_course_import?
+      if (item.new_record? || item.workflow_state_was == "deleted") && migration.try(:last_module_position)
         position = migration.last_module_position + (position || 1)
       end
       item.position = position
       item.context = context
 
-      if hash.key?(:unlock_at) && (migration.for_master_course_import? || hash[:unlock_at].present?)
+      if hash[:unlock_at].present?
         item.unlock_at = Canvas::Migration::MigratorHelper.get_utc_time_from_timestamp(hash[:unlock_at])
       end
 
@@ -154,7 +141,7 @@ module Importers
             preqs << { type: "context_module", name: ref_mod.name, id: ref_mod.id }
           end
         end
-        item.prerequisites = preqs if !preqs.empty? || migration.for_master_course_import?
+        item.prerequisites = preqs if !preqs.empty?
       end
       item.save!
 
@@ -174,7 +161,6 @@ module Importers
 
       item.content_tags.where.not(migration_id: nil)
           .where.not(migration_id: imported_migration_ids).each do |tag|
-        tag.skip_downstream_changes!
         tag.destroy # clear out missing items afterwards
       end
 
@@ -189,7 +175,7 @@ module Importers
           req.delete :item_migration_id
           c_reqs << req
         end
-        if !c_reqs.empty? || migration.for_master_course_import? # allow clearing requirements on sync
+        if !c_reqs.empty?
           item.completion_requirements = c_reqs
           item.save
         end
@@ -207,7 +193,6 @@ module Importers
       existing_item ||= ContentTag.new(context_module:, context:)
 
       existing_item.migration_id = hash[:migration_id]
-      existing_item.mark_as_importing!(migration)
       migration.add_imported_item(existing_item)
 
       hash[:indent] = [hash[:indent] || 0, level].max
@@ -280,56 +265,6 @@ module Importers
             migration.add_import_warning(t(:migration_module_item_type, "Module Item"), hash[:title], "#{hash[:url]} is not a valid URL")
           end
         end
-      elsif resource_class == ContextExternalTool
-        # external tool
-        external_tool_id = nil
-        external_tool_url = hash[:url]
-
-        if hash[:linked_resource_global_id] && (!migration || !migration.cross_institution?)
-          external_tool_id = hash[:linked_resource_global_id]
-        elsif (arr = migration.find_external_tool_translation(hash[:linked_resource_id]))
-          external_tool_id = arr[0]
-          custom_fields = arr[1]
-          if custom_fields.present?
-            external_tool_url = add_custom_fields_to_url(hash[:url], custom_fields) || hash[:url]
-          end
-        elsif hash[:linked_resource_id] && (et = Lti::ContextToolFinder.only_for(context_module.context).active.where(migration_id: hash[:linked_resource_id]).first)
-          external_tool_id = et.id
-        end
-
-        if external_tool_url
-          title = hash[:title] || hash[:linked_resource_title] || hash["description"]
-
-          external_tool_url = migration.process_domain_substitutions(external_tool_url)
-          if external_tool_id.nil?
-            migration.add_warning(t(:foreign_lti_tool,
-                                    'The account External Tool for module item "%{title}" must be configured before the item can be launched',
-                                    title:))
-          end
-
-          item = context_module.add_item({
-                                           title:,
-                                           type: "context_external_tool",
-                                           indent: hash[:indent].to_i,
-                                           url: external_tool_url,
-                                           id: external_tool_id,
-                                           lti_resource_link_lookup_uuid: hash[:lti_resource_link_lookup_uuid]
-                                         },
-                                         existing_item,
-                                         position: context_module.migration_position)
-          if hash[:link_settings_json]
-            item.link_settings = JSON.parse(hash[:link_settings_json])
-          end
-          if item.associated_asset && item.associated_asset_id.nil?
-            migration.add_warning(
-              t(
-                "The External Tool resource link (including any possible custom " \
-                'parameters) could not be set for module item "%{title}"',
-                title:
-              )
-            )
-          end
-        end
       elsif resource_class == Quizzes::Quiz
         quiz = context_module.context.quizzes.where(migration_id: hash[:linked_resource_id]).first if hash[:linked_resource_id]
         if quiz
@@ -341,21 +276,6 @@ module Importers
                                          },
                                          existing_item,
                                          quiz:,
-                                         position: context_module.migration_position)
-        end
-      elsif resource_class == DiscussionTopic
-        topic = context_module.context.discussion_topics.where(migration_id: hash[:linked_resource_id]).first if hash[:linked_resource_id]
-        if topic&.is_announcement
-          migration.add_warning(t("The announcement \"%{title}\" could not be linked to the module \"%{mod_title}\"", title: hash[:title], mod_title: context_module.name))
-        elsif topic
-          item = context_module.add_item({
-                                           title: topic.title.presence || hash[:title] || hash[:linked_resource_title],
-                                           type: "discussion_topic",
-                                           indent: hash[:indent].to_i,
-                                           id: topic.id
-                                         },
-                                         existing_item,
-                                         discussion_topic: topic,
                                          position: context_module.migration_position)
         end
       elsif hash[:linked_resource_type] == "UNSUPPORTED_TYPE"
@@ -373,11 +293,10 @@ module Importers
         context_module.item_migration_position += 1
         item.position = context_module.item_migration_position
 
-        item.mark_as_importing!(migration)
         if hash[:workflow_state]
           if item.sync_workflow_state_to_asset?
             item.workflow_state = item.asset_workflow_state if item.deleted? && hash[:workflow_state] != "deleted"
-          elsif !["active", "published"].include?(item.workflow_state) || migration.for_master_course_import?
+          elsif !["active", "published"].include?(item.workflow_state)
             item.workflow_state = hash[:workflow_state]
           end
         end
@@ -389,20 +308,6 @@ module Importers
         items.concat add_module_item_from_migration(context_module, tag_hash, level + 1, context, item_map, migration)
       end
       items
-    end
-
-    def self.add_custom_fields_to_url(original_url, custom_fields)
-      return nil unless (uri = URI.parse(original_url))
-
-      custom_fields_query = custom_fields.map { |k, v| "custom_#{CGI.escape(k)}=#{CGI.escape(v)}" }.join("&")
-      uri.query = uri.query.present? ? [uri.query, custom_fields_query].join("&") : custom_fields_query
-      new_url = uri.to_s
-
-      if new_url.length < MAX_URL_LENGTH
-        new_url
-      else
-        nil
-      end
     end
   end
 end

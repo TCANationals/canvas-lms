@@ -21,7 +21,6 @@ import {legacyRender, legacyUnmountComponentAtNode} from '@canvas/react'
 
 import HideAssignmentGradesTray from '@canvas/hide-assignment-grades-tray'
 import PostAssignmentGradesTray from '@canvas/post-assignment-grades-tray'
-import SpeedGraderHelpers from '../../jquery/speed_grader_helpers'
 
 function submissionsPostedAtUpdater({submissionsMap, updateSubmission, afterUpdateSubmission}) {
   return function ({postedAt, userIds}) {
@@ -39,7 +38,6 @@ function submissionsPostedAtUpdater({submissionsMap, updateSubmission, afterUpda
 export default class PostPolicies {
   constructor({assignment, sections, updateSubmission, afterUpdateSubmission}) {
     this._assignment = assignment
-    this._containerName = 'SPEED_GRADER'
     this._sections = sections
     this._updateSubmission = updateSubmission
     this._afterUpdateSubmission = afterUpdateSubmission
@@ -73,23 +71,14 @@ export default class PostPolicies {
   }
 
   showHideAssignmentGradesTray({submissionsMap, submissions = []}) {
-    let onHidden
-
-    if (this._assignment.anonymousGrading) {
-      onHidden = () => {
-        SpeedGraderHelpers.reloadPage()
-      }
-    } else {
-      onHidden = submissionsPostedAtUpdater({
-        afterUpdateSubmission: this._afterUpdateSubmission,
-        submissionsMap,
-        updateSubmission: this._updateSubmission,
-      })
-    }
+    const onHidden = submissionsPostedAtUpdater({
+      afterUpdateSubmission: this._afterUpdateSubmission,
+      submissionsMap,
+      updateSubmission: this._updateSubmission,
+    })
 
     this._hideAssignmentGradesTray.show({
       assignment: this._assignment,
-      containerName: this._containerName,
       onHidden,
       sections: this._sections,
       submissions: submissions.map(submission => ({
@@ -101,23 +90,14 @@ export default class PostPolicies {
   }
 
   showPostAssignmentGradesTray({submissionsMap, submissions = []}) {
-    let onPosted
-
-    if (this._assignment.anonymousGrading) {
-      onPosted = () => {
-        SpeedGraderHelpers.reloadPage()
-      }
-    } else {
-      onPosted = submissionsPostedAtUpdater({
-        afterUpdateSubmission: this._afterUpdateSubmission,
-        submissionsMap,
-        updateSubmission: this._updateSubmission,
-      })
-    }
+    const onPosted = submissionsPostedAtUpdater({
+      afterUpdateSubmission: this._afterUpdateSubmission,
+      submissionsMap,
+      updateSubmission: this._updateSubmission,
+    })
 
     this._postAssignmentGradesTray.show({
       assignment: this._assignment,
-      containerName: this._containerName,
       onPosted,
       sections: this._sections,
       submissions: submissions.map(submission => ({

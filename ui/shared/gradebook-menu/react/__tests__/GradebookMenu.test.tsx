@@ -29,7 +29,6 @@ describe('GradebookMenu', () => {
   })
   const defaultProps = (props = {}) => ({
     courseUrl: '/courseUrl',
-    learningMasteryEnabled: true,
     variant: 'DefaultGradebook' as GradiantVariantName,
     ...props,
   })
@@ -64,71 +63,11 @@ describe('GradebookMenu', () => {
       fireEvent.click(menu)
 
       const menuItems = getAllByRole('menuitemradio')
-      expect(menuItems).toHaveLength(4)
+      expect(menuItems).toHaveLength(3)
       expect(menuItems[0]).toHaveTextContent('Traditional Gradebook')
-      expect(menuItems[1]).toHaveTextContent('Learning Mastery')
-      expect(menuItems[2]).toHaveTextContent('Individual Gradebook')
-      expect(menuItems[3]).toHaveTextContent('Gradebook History')
-    })
-
-    it('omits "Learning Mastery" when learningMasteryEnabled is false (1)', () => {
-      const {getByRole, queryByTestId} = render(
-        <GradebookMenu {...defaultProps()} learningMasteryEnabled={false} />,
-      )
-      const menu = getByRole('button')
-      fireEvent.click(menu)
-
-      expect(queryByTestId('learning-mastery-menu-item')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('when variant is "DefaultGradebookLearningMastery"', () => {
-    // EVAL-3711 Remove ICE Evaluate feature flag
-    it('renders the gradebook title when ICE feature flag is OFF', () => {
-      window.ENV.FEATURES.instui_nav = false
-      const {getByRole} = render(
-        <GradebookMenu {...defaultProps()} variant="DefaultGradebookLearningMastery" />,
-      )
-      const menu = getByRole('button')
-      expect(menu).toHaveTextContent('Learning Mastery')
-    })
-
-    // EVAL-3711 Remove ICE Evaluate feature flag
-    it('renders the gradebook title when ICE feature flag is ON', () => {
-      const {getByTestId} = render(
-        <GradebookMenu {...defaultProps()} variant="DefaultGradebookLearningMastery" />,
-      )
-      expect(getByTestId('gradebook-title')).toHaveTextContent('Learning Mastery')
-    })
-
-    it('renders the expected options', () => {
-      const {getAllByRole, getByRole} = render(
-        <GradebookMenu {...defaultProps()} variant="DefaultGradebookLearningMastery" />,
-      )
-
-      const menu = getByRole('button')
-      fireEvent.click(menu)
-
-      const menuItems = getAllByRole('menuitemradio')
-      expect(menuItems).toHaveLength(4)
-
-      expect(menuItems[0]).toHaveTextContent('Traditional Gradebook')
-      expect(menuItems[1]).toHaveTextContent('Learning Mastery')
-      expect(menuItems[2]).toHaveTextContent('Individual Gradebook')
-      expect(menuItems[3]).toHaveTextContent('Gradebook History')
-
-      expect(menuItems[1]).toHaveAttribute('aria-checked', 'true')
-
-      expect(menuItems[0]).toHaveAttribute(
-        'href',
-        '/courseUrl/gradebook/change_gradebook_version?version=gradebook',
-      )
-      expect(menuItems[1]).toHaveAttribute('href', '/courseUrl/gradebook?view=learning_mastery')
-      expect(menuItems[2]).toHaveAttribute(
-        'href',
-        '/courseUrl/gradebook/change_gradebook_version?version=individual',
-      )
-      expect(menuItems[3]).toHaveAttribute('href', '/courseUrl/gradebook/history')
+      expect(menuItems[1]).toHaveTextContent('Individual Gradebook')
+      expect(menuItems[2]).toHaveTextContent('Gradebook History')
+      expect(menuItems[0]).toHaveAttribute('aria-checked', 'true')
     })
   })
 
@@ -154,39 +93,6 @@ describe('GradebookMenu', () => {
 
       const menu = getByRole('button')
 
-      fireEvent.click(menu)
-
-      const menuItems = getAllByRole('menuitemradio')
-      expect(menuItems).toHaveLength(4)
-
-      expect(menuItems[0]).toHaveTextContent('Traditional Gradebook')
-      expect(menuItems[1]).toHaveTextContent('Learning Mastery')
-      expect(menuItems[2]).toHaveTextContent('Individual Gradebook')
-      expect(menuItems[3]).toHaveTextContent('Gradebook History')
-
-      expect(menuItems[3]).toHaveAttribute('aria-checked', 'true')
-
-      expect(menuItems[0]).toHaveAttribute(
-        'href',
-        '/courseUrl/gradebook/change_gradebook_version?version=gradebook',
-      )
-      expect(menuItems[1]).toHaveAttribute('href', '/courseUrl/gradebook?view=learning_mastery')
-      expect(menuItems[2]).toHaveAttribute(
-        'href',
-        '/courseUrl/gradebook/change_gradebook_version?version=individual',
-      )
-      expect(menuItems[3]).toHaveAttribute('href', '/courseUrl/gradebook/history')
-    })
-
-    it('omits "Learning Mastery" when learningMasteryEnabled is false (2)', () => {
-      const {getAllByRole, getByRole} = render(
-        <GradebookMenu
-          {...defaultProps()}
-          variant="GradebookHistory"
-          learningMasteryEnabled={false}
-        />,
-      )
-      const menu = getByRole('button')
       fireEvent.click(menu)
 
       const menuItems = getAllByRole('menuitemradio')

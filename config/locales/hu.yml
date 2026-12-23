@@ -1131,10 +1131,6 @@ hu:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Beiratkozási félév azonosító"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "E-portfólió moderálása"
-      page_title: "E-portfólió moderálása"
-      title: "E-portfólió moderálása"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1499,7 +1495,6 @@ hu:
         edit_institution_email: "A felhasználók törölhetik az intézmény által hozzárendelt e-mail címűket"
         enable_alerts: "Figyelmeztetések (béta verzió)"
         enable_course_catalog: "A kurzusok kereshető listájának mutatása a root fiókban a \"Legyen a kurzus része a publikus kurzuslistának\" opció beállításával"
-        enable_eportfolios: e-portfóliók
         enable_fullstory: "Nyomon követés engedélyezése a FullStory segítségével"
         enable_google_analytics: "Nyomon követés engedélyezése a Google Analytics segítségével"
         enable_inbox_auto_response: "Bejövő automatikus válasz engedélyezése"
@@ -2208,7 +2203,6 @@ hu:
   add_recipient_by_6d95f71e: "Címzett hozzáadása"
   add_recipient_ff135ed7: "Címzett hozzáadása"
   add_remove_in_courses_d65aaee3: "Kurzusok hozzáadása / eltávolítása"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Szekciók hozzáadása, eltávolítása, átrendezése ennél a portfóliónál"
   add_requirement_357585bc: "Követelmény hozzáadása"
   add_review_2fb1590c: "Értékelés hozzáadása"
   add_role_3dc4d273: "Szerep hozzáadása"
@@ -2315,8 +2309,6 @@ hu:
   admin_view_a2f4cd5c: "Admin nézet"
   administrative_links_816228e2: "Adminisztratív hivatkozások"
   administrator_f325c186: Adminisztrátor
-  administrators_and_author_only_flagged_as_possible_42345cba: "Csak rendszergazdák és szerzők számára (lehetséges spamként megjelölve)"
-  administrators_and_author_only_marked_as_spam_184becce: "Csak rendszergazdák és szerzők számára (spamként megjelölve)"
   admins_3e1dce15: Adminisztrátorok
   admins_add_remove_26811ce5: "Adminisztrátorok - hozzáadás / eltávolítás"
   advanced_36b35b8: Haladó
@@ -2908,7 +2900,6 @@ hu:
   allows_user_to_view_the_course_statistics_button_i_f44b2c7a: "Engedélyezi a felhasználó számára a Kurzusstatisztika gomb megtekintését a Kurzusbeállításokban."
   allows_user_to_view_the_delete_this_course_button_92a4c832: "Engedélyezi a felhasználó számára a Kurzus törlése gomb megtekintését."
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Engedélyezi a felhasználónak, hogy megtekintse a Fórumok hivatkozást a Kurzusnavigációban."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Engedélyezi a felhasználó számára az ePortfolio moderálási oldalának megtekintését és az ePortfolio spam tartalmának kezelését."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Engedélyezi a felhasználónak az intézményi napló hivatkozás megtekintését a Globális Navigációban."
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: "Engedélyezi a felhasználónak, hogy megtekintse az összes hallgatói csoport csoport kezdőlapját."
   allows_user_to_view_the_new_announcement_button_in_4f1a0a2b: "Engedélyezi a felhasználó számára az Új hirdetmény gomb megtekintését a Kezdőlapon."
@@ -2933,14 +2924,9 @@ hu:
   allows_user_to_view_user_sis_ids_in_a_course_peopl_fc145ade: "Engedélyezi a felhasználó számára a felhasználói SIS-azonosítók megtekintését a kurzus Résztvevők oldalán."
   allows_user_to_weight_assignment_groups_95cb11b2: "Engedélyezi a felhasználó számára súly-hozzárendelési csoportokat."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Engedélyezi a felhasználók számára, hogy barátságos leírást adjanak az eredményekhez a tanulói és szülői nézetben a tanulói tanulási mesteri osztályzatban."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: |-
-      Engedélyezi a felhasználók számára, hogy ideiglenes beiratkozást adjanak hozzá kezdeti dátummal,
-                végdátummal és szerepkörrel.
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Engedélyezi a felhasználók számára, hogy LTI-eszközöket adjanak hozzá Conference_selection elhelyezéstípussal"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Engedélyezi a felhasználók számára a már nem használt eredmények és eredménycsoportok archiválását.\n\
       \x20       "
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Engedélyezi a felhasználók számára az ideiglenes beiratkozás törlését."
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Engedélyezi a felhasználók számára egy meglévő ideiglenes beiratkozás szerkesztését."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Segítségével a felhasználók engedélyezhetik a \"Gyorsértékelő Hallgatói csoportok szerinti szűrésének elindítása\" kurzusfunkciót a kurzusbeállításokban. Bekapcsolt állapotban a Gyorsértékelő csak azokat a hallgatókat fogja betölteni, akik az Új osztálynaplóban kiválasztott adott hallgatói csoportba tartoznak."
   allows_users_to_import_groups_in_a_course_a8b5c73e: "Engedélyezi a felhasználók számára, hogy csoportokat importáljanak egy kurzusba."
   allows_users_to_merge_multiple_accounts_together_g_e4ceeae6: "Engedélyezi a felhasználók számára több fiók egyesítését (megfelelő hitelesítő adatok birtokában)."
@@ -3503,11 +3489,6 @@ hu:
   assign_module_to_individuals_or_sections_bd638c03: "Modul hozzárendelése egyénekhez vagy szekciókhoz."
   assign_reviews_3fb2932a: "Értékelések hozzárendelése"
   assign_reviews_on_date_7e48ec50: "Értékelés hozzárendelése dátumhoz"
-  assign_temporary_enrollments_bdaaa58a: "Ideiglenes beiratkozások hozzárendelése"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Ideiglenes beiratkozások hozzárendelése ehhez: %{recipient}"
-    zero: "Ideiglenes beiratkozások hozzárendelése ehhez: %{recipient}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Ideiglenes beiratkozások hozzárendelése ehhez: %{recipient}"
   assign_this_assignment_ac3ca379: "A feladat hozzárendelése"
   assign_this_module_a4685e57: "A modul hozzárendelése"
   assign_this_quiz_e7d789f: "A kvíz hozzárendelése"
@@ -4668,7 +4649,6 @@ hu:
   bookmark_bank_46d729be: "%{bank} könyvjelzőzése"
   bookmark_service: 
     default_title: "Nincs cím"
-  bookmarks_5b5b81c9: Könyvjelzők
   boone_assignment_submission_87d53fc0: "Boone-hozzárendelés benyújtása"
   boston_students_access_report_bd285b2e: "Boston Students Access Report"
   both_discussions_create_and_discussions_moderate_a_482e4c7e: "Mind a Fórumok – létrehozása, mind a Fórumok– moderálása lehetővé teszi a felhasználó számára, hogy vitát hozzanak létre a Fórumok oldalon."
@@ -5307,7 +5287,6 @@ hu:
   canceled_5a6e0ec8: Megszakítva
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "A kísérlet megszakítása véglegesen törli a kísérlet során végrehajtott összes munkát. Szeretné folytatni és törölni a munkáját?"
   cannot_access_group_in_concluded_course_90a8db52: "Lezárult kurzushoz tartozó csoporthoz nem lehet hozzáférni."
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Nem lehet ideiglenes beiratkozást hozzáadni egy lezárt kurzushoz."
   cannot_add_role_name_name_already_in_use_a523639c: "A szerepkör neve %{name} nem adható hozzá: már használatban van"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Nem szekcióspecifikus fórumhoz nem lehet hozzáadni szekciót"
   cannot_autograde_at_this_time_a146ad9d: "Jelenleg nem lehetséges az automatikus osztályzás"
@@ -5329,7 +5308,6 @@ hu:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "A felülbírálási határidő nem módosítható zárt osztályozási időszakon belüli dátumra"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Nem lehet megváltoztatni a határidőt egy lezárt osztályzási időszakhoz tartozó dátumra"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Nem lehet megváltoztatni a határidőt, ha az egy lezárt osztályzási időszakban van"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Nem lehet ideiglenes beiratkozást létrehozni inaktív szerepkörrel"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "nem lehet létrehozni olyan megbeszélés-csoportot, ami egy lezárt kurzushoz tartozik"
   cannot_create_event_for_deleted_course_c800f310: "törölt kurzushoz nem lehet létrehozni eseményt"
   cannot_create_or_change_reservation_for_past_appoi_45870c16: "Nem lehet létrehozni vagy módosítani a múltbeli időpontra vonatkozó foglalást"
@@ -6296,7 +6274,6 @@ hu:
   configure_tool_app_3b1bb50b: "%{tool} App konfigurálása?"
   configure_toolname_app_651371be: "%{toolName} alkalmazás konfigurálása"
   confirm_6556b3a6: Jóváhagyás
-  confirm_as_spam_2f8b7105: "Megjelölés spamként"
   confirm_changes_fe60b7ff: "Változások megerősítése"
   confirm_communication_channel_81c48d08: "Kommunikációs csatorna megerősítése"
   confirm_contact_method_29d6fe4b: "Kapcsolatfelvételi mód jóváhagyása"
@@ -8331,10 +8308,8 @@ hu:
   create_a_new_domain_lookup_1830a512: "Hozzon létre egy új domain keresést"
   create_a_new_module_6f31b0fe: "Új modul létrehozása"
   create_a_new_user_for_address_7487e9c9: "Hozzon létre egy új felhasználót a következőhöz: \"%{address}\""
-  create_a_temporary_enrollment_167f05f1: "Ideiglenes beiratkozás létrehozása"
   create_account_263ec6: "Fiók létrehozása"
   create_an_ba36d171: "Hozzon létre egy"
-  create_an_eportfolio_1841e34a: "e-portfólió létrehozása"
   create_and_edit_line_items_cacad0fa: "Sorelemek létrehozása és szerkesztése"
   create_and_edit_scores_4177662c: "Pontszámok létrehozása és szerkesztése"
   create_announcement_7ebf0845: "Hirdetmény létrehozása"
@@ -8386,8 +8361,6 @@ hu:
   create_rubric_ec33ddf9: "Értékelőtábla létrehozása"
   create_slots_71dbb2f8: "Időintervallumok létrehozása"
   create_subject_86de5618: "Tárgy létrehozása"
-  create_temporary_enrollment_68eff9e8: "Ideiglenes beiratkozás létrehozása"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Ideiglenes beiratkozási párosítás létrehozása %{name} számára"
   create_theme_based_on_40651ed3: "Téma létrehozása ez alapján: "
   create_users_view: 
     required: "Kérjük, írjon be e-mail címeket"
@@ -8449,7 +8422,6 @@ hu:
     copy_course: "Kurzus másolása"
     developer_keys: "Fejlesztői kulcsok"
     discussions: Fórumok
-    eportfolio_welcome: "Üdvözöljük az e-portfóliójában"
     error_reports: Hibajelentések
     files: Fájlok
     grades: Értékelések
@@ -8988,7 +8960,6 @@ hu:
       A beadott fájl törlését tipikusan akkor kell megtenni, ha a beadás nem megfelelő vagy privát anyag
       
       Ez egy visszafordíthatatlan művelet. Biztos benne, hogy törölni akarja ezt a fájlt? %{file}
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "A felhasználó törlésével az összes ePortfoliója is megsemmisül. Ehelyett az ePorfolió láthatósága beállítható spamként, vagy biztonságosként. "
   deleting_assignment_22d5851d: "feladat törlése"
   deleting_custom_status_statusname_5bd7dfa9: "Egyéni állapot törlése %{statusName}"
   deleting_e2bd8cc9: Törlés...
@@ -10134,7 +10105,6 @@ hu:
     low_score: "Legalacsonyabb pontszám "
   enhances_the_color_contrast_of_text_buttons_etc_88e22e61: "Növeli a szöveg, a gombok stb. színkontrasztját."
   enroll_in_subject_9c1f1c18: "Jelentkezzen a Tárgyba"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} ideiglenes beiratkozásokat fog kapni %{user}-től."
   enrolled_a6a517cd: Beiratkozott
   enrolled_as_272da3b9: "Beiratkozott mint"
   enrolled_as_enrollment_type_a008e44a: "Regisztrálva: %{enrollment_type}"
@@ -10233,13 +10203,10 @@ hu:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Adja meg azokat a területeket vagy témákat, amelyekre az összefoglalót összpontosítani szeretné"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Adja meg azt a dátumot, amire ugrani szeretne"
   enter_the_description_91ececc1: "Írja be a leírást"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Adja meg annak a felhasználónak az e-mail címét, akit ideiglenesen regisztrálni szeretne."
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Adja meg a hozzáadni kívánt felhasználók e-mail címét, vesszővel vagy sortöréssel elválasztva"
   enter_the_grade_41d5c97d: "Adja meg az osztályzatot"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Adja meg annak a felhasználónak a bejelentkezési azonosítóját, akit ideiglenesen be szeretne jegyezni."
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Adja meg a hozzáadni kívánt felhasználók bejelentkezési azonosítóit, vesszővel vagy sortöréssel elválasztva"
   enter_the_name_c86bd140: "Adja meg a nevet"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Adja meg annak a felhasználónak a SIS-azonosítóját, akit ideiglenesen be szeretne jegyezni."
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Adja meg a hozzáadni kívánt felhasználók SIS-azonosítóit, vesszővel vagy sortöréssel elválasztva"
   enter_url_e8bb8a33: "URL megadása"
   enter_web_url_483c2cbb: "Web URL megadása"
@@ -10252,252 +10219,6 @@ hu:
   entity_entity_id_not_found_in_federation_name_meta_e622124: "A következő entitás nem található %{federation_name} metaadatai között: %{entity_id}"
   entrance_exam_assessment_results_report_943c4732: "Felvételi vizsga értékelési eredmények jelentése"
   env_settings_1131f267: "%{env} Beállítások"
-  eportfolio: 
-    buttons: 
-      done_editing: "A szerkesztés kész"
-      manage_sections: "Szekciók kezelése"
-    confirm_delete_message: "Biztos benne, hogy törli az üzenetet?"
-    confirm_delete_page: "Biztos benne, hogy törli az oldalt és minden tartalmát?"
-    confirm_delete_section: "Biztos benne, hogy törli a szekciót és minden oldalát?"
-    default_description: "Íme a beadandóm a/az %{assignment} feladathoz a következő kurzusban: %{course}."
-    eportfolio_settings: E-portfólió-beállítások
-    errors: 
-      compiling: "Hiba történt az e-portfóliójának összeállítása közben. Kérjük, egy kis idő múlva próbálja újra. "
-      missing_file: "Kérjük, válasszon ki egy fájlt"
-      name_required: "A név megadása kötelező"
-      name_too_long: "A név túl hosszú"
-      section_name_invalid: "A szekciónév helytelen"
-      section_name_too_long: "A szekció neve túl hosszú"
-      upload_failed: "Sikertelen feltöltés."
-    first_category: Kezdőlap
-    first_entry: 
-      content: "Még semmi nem lett beírva"
-      title: Üdvözlet
-    titles: 
-      add_submission: "Oldal hozzáadása a leadáshoz "
-      download_eportfolio: "E-portfólió letöltése"
-      section_list: "Ragadja meg a sorrend módosításához, kattintson a szerkesztéshez"
-  eportfolio_3c009f9c: Eportfolio
-  eportfolio_categories: 
-    default_name: "Új oldal"
-    errors: 
-      missing_page: "Az az oldal nem található"
-  eportfolio_category: 
-    default_section: "Szekció neve"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Nem található"
-    notices: 
-      missing_page: "Az az oldal nem található"
-  eportfolio_entry: 
-    atom_author: E-portfólió-bejegyzés
-    click_through: "Kattintson az oldal tartalmának megtekintéséhez"
-    default_content: "Nincs még tartalom hozzáadva "
-    default_name: "Oldal neve"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "E-portfólió moderálása"
-  eportfolio_moderation_feb0ffd3: "ePortfolio moderáció"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Eportfolio riport"
-  eportfolio_settings_75ba1f9a: E-portfólió-beállítások
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Kép/fájl feltöltése"
-        html: "HTML/beágyazott tartalom"
-        rich_text: "Formázott szövegtartalom"
-        submission: Beadandók
-    crumb: E-portfóliók
-    edit_link_text: "%{edit_icon} Oldal szerkesztése"
-    eportfolio: 
-      entry_count: 
-        one: "*1* oldal"
-        other: "*%{count}* oldal"
-      updated_at: "utoljára frissítve %{updated_at}"
-    help_link_text: "%{help_icon} Hogyan tudok...?"
-    manage_pages_link_text: "Oldalak szervezése/kezelése"
-    manage_sections_link_text: "Szekciók szervezése"
-    notices: 
-      created: "Az e-portfólió sikeresen létrehozva"
-      deleted: "Az e-portfólió sikeresen törölve"
-      updated: "Az e-portfólió sikeresen frissítve"
-      zipping: "A fájl tömörítése még folyamatban van..."
-    page_list: 
-      buttons: 
-        done_editing: "A szerkesztés kész"
-      headers: 
-        page_list: "Oldalak ehhez a szekcióhoz"
-      links: 
-        add_page: "Másik oldal hozzáadása"
-      titles: 
-        manage_pages: "Adjon hozzá, távolítson el vagy rendezze át az oldalakat ebben a szekcióban"
-    page_section: 
-      links: 
-        download_attachment: "Kattintson ide a következő letöltéséhez: *%{attachment}*"
-      rich_text: 
-        default_content: "Még semmi nincs beírva"
-      section_types: 
-        attachment: "Kép/fájl feltöltése"
-        html: "HTML/beágyazott tartalom"
-        rich_text: "Formázott szövegtartalom"
-        submission: Beadandók
-      titles: 
-        delete_section: "Szekció törlése"
-        move_section: "Ragadja meg a szekciók sorrendjének megváltoztatásához"
-    page_section_static: 
-      headers: 
-        submission: "Hallgatói beadás a következő feladathoz: %{assignment} ekkor: %{created_date}"
-      links: 
-        download_attachment: "Kattintson ide a letöltéshez *%{attachment}*"
-        submission_url: "A feladathoz leadott URL megtekintése "
-      not_rendered: "Itt volt egy beadott munka, de most nem található, vagy a fájl típusa nincs támogatva exportáláshoz. "
-      rich_text: 
-        default_content: "Még semmi nincs beírva"
-    show: 
-      add_submission: "Ha a beadáshoz új oldalt kíván létrehozni, válasszon egy szekciót és írja be az új oldal nevét. "
-      attachment_count: 
-        one: "1 melléklet"
-        other: "%{count} melléklet"
-      buttons: 
-        add_comment: "Megjegyzés hozzáadása"
-        add_page: "Oldal hozzáadása"
-        delete: "E-portfólió törlése"
-        keep_editing: "Szerkesztés folytatása"
-        preview: Előnézet
-        save_page: "Oldal mentése"
-        select_submission: "Beadandó kiválasztása"
-        update_eportfolio: "e-portfólió frissítése"
-        upload_file: "Fájl kiválasztása/feltöltése"
-      current_pages: "Aktuális oldalak"
-      delete_confirm: 
-        one: "Jelenleg 1 oldalt tartalmaz ez az ePortfólió. Biztos benne, hogy törli az egész ePortfóliót?"
-        other: "Jelenleg %{count} oldalt tartalmaz ez az e-portfólió. Biztos benne, hogy törli az egész e-portfóliót?"
-      headers: 
-        add_content: "Tartalom hozzáadása "
-        export_progress: "E-portfólió anyagok összegyűjtése. Ha sok fájl található az e-portfóliójában, akkor ez a művelet el fog tartani egy ideig..."
-        private_eportfolio: "Az Ön e-portfóliója privát"
-        public_eportfolio: "Az Ön e-portfóliója publikus"
-        recent_submissions: "Nemrég beküldött beadandók"
-        welcome: "Üdvözöljük a saját e-portfóliójában"
-      headings: 
-        page_comments: "Az oldallal kapcsolatos megjegyzések"
-      labels: 
-        add_comment: "Új megjegyzés hozzáadása"
-        allow_comments: "Hozzászólások engedélyezése ezen az oldalon"
-        choose_submission: "Válasszon ki egy beadandót, amit beágyaz az oldalba"
-        eportfolio_name: "Az e-portfólió neve"
-        file_select: "Válasszon ki azt a fájlt, amit az oldalba szeretne beilleszteni"
-        file_upload: "Vagy új fájl feltöltése"
-        html_content: "Másolja és illessze be a HTML kódját az alábbi dobozba"
-        loading_submission: "Beadás töltése"
-        make_public: "Tegye nyilvánossá "
-        page_name: "Oldal neve"
-        section: Szekció
-        show_comments: "Megjegyzések nyilvánossá tétele"
-        uploading_file: Feltöltés
-      links: 
-        back: "Vissza a portfólió-vezérlőpulthoz"
-        choose_submission: Beadandók
-        delete: "E-portfólió törlése"
-        download_eportfolio: "E-portfólió tartalmának letöltése zip fájlként"
-        download_file: "Kattintson ide a %{filename} fájl letöltéséhez"
-        file_uload: "Kép/fájl feltöltése"
-        html_content: "HTML/beágyazott tartalom"
-        portfolio: "Ugrás az aktuális e-portfólióra"
-        rich_content: "Formázott szövegtartalom"
-        share: "Másolja le és ossza meg ezt a hivatkozást, ha hozzáférést  kíván adni másoknak az Ön személyes e-portfóliójához:"
-        view_original: "Eredeti fájl megtekintése"
-        wizard: "Varázsló elindítása"
-      login_required: "A megjegyzések hozzáadásához Önnek *be kell jelentkeznie* erre az oldalra!"
-      new_section: "Új szekció"
-      no_comments: "Nincsenek megjegyzések"
-      no_files: "Nincs fájl feltöltve"
-      no_submissions: "Nem található beküldött beadandó"
-      private_comments: "Az oldalhoz fűzött megjegyzéseket jelenleg csak Ön láthatja. Ha szeretné, nyilvánossá teheti a megjegyzéseket, a *beállítások megváltoztatásával*."
-      private_eportfolio: "Ez azt jelenti, hogy nem lehet sem megtalálni, sem megtekinteni jogosultság nélkül. Ön megtekintheti, hiszen az Ön portfóliója, de ha engedélyezni szeretné bárki másnak a megtekintést, akkor le kell másolnia és meg kell osztania a következő speciális hivatkozást, amellyel hozzáférhetnek a portfóliójához:"
-      public_eportfolio: "Ez azt jelenti, hogy bárki, aki tudja az e-portfóliójának a címét, megtekintheti azt. Priváttá teheti a portfólióját a *portfólióbeállítások megváltoztatásánál*."
-      recent_submissions: "Kattintson bármely beadandójára ahhoz, hogy hozzáadja azt egy új oldalhoz az e-portfóliójában"
-      titles: 
-        already_used: "Ez a beadandó már hozzá lett adva az Ön portfóliójához"
-        feed: "e-portfólió Atom hírfolyam"
-        view_submission: "Beadandó megtekintése"
-      welcome: "Ha először jár itt, javasolt a varázsló használata, ami bemutatja a kezdeti lépéseket. Egyéb esetben gyorsan bővítheti portfólióját a közelmúltban beküldött beadandóival,  vagy egyenesen a portfólióba ugorhat."
-      write_only_comments: "A megjegyzések ezen az oldalon privátak. Tehet megjegyzéseket, de csak a portfólió tulajdonosa fogja látni őket."
-    show_me: megjelenítés
-    static_page: 
-      created_with_canvas: "Canvassal létrehozva "
-      headers: 
-        page_comments: "Az oldal megjegyzései"
-      links: 
-        skip_navigation: "Navigáció átugrása "
-      logo: logó
-    title: "%{portfolio_name} hírfolyam"
-    titles: 
-      feed: "e-portfólió Atom hírfolyam"
-    user_index: 
-      buttons: 
-        add_eportfolio: "e-portfólió létrehozása"
-      defaults: 
-        eportfolio_name: "Saját portfólió"
-      headers: 
-        add_eportfolio: "e-portfólió létrehozása"
-        eportfolios: E-portfóliók
-        my_eportfolios: "e-portfólióim "
-        what: "Mi az az e-portfólió? "
-      labels: 
-        eportfolio_name: "Az e-portfólió neve"
-        make_public: "Tegye nyilvánossá"
-      links: 
-        create: "e-portfólió létrehozása"
-      page_title: e-portfólióim
-      what: 
-        details1: |-
-            Az e-portfóliók lehetőséget nyújtanak arra, hogy megjelenítse és megbeszélje a legjelentősebb
-            munkáit és élményeit, amelyek Önnel történnek a tanulási folyamata során. Az e-portfólióval  a következőket teheti:
-            
-            * Megjelenítheti azokat a tudományos dolgozatokat, amelyekre
-            büszke és szeretné, hogy ne csak az oktatója lássa őket
-            * Beszélgethet a munkáiról és gondolatairól, melyet az órára beadott megoldásaira fordított
-            * Áttekintést adhat a tanulási tapasztalatai egészéről
-            * Megoszthatja a munkáját a barátokkal, jövőbeli munkáltatokkal, stb.
-            
-            Az e-portfóliók lehetnek publikusak, hogy bárki megtekinthesse őket, vagy lehetnek privátak is, hogy csak azok tekinthessék meg, akiknek Ön engedélyezi, hogy megtekinthessék. Ezt a beállítást bármikor módosíthatja.
-            
-            Készen áll az indulásra? Kattintson a gombra!
-    wizard_box: 
-      finish: 
-        body: "Készen áll az indulásra? Bármikor, bármelyik oldalról  visszatérhet ehhez a varázslóhoz, ha az ott látható \"%{help_link_text}\" hivatkozásra kattint."
-      headers: 
-        finish: "Csináljuk meg!"
-        getting_started: "Vágjunk bele!"
-        instructions: "e-portfólió használata"
-        introduction: Bevezetés
-        page_content: "Oldal tartalom"
-        pages: Szekcióoldalak
-        sections: Portfóliószekciók
-        settings: E-portfólió-beállítások
-        submissions: "Beadandó hozzáadása"
-      introduction: 
-        body: "Egy e-portfólió a munkájának bemutatására ad lehetőséget. Szekciókból és oldalakból áll. A szekciók listája az ablak bal oldalán van (%{showme1}). Minden egyes szekció több oldalt is tartalmazhat, melyek az ablak jobb oldalán látszanak (%{showme2})."
-      links: 
-        portfolio: "Portfólió megtekintése"
-      page_content: 
-        body1: "A tartalom, amit egy oldalon lát ugyanaz a tartalom amit egy látogató is látni fog. Ahhoz, hogy szerkessze ezt a tartalmat, kattintson a \"%{edit_link_text}\" hivatkozásra (%{showme}) és az oldal átvált szerkesztőmódba."
-        body2: "Most Ön épp szerkeszt! Nevezze át az oldalt vagy változtassa meg a megjegyzési opciókat (%{showme1}), ha szeretné. Elmentheti, megtekintheti mentés nélkül vagy eldobhatja a változtatásait bármikor a jobboldali gombra kattintva (%{showme2})."
-        body3: "A tartalom alszekciókra van bontva, melyek közül mindegyiknek van egy pontozott szegélye. Törölhet egy alszekciót vagy szerkesztheti annak tartalmát az az alszekció jobb felső sarkában lévő %{edit_icon} vagy %{delete_icon} ikonra való kattintással."
-        body4: "Új alszekciók hozzáadásához keresse meg és kattintson annak a tartalomnak a típusára, amelyet hozzá kíván adni az opciók listájában az oldal jobb oldalán (%{showme})."
-      pages: 
-        body1: "A szekciók több oldalt is tartalmaznak. A jelenlegi szekció oldalainak listáját az ablak jobb oldalán láthatja (%{showme1}). Az oldalak rendezéséhez vagy új oldal hozzáadásához kattintson a \"%{manage_pages}\" hivatkozásra (%{showme2})."
-        body2: "Átnevezhet bármely oldalt úgy, hogy rákattint a megjelenő %{edit_icon} ikonra, törölhet oldalt úgy, hogy rányom a %{delete_icon} ikonra, vagy átrendezheti az oldalak sorrendjét úgy, hogy rájuk kattint és megragadja őket."
-      sections: 
-        body1: "A szekciók listája az ablak bal oldalán helyezkedik el (%{showme1}). Minden egyes szekcióban több oldal is lehet. A szekciók rendezéséhez vagy új hozzáadásához kattintson a  \"%{manage_sections}\" hivatkozásra (%{showme2})."
-        body2: "Bármely szekciót átnevezheti úgy, hogy rákattint a megjelenő %{edit_icon} ikonra, átrendezheti a szekciókat úgy, hogy rákattint és megragadja őket, vagy törölhet szekciókat, ha a %{delete_icon} ikonra kattint."
-      settings: 
-        body: "e-portfóliójának beállításait az  \"e-portfólió beállításai\" linkre kattintva módosíthatja: (%{showme}). Portfólióját átnevezheti, és beállíthatja, hogy publikus legyen-e. A nem publikus portfóliók csak azok számára láthatóak, akiknek Ön hozzáférést biztosít.  "
-      submissions: 
-        body1: "Észrevehette, hogy ennek az oldalnak az alján egy lista található a legutóbbi beadandóiról (%{showme}). Erről az oldalról gyorsan hozzá tud adni beadandókat a portfóliójához. Csak kattintson a kívánt beadandóra, amelyet követően megjelenik egy egyszerű párbeszédablak."
-        body2: "Kiváló! Ahhoz, hogy befejezze a beadandó hozzáadását, ki kell választania, melyik szekcióhoz szeretné hozzáadni azt, valamint adnia kell egy nevet az oldalnak. Miután rányomott az \"Oldal hozzáadásá\"-ra, el fog jutni egy új oldalra, amelynek tulajdonságait még részletesebben szerkesztheti, ha szeretné."
-  eportfolios_f6dc4579: e-portfóliók
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "ePub exportálás"
   epub_exports_3822c3f8: "ePub Exportok"
@@ -10936,9 +10657,6 @@ hu:
   failed_to_create_domain_lookup_4d40fa17: "Nem sikerült létrehozni a tartománykeresést"
   failed_to_create_internal_setting_f60fb462: "Nem sikerült létrehozni a belső beállítást"
   failed_to_create_new_role_e336e461: "Nem sikerült létrehozni az új szerepet"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Nem sikerült létrehozni az ideiglenes beiratkozási párosítást"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Ismeretlen hiba miatt nem sikerült létrehozni az ideiglenes beiratkozási párosítást."
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Nem sikerült létrehozni az ideiglenes beiratkozást, kérjük, próbálja meg később újra."
   failed_to_create_webhook_b766cf5c: "Webhook létrehozása sikertelen."
   failed_to_delete_auth_tokens_on_canvas_side_1d871f46: "Nem sikerült törölni a hitelesítési tokeneket a Canvas oldalán"
   failed_to_delete_auth_tokens_on_catalog_side_54aa9a8c: "Nem sikerült törölni a hitelesítési tokenek katalógus oldalán"
@@ -10949,8 +10667,6 @@ hu:
   failed_to_delete_name_4abd2ed5: "Nem sikerült ezt törölni %{name}."
   failed_to_delete_role_label_27959de3: "Nem sikerült törölni a szerepet %{label}"
   failed_to_delete_selected_pages_26fa87db: "Nem sikerült törölni a kiválasztott oldalakat"
-  failed_to_delete_temporary_enrollment_a448a32a: "Nem sikerült törölni az ideiglenes beiratkozást"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Ismeretlen hiba miatt nem sikerült törölni az ideiglenes beiratkozást"
   failed_to_delete_to_do_64edff49: "Nem sikerült a tennivaló törlése"
   failed_to_execute_search_e1557799: "A keresés végrehajtása sikertelen:"
   failed_to_export_blueprint_course_settings_1ced8c6: "Nem sikerült exportálni a blueprint kurzus beállításait"
@@ -10958,10 +10674,7 @@ hu:
   failed_to_export_course_paces_e17583ba: "Nem sikerült exportálni a kurzus ütemét"
   failed_to_fetch_content_for_import_a042cc27: "Nem sikerült lekérni az importálandó tartalmat."
   failed_to_fetch_migration_issues_data_a896da98: "Nem sikerült lekérni a migrációs problémák adatait."
-  failed_to_fetch_temporary_enrollment_data_9422003: "Nem sikerült lekérni az ideiglenes beiratkozási adatokat"
   failed_to_get_new_activity_17e7ec7c: "Nem sikerült új tevékenységet szerezni"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Nem sikerült ideiglenes beiratkozásokat szerezni a szolgáltató számára"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Nem sikerült ideiglenes beiratkozást kapnia a címzettnek"
   failed_to_ignore_assignment_46565fa3: "Nem sikerült figyelmen kívül hagyni a hozzárendelést"
   failed_to_import_media_objects_4c1fcb4f: "Médiaobjektumok importálása sikertelen"
   failed_to_import_some_lti_resource_links_ab124c3f: "Nem sikerült importálni néhány LTI-erőforrás hivatkozást"
@@ -11001,8 +10714,6 @@ hu:
   failed_to_remove_the_image_please_try_again_bd3ca65d: "Nem sikerült eltávolítani a képet, próbálkozzon újra."
   failed_to_remove_user_7ce5e427: "Nem sikerült eltávolítani a felhasználót"
   failed_to_report_the_image_please_try_again_92398b47: "Nem sikerült bejelenteni a képet, próbálja újra."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Ismeretlen hiba miatt nem sikerült lekérni az ideiglenes beiratkozási párosítást."
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Nem sikerült lekérni az ideiglenes beiratkozási párosítást"
   failed_to_save_changes_errors_6920f334: "Nem sikerült menteni a változtatásokat: %{errors}%"
   failed_to_save_dashboard_selection_32e71c72: "Nem sikerült menteni a vezérlőpult kiválasztását"
   failed_to_save_please_try_again_later_bb7070fb: "A mentés sikertelen, kérjük, próbálja újra később"
@@ -11258,8 +10969,6 @@ hu:
       bookmark_search: "Könyvjelző keresése: %{service_name}"
   find_8d605019: Keresés
   find_a_course_94301b4d: "Kurzus keresése"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Az ideiglenes beiratkozások címzettjének keresése"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "%{name} ideiglenes beiratkozások címzettjének keresése"
   find_an_existing_grading_scheme_d836ea: "Létező osztályzási rendszer megkeresése"
   find_an_outcome_919328e6: "Tanulási eredmény keresése"
   find_and_replace_rce_plugin_23b67e6c: "RCE Plugin keresése és cseréje"
@@ -11300,7 +11009,6 @@ hu:
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: |-
       Javítja a hiányzó szabályzat alkalmazóját, hogy minden egyes hiányzónak jelölt beadványhoz beillessze a
                 rekordokat az Osztályzási előzményekbe.
-  flagged_as_possible_spam_ebbc4683: "Lehetséges spamként megjelölve"
   flags_ce30e8e3: Zászlók
   flags_tab_updates_c4c209f1: "A zászlók fül frissítései"
   flash_6afbf65a: Flash
@@ -14480,9 +14188,6 @@ hu:
   manage_students_for_the_course_3b1bc4f0: "A kurzus hallgatóinak kezelése"
   manage_subject_coursecontext_2328e1ff: "%{courseContext}tárgy kezelése"
   manage_subject_f9835769: "Tárgy kezelése"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Ideiglenes beiratkozási szolgáltatók kezelése %{name} számára"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Ideiglenes beiratkozási címzettek kezelése %{name} számára"
-  manage_temporary_enrollments_4c4f21ef: "Ideiglenes beiratkozások kezelése"
   manage_update_23de23a1: "Frissítés kezelése"
   manage_update_for_toolname_f8e3b2fb: "Frissítés kezelése ehhez: %{toolName}"
   manage_usage_rights_c5a8c216: "Felhasználói jogosultságok kezelése"
@@ -14515,18 +14220,12 @@ hu:
   mark_as_important_date_and_show_on_homeroom_sideba_1bc818ad: "Jelölje meg fontos dátumként, és jelenítse meg az Osztályfőnöki kurzus oldalsávján."
   mark_as_read_47ec83dd: "Megjelölés olvasottként"
   mark_as_read_e7de2ce3: "Megjelölés olvasottként"
-  mark_as_safe_c01fea35: "Biztonságosnként jelölés"
-  mark_as_spam_9c613d87: "Spamként jelölés"
   mark_as_unread_4a413c41: "Megjelölés olvasatlanként"
   mark_as_unread_4ded3977: "Megjelölés olvasatlanként"
   mark_done_9d81bcd9: "Megjelölés befejezettként"
   mark_post_as_read_fe0456b4: "Bejegyzés megjelölése olvasottként"
   mark_thread_as_read_41c1bcb3: "Szál olvasottként való megjelölése"
   mark_thread_as_unread_bc3d7a4: "Szál olvasatlanként való megjelölése"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "„Biztonságosnak jelölt”: A rendszergazda átnézte ezt az ePortfóliót, és biztonságosnak jelölte. Az eredeti célközönség számára látható."
-  marked_as_safe_f7f953df: "Biztonságosnak jelölt"
-  marked_as_spam_ab87846d: "Spamként megjelölt"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Spamként megjelölt': A rendszergazda átnézte ezt az ePortfóliót, és spamként jelölte meg. Csak az eredeti szerző és az adminisztrátorok számára látható."
   marked_done_9fd646f: "Megjelölve elkészültként"
   marked_incomplete_1bfc7235: "Hiányosnak jelölve"
   master_lock_590266b6: "Master Lock"
@@ -16870,7 +16569,6 @@ hu:
   name_is_currently_status_9065c996: "*név* jelenleg **státusz** státuszú."
   name_is_locked_click_to_unlock_7aad9928: "%{name}zárolva. Kattintson a zárolás feloldásához."
   name_is_locked_click_to_unlock_bbebf03e: "%{name}zárolva. Kattintson a zárolás feloldásához."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} készen áll az ideiglenes beiratkozások kiosztására."
   name_is_required_4341f774: "A név kötelező"
   name_is_required_ba379522: "A név megadása kötelező"
   name_is_too_long_48daa8db: "A név túl hosszú"
@@ -16914,8 +16612,6 @@ hu:
   near_mastery_f25174a4: "Közel a jártassági szinthez"
   need_a_canvas_account_221d18ed: "Szüksége van egy Canvas-fiókra? "
   needs_grading_9143d47c: "Értékelésre vár"
-  needs_review_flagged_as_possible_spam_233657fb: "Felülvizsgálatra szorul:: lehetséges spamként megjelölve"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Felülvizsgálatra szorul: lehetséges spamként megjelölve': Az Instructure rendszerei ezt az ePortfóliót lehetséges spamként azonosították, és rendszergazdai felülvizsgálatra szorul. Csak az eredeti szerző és az adminisztrátorok számára látható."
   negative_points_fda45730: "Negatív pontok"
   netherlands_31_63e4f1b9: "Hollandia (+31)"
   never_1ed1244d: soha
@@ -17863,8 +17559,6 @@ hu:
   only_csv_files_are_supported_e1ad5270: "Csak a CSV fájlok támogatottak."
   only_graders_can_like_fe2a2f09: "Csak az értékelők lájkolhatnak"
   only_impact_if_enrollments_selected_676f3bf8: "(Csak a beiratkozások kiválasztása esetén)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Csak a beiratkozással nem rendelkező felhasználók ePortfólióit tartalmazza."
-  only_include_eportfolios_that_have_been_removed_da40532c: "Csak az eltávolított ePortfóliókat tartalmazza"
   only_most_recent_grading_period_shown_f1ad6458: "*Csak a legutóbbi értékelési periódus látható."
   only_needed_if_enrollments_selected_ee620ce3: "Csak akkor szükséges, ha a beiratkozások kiválasztásra kerültek"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "csak az ObserverEnrollmentsnek lehet associated_user_id azonosítója"
@@ -17875,7 +17569,6 @@ hu:
   only_tid_oid_or_sub_are_supported_with_the_microso_fae17484: "Csak a \"tid+oid\" vagy a \"sub\" támogatott a \"microsoft\" bérlővel."
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "A \"microsoft\" bérlővel csak a \"tid+oid\", \"sub\", vagy \"oid\" támogatott."
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Csak lejárt határidejű, nem osztályzott elemek"
-  only_users_with_no_enrollments_c636e6f9: "Csak a beiratkozással nem rendelkező felhasználók"
   oops_something_went_wrong_importing_name_d382cac1: "Hoppá! Valamilyen hiba történt a \"%{name}\" importálásakor."
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Hoppá! Valamilyen hiba történt a \"%{originalAssignmentName}\" klónozásakor."
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Hoppá! Valamilyen hiba történt a \"%{original_assignment_name}\" klónozásakor."
@@ -18217,11 +17910,6 @@ hu:
   package_error: "Hiba történt a csomag azonosításakor: %{error}"
   package_export_from_d6e2b073: "Csomag exportálása innen"
   page_50c4823d: Oldal
-  page_comment: 
-    default_user_name: Névtelen
-  page_comments: 
-    errors: 
-      create_failed: "Megjegyzés hozzáadása sikertelen"
   page_itemtitle_9396198f: "Oldal, %{itemTitle}"
   page_menu_2f8bee0: Oldalmenü
   page_name_21defa75: "Oldal neve"
@@ -18481,9 +18169,6 @@ hu:
     send_messages: "Üzenetek küldése egyénileg a kurzusrésztvevőknek"
     send_messages_all: "Üzenetek küldése az egész osztálynak"
     share_banks_with_subaccounts: "Item bankok megosztása alfiókokkal"
-    temporary_enrollments_add: "Ideiglenes beiratkozások hozzáadása"
-    temporary_enrollments_delete: "Ideiglenes beiratkozások törlése"
-    temporary_enrollments_edit: "Ideiglenes beiratkozások szerkesztése"
     undelete_courses: "Kurzusok törlésének visszavonása"
     view_all_grades: "Összes értékelés megtekintése"
     view_course_changes: "Kurzus módosítási előzményeinek megtekintése"
@@ -19109,25 +18794,6 @@ hu:
   pointspossible_pts_624a6733: "%{pointsPossible} pont"
   poland_48_e77cc14d: "Lengyelország (+48)"
   polish_4cf2ecaf: Lengyel
-  poll_sessions_516c4c26: "Felmérés ülések"
-  pollchoices_f1cd038c: PollChoices
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Kurzus megadása kötelező!"
-      validations: 
-        section_belongs_to_course: "Az a kurzusszekció nem tartozik létező kurzushoz."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Ez a választási lehetőség nem része a létező felmérésnek."
-        poll_is_published: "Ez a felmérési szakasz nincs megnyitva a feltöltéshez."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "szavazásonként csak egy választást küldhet el."
-  polls_d8096fb7: Kérdőívek
-  pollsubmissions_ce0ef4d: PollSubmissions
   poor_1150a0f8: Gyenge
   poor_score_715306e2: "Gyenge pontszám"
   port_75f69d1: Port
@@ -21633,9 +21299,6 @@ hu:
       send_messages_all: "Üzenetek küldése az egész osztálynak"
       share_banks_with_subaccounts: "Item bankok megosztása alfiókokkal"
       suspend_accounts: "Fiókok felfüggesztése"
-      temporary_enrollments_add: "Ideiglenes beiratkozások hozzáadása"
-      temporary_enrollments_delete: "Ideiglenes beiratkozások törlése"
-      temporary_enrollments_edit: "Ideiglenes beiratkozások szerkesztése"
       undelete_courses: "Kurzusok törlésének visszavonása"
       view_all_grades: "Összes értékelés megtekintése"
       view_analytics: "Analitika - oldalak megtekintése"
@@ -23366,8 +23029,6 @@ hu:
   show_only_disabled_calendars_cb8e2bdc: "Csak a letiltott naptárak megjelenítése"
   show_only_enabled_calendars_8caef0df: "Csak engedélyezett naptárak megjelenítése"
   show_only_public_courses_517ad255: "Csak a publikus kurzusok megjelenítése"
-  show_only_temporary_enrollment_providers_f25e70b9: "Csak ideiglenes beiratkozási szolgáltatók megjelenítése"
-  show_only_temporary_enrollment_recipients_620b3174: "Csak az ideiglenes beiratkozás kedvezményezettjeinek megjelenítése"
   show_outcomes_statistics_3c2b34eb: "Tanulási eredmény statisztikák megjelenítése"
   show_params_3401895b: "paraméterek megjelenítése"
   show_quartiles_for_grades_and_use_them_for_box_and_e9be0a23: "Mutassa meg az osztályzatok kvartiliseit, és használja őket a doboz és a whiskerek számára."
@@ -24481,7 +24142,6 @@ hu:
     conferences: Konferenciák
     course_paces: "Kurzus ütemezése"
     discussions: Fórumok
-    eportfolios: e-portfóliók
     files: Fájlok
     grades: Értékelések
     groups: Csoportok
@@ -24555,16 +24215,7 @@ hu:
   template_account_is_not_a_template_account_d80200ae: "A sablonfiók nem sablonfiók"
   template_account_not_found_7144542c: "Sablon fiók nem található"
   templates_4ca13d07: Sablonok
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: " Egy felhasználó ideiglenes beiratkozása egy kurzusra. "
   temporary_9c54e959: "Ideiglenes:"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Ideiglenes beiratkozás %{enrollmentType} %{userName} számára"
-  temporary_enrollment_option_links_eb9b8b2e: "Ideiglenes beiratkozási lehetőség linkjei"
-  temporary_enrollment_pairings_56f35f5c: "Ideiglenes beiratkozási párosítások"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Az ideiglenes beiratkozás sikeresen létrejött."
-  temporary_enrollments_add_373181b7: "Ideiglenes beiratkozások - hozzáadás"
-  temporary_enrollments_delete_52ffaae4: "Ideiglenes beiratkozások - törlés"
-  temporary_enrollments_edit_67c01325: "Ideiglenes beiratkozások - szerkesztés"
-  temporary_enrollments_f0937c5a: "Ideiglenes beiratkozások"
   tenant_d2a41f78: Bérlő
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: " A bérlő hiányzik vagy a szinkronizálás letiltva. "
   tenant_name_e174f404: "Bérlő neve"
@@ -24997,9 +24648,6 @@ hu:
       A Szinkronizálás a SIS-szel beállítást nem lehetett engedélyezni a "%{assignment_name}"
                                     feladathoz, amelynek nincs esedékességi dátuma.
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: " A csapatot nem lehetett létrehozni, mivel a Microsoft-csoportnak nincsenek tulajdonosai. Ez időszakos hiba lehet: próbálkozzon újra a szinkronizálással, és ha a probléma továbbra is fennáll, lépjen kapcsolatba az ügyfélszolgálattal."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: |-
-      Az ideiglenesen beiratkozott felhasználó csak az ideiglenes beiratkozáskor kiválasztott kezdő és
-                befejező dátum között tekintheti meg a kurzust, és vehet részt benne.
   the_term_for_export_data_5aad7a0a: "Az exportadatok féléve"
   the_term_for_grade_export_data_d55a6be7: "A félév az osztályzat exportálásához"
   the_term_id_to_report_on_4479d2fc: "A félév id a jelentéshez"
@@ -25260,12 +24908,6 @@ hu:
   this_email_address_is_unconfirmed_f0fc8c6e: "Ez az e-mail cím nincs megerősítve"
   this_enables_users_to_generate_and_download_course_4c69c531: "Engedélyezi a felhasználók számára a kurzus ePub generálását és letöltését."
   this_environment_is_currently_being_updated_with_a_235f1875: "Ez a környezet éppen frissül a legutolsó gyártói adatokkal. Kérjük, nézzen vissza később!"
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: " Ezt az ePortfóliót spamként jelölték meg. "
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: " Ezt az ePortfóliót lehetséges spamként azonosították. Jelenleg csak az adminisztrátorok és a szerző\n\
-      \x20         számára látható. Ha biztos benne, hogy ez a tartalom nem spam, akkor jelölje biztonságosnak. Ellenkező esetben\n\
-      \x20         megerősítheti, hogy spam."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: " Ez az ePortfólió spamként lett azonosítva, és csak Ön számára látható. "
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: " Ezt az ePortfóliót spamként azonosították. "
   this_event_b437db90: "Ez az esemény"
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: |-
       Ez a funkció hozzáadja az osztályozási időszakok kezdő, befejező és záró dátumát az osztályozási időszak
@@ -25451,10 +25093,6 @@ hu:
       \x20                       "
   this_report_gets_the_submissions_for_courses_d83bb449: "Ez a jelentés megkapja a kurzusokra vonatkozó beadandókat."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: " Ez a jelentés az intézmény rendelkezésére álló összes fejlesztői kulcs listáját tartalmazza. "
-  this_report_provides_all_active_eportfolios_for_th_f7432621: " Ez a jelentés az aktuális intézmény összes aktív ePortfólióját tartalmazza. Opcionálisan válassza a\n\
-      \x20         \"Csak a beiratkozással nem rendelkező felhasználók ePortfólióit tartalmazza\" lehetőséget, hogy az ePortfólió\n\
-      \x20         eredmények körét csak a beiratkozással nem rendelkező felhasználókra korlátozza. A jelentést a \"Törölt\n\
-      \x20         objektumok bevonása\" opcióval is futtathatja, hogy csak az eltávolított ePortfóliókat tartalmazza."
   this_report_provides_transparency_regarding_instru_6f9e227e: " Ez a jelentés átláthatóságot biztosít az Instructure alkalmazottainak a számlához való hozzáféréséről. A hozzáférési engedély lehetővé teszi az Instructure-alkalmazott számára, hogy korlátozott ideig hozzáférjen a fiókhoz (pl. a fiók támogatásakor vagy egy eseményre való reagáláskor). Ha a jogosultság lejár, az alkalmazottaknak meg kell újítaniuk a jogosultságot, mielőtt a felhasználói    felületen vagy az API-n keresztül hozzáférnének a fiókhoz."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: " Ez a jelentés az összes olyan tanulási eredményt mutatja, amely ezen a számlán belül\n\
       \x20                             létezik. "
@@ -27182,7 +26820,6 @@ hu:
   users_can_add_this_calendar_to_their_other_calenda_69daaa69: "A felhasználók hozzáadhatják ezt a naptárat az \"Egyéb naptárak\" listához."
   users_can_now_archive_grading_schemes_preventing_t_48605092: " A felhasználók mostantól archiválhatják az osztályozási sémákat, megakadályozva ezzel, hogy azokat hozzáadják a kurzusokhoz/feladatokhoz. "
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "A felhasználók mostantól beállíthatják, hogy egy kurzus alapértelmezett esedékességi dátuma percekben legyen megadva."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: " A felhasználók ideiglenesen beírhatnak egy másik felhasználót egy kurzusba. "
   users_d1b60cb0: Felhasználók
   users_designers_22195c6f: "Felhasználók - Tervezők"
   users_do_not_receive_updated_notifications_when_ed_11038e1a: " A felhasználók nem kapnak frissített értesítéseket, ha szerkesztenek egy hirdetményt.\n\
@@ -27200,7 +26837,6 @@ hu:
   users_students_ecbb43eb: "Felhasználók - hallgatók"
   users_tas_27117894: "Felhasználók - Segédoktatók"
   users_teachers_a5d5d1af: "Felhasználók - Oktatók"
-  users_temporary_enrollments_88c4b8da: "Felhasználók - Ideiglenes beiratkozások"
   users_view_list_861c7a3f: "Felhasználók - lista áttekintése"
   users_view_login_ids_a2e6a85: "Felhasználók - belépési azonosítók áttekintése"
   users_view_primary_email_address_14f4978f: "Felhasználók - elsődleges email cím megnézése"

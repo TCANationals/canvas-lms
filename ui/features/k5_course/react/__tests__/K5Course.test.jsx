@@ -25,7 +25,6 @@ import {setupServer} from 'msw/node'
 import {K5Course} from '../K5Course'
 import {MOCK_GROUPS,
   MOCK_COURSE_SYLLABUS,
-  MOCK_COURSE_APPS,
   MOCK_COURSE_TABS,
   MOCK_GRADING_PERIODS_EMPTY,
   MOCK_ASSIGNMENT_GROUPS,
@@ -62,15 +61,9 @@ beforeEach(() => {
         return HttpResponse.json(MOCK_COURSE_SYLLABUS)
       }
       if (include.includes('grading_periods')) {
-        if (include.includes('observed_users')) {
-          return HttpResponse.json(MOCK_GRADING_PERIODS_EMPTY)
-        }
         return HttpResponse.json(MOCK_GRADING_PERIODS_EMPTY)
       }
       return HttpResponse.json({})
-    }),
-    http.get('*/api/v1/external_tools/visible_course_nav_tools', () => {
-      return HttpResponse.json(MOCK_COURSE_APPS)
     }),
     http.get('*/api/v1/courses/30/tabs', () => {
       return HttpResponse.json(MOCK_COURSE_TABS)
@@ -80,9 +73,6 @@ beforeEach(() => {
     }),
     http.get('*/api/v1/courses/30/enrollments', () => {
       return HttpResponse.json(MOCK_ENROLLMENTS)
-    }),
-    http.get('*/api/v1/announcements', () => {
-      return HttpResponse.json([])
     }),
     http.get('*/api/v1/courses/30/groups', () => {
       return HttpResponse.json(MOCK_GROUPS)
@@ -142,9 +132,9 @@ describe('K-5 Subject Course', () => {
       expect(getByText(defaultProps.name)).toBeInTheDocument()
     })
 
-    it('shows Home, Schedule, Modules, Grades, and Resources options if configured', () => {
+    it('shows Home, Modules, Grades, and Resources options if configured', () => {
       const {getByText} = render(<K5Course {...defaultProps} />)
-      ;['Home', 'Schedule', 'Modules', 'Grades', 'Resources'].forEach(label => {
+      ;['Home', 'Modules', 'Grades', 'Resources'].forEach(label => {
         expect(getByText(label)).toBeInTheDocument()
         expect(getByText('Arts and Crafts ' + label)).toBeInTheDocument()
       })
@@ -160,7 +150,6 @@ describe('K-5 Subject Course', () => {
         {id: '10'},
         {id: '5', hidden: true},
         {id: '19'},
-        {id: 'context_external_tool_3', hidden: true},
       ]
       const {getAllByRole} = render(
         <K5Course {...defaultProps} tabs={tabs} hasSyllabusBody={false} />,
@@ -168,18 +157,17 @@ describe('K-5 Subject Course', () => {
       const renderedTabs = getAllByRole('tab')
       expect(renderedTabs.map(({id}) => id.replace('tab-', ''))).toEqual([
         TAB_IDS.MODULES,
-        TAB_IDS.SCHEDULE,
       ])
     })
 
-    it('still renders Resource tab if course has no LTIs but has Important Info', () => {
+    it('renders Resource tab if course has Important Info', () => {
       const tabs = [{id: '10'}, {id: '5'}, {id: '19'}]
       const {getByText} = render(<K5Course {...defaultProps} tabs={tabs} />)
       expect(getByText('Resources')).toBeInTheDocument()
       expect(getByText('Arts and Crafts Resources')).toBeInTheDocument()
     })
 
-    it('does not render Resource tab if course has no LTIs nor Important Info', () => {
+    it('does not render Resource tab if course has no Important Info', () => {
       const tabs = [{id: '10'}, {id: '5'}, {id: '19'}]
       const {queryByText} = render(
         <K5Course {...defaultProps} tabs={tabs} hasSyllabusBody={false} />,
@@ -214,7 +202,7 @@ describe('K-5 Subject Course', () => {
       expect(queryByText(defaultProps.name)).not.toBeInTheDocument()
 
       // Tabs should not be shown
-      ;['Home', 'Schedule', 'Modules', 'Grades', 'Resources', 'Groups'].forEach(t =>
+      ;['Home', 'Modules', 'Grades', 'Resources', 'Groups'].forEach(t =>
         expect(queryByText(t)).not.toBeInTheDocument(),
       )
     })

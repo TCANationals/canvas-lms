@@ -16,6 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+import tinymce from 'tinymce'
 import formatMessage from '../../../format-message'
 // @ts-expect-error
 import {IconKeyboardShortcutsLine} from '@instructure/ui-icons/es/svg'
@@ -23,8 +24,7 @@ import {IconKeyboardShortcutsLine} from '@instructure/ui-icons/es/svg'
 // Dynamically import the callback to avoid module resolution issues
 const clickCallbackPromise = import('./clickCallback')
 
-// @ts-expect-error: tinymce is available as a global variable
-tinymce.PluginManager.add('instructure_keyboard_shortcuts_header', function (ed: any) {
+tinymce.PluginManager.add('instructure_keyboard_shortcuts_header', function (ed) {
   // Register custom icon
   ed.ui.registry.addIcon('keyboard-shortcuts', IconKeyboardShortcutsLine.src)
 

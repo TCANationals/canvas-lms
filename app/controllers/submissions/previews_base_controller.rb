@@ -20,7 +20,6 @@
 
 module Submissions
   class PreviewsBaseController < ApplicationController
-    include KalturaHelper
     include Submissions::ShowHelper
     include CoursesHelper
 
@@ -32,11 +31,9 @@ module Submissions
       @assignment = @submission_for_show.assignment
       @user = @submission_for_show.user
       @submission = @submission_for_show.submission
-      @enrollment_type = user_type(@context, @current_user)
 
       prepare_js_env
 
-      @assessment_request = @submission.assessment_requests.where(assessor_id: @current_user).first
       @body_classes << "is-inside-submission-frame"
 
       # We're re-using the preview view for viewing Student Annotation
@@ -46,8 +43,6 @@ module Submissions
         @body_classes.push("full-width", "student-annotation-container")
       end
 
-      @anonymous_instructor_annotations = @context.grants_right?(@current_user, :manage_grades) &&
-                                          @assignment.anonymous_instructor_annotations
 
       unless @assignment.visible_to_user?(@current_user)
         flash_message = t("This assignment will no longer count towards your grade.")
@@ -59,35 +54,15 @@ module Submissions
           flash[:notice] = flash_message if flash_message
           redirect_to(named_context_url(@context, redirect_path_name, @assignment.quiz.id, redirect_params))
         else
-          @anonymize_students = anonymize_students?
           flash.now[:notice] = flash_message if flash_message
-          render template: "submissions/show_preview", locals: {
-            anonymize_students: @anonymize_students,
-          }
+          render template: "submissions/show_preview"
         end
       end
     end
-
-    protected
-
-    def anonymize_students?
-      if current_user_is_student?
-        @submission_for_show.assignment.anonymous_peer_reviews? && @submission_for_show.submission.peer_reviewer?(@current_user)
-      elsif current_user_is_observing_submission_owner?
-        false
-      else
-        @submission_for_show.assignment.anonymize_students?
-      end
-    end
-
     private
 
     def current_user_is_student?
       @context.user_is_student?(@current_user) && !@context.user_is_instructor?(@current_user)
-    end
-
-    def current_user_is_observing_submission_owner?
-      @context_enrollment.present? && @current_user.present? && @context_enrollment.observer? && @submission_for_show.submission.observer?(@current_user)
     end
 
     def redirect?
@@ -100,7 +75,6 @@ module Submissions
         EMOJIS_ENABLED: @context.feature_enabled?(:submission_comment_emojis),
         EMOJI_DENY_LIST: @context.root_account.settings[:emoji_deny_list]
       }
-      append_sis_data(hash)
       js_env(hash)
     end
 

@@ -30,12 +30,6 @@ describe SubmissionSearch do
     TeacherEnrollment.create!(user: teacher, course:, workflow_state: "active")
     teacher
   end
-  let_once(:observer) do
-    observer = User.create!(name: "Observer")
-    observer_enrollment = ObserverEnrollment.create!(user: observer, course:, workflow_state: "active")
-    observer_enrollment.update_attribute(:associated_user_id, amanda.id)
-    observer
-  end
   let_once(:assignment) do
     Assignment.create!(
       course:,
@@ -324,11 +318,6 @@ describe SubmissionSearch do
     expect(results).to eq [submission]
   end
 
-  it "limits results to just associated student submissions if the user is an observer" do
-    results = SubmissionSearch.new(assignment, observer, nil, {}).search
-    expect(results).to eq [Submission.find_by(user: amanda)]
-  end
-
   it "limits results to just the user's submission if the user is a student" do
     results = SubmissionSearch.new(assignment, amanda, nil, {}).search
     expect(results).to eq [Submission.find_by(user: amanda)]
@@ -341,21 +330,7 @@ describe SubmissionSearch do
   end
 
   describe "final sort criteria (or, default sort criteria if no sorts are provided)" do
-    it "orders students by user id by default for non-anonymized assignments" do
-      results = SubmissionSearch.new(assignment, teacher, nil, {}).search
-      expect(results.map(&:user_id)).to eq assignment.submissions.pluck(:user_id).sort
-    end
-
-    it "orders students by submission anonymous name by default for anonymized assignments" do
-      assignment.update!(anonymous_grading: true)
-      results = SubmissionSearch.new(assignment, teacher, nil, {}).search
-      anon_names = results.map { |sub| assignment.anonymous_student_identities.dig(sub.user_id, :name) }
-      expect(anon_names).to eql ["Student 1", "Student 2", "Student 3", "Student 4", "Student 5"]
-    end
-
-    it "orders students by user id by default for assignments that are anonymous but have been posted" do
-      assignment.update!(anonymous_grading: true)
-      assignment.post_submissions
+    it "orders students by user id by default" do
       results = SubmissionSearch.new(assignment, teacher, nil, {}).search
       expect(results.map(&:user_id)).to eq assignment.submissions.pluck(:user_id).sort
     end
@@ -373,52 +348,6 @@ describe SubmissionSearch do
       # "Piper, Peter", "Peterson, James", "Miller, Mandy", "Jones, Amanda", "Jameson, Jonah"
       expect(results.extract_associated(:user)).to eq [peter, james, mandy, amanda, jonah]
     end
-
-    it "returns students ordered by their 'anonymous name' when the assignment is anonymized, ascending" do
-      assignment.update!(anonymous_grading: true)
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username" }]).search
-      anon_names = results.map { |sub| assignment.anonymous_student_identities.dig(sub.user_id, :name) }
-      expect(anon_names).to eql ["Student 1", "Student 2", "Student 3", "Student 4", "Student 5"]
-    end
-
-    it "returns students ordered by their 'anonymous name' when the assignment is anonymized, descending" do
-      assignment.update!(anonymous_grading: true)
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username", direction: "descending" }]).search
-      anon_names = results.map { |sub| assignment.anonymous_student_identities.dig(sub.user_id, :name) }
-      expect(anon_names).to eql ["Student 5", "Student 4", "Student 3", "Student 2", "Student 1"]
-    end
-
-    it "returns students ordered by their sortable name when the assignment is anonymous but posted, ascending" do
-      assignment.update!(anonymous_grading: true)
-      assignment.post_submissions
-
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username" }]).search
-      # "Jameson, Jonah", "Jones, Amanda", "Miller, Mandy", "Peterson, James", "Piper, Peter"
-      expect(results.extract_associated(:user)).to eq [jonah, amanda, mandy, james, peter]
-    end
-
-    it "returns students ordered by their sortable name when the assignment is anonymous but posted, descending" do
-      assignment.update!(anonymous_grading: true)
-      assignment.post_submissions
-
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username", direction: "descending" }]).search
-      # "Piper, Peter", "Peterson, James", "Miller, Mandy", "Jones, Amanda", "Jameson, Jonah"
-      expect(results.extract_associated(:user)).to eq [peter, james, mandy, amanda, jonah]
-    end
-
-    it "returns students ordered by their 'anonymous name' when the assignment has NQ anonymous participants, ascending" do
-      assignment.update!(anonymous_participants: true)
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username" }]).search
-      anon_names = results.map { |sub| assignment.anonymous_student_identities.dig(sub.user_id, :name) }
-      expect(anon_names).to eql ["Student 1", "Student 2", "Student 3", "Student 4", "Student 5"]
-    end
-
-    it "returns students ordered by their 'anonymous name' when the assignment has NQ anonymous participants, descending" do
-      assignment.update!(anonymous_participants: true)
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username", direction: "descending" }]).search
-      anon_names = results.map { |sub| assignment.anonymous_student_identities.dig(sub.user_id, :name) }
-      expect(anon_names).to eql ["Student 5", "Student 4", "Student 3", "Student 2", "Student 1"]
-    end
   end
 
   describe "username_first_last ordering" do
@@ -431,40 +360,7 @@ describe SubmissionSearch do
       results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username_first_last", direction: "descending" }]).search
       expect(results.extract_associated(:user)).to eq [peter, mandy, jonah, james, amanda]
     end
-
-    it "returns students ordered by their 'anonymous name' when the assignment is anonymized, ascending" do
-      assignment.update!(anonymous_grading: true)
-
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username_first_last" }]).search
-      anon_names = results.map { |sub| assignment.anonymous_student_identities.dig(sub.user_id, :name) }
-      expect(anon_names).to eql ["Student 1", "Student 2", "Student 3", "Student 4", "Student 5"]
-    end
-
-    it "returns students ordered by their 'anonymous name' when the assignment is anonymized, descending" do
-      assignment.update!(anonymous_grading: true)
-
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username_first_last", direction: "descending" }]).search
-      anon_names = results.map { |sub| assignment.anonymous_student_identities.dig(sub.user_id, :name) }
-      expect(anon_names).to eql ["Student 5", "Student 4", "Student 3", "Student 2", "Student 1"]
-    end
-
-    it "returns students ordered by first names when the assignment is anonymous but posted, ascending" do
-      assignment.update!(anonymous_grading: true)
-      assignment.post_submissions
-
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username_first_last" }]).search
-      expect(results.extract_associated(:user)).to eq [amanda, james, jonah, mandy, peter]
-    end
-
-    it "returns students ordered by first names when the assignment is anonymous but posted, descending" do
-      assignment.update!(anonymous_grading: true)
-      assignment.post_submissions
-
-      results = SubmissionSearch.new(assignment, teacher, nil, order_by: [{ field: "username_first_last", direction: "descending" }]).search
-      expect(results.extract_associated(:user)).to eq [peter, mandy, jonah, james, amanda]
-    end
   end
-
   describe "group name ordering" do
     before do
       @fruits = course.group_categories.create!(name: "Fruits")

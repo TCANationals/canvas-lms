@@ -29,7 +29,7 @@ import type {Course} from '../../../../api.d'
 import {CourseListItemContent, SplitCoursesList} from '../lists/SplitCoursesList'
 import coursesQuery, {hideHomeroomCourseIfK5Student} from '../queries/coursesQuery'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 declare const window: Window & {ENV: GlobalEnv}
 

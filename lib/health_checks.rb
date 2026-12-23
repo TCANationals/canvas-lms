@@ -135,26 +135,6 @@ module HealthChecks
         end
       end
 
-      if LiveEvents::Client.config
-        ret[:live_events] = lambda do
-          !LiveEvents.send(:client).stream_client.put_records(
-            records: [
-              {
-                data: {
-                  attributes: {
-                    event_name: "noop",
-                    event_time: Time.now.utc.iso8601(3)
-                  },
-                  body: {}
-                }.to_json,
-                partition_key: rand(1000).to_s
-              }
-            ],
-            stream_name: LiveEvents.send(:client).stream_name
-          ).nil?
-        end
-      end
-
       if DynamicSettings.config.present?
         ret[:consul] = lambda do
           DynamicSettings.find(tree: :private)["health_check", ttl: 0.1]
@@ -175,25 +155,11 @@ module HealthChecks
         end
       end
 
-      if Canvadocs.enabled?
-        ret[:canvadocs] = lambda do
-          CanvasHttp
-            .get(URI.join(Canvadocs.config["base_url"], "/readiness").to_s)
-            .is_a?(Net::HTTPSuccess)
-        end
-      end
-
       if CutyCapt.enabled? && CutyCapt.screencap_service
         ret[:screencap] = lambda do
           Tempfile.create("example.png", encoding: "ascii-8bit") do |f|
             CutyCapt.screencap_service.snapshot_url_to_file("about:blank", f)
           end
-        end
-      end
-
-      if Account.site_admin.feature_enabled?(:notification_service)
-        ret[:notification_queue] = lambda do
-          !Services::NotificationService.process(Account.site_admin.global_id, nil, "noop", "nobody").nil?
         end
       end
 

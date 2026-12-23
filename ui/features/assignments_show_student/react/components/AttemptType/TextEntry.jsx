@@ -19,7 +19,6 @@
 import {bool, func, object} from 'prop-types'
 import React, {createRef} from 'react'
 import CanvasRce from '@canvas/rce/react/CanvasRce'
-import {RceLti11ContentItem} from '@instructure/canvas-rce/es/rce/plugins/instructure_rce_external_tools/lti11-content-items/RceLti11ContentItem'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import apiUserContent from '@canvas/util/jquery/apiUserContent'
 import theme from '@instructure/canvas-theme'
@@ -63,19 +62,6 @@ export default class TextEntry extends React.Component {
 
   getRceIframe = () => document.getElementById('textentry_text_ifr')
 
-  handleMessage = e => {
-    const editor = this._rceRef.current
-    if (editor == null || e.data.subject !== 'A2ExternalContentReady') {
-      return
-    }
-
-    e.data.content_items
-      .map(contentItem => RceLti11ContentItem.fromJSON(contentItem).codePayload)
-      .forEach(code => {
-        editor.insertCode(code)
-      })
-  }
-
   getDraftBody = () => {
     const {submission} = this.props
     if (['graded', 'submitted'].includes(submission.state)) {
@@ -98,7 +84,6 @@ export default class TextEntry extends React.Component {
   componentDidMount() {
     this._isMounted = true
 
-    window.addEventListener('message', this.handleMessage)
     this.props.submitButtonRef?.current?.addEventListener('click', this.handleSubmitClick)
   }
 
@@ -129,7 +114,6 @@ export default class TextEntry extends React.Component {
   componentWillUnmount() {
     this._isMounted = false
     clearTimeout(this._saveDraftTimer)
-    window.removeEventListener('message', this.handleMessage)
     this.props.submitButtonRef?.current?.removeEventListener('click', this.handleSubmitClick)
   }
 
@@ -277,7 +261,6 @@ export default class TextEntry extends React.Component {
             focus: false,
           }}
           height={300}
-          readOnly={context.isObserver}
           textareaId="textentry_text"
           onFocus={this.handleEditorFocus}
           onBlur={() => {}}

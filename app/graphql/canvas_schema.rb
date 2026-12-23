@@ -28,7 +28,6 @@ class CanvasSchema < GraphQL::Schema
 
   connections.add(Array, PatchedArrayConnection)
   connections.add(DynamoQuery, DynamoConnection)
-  connections.add(AddressBook::MessageableUser::Collection, CollectionConnection)
   connections.add(BookmarkedCollection::Proxy, CollectionConnection)
   connections.add(InstructorQuery, InstructorConnection)
 
@@ -61,16 +60,12 @@ class CanvasSchema < GraphQL::Schema
   def self.resolve_type(abstract_type, obj, _ctx)
     case obj
     when Account then Types::AccountType
-    when AccountNotification then Types::AccountNotificationType
     when Course then Types::CourseType
-    when AllocationRule then Types::AllocationRuleType
-    when Assignment, SubAssignment then Types::AssignmentType
-    when PeerReviewSubAssignment then Types::PeerReviewSubAssignmentType
+    when Assignment then Types::AssignmentType
     when AssignmentGroup then Types::AssignmentGroupType
     when CommentBankItem then Types::CommentBankItemType
     when CustomGradeStatus then Types::CustomGradeStatusType
     when StandardGradeStatus then Types::StandardGradeStatusType
-    when Conversation then Types::ConversationType
     when CourseSection then Types::SectionType
     when User then Types::UserType
     when Enrollment then Types::EnrollmentType
@@ -88,34 +83,21 @@ class CanvasSchema < GraphQL::Schema
     when WikiPage then Types::PageType
     when Attachment then Types::FileType
     when Folder then Types::FolderType
-    when DiscussionTopic then Types::DiscussionType
-    when DiscussionEntry then Types::DiscussionEntryType
     when Quizzes::Quiz then Types::QuizType
-    when OutcomeCalculationMethod then Types::OutcomeCalculationMethodType
-    when OutcomeProficiency then Types::OutcomeProficiencyType
     when Progress then Types::ProgressType
     when Rubric then Types::RubricType
     when MediaObject then Types::MediaObjectType
-    when LearningOutcomeGroup then Types::LearningOutcomeGroupType
-    when LearningOutcome then Types::LearningOutcomeType
-    when OutcomeFriendlyDescription then Types::OutcomeFriendlyDescriptionType
     when ContextModuleProgression then Types::ModuleProgressionType
     when ContentTag
       if abstract_type&.graphql_name == "ModuleItemInterface"
         case obj.content_type
         when "ContextModuleSubHeader" then Types::ModuleSubHeaderType
         when "ExternalUrl" then Types::ExternalUrlType
-        when "ContextExternalTool" then Types::ModuleExternalToolType
         end
       else
         Types::ModuleItemType
       end
-    when ContextExternalTool then Types::ExternalToolType
-    when InstitutionalTag            then Types::InstitutionalTagType
-    when InstitutionalTagAssociation then Types::InstitutionalTagAssociationType
-    when InstitutionalTagCategory    then Types::InstitutionalTagCategoryType
     when Setting then Types::InternalSettingType
-    when AssessmentRequest then Types::AssessmentRequestType
     when UsageRights then Types::UsageRightsType
     when ScheduledPost then Types::ScheduledPostType
     end
@@ -132,8 +114,6 @@ class CanvasSchema < GraphQL::Schema
   orphan_types [Types::PageType,
                 Types::FileType,
                 Types::ExternalUrlType,
-                Types::ExternalToolType,
-                Types::ModuleExternalToolType,
                 Types::ProgressType,
                 Types::ModuleSubHeaderType,
                 Types::InternalSettingType]
@@ -141,5 +121,4 @@ class CanvasSchema < GraphQL::Schema
   # GraphQL tuning and defensive settings
   query_analyzer(Analyzers::CanvasAntiabuseAnalyzer)
   query_analyzer(Analyzers::LogQueryComplexity)
-  query_analyzer(Analyzers::ConversationComplexityAnalyzer)
 end

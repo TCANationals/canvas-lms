@@ -21,7 +21,15 @@
 require_relative "../views_helper"
 
 describe "users/user_dashboard" do
-  it "renders" do
+  it "welcomes a newly provisioned user before their first enrollment" do
+    user = User.create!
+    view_context(Account.default, user)
+    render partial: "shared/dashboard_messages"
+    expect(rendered).to include("Welcome to Canvas!", "Information")
+  end
+
+  it "offers the deployed source without the Instructure footer" do
+    allow(Canvas).to receive(:revision).and_return("abc123")
     course_with_student
     view_context(@course, @user)
     assign(:courses, [@course])
@@ -32,45 +40,8 @@ describe "users/user_dashboard" do
     assign(:stream_items, [])
 
     render "users/user_dashboard"
-    expect(response).not_to be_nil
+    expect(rendered).to include('href="/contesthub-abc123.tar.gz"')
+    expect(rendered).not_to include("ic-app-footer", "By Instructure")
   end
 
-  it "shows announcements to users with no enrollments" do
-    user_factory
-    view_context(@user)
-    assign(:courses, [])
-    assign(:enrollments, [])
-    assign(:group_memberships, [])
-    assign(:topics, [])
-    assign(:upcoming_events, [])
-    assign(:stream_items, [])
-    assign(:announcements, [AccountNotification.create(message: "hi",
-                                                       start_at: Time.zone.today - 1.day,
-                                                       end_at: Time.zone.today + 2.days,
-                                                       user: User.create!,
-                                                       subject: "My Global Announcement",
-                                                       account: Account.default)])
-    render "users/user_dashboard"
-    expect(rendered).to match(/My Global Announcement/)
-    expect(rendered).to match(/This is an announcement from <b>Default Account/)
-  end
-
-  it "shows announcements (site_admin) to users with no enrollments" do
-    user_factory
-    view_context(@user)
-    assign(:courses, [])
-    assign(:enrollments, [])
-    assign(:group_memberships, [])
-    assign(:topics, [])
-    assign(:upcoming_events, [])
-    assign(:stream_items, [])
-    assign(:announcements, [AccountNotification.create(message: "hi",
-                                                       start_at: Time.zone.today - 1.day,
-                                                       end_at: Time.zone.today + 2.days,
-                                                       user: User.create!,
-                                                       subject: "My Global Announcement",
-                                                       account: Account.site_admin)])
-    render "users/user_dashboard"
-    expect(rendered).to match(/This is an announcement from <b>Canvas Administration/)
-  end
 end

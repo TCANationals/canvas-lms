@@ -26,20 +26,8 @@ function UnassignedGroupUserCollection() {
 }
 
 UnassignedGroupUserCollection.prototype.url = function () {
-  let _url =
-    '/api/v1/group_categories/' +
-    this.category.id +
-    '/users?per_page=50&include[]=sections&exclude[]=pseudonym'
-  if (!this.category.get('allows_multiple_memberships')) {
-    _url += '&unassigned=true&include[]=group_submissions'
-  }
-  return (this.url = _url)
-}
-
-// # don't add/remove people in the "Everyone" collection (this collection)
-// # if the category supports multiple memberships
-UnassignedGroupUserCollection.prototype.membershipsLocked = function () {
-  return this.category.get('allows_multiple_memberships')
+  this.url = `/api/v1/group_categories/${this.category.id}/users?per_page=50&include[]=sections&exclude[]=pseudonym&unassigned=true&include[]=group_submissions`
+  return this.url
 }
 
 UnassignedGroupUserCollection.prototype.increment = function (amount) {

@@ -431,38 +431,6 @@ describe GradeCalculator do
       expect(@user.enrollments.first.computed_final_score).to equal(50.0)
     end
 
-    it "omits peer review sub-assignment from final grade when parent is omitted" do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-
-      @group = @course.assignment_groups.create!(name: "group", group_weight: 100)
-      counting_assignment = @course.assignments.create!(
-        title: "Counting Assignment",
-        points_possible: 10,
-        assignment_group: @group
-      )
-
-      parent = @course.assignments.create!(
-        title: "Parent",
-        points_possible: 10,
-        assignment_group: @group,
-        peer_reviews: true,
-        omit_from_final_grade: true
-      )
-
-      peer_review_sub = PeerReview::PeerReviewCreatorService.call(
-        parent_assignment: parent,
-        points_possible: 10,
-        grading_type: "points"
-      )
-
-      expect(peer_review_sub.omit_from_final_grade).to be true
-
-      counting_assignment.grade_student(@user, grade: "10", grader: @teacher)
-      peer_review_sub.grade_student(@user, grade: "5", grader: @teacher)
-
-      expect(@user.enrollments.first.computed_final_score).to equal(100.0)
-    end
-
     it "recomputes when an assignment changes assignment groups" do
       @course.update_attribute :group_weighting_scheme, "percent"
       ag1 = @course.assignment_groups.create! name: "Group 1", group_weight: 80
@@ -498,39 +466,6 @@ describe GradeCalculator do
       a.only_visible_to_overrides = true
       a.run_if_overrides_changed!
       expect(e.reload.computed_final_score).to equal 50.0
-    end
-
-    context "live events" do
-      let(:assignment) { @course.assignments.create!(title: "Assignment #1", points_possible: 10) }
-
-      before do
-        # Enroll student into two sections
-        section = @course.course_sections.create!(name: "Section #2")
-        course_with_student(active_all: true,
-                            course: @course,
-                            user: @student,
-                            section:,
-                            allow_multiple_enrollments: true)
-        assignment.grade_student(@student, grade: "5", grader: @teacher)
-      end
-
-      it "emits one live event per student" do
-        expect(Canvas::LiveEvents).to receive(:course_grade_change).once do |score, old_score_values, enrollment|
-          expect(enrollment.user_id).to eq(@student.id)
-          expect(enrollment.course_id).to eq(@course.id)
-          expect(score.current_score).to eq(60)
-          expect(old_score_values[:current_score]).to eq(50)
-          expect(old_score_values[:final_score]).to eq(50)
-        end
-
-        assignment.grade_student(@student, grade: "6", grader: @teacher)
-      end
-
-      it "does not emit a live event if the course grade does not change" do
-        expect(Canvas::LiveEvents).not_to receive(:course_grade_change)
-        assignment.grade_student(@student, grade: "5", grader: @teacher)
-        GradeCalculator.new([@user.id], @course.id).compute_scores
-      end
     end
 
     def two_groups_two_assignments(g1_weight, a1_possible, g2_weight, a2_possible)
@@ -602,38 +537,6 @@ describe GradeCalculator do
 
             it "does not incorporate unposted submissions when calculating the final grade" do
               expect(computed_score_data[:final][:grade]).to eq 25.0
-            end
-          end
-
-          context "with unposted anonymous assignments" do
-            let(:calculator) { GradeCalculator.new([@user.id], @course.id, ignore_muted: false) }
-            let(:computed_score_data) { calculator.compute_scores.first }
-
-            before do
-              @anonymized_assignment = @course.assignments.create!(anonymous_grading: true)
-              @anonymized_assignment.grade_student(@user, grade: "10", grader: @teacher)
-            end
-
-            it "does not incorporate submissions for unposted anonymous assignments" do
-              expect(computed_score_data[:current][:grade]).to eq 75.0
-            end
-
-            it "incorporates submissions for posted anonymous assignments" do
-              @anonymized_assignment.post_submissions
-              expect(computed_score_data[:current][:grade]).to eq 125.0
-            end
-
-            context "when including unposted anonymous assignments in grade calculations" do
-              let(:calculator) { GradeCalculator.new([@user.id], @course.id, ignore_muted: false, ignore_unposted_anonymous: false) }
-
-              it "incorporates submissions for unposted anonymous assignments" do
-                expect(computed_score_data[:current][:grade]).to eq 125.0
-              end
-
-              it "incorporates submissions for posted anonymous assignments" do
-                @anonymized_assignment.post_submissions
-                expect(computed_score_data[:current][:grade]).to eq 125.0
-              end
             end
           end
 
@@ -2130,23 +2033,4 @@ describe GradeCalculator do
     end
   end
 
-  context "include_discussion_checkpoints" do
-    before(:once) do
-      @course.account.enable_feature!(:discussion_checkpoints)
-      student_in_course(course: @course, active_all: true)
-      @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-    end
-
-    it "includes discussion checkpoints when true" do
-      calc = GradeCalculator.new([@student.id], @course, include_discussion_checkpoints: true)
-      expect(calc.submissions.pluck(:assignment_id)).to include(@reply_to_topic.id)
-      expect(calc.submissions.pluck(:assignment_id)).to include(@reply_to_entry.id)
-    end
-
-    it "does not include discussion checkpoints when false" do
-      calc = GradeCalculator.new([@student.id], @course, include_discussion_checkpoints: false)
-      expect(calc.submissions.pluck(:assignment_id)).not_to include(@reply_to_topic.id)
-      expect(calc.submissions.pluck(:assignment_id)).not_to include(@reply_to_entry.id)
-    end
-  end
 end

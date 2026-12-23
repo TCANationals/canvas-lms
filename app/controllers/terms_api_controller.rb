@@ -40,11 +40,6 @@
 #           "example": "Sp2014",
 #           "type": "string"
 #         },
-#         "sis_import_id": {
-#           "description": "the unique identifier for the SIS import. This field is only included if the user has permission to manage SIS information.",
-#           "example": 34,
-#           "type": "integer"
-#         },
 #         "name": {
 #           "description": "The name of the term.",
 #           "example": "Spring 2014",
@@ -96,10 +91,6 @@ class TermsApiController < ApplicationController
   PER_PAGE = 20
 
   before_action :require_context, :require_root_account, :require_account_access
-
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index]
 
   include Api::V1::EnrollmentTerm
 

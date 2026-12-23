@@ -55,15 +55,15 @@ function updateSubmission(
   // @ts-expect-error
   submission,
   enterGradesAs?: string,
-  subAssignmentTag?: string,
+  gradingRevision?: string,
 ) {
   const url = `/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}`
   return axios.put(url, {
     submission: underscoreProperties(submission),
-    include: ['visibility', 'sub_assignment_submissions'],
+    include: ['visibility'],
     prefer_points_over_scheme: enterGradesAs === 'points',
     originator: 'gradebook',
-    ...(subAssignmentTag ? {sub_assignment_tag: subAssignmentTag} : {}),
+    grading_revision: gradingRevision,
   })
 }
 

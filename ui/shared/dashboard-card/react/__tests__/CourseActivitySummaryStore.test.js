@@ -26,19 +26,19 @@ import {http, HttpResponse} from 'msw'
 const server = setupServer()
 
 // Mock GraphQL request
-vi.mock('@instructure/platform-query', () => ({
+vi.mock('@canvas/query', () => ({
   executeQuery: vi.fn(() => Promise.resolve({data: {}})),
 }))
 
 describe('CourseActivitySummaryStore', () => {
   const stream = [
     {
-      type: 'DiscussionTopic',
+      type: 'Page',
       unread_count: 2,
       count: 7,
     },
     {
-      type: 'Conversation',
+      type: 'Submission',
       unread_count: 0,
       count: 3,
     },

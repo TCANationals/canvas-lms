@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {getCookie} from '@instructure/platform-get-cookie'
+import {getCookie} from '@canvas/get-cookie'
 
 declare global {
   interface Window {

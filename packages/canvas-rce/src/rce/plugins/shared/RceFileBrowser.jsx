@@ -67,7 +67,7 @@ export default function RceFileBrowser(props) {
 
   function handleFileSelect(fileInfo) {
     const content_type = fileInfo.api.type
-    const canPreview = isPreviewable(content_type)
+    const canPreview = isPreviewable(content_type, fileInfo.name)
 
     const url = downloadToWrap(fileInfo.src)
     const embedded_iframe_url = mediaPlayerURLFromFile(fileInfo.api)

@@ -27,9 +27,6 @@ module GraphQLNodeLoader
       Loaders::IDLoader.for(Account).load(id).then(check_read_permission)
     when "AccountBySis"
       Loaders::SISIDLoader.for(Account, root_account: ctx[:domain_root_account]).load(id).then(check_read_permission)
-    when "AccountNotification"
-      # AccountNotification doesn't implement grants_any_right?, and they are visible to all users
-      Loaders::IDLoader.for(AccountNotification).load(id)
     when "Course"
       Loaders::IDLoader.for(Course).load(id).then(check_read_permission)
     when "CustomGradeStatus"
@@ -39,35 +36,7 @@ module GraphQLNodeLoader
     when "CourseBySis"
       Loaders::SISIDLoader.for(Course, root_account: ctx[:domain_root_account]).load(id).then(check_read_permission)
     when "Assignment"
-      Loaders::IDLoader.for(AbstractAssignment).load(id).then(check_read_permission)
-    when "SubAssignment"
-      Loaders::IDLoader.for(SubAssignment).load(id).then(check_read_permission)
-    when "AbstractAssignment"
-      include_types = id[:include_types]
-      include_types = ["Assignment"] if include_types.blank?
-      actual_id = id[:id]
-
-      Loaders::IDLoader.for(AbstractAssignment).load(actual_id).then do |record|
-        next nil unless record
-        next nil unless include_types.include?(record.type)
-
-        if record.is_a?(PeerReviewSubAssignment)
-          Loaders::AssociationLoader.for(AbstractAssignment, :context).load(record).then do
-            next nil unless record.context.feature_enabled?(:peer_review_allocation_and_grading)
-
-            record
-          end
-        else
-          record
-        end
-      end.then(check_read_permission)
-    when "PeerReviewSubAssignment"
-      Loaders::IDLoader.for(PeerReviewSubAssignment).load(id).then do |peer_review_sub_assignment|
-        next nil unless peer_review_sub_assignment
-        next nil unless peer_review_sub_assignment.context.feature_enabled?(:peer_review_allocation_and_grading)
-
-        peer_review_sub_assignment
-      end.then(check_read_permission)
+      Loaders::IDLoader.for(Assignment).load(id).then(check_read_permission)
     when "AssignmentBySis"
       Loaders::SISIDLoader.for(Assignment, root_account: ctx[:domain_root_account]).load(id).then(check_read_permission)
     when "Section"
@@ -138,11 +107,6 @@ module GraphQLNodeLoader
       return nil unless Account.site_admin.grants_right?(ctx[:current_user], ctx[:session], :manage_internal_settings)
 
       Setting.find_by(name: id)
-    when "MyInboxSettings"
-      return nil unless Account.site_admin.feature_enabled?(:inbox_settings)
-      return nil unless !id.nil? && !ctx[:domain_root_account].nil?
-
-      Inbox::InboxService.inbox_settings_for_user(user_id: id, root_account_id: ctx[:domain_root_account].id)
     when "MediaObject"
       Loaders::MediaObjectLoader.load(id)
     when "Module"
@@ -198,14 +162,6 @@ module GraphQLNodeLoader
       Loaders::IDLoader.for(AssignmentGroup).load(id).then(check_read_permission)
     when "AssignmentGroupBySis"
       Loaders::SISIDLoader.for(AssignmentGroup, root_account: ctx[:domain_root_account]).load(id).then(check_read_permission)
-    when "Discussion"
-      Loaders::IDLoader.for(DiscussionTopic).load(id).then do |topic|
-        next nil unless topic.grants_right?(ctx[:current_user], :read) && !topic.deleted?
-
-        topic
-      end
-    when "DiscussionEntry"
-      Loaders::IDLoader.for(DiscussionEntry).load(id).then(check_read_permission)
     when "Quiz"
       Loaders::IDLoader.for(Quizzes::Quiz).load(id).then(check_read_permission)
     when "Submission"
@@ -213,10 +169,6 @@ module GraphQLNodeLoader
     when "SubmissionByAssignmentAndUser"
       submission = Submission.active.preload(assignment: :context).find_by(assignment_id: id.fetch(:assignment_id),
                                                                            user_id: id.fetch(:user_id))
-      if Account.site_admin.feature_enabled?(:graphql_honor_anonymous_grading) &&
-         !submission&.can_read_submission_user_name?(ctx[:current_user], ctx[:session])
-        submission = nil
-      end
       check_read_permission.call(submission)
     when "SubmissionByAssignmentAndAnonymousId"
       submission = Submission.active.find_by(assignment_id: id.fetch(:assignment_id), anonymous_id: id.fetch(:anonymous_id))
@@ -251,44 +203,6 @@ module GraphQLNodeLoader
           enrollment_term
         end
       end
-    when "OutcomeCalculationMethod"
-      Loaders::IDLoader.for(OutcomeCalculationMethod).load(id).then do |record|
-        next if !record || record.deleted? || !record.context.grants_right?(ctx[:current_user], :read)
-
-        record
-      end
-    when "OutcomeProficiency"
-      Loaders::IDLoader.for(OutcomeProficiency).load(id).then do |record|
-        next if !record || record.deleted? || !record.context.grants_right?(ctx[:current_user], :read)
-
-        record
-      end
-    when "LearningOutcomeGroup"
-      Loaders::IDLoader.for(LearningOutcomeGroup).load(id).then do |record|
-        if record&.context
-          next unless record.context.grants_right?(ctx[:current_user], :read_outcomes)
-        else
-          next unless Account.site_admin.grants_right?(ctx[:current_user], :read_global_outcomes)
-        end
-
-        record
-      end
-    when "Conversation"
-      Loaders::IDLoader.for(Conversation).load(id).then do |conversation|
-        next nil unless conversation&.conversation_participants&.where(user: ctx[:current_user])&.first
-
-        conversation
-      end
-    when "LearningOutcome"
-      Loaders::IDLoader.for(LearningOutcome).load(id).then do |record|
-        if record&.context
-          next unless record.context.grants_right?(ctx[:current_user], :read_outcomes)
-        else
-          next unless Account.site_admin.grants_right?(ctx[:current_user], :read_global_outcomes)
-        end
-
-        record
-      end
     when "Folder"
       Loaders::IDLoader.for(Folder).load(id).then do |folder|
         next nil unless folder&.grants_right?(ctx[:current_user], :read)
@@ -298,12 +212,6 @@ module GraphQLNodeLoader
     when "CommentBankItem"
       Loaders::IDLoader.for(CommentBankItem).load(id).then do |record|
         next if !record || record.deleted? || !record.grants_right?(ctx[:current_user], :read)
-
-        record
-      end
-    when "OutcomeFriendlyDescriptionType"
-      Loaders::IDLoader.for(OutcomeFriendlyDescription).load(id).then do |record|
-        next if !record || record.deleted? || !record.context.grants_right?(ctx[:current_user], :read)
 
         record
       end
@@ -325,28 +233,6 @@ module GraphQLNodeLoader
         next unless usage_rights.context.grants_right?(ctx[:current_user], :read)
 
         usage_rights
-      end
-    when "AllocationRule"
-      Loaders::IDLoader.for(AllocationRule).load(id).then do |record|
-        next if !record || record.deleted? || !record.course.grants_right?(ctx[:current_user], :read)
-
-        record
-      end
-    when "InstitutionalTag"
-      Loaders::IDLoader.for(InstitutionalTag).load(id).then do |tag|
-        next nil unless ctx[:domain_root_account]&.feature_enabled?(:institutional_tags)
-        next nil unless ctx[:domain_root_account]&.grants_right?(ctx[:current_user], ctx[:session], :manage_institutional_tags_view)
-
-        tag
-      end
-    when "InstitutionalTagAssociation"
-      Loaders::IDLoader.for(InstitutionalTagAssociation).load(id).then(check_read_permission)
-    when "InstitutionalTagCategory"
-      Loaders::IDLoader.for(InstitutionalTagCategory).load(id).then do |category|
-        next nil unless ctx[:domain_root_account]&.feature_enabled?(:institutional_tags)
-        next nil unless ctx[:domain_root_account]&.grants_right?(ctx[:current_user], ctx[:session], :manage_institutional_tags_view)
-
-        category
       end
     else
       raise UnsupportedTypeError, "don't know how to load #{type}"

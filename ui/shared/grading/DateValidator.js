@@ -65,12 +65,6 @@ const DATE_RANGE_ERRORS = {
       get due() {
         return I18n.t('Available from date cannot be after due date')
       },
-      get replyToTopicDue() {
-        return I18n.t('Available from date cannot be after reply to topic due date')
-      },
-      get replyToEntryDue() {
-        return I18n.t('Available from date cannot be after required replies due date')
-      },
       get lock() {
         return I18n.t('Available from date cannot be after until date')
       },
@@ -80,12 +74,6 @@ const DATE_RANGE_ERRORS = {
     start_range: {
       get due() {
         return I18n.t('Until date cannot be before due date')
-      },
-      get replyToTopicDue() {
-        return I18n.t('Until date cannot be before reply to topic due date')
-      },
-      get replyToEntryDue() {
-        return I18n.t('Until date cannot be before required replies due date')
       },
     },
     end_range: {
@@ -100,21 +88,6 @@ const DATE_RANGE_ERRORS = {
       },
     },
   },
-  peer_review_due_at: {
-    start_range: {
-      get unlock() {
-        return I18n.t('Due date cannot be before assignment available from date')
-      },
-      get due() {
-        return I18n.t('Due date cannot be before assignment due date')
-      },
-    },
-    end_range: {
-      get lock() {
-        return I18n.t('Due date cannot be after assignment until date')
-      },
-    },
-  },
 }
 
 export default class DateValidator {
@@ -123,21 +96,17 @@ export default class DateValidator {
     this.hasGradingPeriods = params.hasGradingPeriods
     this.gradingPeriods = params.gradingPeriods
     this.userIsAdmin = params.userIsAdmin
-    this.dueDateRequired = params.postToSIS && ENV.DUE_DATE_REQUIRED_FOR_ACCOUNT
   }
 
   validateDatetimes(data) {
     const lockAt = data.lock_at
     const unlockAt = data.unlock_at
     const dueAt = data.due_at
-    const requiredrepliesDueAt = data.required_replies_due_at
-    const replyToTopicDueAt = data.reply_to_topic_due_at
     const section_id = data.set_type === 'CourseSection' ? data.set_id : data.course_section_id
     const section = find(ENV.SECTION_LIST, {id: section_id})
     const currentDateRange = section ? this.getSectionRange(section) : this.dateRange
     const datetimesToValidate = []
     const forIndividualStudents = data.student_ids?.length || data.set_type === 'ADHOC'
-    const peerReviewDueAt = data.peer_review_due_at
 
     if (currentDateRange.start_at && currentDateRange.start_at.date && !forIndividualStudents) {
       datetimesToValidate.push({
@@ -180,51 +149,6 @@ export default class DateValidator {
       })
     }
 
-    if (requiredrepliesDueAt) {
-      datetimesToValidate.push({
-        date: requiredrepliesDueAt,
-        validationDates: {
-          lock_at: lockAt,
-        },
-        range: 'start_range',
-        type: 'replyToEntryDue',
-      })
-      datetimesToValidate.push({
-        date: requiredrepliesDueAt,
-        validationDates: {
-          unlock_at: unlockAt,
-        },
-        range: 'end_range',
-        type: 'replyToEntryDue',
-      })
-    }
-
-    if (replyToTopicDueAt) {
-      datetimesToValidate.push({
-        date: replyToTopicDueAt,
-        validationDates: {
-          lock_at: lockAt,
-        },
-        range: 'start_range',
-        type: 'replyToTopicDue',
-      })
-      datetimesToValidate.push({
-        date: replyToTopicDueAt,
-        validationDates: {
-          unlock_at: unlockAt,
-        },
-        range: 'end_range',
-        type: 'replyToTopicDue',
-      })
-    }
-
-    if (this.dueDateRequired) {
-      datetimesToValidate.push({
-        date: dueAt,
-        dueDateRequired: this.dueDateRequired,
-      })
-    }
-
     if (
       this.hasGradingPeriods &&
       !this.userIsAdmin &&
@@ -246,45 +170,6 @@ export default class DateValidator {
         range: 'end_range',
         type: 'lock',
       })
-    }
-
-    // Only validate peer review dates when feature flag is enabled
-    if (ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED) {
-      // Peer review due date must be >= assignment available from (unlock_at)
-      if (peerReviewDueAt && unlockAt) {
-        datetimesToValidate.push({
-          date: unlockAt,
-          validationDates: {
-            peer_review_due_at: peerReviewDueAt,
-          },
-          range: 'start_range',
-          type: 'unlock',
-        })
-      }
-
-      // Peer review due date must be >= assignment due date
-      if (peerReviewDueAt && dueAt) {
-        datetimesToValidate.push({
-          date: dueAt,
-          validationDates: {
-            peer_review_due_at: peerReviewDueAt,
-          },
-          range: 'start_range',
-          type: 'due',
-        })
-      }
-
-      // Peer review due date must be <= lock_at (assignment available to)
-      if (peerReviewDueAt && lockAt) {
-        datetimesToValidate.push({
-          date: lockAt,
-          validationDates: {
-            peer_review_due_at: peerReviewDueAt,
-          },
-          range: 'end_range',
-          type: 'lock',
-        })
-      }
     }
 
     const errs = {}
@@ -344,9 +229,6 @@ export default class DateValidator {
 
   _validateDatetimeSequences(datetimesToValidate, errs) {
     datetimesToValidate.forEach(datetimeSet => {
-      if (datetimeSet.dueDateRequired && !datetimeSet.date) {
-        errs.due_at = I18n.t('Please add a due date')
-      }
       if (datetimeSet.range === 'grading_period_range') {
         this._validateMultipleGradingPeriods(datetimeSet.date, errs)
       } else if (datetimeSet.date) {

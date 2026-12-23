@@ -26,12 +26,6 @@
         <%= t 'links.user_grades', "Grades" %>
       </a>
     <% end %>
-    <% if can_do(@context, @current_user, :send_messages) %>
-      <a href="<%= message_user_path(@user) %>">
-        <i class="icon-email" aria-hidden="true"></i>
-        <%= t 'links.message_user', "Send Message" %>
-      </a>
-    <% end %>
     <% if @context.is_a?(Course)%>
       <% if @context.user_is_instructor?(@user) && can_do(@user, @current_user, :read_reports) && can_do(@context, @current_user, :view_all_grades) %>
         <a href="<%= user_course_teacher_activity_url(@user, @context) %>">
@@ -51,66 +45,11 @@
         <%= t 'links.access_report', "Access Report" %>
       </a>
     <% end %>
-    <% if @context.is_a?(Course) && @context.has_outcomes? && can_do(@context, @current_user, :manage) %>
-      <a href="<%= context_url(@context, :context_user_outcomes_results_url, @user.id) %>">
-        <i class="icon-outcomes" aria-hidden="true"></i>
-        <%= t "Outcomes Report" %>
-      </a>
-    <% end %>
     <% if @user.grants_right?(@current_user, :view_statistics) %>
       <a href="<%= user_path(@user.id) %>">
         <i class="icon-user" aria-hidden="true"></i>
         <%= t('links.user_account_details', %{User Account Details}) %>
       </a>
-    <% end %>
-    <% roster_user_custom_links(@user).each do |link| %>
-      <a href="<%= link[:url] %>">
-        <i class="<%= link[:icon_class] %>" aria-hidden="true"></i>
-        <%= link[:text] %>
-      </a>
-    <% end %>
-    <% if @user.grants_right?(@current_user, :generate_observer_pairing_code) &&
-          @user.has_student_enrollment? &&
-          @domain_root_account.self_registration? %>
-      <div id="pairing-code"></div>
-    <% end %>
-  </div>
-  <a href="<%= user_profile_path(@current_user) %>" class="profile_url" style="display: none;">&nbsp;</a>
-  <h2><%= t 'headings.user_services', "Registered Web Services" %></h2>
-  <div>
-    <% services = @membership.user.user_services.to_a.select{|s| feature_and_service_enabled?(s.service)} %>
-    <% if can_do(@membership, @current_user, :read_services) && !services.empty? %>
-      <p>
-      <% services.each do |service| %>
-        <% service_name = service.service.titleize rescue 'Unknown' %>
-        <a href="<%= service.service_user_link %>" title="<%= service_name %>" class="no-hover"><%= image_tag "#{service.service}_icon.png", :alt => service_name %></a>
-      <% end %>
-      </p>
-    <% else %>
-      <% if !services.empty?  %>
-        <p>
-          <%= t 'services_not_visible', "%{user}'s registered services are not visible to you at this time.", :user => @user.short_name %>
-        </p>
-      <% else %>
-        <p>
-          <%= t 'no_services', "%{user} hasn't linked any external services to their account yet.", :user => @user.short_name %>
-        </p>
-      <% end %>
-    <% end %>
-    <% if @current_user && @current_user == @user && @current_user.user_services.select{|s| feature_and_service_enabled?(s.service)}.empty? %>
-      <p>
-        <%= t 'help.services', %{You haven't linked your user profile to any external services. You can link your Canvas account to services like X.com. This will make it easier for fellow course and group members to link up with you outside of class.} %>
-      </p>
-      <p>
-        <a href="<%= user_profile_path(@current_user) %>#registered_web_services" class="btn btn-primary"><i class="icon-link"></i> <%= t('links.link_services', %{Link web services to my account}) %></a>
-      </p>
-    <% elsif @current_user && @current_user == @user && !@current_user.show_user_services %>
-      <p>
-        <%= t 'help.list_services', %{You haven't enabled your list of registered services. Enabling this list will let fellow course and group members more easily link up with you outside of class.} %>
-      </p>
-      <p>
-        <input type="checkbox" id="show_user_services" class="show_user_services_checkbox"/><label for="show_user_services"><%= t('labels.public_list_services', %{Let fellow course/group members see which services I've linked to my profile}) %></label>
-      </p>
     <% end %>
   </div>
 <% end %>
@@ -131,7 +70,7 @@
           <% @enrollments.sort_by(&:id).each do |enrollment| %>
             <tr class="enrollment">
               <td>
-                <b><a href="<%= context_url(@context, :context_section_url, enrollment.course_section_id) rescue "#" %>"><%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %></a></b>
+                <b><%= enrollment.try_rescue(:course_section).try_rescue(:display_name) || enrollment.short_name %></b>
                 <div>
                   <%= t 'enrolled_as', "Enrolled as: %{enrollment_type}", :enrollment_type => enrollment.readable_role_name %>
                   <% if enrollment.rejected? %>
@@ -139,13 +78,6 @@
                   <% end %>
                 </div>
                 <div>created <%= datetime_string(enrollment.created_at) %></div>
-                <% if enrollment.is_a?(ObserverEnrollment) %>
-                  <div style="font-size: 0.8em; padding-<%= direction('left') %>: 20px; <%= hidden unless enrollment.associated_user %>" class="associated_user" >
-                    <%= t 'enrollment_linked_to', "linked to *%{linked_user}*",
-                        :linked_user => context_user_name(@context, enrollment.associated_user),
-                        :wrapper => '<span class="associated_user_name">\1</span>' %>
-                  </div>
-                <% end %>
                 <div style="font-size: 0.8em; padding-<%= direction('left') %>: 20px; <%= hidden unless enrollment.completed? || enrollment.inactive? %>" class="completed_at_holder">
                   <% if enrollment.workflow_state == 'inactive' %>
                     <%= t 'inactive' %>
@@ -166,11 +98,8 @@
                       <a class="unconclude_enrollment_link" href="<%= context_url(@context, :controller => :courses, :action => :unconclude_user, :id => enrollment.id) %>"><%= t('links.restore_enrollment', %{Restore this Enrollment}) %></a>
                     </div>
                   <% end %>
-                  <div><% if enrollment.defined_by_sis? && !@context.grants_any_right?(@current_user, session, :manage_account_settings, :manage_sis) %>
-                    <a href="#" title="<%= t('links.title.enrollment_sis_defined', %{This enrollment was defined by the university, and can't be deleted}) %>"><%= t('links.cant_delete', %{Can't Delete}) %></a>
-                  <% else %>
+                  <div>
                     <a class="delete_enrollment_link" href="<%= context_url(@context, :context_unenroll_url, enrollment.id) %>"><%= t('links.delete_enrollment', %{Delete this Enrollment}) %></a>
-                  <% end %>
                   </div>
                 </td>
               <% end %>
@@ -215,19 +144,4 @@
       <a href="<%= report_avatar_image_url(@user.id) %>" class="report_avatar_picture_link"><%= t('links.report_avatar', %{Report inappropriate picture}) %></a>
     <% end %>
   </div>
-<% end %>
-
-<% if @user.grants_right?(@current_user, :view_user_generated_access_tokens) %>
-  <fieldset id="access_tokens">
-    <legend><%= t('access_tokens', 'Access Tokens') %></legend>
-    <div id="user_access_tokens_react_mount_point"></div>
-  </fieldset>
-<% end %>
-
-<% if @messages %>
-  <h2><%= t('headings.recent_messages', %{Recent Messages}) %></h2>
-  <%= t('no_messages', "No Messages") if @messages.empty? %>
-  <% @messages.each do |message| %>
-    <%= render :partial => 'discussion_topics/entry', :object => message, :locals => {:out_of_context => true, :show_context => true, :assignment_visible_to_user => message.discussion_topic.visible_for?(@current_user)} %>
-  <% end %>
 <% end %>

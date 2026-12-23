@@ -21,8 +21,7 @@
           "pCCj4Y7bIc",
           "yue4mpUChN",
           "eC2Dxo3x9t",
-          "ULc16LWljW",
-          "qQP6-z93pX"
+          "ULc16LWljW"
         ],
         "linkedNodes": {}
       },
@@ -492,22 +491,6 @@
           "isBlock": true
         },
         "parent": "dahLz_rbC8",
-        "hidden": false,
-        "nodes": [],
-        "linkedNodes": {}
-      },
-      "qQP6-z93pX": {
-        "type": {
-          "resolvedName": "KnowledgeCheckSection"
-        },
-        "isCanvas": false,
-        "props": {},
-        "displayName": "Knowledge Check",
-        "custom": {
-          "isSection": true,
-          "displayName": "Knowledge Check"
-        },
-        "parent": "ROOT",
         "hidden": false,
         "nodes": [],
         "linkedNodes": {}

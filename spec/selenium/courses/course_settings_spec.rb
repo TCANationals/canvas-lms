@@ -98,7 +98,6 @@ describe "course settings" do
       get "/courses/#{@course.id}/settings"
       expect(ff("[role='tab']").length).to eq 2
       expect(f("#tab-details-selected")).to be_displayed
-      expect(f("#tab-sections")).to be_displayed
     end
 
     it "shows synced subjects" do
@@ -114,19 +113,6 @@ describe "course settings" do
 
       get "/courses/#{@homeroom.id}/settings"
       expect(f(".coursesettings")).to include_text("This homeroom syncs enrollments and subject start/end dates to: Synced Subject 1, Synced Subject 2")
-    end
-  end
-
-  describe("Integrations tab") do
-    let(:course) { @course }
-
-    context "with the MSFT sync flag on" do
-      before { course.root_account.enable_feature!(:microsoft_group_enrollments_syncing) }
-
-      it "displays the course settings tab" do
-        get "/courses/#{course.id}/settings"
-        expect(f("#tab-integrations")).to be_displayed
-      end
     end
   end
 
@@ -300,30 +286,6 @@ describe "course settings" do
       expect(message).not_to include_text("self_enrollment_code")
     end
 
-    it "does not show the self enrollment code and url for blueprint templates even if enabled" do
-      a = Account.default
-      a.courses << @course
-      a.settings[:self_enrollment] = "manually_created"
-      a.save!
-      @course.update(self_enrollment: true)
-      MasterCourses::MasterTemplate.set_as_master_course(@course)
-      get "/courses/#{@course.id}/settings"
-      expect(f(".self_enrollment_message")).not_to be_displayed
-    end
-
-    it "enables announcement limit if show announcements enabled" do
-      get "/courses/#{@course.id}/settings"
-
-      # Show announcements and limit setting elements
-      expect(course_show_announcements_on_home_page_label).to be_displayed
-      home_page_announcement_limit = f("#course_home_page_announcement_limit")
-      expect(is_checked(course_show_announcements_on_home_page)).not_to be_truthy
-      expect(home_page_announcement_limit).to be_disabled
-
-      course_show_announcements_on_home_page.location_once_scrolled_into_view
-      course_show_announcements_on_home_page.click
-      expect(home_page_announcement_limit).not_to be_disabled
-    end
 
     it "shows participation by default" do
       get "/courses/#{@course.id}/settings"
@@ -336,10 +298,7 @@ describe "course settings" do
       @account.enable_as_k5_account!
       get "/courses/#{@course.id}/settings"
 
-      expect(element_exists?("#course_show_announcements_on_home_page")).to be_falsey
-      expect(element_exists?("#course_allow_student_discussion_topics")).to be_falsey
       expect(element_exists?("#course_hide_distribution_graphs")).to be_falsey
-      expect(element_exists?("#course_lock_all_announcements")).to be_falsey
     end
 
     context "restrict_quantitative_data dependent settings" do
@@ -357,8 +316,6 @@ describe "course settings" do
         get "/courses/#{@course.id}/settings"
         expect(f("body")).not_to contain_jqcss("#course_hide_distribution_graphs")
         expect(f("#course_hide_final_grades")).to be_present
-        # Verify that other parts of the settings are not visilbe when they shouldn't be
-        expect(f("#sections").attribute("aria-hidden")).to eq "true"
       end
 
       it "is shown when only restrict_quantitative_data account locked setting and feature flags are ON" do
@@ -394,15 +351,6 @@ describe "course settings" do
     it "does not show cog menu for disabling or moving on home nav item" do
       get "/courses/#{@course.id}/settings#tab-navigation"
       expect(admin_cog("#nav_edit_tab_id_0")).to be_falsey
-    end
-
-    it "does not show Home tab when in a horizon course" do
-      @course.account.enable_feature!(:horizon_course_setting)
-      @course.update!(horizon_course: true)
-      @course.save!
-      get "/courses/#{@course.id}/settings#tab-navigation"
-      # The Home tab always has this ID
-      expect(element_exists?("#nav_edit_tab_id_0")).to be_falsey
     end
 
     it "changes course details" do
@@ -529,50 +477,6 @@ describe "course settings" do
       end
     end
 
-    it "adds a section" do
-      section_name = "new section"
-      get "/courses/#{@course.id}/settings#tab-sections"
-
-      section_input = f("#course_section_name")
-      expect(section_input).to be_displayed
-      replace_content(section_input, section_name)
-      submit_form("#add_section_form")
-      wait_for_ajaximations
-      # New sections are added to the top of the list because we moved teh add section form to the top of the page.
-      new_section = ff("#sections > .section")[0]
-      expect(new_section).to include_text(section_name)
-    end
-
-    it "deletes a section" do
-      add_section("Delete Section")
-      get "/courses/#{@course.id}/settings#tab-sections"
-
-      body = f("body")
-      expect(body).to include_text("Delete Section")
-
-      f("#sections > .section .delete_section_link").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      expect(ff("#sections > .section").count).to eq 1
-    end
-
-    it "edits a section" do
-      edit_text = "Section Edit Text"
-      add_section("Edit Section")
-      get "/courses/#{@course.id}/settings#tab-sections"
-
-      body = f("body")
-      expect(body).to include_text("Edit Section")
-
-      f("#sections > .section .edit_section_link").click
-      section_input = f("#course_section_name_edit")
-      expect(section_input).to be_displayed
-      replace_content(section_input, edit_text)
-      section_input.send_keys(:return)
-      wait_for_ajaximations
-      expect(ff("#sections > .section")[0]).to include_text(edit_text)
-    end
   end
 
   context "right sidebar" do
@@ -773,8 +677,7 @@ describe "course settings" do
                                                               "answers" => [{ "id" => 1 }, { "id" => 2 }] })
 
       assmnt = @course.assignments.create!(title: "assignment", description: html)
-      event = @course.calendar_events.create!(title: "event", description: html)
-      topic = @course.discussion_topics.create!(title: "discussion title", message: html)
+      another_page = @course.wiki_pages.create!(title: "Second page", body: html)
       mod = @course.context_modules.create!(name: "some module")
       mod.add_item(type: "external_url", url: bad_url, title: "pls view")
       page = @course.wiki_pages.create!(title: "wiki", body: html)
@@ -793,7 +696,7 @@ describe "course settings" do
       wait_for_ajaximations
       expect(f("#all-results")).to be_displayed
 
-      expect(f("#all-results .alert")).to include_text("Found 17 broken links")
+      expect(f("#all-results .alert")).to include_text("Found 15 broken links")
 
       result_links = ff("#all-results .result h2 a")
       expect(result_links.map { |link| link.text.strip }).to match_array([
@@ -801,8 +704,7 @@ describe "course settings" do
                                                                            aq.question_data[:question_name],
                                                                            qq.question_data[:question_name],
                                                                            assmnt.title,
-                                                                           event.title,
-                                                                           topic.title,
+                                                                           another_page.title,
                                                                            mod.name,
                                                                            quiz.title,
                                                                            page.title

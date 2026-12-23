@@ -19,7 +19,7 @@
 import React, {useState, useCallback} from 'react'
 import {Flex} from '@instructure/ui-flex'
 import {IconButton} from '@instructure/ui-buttons'
-import {IconPublishSolid, IconUnpublishedLine, IconMasteryPathsLine} from '@instructure/ui-icons'
+import {IconPublishSolid, IconUnpublishedLine} from '@instructure/ui-icons'
 import {
   handlePublishToggle,
   handleSpeedGrader,
@@ -28,30 +28,21 @@ import {
   handleMoveTo,
   handleDecreaseIndent,
   handleIncreaseIndent,
-  handleSendTo,
   handleCopyTo,
-  handleMasteryPaths,
 } from '../handlers/moduleItemActionHandlers'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import {queryClient} from '@instructure/platform-query'
-import {Pill} from '@instructure/ui-pill'
-import {Link} from '@instructure/ui-link'
+import {queryClient} from '@canvas/query'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import ModuleItemActionMenu from './ModuleItemActionMenu'
 import {
-  MasteryPathsData,
   ModuleItemContent,
   ModuleAction,
-  ModuleItemMasterCourseRestrictionType,
 } from '../utils/types'
 import {useContextModule} from '../hooks/useModuleContext'
 import {
   focusModuleItemTitleLinkById,
   mapContentSelection,
-  mapContentTypeForSharing,
 } from '../utils/utils'
-import BlueprintLockIcon from './BlueprintLockIcon'
 import PublishCloud from '@canvas/files/react/components/PublishCloud'
 import ModuleFile from '@canvas/files/backbone/models/ModuleFile'
 import {dispatchCommandEvent} from '../handlers/dispatchCommandEvent'
@@ -67,10 +58,8 @@ interface ModuleItemActionPanelProps {
   title: string
   indent: number
   content: ModuleItemContent
-  masterCourseRestrictions: ModuleItemMasterCourseRestrictionType | null
   published: boolean
   canBeUnpublished: boolean
-  masteryPathsData: MasteryPathsData | null
   focusTargetItemId?: string
   setModuleAction?: React.Dispatch<React.SetStateAction<ModuleAction | null>>
   setSelectedModuleItem?: (item: {id: string; title: string} | null) => void
@@ -86,10 +75,8 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
   title,
   indent,
   content,
-  masterCourseRestrictions,
   published,
   canBeUnpublished,
-  masteryPathsData,
   focusTargetItemId,
   setModuleAction,
   setSelectedModuleItem,
@@ -98,14 +85,11 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
   moduleTitle = '',
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isDirectShareOpen, setIsDirectShareOpen] = useState(false)
   const [isDirectShareCourseOpen, setIsDirectShareCourseOpen] = useState(false)
   const [isPublishButtonEnabled, setIsPublishButtonEnabled] = useState(true)
 
   const {
     courseId,
-    isMasterCourse,
-    isChildCourse,
     setMenuItemLoadingState,
     permissions,
     moduleCursorState,
@@ -113,34 +97,6 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
 
   const publishingContext = usePublishing()
   const publishingInProgress = !!publishingContext?.publishingInProgress
-
-  const renderMasteryPathsInfo = () => {
-    if (!masteryPathsData || (!masteryPathsData.isTrigger && !masteryPathsData.releasedLabel)) {
-      return null
-    }
-
-    return (
-      <Flex gap="small" data-testid={`mastery-paths-data-${itemId}`}>
-        {masteryPathsData.isTrigger && itemId && (
-          <Flex.Item>
-            <Link
-              isWithinText={false}
-              href={`${ENV.CONTEXT_URL_ROOT}/modules/items/${itemId}/edit_mastery_paths`}
-            >
-              {I18n.t('Mastery Paths')}
-            </Link>
-          </Flex.Item>
-        )}
-        {masteryPathsData.releasedLabel && (
-          <Flex.Item>
-            <Pill data-testid={`${masteryPathsData.releasedLabel}-${itemId}`}>
-              <IconMasteryPathsLine size="x-small" /> {masteryPathsData.releasedLabel}
-            </Pill>
-          </Flex.Item>
-        )}
-      </Flex>
-    )
-  }
 
   const handleEditRef = useCallback(() => {
     dispatchCommandEvent({action: 'edit', courseId, moduleId, moduleItemId: itemId})
@@ -194,10 +150,6 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
     handleIncreaseIndent(itemId, moduleId, courseId, setIsMenuOpen)
   }, [itemId, moduleId, courseId, setIsMenuOpen])
 
-  const handleSendToRef = useCallback(() => {
-    handleSendTo(setIsDirectShareOpen, setIsMenuOpen)
-  }, [setIsDirectShareOpen, setIsMenuOpen])
-
   const handleCopyToRef = useCallback(() => {
     handleCopyTo(setIsDirectShareCourseOpen, setIsMenuOpen)
   }, [setIsDirectShareCourseOpen, setIsMenuOpen])
@@ -212,10 +164,6 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
       onAfterSuccess: () => focusModuleItemTitleLinkById(focusTargetItemId),
     })
   }, [moduleId, itemId, courseId, focusTargetItemId, setIsMenuOpen])
-
-  const handleMasteryPathsRef = useCallback(() => {
-    handleMasteryPaths(itemId, setIsMenuOpen)
-  }, [itemId, setIsMenuOpen])
 
   const publishIconOnClickRef = useCallback(async () => {
     setIsPublishButtonEnabled(false)
@@ -289,16 +237,6 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
   return (
     <>
       <Flex alignItems="center" gap="small" wrap="no-wrap" justifyItems="end">
-        {/* Mastery Path Info */}
-        {renderMasteryPathsInfo()}
-        {/* BlueprintLockIcon */}
-        {(isMasterCourse || isChildCourse) && !!masterCourseRestrictions && (
-          <BlueprintLockIcon
-            initialLockState={content?.isLockedByMasterCourse || false}
-            contentId={content?._id}
-            contentType={content?.type?.toLowerCase() || ''}
-          />
-        )}
         {/* Publish Icon */}
         {permissions.canEdit && <Flex.Item>{renderPublishButton(content?.type)}</Flex.Item>}
         {/* Kebab Menu */}
@@ -320,54 +258,31 @@ const ModuleItemActionPanel: React.FC<ModuleItemActionPanelProps> = ({
               handleMoveTo={handleMoveToRef}
               handleDecreaseIndent={handleDecreaseIndentRef}
               handleIncreaseIndent={handleIncreaseIndentRef}
-              handleSendTo={handleSendToRef}
               handleCopyTo={handleCopyToRef}
               handleRemove={handleRemoveRef}
-              masteryPathsData={masteryPathsData}
-              handleMasteryPaths={handleMasteryPathsRef}
             />
           </Flex.Item>
         )}
       </Flex>
-      {[
+      {isDirectShareCourseOpen && content?._id && [
         'assignment',
         'attachment',
-        'discussion',
         'file',
         'page',
         'quiz',
         'module',
         'module_item',
       ].includes(content?.type?.toLowerCase() || '') && (
-        <>
-          {isDirectShareOpen && (
-            <DirectShareUserModal
-              id={moduleId}
-              open={isDirectShareOpen}
-              sourceCourseId={courseId}
-              courseId={courseId}
-              contentShare={{
-                content_type: mapContentTypeForSharing(content?.type || ''),
-                content_id: content?._id,
-              }}
-              onDismiss={() => {
-                setIsDirectShareOpen(false)
-              }}
-            />
-          )}
-          {isDirectShareCourseOpen && content?._id && (
-            <DirectShareCourseTray
-              open={isDirectShareCourseOpen}
-              sourceCourseId={courseId}
-              contentSelection={
-                mapContentSelection(content?._id, content?.type?.toLowerCase() || '') || {}
-              }
-              onDismiss={() => {
-                setIsDirectShareCourseOpen(false)
-              }}
-            />
-          )}
-        </>
+        <DirectShareCourseTray
+          open={isDirectShareCourseOpen}
+          sourceCourseId={courseId}
+          contentSelection={
+            mapContentSelection(content?._id, content?.type?.toLowerCase() || '') || {}
+          }
+          onDismiss={() => {
+            setIsDirectShareCourseOpen(false)
+          }}
+        />
       )}
     </>
   )

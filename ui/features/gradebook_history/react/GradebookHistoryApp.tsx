@@ -30,10 +30,9 @@ const I18n = createI18nScope('gradebook_history')
 
 type Props = {
   courseUrl: string
-  learningMasteryEnabled?: boolean
 }
 
-const GradebookHistoryApp = ({courseUrl, learningMasteryEnabled}: Props) => (
+const GradebookHistoryApp = ({courseUrl}: Props) => (
   <Provider store={GradebookHistoryStore}>
     <div>
       <h1 className="screenreader-only">{I18n.t('Gradebook History')}</h1>
@@ -44,11 +43,7 @@ const GradebookHistoryApp = ({courseUrl, learningMasteryEnabled}: Props) => (
       <div
         style={window.ENV.FEATURES?.instui_nav ? {margin: '0 0 2.25em 0'} : {margin: '0 0 1.5em 0'}}
       >
-        <GradebookMenu
-          courseUrl={courseUrl}
-          learningMasteryEnabled={learningMasteryEnabled}
-          variant="GradebookHistory"
-        />
+        <GradebookMenu courseUrl={courseUrl} variant="GradebookHistory" />
       </div>
       <SearchForm />
       <SearchResults

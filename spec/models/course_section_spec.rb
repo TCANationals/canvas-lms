@@ -19,18 +19,6 @@
 #
 
 describe CourseSection do
-  describe ".destroy_batch" do
-    it "creates rollback data for deleted sections when those sections have no active enrollments" do
-      account = Account.create!
-      course = account.courses.create!
-      section = course.course_sections.create!
-      sis_batch = account.sis_batches.create!
-      expect {  CourseSection.destroy_batch([section.id], sis_batch:) }.to change {
-        sis_batch.reload.roll_back_data.count
-      }.from(0).to(1)
-    end
-  end
-
   context "moving to a new course" do
     it "generates placeholder submissions for the students being cross-listed" do
       account = Account.create!
@@ -304,24 +292,6 @@ describe CourseSection do
       end
     end
 
-    it "removes discussion visibilites on crosslist" do
-      course = course_factory({ course_name: "Course 1", active_all: true })
-      section = course.course_sections.create!
-      course.save!
-      announcement1 = Announcement.create!(title: "some topic",
-                                           message: "blah",
-                                           context: course,
-                                           is_section_specific: true,
-                                           course_sections: [section])
-      visibility = announcement1.reload.discussion_topic_section_visibilities.first
-
-      course2 = course_factory
-      section.crosslist_to_course(course2)
-
-      expect(visibility.reload).to be_deleted
-      expect(section.reload).to be_valid
-    end
-
     describe "#delete_enrollments_if_deleted" do
       let(:account) { Account.create!(name: "1") }
       let(:course) { account.courses.create! }
@@ -463,47 +433,7 @@ describe CourseSection do
           settings.dig("filter_rows_by", "section_id")
         }.from(new_section.id.to_s)
       end
-
-      it "doesn't associate with deleted discussion topics" do
-        course = course_factory({ course_name: "Course 1", active_all: true })
-        section = course.course_sections.create!
-        course.save!
-        announcement1 = Announcement.create!(
-          title: "some topic",
-          message: "I announce that i am lying",
-          user: @teacher,
-          context: course,
-          workflow_state: "published"
-        )
-        announcement1.is_section_specific = true
-        announcement2 = Announcement.create!(
-          title: "some topic 2",
-          message: "I announce that i am lying again",
-          user: @teacher,
-          context: course,
-          workflow_state: "published"
-        )
-        announcement2.is_section_specific = true
-        announcement1.discussion_topic_section_visibilities <<
-          DiscussionTopicSectionVisibility.new(
-            discussion_topic: announcement1,
-            course_section: section
-          )
-        announcement2.discussion_topic_section_visibilities <<
-          DiscussionTopicSectionVisibility.new(
-            discussion_topic: announcement2,
-            course_section: section
-          )
-        announcement1.save!
-        announcement2.save!
-        expect(section.discussion_topics.length).to eq 2
-        announcement2.destroy
-        section.reload
-        expect(section.discussion_topics.length).to eq 1
-        expect(section.discussion_topics.first.id).to eq announcement1.id
-      end
     end
-
     describe "deletable?" do
       before :once do
         course_with_teacher
@@ -569,117 +499,7 @@ describe CourseSection do
         end
       end
 
-      context ":manage_calendar" do
-        before :once do
-          @course1 = course_factory(active_all: true)
-          @section1 = @course1.default_section
-          @section2 = @course1.course_sections.create!
-          @user = user_factory(active_all: true)
-        end
-
-        it "returns true for teachers, designers, and tas by default" do
-          @course1.enroll_teacher(@user, enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_truthy
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_truthy
-          @user.enrollments.destroy_all
-
-          @course1.enroll_designer(@user, enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_truthy
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_truthy
-          @user.enrollments.destroy_all
-
-          @course1.enroll_ta(@user, enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_truthy
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_truthy
-        end
-
-        it "returns false for students and observers by default" do
-          @course1.enroll_student(@user, enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_falsey
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_falsey
-          @user.enrollments.destroy_all
-
-          @course1.enroll_user(@user, "ObserverEnrollment", enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_falsey
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_falsey
-        end
-
-        it "returns false for teacher if RoleOverride disables :manage_calendar" do
-          RoleOverride.create!(context: Account.default, permission: "manage_calendar", role: teacher_role, enabled: false)
-          @course1.enroll_teacher(@user, enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_falsey
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_falsey
-        end
-
-        it "returns true if user has any role where :manage_calendar is enabled" do
-          RoleOverride.create!(context: Account.default, permission: "manage_calendar", role: ta_role, enabled: false)
-          @course1.enroll_teacher(@user, enrollment_state: :active)
-          @course1.enroll_ta(@user, enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_truthy
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_truthy
-        end
-
-        it "returns appropriate permission for custom role" do
-          limited_teacher_role = custom_teacher_role("Limited teacher", account: Account.default)
-          RoleOverride.create!(context: Account.default, permission: "manage_calendar", role: limited_teacher_role, enabled: false)
-          @course1.enroll_teacher(@user, role: limited_teacher_role, enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_falsey
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_falsey
-        end
-
-        it "returns true for all sections if enrolled in one and not section_limited" do
-          @course1.enroll_teacher(@user, enrollment_state: :active, section: @section2)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_truthy
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_truthy
-        end
-
-        it "returns false for limited section if only enrolled in one and section_limited" do
-          @course1.enroll_teacher(@user, enrollment_state: :active, section: @section2)
-          @user.enrollments.update_all(limit_privileges_to_course_section: true)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_falsey
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_truthy
-        end
-
-        it "returns false for a teacher in another course" do
-          course2 = course_factory(active_all: true)
-          course2.enroll_teacher(@user, enrollment_state: :active)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_falsey
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_falsey
-        end
-
-        it "returns false if teacher enrollment is concluded" do
-          @course1.enroll_teacher(@user, enrollment_state: :completed)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_falsey
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_falsey
-        end
-
-        it "returns true for an admin whose account membership grants :manage_calendar" do
-          account_admin_user(account: @course1.account, user: @user)
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_truthy
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_truthy
-        end
-
-        it "returns false for an admin whose account membership does not grant :manage_calendar" do
-          account_admin_user_with_role_changes(account: @course1.account, user: @user, role_changes: { manage_calendar: false })
-          expect(@section1.grants_right?(@user, :manage_calendar)).to be_falsey
-          expect(@section2.grants_right?(@user, :manage_calendar)).to be_falsey
-        end
-
-        context "with sharding" do
-          specs_require_sharding
-
-          it "returns true for a section on another shard than the user (if the user has permission)" do
-            @shard2.activate do
-              account2 = Account.create!
-              course_with_teacher(account: account2, user: @user, active_all: true)
-            end
-            section = @course.course_sections.first
-            expect(section.grants_right?(@user, :manage_calendar)).to be_truthy
-          end
-        end
-      end
     end
-
     context "enrollment state invalidation" do
       before :once do
         course_factory(active_all: true)
@@ -733,48 +553,6 @@ describe CourseSection do
       course = course_model(account_id: Account.default)
       section = course.course_sections.create!
       expect(section.account).to eq(Account.default)
-    end
-
-    describe "republish_course_pace_if_needed" do
-      before :once do
-        course_factory(active_all: true)
-        @section = @course.course_sections.create!
-        @section_course_pace = @course.course_paces.create!(course_section_id: @section.id)
-        @section_course_pace.publish
-      end
-
-      it "does nothing if course paces aren't turned on" do
-        @section.update(start_at: 1.day.from_now)
-        expect(Delayed::Job.where(singleton: "course_pace_publish:#{@section_course_pace.global_id}")).not_to exist
-      end
-
-      context "with course paces enabled" do
-        before :once do
-          @course.enable_course_paces = true
-          @course.save!
-        end
-
-        it "doesn't queue an update if the course pace isn't published" do
-          @section_course_pace.update workflow_state: "unpublished"
-          @section.update(start_at: 1.day.from_now)
-          expect(Delayed::Job.where(singleton: "course_pace_publish:#{@section_course_pace.global_id}")).not_to exist
-        end
-
-        it "publishes a section course pace (alone) if it exists" do
-          course_pace = @course.course_paces.create!
-          course_pace.publish
-          @section.start_at = 2.days.from_now
-          @section.save!
-          expect(Delayed::Job.where(singleton: "course_pace_publish:#{@section_course_pace.global_id}")).to exist
-          expect(Delayed::Job.where(singleton: "course_pace_publish:#{course_pace.global_id}")).not_to exist
-        end
-
-        it "doesn't queue an update for irrelevant changes" do
-          @section.name = "Test Name"
-          @section.save!
-          expect(Delayed::Job.where(singleton: "course_pace_publish:#{@section_course_pace.global_id}")).not_to exist
-        end
-      end
     end
   end
 end

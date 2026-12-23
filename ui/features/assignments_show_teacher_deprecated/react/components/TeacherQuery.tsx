@@ -31,11 +31,10 @@ const I18n = createI18nScope('assignments_2')
 
 TeacherQuery.propTypes = {
   assignmentLid: string,
-  messageAttachmentUploadFolderId: string,
 }
 
 // @ts-expect-error
-export default function TeacherQuery({assignmentLid, messageAttachmentUploadFolderId}) {
+export default function TeacherQuery({assignmentLid}) {
   return (
     <Query query={TEACHER_QUERY} variables={{assignmentLid}}>
       {({loading, error, data}) => {
@@ -51,7 +50,6 @@ export default function TeacherQuery({assignmentLid, messageAttachmentUploadFold
         return (
           <TeacherView
             assignment={data.assignment}
-            messageAttachmentUploadFolderId={messageAttachmentUploadFolderId}
           />
         )
       }}

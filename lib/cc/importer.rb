@@ -23,5 +23,9 @@ module CC
     include CC::CCHelper
     include ::Canvas::Migration
     include ::Canvas::Migration::XMLHelper
+
+    def warn_unsupported_quizzes
+      add_warning(I18n.t("Embedded QTI quizzes and question banks were skipped. Import a native ContestHub course export instead."))
+    end
   end
 end

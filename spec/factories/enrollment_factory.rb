@@ -50,8 +50,6 @@ module Factories
 
   def create_enrollments(course, users, options = {})
     enrollment_state = options[:enrollment_state] || "active"
-    sis_batch_id = options[:sis_batch_id]
-    associated_user_id = options[:associated_user_id]
     limit_privileges_to_course_section = options[:limit_privileges_to_course_section] || false
     user_ids = if users.first.is_a?(User)
                  users.map(&:id)
@@ -68,13 +66,6 @@ module Factories
     type = options[:enrollment_type] || "StudentEnrollment"
     role_id = options[:role].try(:id) || Role.get_built_in_role(type, root_account_id: course.root_account_id).id
 
-    source_user_id = options[:temporary_enrollment_source_user_id] || nil
-    pairing_hash = {}
-    if source_user_id
-      pairing = create_records(TemporaryEnrollmentPairing, user_ids.map { { root_account_id: course.account_id, ending_enrollment_state: "deleted", created_at: now, updated_at: now } })
-      user_ids.each_with_index { |id, index| pairing_hash[id] = pairing[index] }
-    end
-
     result = create_records(Enrollment,
                             user_ids.map do |id|
                               {
@@ -85,13 +76,9 @@ module Factories
                                 root_account_id: course.root_account_id,
                                 workflow_state: enrollment_state,
                                 role_id:,
-                                sis_batch_id:,
-                                associated_user_id:,
                                 limit_privileges_to_course_section:,
                                 created_at: now,
-                                updated_at: now,
-                                temporary_enrollment_source_user_id: source_user_id,
-                                temporary_enrollment_pairing_id: pairing_hash[id]
+                                updated_at: now
                               }
                             end,
                             options[:return_type])

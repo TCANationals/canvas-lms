@@ -71,16 +71,10 @@
 #           "example": "sis1",
 #           "type": "string"
 #         },
-#         "lti_user_id": {
-#           "type": "string"
-#         },
 #         "avatar_url": {
 #           "description": "The avatar_url can change over time, so we recommend not caching it for more than a few hours",
 #           "example": "..url..",
 #           "type": "string"
-#         },
-#         "calendar": {
-#           "$ref": "CalendarLink"
 #         },
 #         "time_zone": {
 #           "description": "Optional: This field is only returned in certain API calls, and will return the IANA time zone name of the user's preferred timezone.",
@@ -154,20 +148,16 @@
 #     }
 #
 class ProfileController < ApplicationController
-  before_action :require_registered_user, except: %i[show settings communication communication_update]
+  before_action :require_registered_user, except: %i[show settings]
   skip_before_action :require_user, only: :show
   before_action :require_user_for_private_profile, only: :show
   before_action :reject_student_view_student
-  before_action :require_password_session, only: %i[communication communication_update update]
+  before_action :require_password_session, only: :update
 
-  include HorizonMode
   include StudentEnrollmentHelper
-
-  before_action :load_canvas_career, only: %i[show settings communication content_shares qr_mobile_login]
 
   include Api::V1::Avatar
   include Api::V1::CommunicationChannel
-  include Api::V1::NotificationPolicy
   include Api::V1::UserProfile
 
   include TextHelper
@@ -186,14 +176,9 @@ class ProfileController < ApplicationController
     set_active_tab "profile"
     @context = @user.profile if @user == @current_user
 
-    @user_data = profile_data(
-      @user.profile,
-      @current_user,
-      session,
-      ["links", "user_services"]
-    )
+    @user_data = profile_data(@user.profile, @current_user, session)
 
-    if @user_data[:known_user] # if you can message them, you can see the profile
+    if @user_data[:known_user]
       js_env({ enable_gravatar: @domain_root_account&.enable_gravatar? })
       if @domain_root_account.try(:feature_enabled?, :instui_nav)
         add_crumb(@user.short_name, user_profile_path(@user))
@@ -211,15 +196,9 @@ class ProfileController < ApplicationController
   # @API Get user profile
   # Returns user profile data, including user id, name, and profile pic.
   #
-  # When requesting the profile for the user accessing the API, the user's
-  # calendar feed URL and LTI user id will be returned as well.
-  #
-  # @argument include[] [String, "links"|"user_services"|"uuid"]
+  # @argument include[] [String, "uuid"]
   #   Array of additional information to include.
   #
-  #   "links":: include the user's profile links in the response
-  #             as an array of objects with +url+ and +title+ fields
-  #   "user_services":: include names and links for the user's connected services
   #   "uuid":: include the user's uuid in the response
   #
   # @returns Profile
@@ -241,18 +220,11 @@ class ProfileController < ApplicationController
     register_cc_tabs.push("sms") if current_mfa_settings != :disabled && otp_via_sms_in_us_region?
     register_cc_tabs.push("slack") if @user.account.feature_enabled?(:slack_notifications)
     is_default_account = @domain_root_account == Account.default
-    can_update_tokens = @current_user
-                        .access_tokens
-                        .temp_record
-                        .grants_right?(logged_in_user,
-                                       AccessToken.account_session_for_permissions(@domain_root_account),
-                                       :update)
-    google_drive_oauth_url = oauth_url(service: "google_drive", return_to: settings_profile_url)
     user_is_only_student = user_has_only_student_enrollments?(@current_user)
-    js_env({ enable_gravatar: @domain_root_account&.enable_gravatar?, register_cc_tabs:, is_default_account:, google_drive_oauth_url:, user_is_only_student:, PERMISSIONS: { can_update_tokens: } })
+    js_env({ enable_gravatar: @domain_root_account&.enable_gravatar?, register_cc_tabs:, is_default_account:, user_is_only_student: })
     respond_to do |format|
       format.html do
-        @user_data = profile_data(@user.profile, @current_user, session, [])
+        @user_data = profile_data(@user.profile, @current_user, session)
         @password_pseudonyms = @pseudonyms.reject(&:managed_password?)
         @email_channels = @channels.select { |c| c.path_type == "email" }
         @sms_channels = @channels.select { |c| c.path_type == "sms" }
@@ -274,45 +246,6 @@ class ProfileController < ApplicationController
         render json: user_profile_json(@user.profile, @current_user, session, params[:include])
       end
     end
-  end
-
-  def communication
-    @user = @current_user
-    @current_user.used_feature(:cc_prefs)
-    @context = @user.profile
-    @page_title = t("account_notification_settings_title", "Notification Settings")
-    set_active_tab "notifications"
-
-    add_crumb(@current_user.short_name, profile_path)
-    add_crumb(t("Notification Settings"))
-    js_env({
-             NOTIFICATION_PREFERENCES_OPTIONS: {
-               allowed_push_categories: Notification.categories_to_send_in_push,
-               send_scores_in_emails_text: Notification.where(category: "Grading").first&.related_user_setting(@user, @domain_root_account),
-               daily_notification_time: time_string(@current_user.daily_notification_time, nil, @current_user.time_zone || ActiveSupport::TimeZone["America/Denver"] || Time.zone),
-               weekly_notification_range: {
-                 weekday: I18n.l(@current_user.weekly_notification_range.first.in_time_zone.to_date, format: :weekday),
-                 start_time: time_string(@current_user.weekly_notification_range.first, nil, @current_user.time_zone || ActiveSupport::TimeZone["America/Denver"] || Time.zone),
-                 end_time: time_string(@current_user.weekly_notification_range.last, nil, @current_user.time_zone || ActiveSupport::TimeZone["America/Denver"] || Time.zone)
-               },
-               read_privacy_info: @user.preferences[:read_notification_privacy_info],
-               account_privacy_notice: @domain_root_account.settings[:external_notification_warning]
-             }
-           })
-
-    js_bundle :account_notification_settings
-    respond_to do |format|
-      format.html do
-        page_has_instui_topnav
-        render html: "", layout: true
-      end
-    end
-  end
-
-  def communication_update
-    params[:root_account] = @domain_root_account
-    NotificationPolicy.setup_for(@current_user, params)
-    render json: {}, status: :ok
   end
 
   # @API List avatar options
@@ -365,24 +298,6 @@ class ProfileController < ApplicationController
     end
   end
 
-  def toggle_disable_inbox
-    disable_inbox = value_to_boolean(params[:user][:disable_inbox])
-    @current_user.preferences[:disable_inbox] = disable_inbox
-    @current_user.save!
-
-    email_channel_id = @current_user.email_channel.try(:id)
-    if disable_inbox && !email_channel_id.nil?
-      params = { channel_id: email_channel_id, frequency: "immediately" }
-
-      ["added_to_conversation", "conversation_message"].each do |category|
-        params[:category] = category
-        NotificationPolicy.setup_for(@current_user, params)
-      end
-    end
-
-    render json: {}
-  end
-
   def admin?
     @domain_root_account.grants_right?(@current_user, :manage_courses_admin)
   end
@@ -394,13 +309,6 @@ class ProfileController < ApplicationController
   def update
     @user = @current_user
 
-    if params[:privacy_notice].present?
-      @user.preferences[:read_notification_privacy_info] = Time.now.utc.to_s
-      @user.save
-
-      return head :already_reported
-    end
-
     respond_to do |format|
       user_params = if params[:user]
                       params[:user]
@@ -408,7 +316,6 @@ class ProfileController < ApplicationController
                                 :short_name,
                                 :sortable_name,
                                 :time_zone,
-                                :show_user_services,
                                 :gender,
                                 :avatar_image,
                                 :subscribe_to_emails,
@@ -516,33 +423,11 @@ class ProfileController < ApplicationController
       @profile.attributes = user_profile_params
     end
 
-    if params[:link_urls] && params[:link_titles] && edit_permissions[:can_edit_profile_links]
-      @profile.links = []
-      params[:link_urls].zip(params[:link_titles])
-                        .reject { |url, title| url.blank? && title.blank? }
-                        .each do |url, title|
-        new_link = @profile.links.build(url:, title:)
-        # since every time we update links, we delete and recreate everything,
-        # deleting invalid link records will make sure the rest of the
-        # valid ones still save
-        new_link.delete unless new_link.valid?
-      end
-    elsif params[:delete_links]
-      @profile.links = []
-    end
-
     if @user.valid? && @profile.valid?
       @user.save!
       @profile.save!
       flash[:success] = true
 
-      if params[:user_services]
-        visible, invisible = params[:user_services].to_unsafe_h.partition do |_service, bool|
-          value_to_boolean(bool)
-        end
-        @user.user_services.where(service: visible.map(&:first)).update_all(visible: true)
-        @user.user_services.where(service: invisible.map(&:first)).update_all(visible: false)
-      end
       respond_to do |format|
         format.html { redirect_to user_profile_path(@user) }
         format.json { render json: user_profile_json(@user.profile, @current_user, session, params[:includes]) }
@@ -565,53 +450,4 @@ class ProfileController < ApplicationController
   end
   private :require_user_for_private_profile
 
-  def observees
-    @user ||= @current_user
-    set_active_tab "observees"
-    @context = @user.profile if @user == @current_user
-
-    add_crumb(@user.short_name, profile_path)
-    add_crumb(t("crumbs.observees", "Observing"))
-
-    join_title(t(:page_title, "Students Being Observed"), @user.name)
-    js_bundle :user_observees
-
-    render html: "", layout: true
-  end
-
-  def content_shares
-    return not_found unless @current_user.can_view_content_shares?
-
-    @user ||= @current_user
-    set_active_tab "content_shares"
-    @context = @user.profile
-
-    ccv_settings = DynamicSettings.find("common_cartridge_viewer") || {}
-    js_env({
-             COMMON_CARTRIDGE_VIEWER_URL: ccv_settings["base_url"]
-           })
-    render :content_shares
-  end
-
-  def qr_mobile_login
-    unless instructure_misc_plugin_available? && !!@domain_root_account&.mobile_qr_login_is_enabled?
-      head :not_found
-      return
-    end
-
-    @user ||= @current_user
-    set_active_tab "qr_mobile_login"
-    @context = @user.profile if @user == @current_user
-
-    add_crumb(@user.short_name, profile_path)
-    add_crumb(t("crumbs.mobile_qr_login", "QR for Mobile Login"))
-
-    page_has_instui_topnav
-    render html: "", layout: true
-  end
 end
-
-def instructure_misc_plugin_available?
-  Object.const_defined?(:InstructureMiscPlugin)
-end
-private :instructure_misc_plugin_available?

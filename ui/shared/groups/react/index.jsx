@@ -20,20 +20,13 @@
 
 import React from 'react'
 import createReactClass from 'create-react-class'
-import ReactDOM from 'react-dom'
 import $ from 'jquery'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {Button} from '@instructure/ui-buttons'
-import {IconAddLine} from '@instructure/ui-icons'
-import {ScreenReaderContent, PresentationContent} from '@instructure/ui-a11y-content'
 import {debounce} from '@instructure/debounce'
-import UserCollection from '@canvas/users/backbone/collections/UserCollection'
 import ContextGroupCollection from '../backbone/collections/ContextGroupCollection'
 import BackboneState from './mixins/BackboneState'
 import PaginatedGroupList from './PaginatedGroupList'
 import Filter from './Filter'
-import NewStudentGroupModal from './NewStudentGroupModal'
-import ManageGroupDialog from './ManageGroupDialog'
 import PropTypes from 'prop-types'
 
 const I18n = createI18nScope('student_groups')
@@ -41,19 +34,12 @@ const I18n = createI18nScope('student_groups')
 const StudentView = createReactClass({
   displayName: 'StudentView',
   mixins: [BackboneState],
-  panelRef: null,
   propTypes: {
-    enableGroupCreation: PropTypes.bool,
     enableEveryoneTab: PropTypes.bool,
   },
 
   getInitialState() {
     return {
-      showNewStudentGroupModal: false,
-      groupToManage: null,
-      userCollection: new UserCollection(null, {
-        params: {enrollment_type: 'student', per_page: 15, sort: 'username'},
-      }),
       groupCollection: new ContextGroupCollection([], {
         course_id: ENV.course_id,
         disableCache: true,
@@ -61,137 +47,8 @@ const StudentView = createReactClass({
     }
   },
 
-  renderManageGroupDialog(group) {
-    if (group == null) {
-      return null
-    }
-    return (
-      <ManageGroupDialog
-        userCollection={this.state.userCollection}
-        checked={group.users.map(u => u.id)}
-        groupId={group.id}
-        name={group.name}
-        maxMembership={group.max_membership}
-        updateGroup={this.updateGroup}
-        closeDialog={() => {
-          this.setState({groupToManage: null})
-        }}
-        loadMore={() => this._loadMore(this.state.userCollection)}
-      />
-    )
-  },
-
-  renderNewStudentGroupModal(open = true) {
-    return (
-      <NewStudentGroupModal
-        onSave={() => this._onNewStudentGroupSave()}
-        open={open}
-        onDismiss={() => {
-          this.setState({showNewStudentGroupModal: false})
-        }}
-      />
-    )
-  },
-
-  _onNewGroupButtonClick() {
-    this.setState({showNewStudentGroupModal: true})
-  },
-
-  _onNewStudentGroupSave() {
-    // fetch a new paginated set of models for this collection from the server
-    this.state.groupCollection.fetch()
-  },
-
-  _categoryGroups(group) {
-    return this.state.groupCollection.filter(
-      g => g.get('group_category_id') === group.get('group_category_id'),
-    )
-  },
-
-  _onUpdateGroup(group) {
-    this.state.groupCollection.add(group, {merge: true})
-    $.flashMessage(I18n.t('Updated Group %{group_name}', {group_name: group.name}))
-  },
-
-  updateGroup(groupId, name, members) {
-    $.ajaxJSON(`/api/v1/groups/${groupId}`, 'PUT', {name, members}, group =>
-      this._onUpdateGroup(group),
-    )
-  },
-
   _loadMore(collection) {
     if (!collection.loadedAll && !collection.fetchingNextPage) collection.fetch({page: 'next'})
-  },
-
-  _extendAttribute(model, attribute, hash) {
-    const copy = {...model.get(attribute)}
-    model.set(attribute, Object.assign(copy, hash))
-  },
-
-  _addUser(groupModel, user) {
-    groupModel.set('users', groupModel.get('users').concat(user))
-  },
-
-  _removeUser(groupModel, userId) {
-    groupModel.set(
-      'users',
-      groupModel.get('users').filter(u => u.id !== userId),
-    )
-    // If user was a leader, unset the leader attribute.
-    const leader = groupModel.get('leader')
-    if (leader && leader.id === userId) {
-      groupModel.set('leader', null)
-    }
-  },
-
-  _onLeave(group) {
-    const groupModel = this.state.groupCollection.get(group.id)
-    this._removeUser(groupModel, ENV.current_user_id)
-    if (!groupModel.get('group_category').allows_multiple_memberships) {
-      this._categoryGroups(groupModel).forEach(g => {
-        this._extendAttribute(g, 'group_category', {is_member: false})
-      })
-    }
-
-    $.flashMessage(I18n.t('Left Group %{group_name}', {group_name: group.name}))
-  },
-
-  leave(group) {
-    const dfd = $.ajaxJSON(`/api/v1/groups/${group.id}/memberships/self`, 'DELETE', {}, () =>
-      this._onLeave(group),
-    )
-    // eslint-disable-next-line react/no-find-dom-node
-    $(ReactDOM.findDOMNode(this.panelRef)).disableWhileLoading(dfd)
-  },
-
-  _onJoin(group) {
-    const groupModel = this.state.groupCollection.get(group.id)
-    this._categoryGroups(groupModel).forEach(g => {
-      this._extendAttribute(g, 'group_category', {is_member: true})
-      if (!groupModel.get('group_category').allows_multiple_memberships) {
-        this._removeUser(g, ENV.current_user_id)
-      }
-    })
-
-    this._addUser(groupModel, ENV.current_user)
-    $.flashMessage(I18n.t('Joined Group %{group_name}', {group_name: group.name}))
-  },
-
-  join(group) {
-    const dfd = $.ajaxJSON(
-      `/api/v1/groups/${group.id}/memberships`,
-      'POST',
-      {user_id: 'self'},
-      () => this._onJoin(group),
-      // This is making an assumption that when the current user can't join a group it is likely beacuse a student
-      // from another section joined that group after the page loaded for the current user
-      () =>
-        this._extendAttribute(this.state.groupCollection.get(group.id), 'permissions', {
-          join: false,
-        }),
-    )
-    // eslint-disable-next-line react/no-find-dom-node
-    $(ReactDOM.findDOMNode(this.panelRef)).disableWhileLoading(dfd)
   },
 
   renderGroupList(groups) {
@@ -209,19 +66,12 @@ const StudentView = createReactClass({
           }}
         />
         <PaginatedGroupList
-          loading={this.state.groupCollection.fetchingNextPage}
           hasMore={
             !this.state.groupCollection.loadedAll && !this.state.groupCollection.fetchingNextPage
           }
           groups={groups}
           loadMore={() => this._loadMore(this.state.groupCollection)}
-          onLeave={this.leave}
-          onJoin={this.join}
-          onManage={group => {
-            this.setState({groupToManage: group})
-          }}
         />
-        <div id="manage-group-dialog" />
       </>
     )
   },
@@ -269,24 +119,6 @@ const StudentView = createReactClass({
 
   render() {
     const groups = this.state.groupCollection.toJSON()
-    const {groupCollection} = this.state
-    const loading = groupCollection.fetchingNextPage || !groupCollection.loadedAll
-
-    let newGroupButton = null
-    if (ENV.STUDENT_CAN_ORGANIZE_GROUPS_FOR_COURSE) {
-      newGroupButton = (
-        <Button
-          color="primary"
-          renderIcon={IconAddLine}
-          onClick={this._onNewGroupButtonClick}
-          data-testid="add-group-button"
-        >
-          <PresentationContent>{I18n.t('Group')}</PresentationContent>
-          <ScreenReaderContent>{I18n.t('Add new group')}</ScreenReaderContent>
-        </Button>
-      )
-    }
-
     return (
       <div>
         <h1 className="screenreader-only">{I18n.t('Groups')}</h1>
@@ -305,18 +137,7 @@ const StudentView = createReactClass({
                 </a>
               </li>
             </ul>
-            {this.props.enableGroupCreation && newGroupButton && (
-              <div className="pull-right group-categories-actions">{newGroupButton}</div>
-            )}
-            {this.state.showNewStudentGroupModal ? this.renderNewStudentGroupModal() : null}
-            {this.renderManageGroupDialog(this.state.groupToManage)}
-            <div
-              className="roster-tab tab-panel"
-              ref={ref => {
-                this.panelRef = ref
-              }}
-            />
-            {this.renderGroupList(groups)}
+            <div className="roster-tab tab-panel">{this.renderGroupList(groups)}</div>
           </div>
         ) : (
           this.renderGroupList(groups)

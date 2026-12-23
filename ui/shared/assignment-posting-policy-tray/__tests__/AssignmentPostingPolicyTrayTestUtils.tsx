@@ -24,7 +24,7 @@ import AssignmentPostingPolicyTray from '../index'
 import {CamelizedAssignment} from '@canvas/grading/grading'
 import {MockedProvider} from '@apollo/client/testing'
 import {MockedQueryClientProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 
 export type MockContext = {
   assignment: CamelizedAssignment
@@ -43,16 +43,11 @@ export type MockContext = {
 export const createDefaultContext = (): MockContext => ({
   assignment: {
     allowedAttempts: 1,
-    anonymizeStudents: false,
-    anonymousGrading: false,
     courseId: '1234',
     gradingType: 'points',
     id: '2301',
     name: 'Math 1.1',
     postManually: false,
-    moderatedGrading: false,
-    newQuizzesAnonymousParticipants: false,
-    gradesPublished: false,
     dueAt: '',
     htmlUrl: 'http://example.com',
     muted: false,

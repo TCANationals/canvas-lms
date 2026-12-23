@@ -22,18 +22,15 @@
   js_env({
     :RUBRIC_ASSESSMENT => {
       :assessor_id => @current_user.id.to_s,
-      :assessment_type => can_do(@assignment, @current_user, :grade) ? "grading" : "peer_review"
+      :assessment_type => "grading"
     },
-    studio_media_capture_enabled: Account.site_admin.feature_enabled?(:speedgrader_studio_media_capture),
     ENTRY_ID: @entry_id
   })
   @show_left_side = false
-  @show_embedded_chat = false
   add_body_class 'ic-no-flex-layout full-width'
   @can_edit_anything = !@context.completed?
   @emojis_enabled = @context.feature_enabled?(:submission_comment_emojis)
 %>
-
 
 <% provide :page_title, t(:page_title, "%{assignment_name}, SpeedGrader, %{course_name}", :assignment_name => @assignment.title, :course_name => @context.name) %>
 <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;display: flex;flex-direction: column;" id="classic_speedgrader_container">
@@ -107,10 +104,6 @@
     <div id="left_side">
     <div id="screen-capture-indicator-mount-point"></div>
       <div id="left_side_inner">
-        <div id="no_annotation_warning" class="alert speedgrader_alert">
-          <a class="dismiss_alert close" href="#">×</a>
-          <%= t :no_annotation, "Annotations are not available for this document" %>
-        </div>
         <div id="comment_saved" class="alert alert-success speedgrader_alert">
           <button aria-label="<%= t 'Close' %>" class="dismiss_alert close">×</button>
           <div id="comment_saved_message">
@@ -146,14 +139,12 @@
             </h3>
           </div>
           <div id="iframe_holder" style="display:none;"></div>
-          <div id="ams_grading_container" style="display:none; height: 100%; width: 100%; overflow: auto;"></div>
           <div id="resize_overlay" style="display:none;"></div>
         </div>
       </div>
     </div>
     <div id="speed_grader_rubric_assessment_tray_wrapper"></div>
     <div id="right_side">
-      <div id="not_gradeable_message"><%= t("This submission has already been graded and is ready for moderation.") %></div>
       <div class="width_resizer full_height" id="width_resizer_ew"></div>
       <div class="width_resizer full_height" id="width_resizer_ns"></div>
       <div class=right_side_content>
@@ -174,38 +165,24 @@
               <div id="submission_files_list">
                 <div id="submission_file_hidden"  class="submission-file" style='display:none;'>
                   <%
-                    resource = anonymize_students ? :context_assignment_anonymous_submission_url : :context_assignment_submission_url
-                    submission_id_or_anonymous_id = anonymize_students ? "{{anonymousId}}" : "{{submissionId}}"
-                    download_url = context_url(@context, resource, @assignment.id, submission_id_or_anonymous_id, download: "{{attachmentId}}")
-                    preview_url = context_url(@context, resource, @assignment.id, submission_id_or_anonymous_id, download: "{{attachmentId}}", inline: 1)
+                    download_url = context_url(@context, :context_assignment_submission_url, @assignment.id, "{{submissionId}}", download: "{{attachmentId}}")
+                    preview_url = context_url(@context, :context_assignment_submission_url, @assignment.id, "{{submissionId}}", download: "{{attachmentId}}", inline: 1)
                   %>
-                  <span class="turnitin_score_container"></span>
                   <a class="display_name no-hover" href="<%= preview_url %>" title="<%= t('titles.preview_file', "Preview this File") %>">???</a>
                   <span id="react_pill_container"></span>
                   <a role="button" class="submission-file-delete icon-trash" href="/api/v1/files/{{attachmentId}}?replace=1" style="display:none;">
                     <span class="screenreader-only"><%= t("Delete this file") %></span>
                   </a>
-                  <a role="button" class="submission-file-download icon-download" href="<%= download_url %>" download>
+                  <%# Follow the authenticated redirects; the final response supplies the attachment filename. %>
+                  <a class="submission-file-download icon-download" href="<%= download_url %>">
                     <span class="screenreader-only"><%= t("Download this file") %></span>
                   </a>
                 </div>
               </div>
-              <% if @assignment.has_non_migrated_tool? %>
-                <div id='plagiarism_platform_info_container'>
-                  <a href="#" id="plagiarism_resubmit_button" class="btn btn-small" title="<%= I18n.t('Resubmit to the associated tool for plagiarism analysis.') %>">
-                    <%= I18n.t("Resubmit to %{tool_name}", tool_name: @assignment.tool_settings_tool_name ) %>
-                  </a>
-                </div>
-              <% end %>
-              <div class="turnitin_info_container"></div>
             </div>
           </div>
 
           <div class="content_box">
-            <% if @assignment.context.discussion_checkpoints_enabled? && @assignment.submission_types == 'discussion_topic' %>
-              <div id="speed_grader_discussions_navigation_mount_point"></div>
-            <% end %>
-            <div id="speed_grader_lti_asset_reports_mount_point"></div>
             <% if @assignment.active_rubric_association? %>
             <div id="rubric_full" style="display: none;">
                 <h2><%= t("Grading") %></h2>
@@ -228,7 +205,7 @@
             </div>
             <% end %>
 
-            <% if @assignment.active_rubric_association? || @assignment.can_view_audit_trail?(@current_user) || can_do(@context, @current_user, :manage_grades) || (@context.concluded? && can_do(@context, @current_user, :read_as_admin)) %>
+            <% if @assignment.active_rubric_association? || can_do(@context, @current_user, :manage_grades) || (@context.concluded? && can_do(@context, @current_user, :read_as_admin)) %>
             <div id="grades-loading-spinner"></div>
 
             <div style="display: flex;">
@@ -239,9 +216,7 @@
                     <% if can_do(@context, @current_user, :manage_grades) || (@context.concluded? && can_do(@context, @current_user, :read_as_admin)) %>
                     <div id="grade_container">
                       <%= render partial: "grading_box_extended", locals: {assignment: @assignment} %>
-                      <span class="turnitin_score_container"></span>
                       <a href="#" id="submit_same_score"><br><%= t('links.submit_same_score', "Use this same grade for the resubmission") %></a>
-                      <div class="turnitin_info_container"></div>
                     </div>
                   </div>
 
@@ -268,7 +243,6 @@
                       <%=
                         locals = {
                           assessing: true,
-                          checkpointed: @assignment.checkpoints_parent?,
                         }
                         render :partial => "shared/rubric_summary", :object => @assignment.try_rescue(:rubric_association).try_rescue(:rubric), :locals => locals if @assignment.try_rescue(:rubric_association).try_rescue(:rubric)
                       %>
@@ -276,7 +250,6 @@
                   </div>
                 <% end %>
 
-                <div id="speed_grader_assessment_audit_button_mount_point"></div>
               </div><!-- end #grading -->
               <div id="enhanced-rubric-assessment-container"></div>
             </div>
@@ -319,7 +292,7 @@
                   </div>
                 </div>
                 <div class="comment_attachment" id="comment_attachment_blank" style="display: none;">
-                  <a href="<%= context_url(@context, resource, @assignment.id, "{{ submitter_id }}", :comment_id => "{{ comment_id }}", :download => "{{ id }}") %>"><span class="display_name">&nbsp;</span></a>
+                  <a href="<%= context_url(@context, :context_assignment_submission_url, @assignment.id, "{{ submitter_id }}", comment_id: "{{ comment_id }}", download: "{{ id }}") %>"><span class="display_name">&nbsp;</span></a>
                 </div>
               </div>
             </div>
@@ -362,45 +335,6 @@
                     </span>
                   </a>
                 </div>
-                <% if Account.site_admin.feature_enabled?(:speedgrader_studio_media_capture) %>
-                  <div class="ic-Action-header flex-wrap">
-                  <div id="emojis-attachments-container">
-                    <span id="emoji-quick-picker-container"></span>
-                    <div class="ic-Action-header__Primary attach_things<%= @emojis_enabled ? " emojis" : "" %>" role="group">
-                    <div class="speech-recognition" style="display:none">
-                        <a id="speech_recognition_button" title="<%= t("Speech Recognition") %>" href="#" class="Button Button--small speech_recognition_link transparent-bg borderless">
-                          <i class="icon-audio"></i>
-                          <span class="screenreader-only">
-                            <%= t("Speech Recognition") %>
-                          </span>
-                        </a>
-                      </div>
-                      <% if feature_enabled?(:kaltura) %>
-                        <div id="new-studio-media-indicator-wrapper" title="<%= t("New") + "&excl; " + t(" Record videos and screen capture with auto captioning.") %>">
-                          <button id="media_comment_button" class="Button Button--small media_comment_link transparent-bg borderless r-margin-0" type="button">
-                            <i id="screen-capture-icon-mount-point" aria-hidden="true"></i>
-                            <span class="screenreader-only">
-                              <%= t("Media Comment") %>
-                            </span>
-                          </button>
-                          <p id="new-studio-media-indicator"><%= t("NEW") %></p>
-                        </div>
-                      <% end %>
-                      <div style="display:flex; align-items: center; justify-content: center; flex: 0 0;">
-                        <button class="Button Button--small transparent-bg borderless" id="add_attachment" title="<%= t("File Attachment") %>" type="button">
-                          <i class="icon-paperclip" aria-hidden="true"></i>
-                          <span class="screenreader-only">
-                            <%= t("File Attachment") %>
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="ic-Action-header__Secondary m-left-auto">
-                    <button id="comment_submit_button" class="Button Button--primary" type="submit"><%= t("Submit") %></button>
-                  </div>
-                </div>
-                  <% else %>
                   <div class="ic-Action-header">
                     <div id="emojis-attachments-container">
                       <span id="emoji-quick-picker-container"></span>
@@ -411,14 +345,12 @@
                             <%= t("File Attachment") %>
                           </span>
                         </button>
-                        <% if feature_enabled?(:kaltura) %>
                           <button id="media_comment_button" class="Button Button--small media_comment_link" title="<%= t("Media Comment") %> " type="button">
                             <i class="icon-media" aria-hidden="true"></i>
                             <span class="screenreader-only">
                               <%= t("Media Comment") %>
                             </span>
                           </button>
-                        <% end %>
                         <div class="speech-recognition" style="display:none">
                           <a id="speech_recognition_button" title="<%= t("Speech Recognition") %>" href="#" class="Button Button--small speech_recognition_link">
                             <i class="icon-audio"></i>
@@ -433,7 +365,6 @@
                       <button id="comment_submit_button" class="Button Button--primary" type="submit"><%= t("Submit") %></button>
                     </div>
                   </div>
-                <% end %>
               </form>
 
               <% if @can_reassign_submissions %>
@@ -450,20 +381,6 @@
     </div>
   </section>
 
-  <% if @assignment.anonymize_students? %>
-    <a style="display:none;" id="assignment_submission_turnitin_report_url" href="<%= context_url(@context, :context_assignment_anonymous_submission_turnitin_report_url, @assignment.id, "{{ anonymous_id }}", "{{ asset_string }}") %>"></a>
-    <a style="display:none;" id="assignment_submission_originality_report_url" href="<%= context_url(@context, :context_assignment_anonymous_submission_originality_report_url, @assignment.id, "{{ anonymous_id }}", "{{ asset_string }}")%>"></a>
-    <a style="display:none;" id="assignment_submission_resubmit_to_turnitin_url" href="<%= context_url(@context, :context_assignment_anonymous_submission_resubmit_to_turnitin_url, @assignment.id, "{{ anonymous_id }}") %>"></a>
-    <a style="display:none;" id="assignment_submission_vericite_report_url" href="<%= context_url(@context, :context_assignment_anonymous_submission_vericite_report_url, @assignment.id, "{{ anonymous_id }}", "{{ asset_string }}") %>"></a>
-    <a style="display:none;" id="assignment_submission_resubmit_to_vericite_url" href="<%= context_url(@context, :context_assignment_anonymous_submission_resubmit_to_vericite_url, @assignment.id, "{{ anonymous_id }}") %>"></a>
-  <% else %>
-    <a style="display:none;" id="assignment_submission_turnitin_report_url" href="<%= context_url(@context, :context_assignment_submission_turnitin_report_url, @assignment.id, "{{ user_id }}", "{{ asset_string }}") %>"></a>
-    <a style="display:none;" id="assignment_submission_originality_report_url" href="<%= context_url(@context, :context_assignment_submission_originality_report_url, @assignment.id, "{{ user_id }}", "{{ asset_string }}")%>"></a>
-    <a style="display:none;" id="assignment_submission_resubmit_to_turnitin_url" href="<%= context_url(@context, :context_assignment_submission_resubmit_to_turnitin_url, @assignment.id, "{{ user_id }}") %>"></a>
-    <a style="display:none;" id="assignment_submission_vericite_report_url" href="<%= context_url(@context, :context_assignment_submission_vericite_report_url, @assignment.id, "{{ user_id }}", "{{ asset_string }}") %>"></a>
-    <a style="display:none;" id="assignment_submission_resubmit_to_vericite_url" href="<%= context_url(@context, :context_assignment_submission_resubmit_to_vericite_url, @assignment.id, "{{ user_id }}") %>"></a>
-  <% end %>
-
   <form id="settings_form" style="display:none; width:400px;" title="<%= t('titles.speedgrader_options', "SpeedGrader Options") %>">
     <p>
       <label for="eg_sort_by"><%= t('labels.sort_by', "Sort student list") %></label>
@@ -476,22 +393,14 @@
         ], cookies[:eg_sort_by]) %>
     </p>
 
-    <% unless @assignment.anonymous_grading? %>
-      <p>
-        <input type="checkbox" id="hide_student_names" name="hide_student_names"
-          <% if force_anonymous_grading?(@assignment) %>disabled<% end %>
-        />
-        <label for="hide_student_names">
-          <%= t('labels.hide_names', "Hide student names in SpeedGrader") %>
-        </label>
-        <% if force_anonymous_grading?(@assignment) %>
-          <i class="icon-info" aria-hidden="true"
-            data-tooltip='{"tooltipClass":"popover popover-padded", "position":"top"}'
-            title="<%= force_anonymous_grading_reason(@assignment) %>"></i>
-          <span class="screenreader-only"><%= force_anonymous_grading_reason(@assignment) %></span>
-        <% end %>
-      </p>
-    <% end %>
+    <p>
+      <input type="checkbox" id="hide_student_names" name="hide_student_names"
+        <% if anonymous_survey?(@assignment) %>disabled<% end %>
+      />
+      <label for="hide_student_names">
+        <%= t('labels.hide_names', "Hide student names in SpeedGrader") %>
+      </label>
+    </p>
 
     <p <% unless @assignment.supports_grade_by_question? %>class=hidden<% end %>>
       <%= check_box_tag :enable_speedgrader_grade_by_question, "1",
@@ -506,22 +415,6 @@
           <%= t('buttons.show_new_sg_ui', "Use new SpeedGrader UI") %>
         </button>
       </p>
-    <% end %>
-
-    <% if @context.discussion_checkpoints_enabled? %>
-      <fieldset class="ic-Fieldset ic-Fieldset--radio-checkbox">
-        <legend class="ic-Legend"><%= t("Default Discussion View Options") %></legend>
-          <div class="ic-Form-control ic-Form-control--radio">
-          <div class="ic-Radio">
-            <input type="radio" id="discussion_view_no_context" name="default_discussion_view" value="discussion_view_no_context">
-            <label class="ic-Label" for="discussion_view_no_context"><%= t('buttons.discussion_view_no_context', "Show replies without discussion context") %></label>
-          </div>
-          <div class="ic-Radio">
-            <input type="radio" id="discussion_view_with_context" name="default_discussion_view" value="discussion_view_with_context">
-            <label class="ic-Label" for="discussion_view_with_context"><%= t('buttons.discussion_view_with_context', "Show replies in context") %></label>
-          </div>
-        </div>
-      </fieldset>
     <% end %>
 
     <div class="button-container">
@@ -546,10 +439,8 @@
     </li>
   </ul>
 
-  <div id="speed_grader_assessment_audit_tray_mount_point"></div>
   <div id="hide-assignment-grades-tray"></div>
   <div id="post-assignment-grades-tray"></div>
-
   <span id="aria_name_alert" class="screenreader-only" aria-live="polite"></span>
   <% unless @current_user.try(:prefers_no_keyboard_shortcuts?) %>
     <% keyboard_navigation([

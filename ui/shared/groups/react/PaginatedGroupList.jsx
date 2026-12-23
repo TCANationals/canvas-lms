@@ -36,24 +36,12 @@ const PaginatedGroupList = createReactClass({
     )
   },
 
-  loadMore() {
-    this.props.loadMore()
-  },
-
   render() {
-    const groups = this.props.groups.map(g => (
-      <Group
-        key={g.id}
-        group={g}
-        onLeave={() => this.props.onLeave(g)}
-        onJoin={() => this.props.onJoin(g)}
-        onManage={() => this.props.onManage(g)}
-      />
-    ))
+    const groups = this.props.groups.map(group => <Group key={group.id} group={group} />)
     return (
       <InfiniteScroll
         pageStart={0}
-        loadMore={this.loadMore()}
+        loadMore={this.props.loadMore}
         hasMore={this.props.hasMore}
         loader={this.loader()}
       >

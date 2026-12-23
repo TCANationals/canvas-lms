@@ -17,7 +17,7 @@
  */
 
 import React from 'react'
-import {fireEvent, render} from '@testing-library/react'
+import {render} from '@testing-library/react'
 
 import SubmissionTray from '../SubmissionTray'
 
@@ -52,11 +52,9 @@ describe('SubmissionTray', () => {
         ['B-', 0.75],
       ],
       locale: 'en',
-      onAnonymousSpeedGraderClick() {},
       onGradeSubmission() {},
       onRequestClose() {},
       onClose() {},
-      showSimilarityScore: true,
       submissionUpdating: false,
       isOpen: true,
       courseId: '1',
@@ -90,13 +88,11 @@ describe('SubmissionTray', () => {
       updateSubmission() {},
       updateSubmissionComment() {},
       assignment: {
-        anonymizeStudents: false,
         courseId: '1',
         name: 'Book Report',
         gradingType: 'points',
         htmlUrl: 'http://htmlUrl/',
         id: '30',
-        moderatedGrading: false,
         muted: false,
         pointsPossible: 10,
         postManually: false,
@@ -296,29 +292,6 @@ describe('SubmissionTray', () => {
     mountComponent()
     expect(speedGraderLink()?.getAttribute('target')).toEqual('_blank')
     expect(speedGraderLink()?.getAttribute('rel')).toEqual('noopener')
-  })
-
-  test('invokes "onAnonymousSpeedGraderClick" when the SpeedGrader link is clicked if the assignment is anonymous', () => {
-    props.assignment.anonymizeStudents = true
-    props.assignment.name = 'Book Report'
-    props.assignment.gradingType = 'points'
-    props.assignment.htmlUrl = 'http://htmlUrl/'
-    props.assignment.published = true
-    props.onAnonymousSpeedGraderClick = vi.fn()
-
-    mountComponent()
-    fireEvent.click(speedGraderLink()!)
-    expect(props.onAnonymousSpeedGraderClick).toHaveBeenCalledTimes(1)
-  })
-
-  test('omits student_id from SpeedGrader link if enabled and assignment has anonymized students', () => {
-    props.assignment.anonymizeStudents = true
-    mountComponent()
-    expect(
-      speedGraderLink()
-        ?.getAttribute('href')
-        ?.match(/student_id/),
-    ).toBe(null)
   })
 
   test('does not show SpeedGrader link if disabled', () => {
@@ -704,63 +677,6 @@ describe('SubmissionTray', () => {
     })
   })
 
-  describe('Similarity Score', function () {
-    beforeEach(function () {
-      props.submission.turnitin_data = {submission_2501: {status: 'scored', similarity_score: 55}}
-    })
-
-    test('does not render if students are anonymized', function () {
-      props.assignment.anonymizeStudents = true
-      mountComponent()
-      expect(content.textContent).not.toContain('55.0% similarity score')
-    })
-
-    test('does not render if the submission has no originality data', function () {
-      props.submission.turnitin_data = {}
-      mountComponent()
-      expect(content.textContent).not.toContain('55.0% similarity score')
-    })
-
-    test('does not render if the showSimilarityScore prop is false', function () {
-      mountComponent({showSimilarityScore: false})
-      expect(content.textContent).not.toContain('55.0% similarity score')
-    })
-
-    describe('when originality data exists and students are not anonymized', function () {
-      test('renders the similarity score with data from the submission', function () {
-        mountComponent()
-        expect(content.textContent).toContain('55.0% similarity score')
-      })
-
-      test('includes a link to the originality report for the submission', function () {
-        mountComponent()
-        expect(
-          content.querySelector('a[href$="/submissions/27/turnitin/submission_2501"]'),
-        ).toBeInTheDocument()
-      })
-
-      test('includes a message when the submission is a file upload submission with multiple reports', function () {
-        props.submission.submissionType = 'online_upload'
-        props.submission.attachments = [{id: '1001'}, {id: '1002'}]
-        props.submission.turnitinData = {
-          attachment_1001: {status: 'pending'},
-          attachment_1002: {status: 'error'},
-        }
-        mountComponent()
-        expect(content.textContent).toContain(
-          'This submission has plagiarism data for multiple attachments.',
-        )
-      })
-
-      test('does not include a "multiple reports" when the submission only has one report', function () {
-        mountComponent()
-        expect(content.textContent).not.toContain(
-          'This submission has plagiarism data for multiple attachments.',
-        )
-      })
-    })
-  })
-
   test('renders the new comment form if the editedCommentId is null', function () {
     mountComponent()
     expect(content.querySelector('textarea[placeholder="Leave a comment"]')).toBeInTheDocument()
@@ -772,25 +688,10 @@ describe('SubmissionTray', () => {
     expect(content.querySelector('textarea[placeholder="Leave a comment"]')).toBeInTheDocument()
   })
 
-  test('renders new comment form if assignment is muted and not anonymous or moderated', () => {
+  test('renders new comment form if assignment is muted', () => {
     props.assignment.muted = true
-    props.assignment.anonymizeStudents = false
-    props.assignment.moderatedGrading = false
     mountComponent()
     expect(content.querySelector('textarea[placeholder="Leave a comment"]')).toBeInTheDocument()
-  })
-
-  test('does not render new comment form if assignment has anonymized students', () => {
-    props.assignment.anonymizeStudents = true
-    mountComponent()
-    expect(content.querySelector('textarea[placeholder="Leave a comment"]')).toBe(null)
-  })
-
-  test('does not render new comment form if assignment is muted and moderated', () => {
-    props.assignment.muted = true
-    props.assignment.moderatedGrading = true
-    mountComponent()
-    expect(content.querySelector('textarea[placeholder="Leave a comment"]')).toBe(null)
   })
 
   test('does not render the new comment form if the editedCommentId is not null', () => {
@@ -812,55 +713,4 @@ describe('SubmissionTray', () => {
     expect(editSubmissionComment).toHaveBeenCalledWith(null)
   })
 
-  describe('Peer Review Sub Assignments', () => {
-    let peerReviewAssignment: typeof props.assignment
-    let peerReviewSubmission: typeof props.submission
-
-    beforeEach(() => {
-      peerReviewAssignment = {
-        ...props.assignment,
-        parentAssignmentId: '29',
-      }
-      peerReviewSubmission = {
-        ...props.submission,
-        assignmentId: '168',
-      }
-    })
-
-    test('SpeedGrader link does not include peer_review parameter for peer review sub assignments', () => {
-      const {getByText} = render(
-        <SubmissionTray
-          {...props}
-          assignment={peerReviewAssignment}
-          submission={peerReviewSubmission}
-        />,
-      )
-      const speedGraderLink = getByText('SpeedGrader').closest('a')
-      expect(speedGraderLink?.href).not.toMatch(/peer_review=true/)
-    })
-
-    test('SpeedGrader link uses sub-assignment ID for peer review sub assignments', () => {
-      const {getByText} = render(
-        <SubmissionTray
-          {...props}
-          assignment={peerReviewAssignment}
-          submission={peerReviewSubmission}
-        />,
-      )
-      const speedGraderLink = getByText('SpeedGrader').closest('a')
-      expect(speedGraderLink?.href).toMatch(/assignment_id=168/)
-    })
-
-    test('assignment link uses htmlUrl for peer review sub assignments', () => {
-      const assignment = {
-        ...props.assignment,
-        id: '168',
-        parentAssignmentId: '29',
-        htmlUrl: 'http://localhost/courses/1/assignments/29',
-      }
-      const {getByText} = render(<SubmissionTray {...props} assignment={assignment} />)
-      const assignmentLink = getByText('Book Report').closest('a')
-      expect(assignmentLink?.href).toBe('http://localhost/courses/1/assignments/29')
-    })
-  })
 })

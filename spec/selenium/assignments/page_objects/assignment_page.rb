@@ -26,10 +26,6 @@ class AssignmentPage
       f(assign_to_button_selector)
     end
 
-    def course_pacing_notice_selector
-      "[data-testid='CoursePacingNotice']"
-    end
-
     def assign_to_button_selector
       "button.assign-to-link"
     end
@@ -46,9 +42,6 @@ class AssignmentPage
       fj("a:contains('Submission Details')")
     end
 
-    def moderate_button
-      f("#moderated_grading_button")
-    end
 
     def page_action_list
       f(".page-action-list")
@@ -79,10 +72,6 @@ class AssignmentPage
       fj("button:contains('Manage')")
     end
 
-    def send_to_menuitem
-      fj("li:contains('Send To...')")
-    end
-
     def copy_to_menuitem
       fj("li:contains('Copy To...')")
     end
@@ -91,13 +80,6 @@ class AssignmentPage
       fj("div.control-group:contains('Allowed Attempts')")
     end
 
-    def course_pacing_notice
-      f(course_pacing_notice_selector)
-    end
-
-    def mastery_path_toggle
-      f("[data-testid='MasteryPathToggle'] svg[name='IconCheck'], [data-testid='MasteryPathToggle'] svg[name='IconX']")
-    end
 
     # Methods
     def click_assign_to_button

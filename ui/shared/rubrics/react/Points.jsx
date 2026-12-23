@@ -74,12 +74,8 @@ const invalid = () => [
 ]
 const pointError = points => (points.valid ? [] : invalid())
 
-const noExtraCredit = () => [{text: I18n.t('Cannot give outcomes extra credit'), type: 'error'}]
-const extraCreditError = (points, possible, allowExtraCredit) =>
-  !allowExtraCredit && points.value > possible ? noExtraCredit() : []
-
 const Points = props => {
-  const {allowExtraCredit, assessing, assessment, onPointChange, pointsPossible} = props
+  const {assessing, assessment, onPointChange, pointsPossible} = props
 
   if (assessment === null) {
     return <div className="react-rubric-cell graded-points">{possibleString(pointsPossible)}</div>
@@ -98,10 +94,7 @@ const Points = props => {
                 autoComplete="off"
                 display="inline-block"
                 renderLabel={<ScreenReaderContent>{I18n.t('Points')}</ScreenReaderContent>}
-                messages={[
-                  ...pointError(points),
-                  ...extraCreditError(points, pointsPossible, allowExtraCredit),
-                ]}
+                messages={pointError(points)}
                 onChange={e => onPointChange(e.target.value)}
                 value={pointString(points)}
                 width="4rem"
@@ -117,14 +110,12 @@ const Points = props => {
   }
 }
 Points.propTypes = {
-  allowExtraCredit: PropTypes.bool,
   assessing: PropTypes.bool,
   assessment: PropTypes.shape(assessmentShape),
   onPointChange: PropTypes.func,
   pointsPossible: PropTypes.number.isRequired,
 }
 Points.defaultProps = {
-  allowExtraCredit: true,
   assessing: false,
   onPointChange: null,
 }

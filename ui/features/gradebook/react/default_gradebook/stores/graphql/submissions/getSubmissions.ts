@@ -32,53 +32,13 @@ const ZSubmissionState = z.enum([
   'deleted',
 ])
 
-const ZSubAssignmentSubmission = z
-  .object({
-    customGradeStatusId: z.string().nullable(),
-    enteredGrade: z.string().nullable(),
-    enteredScore: z.number().nullable(),
-    excused: z.boolean().nullable(),
-    grade: z.string().nullable(),
-    gradeMatchesCurrentSubmission: z.boolean().nullable(),
-    late: z.boolean(),
-    latePolicyStatus: ZLatePolicyStatus.nullable(),
-    missing: z.boolean(),
-    publishedGrade: z.string().nullable(),
-    publishedScore: z.number().nullable(),
-    score: z.number().nullable(),
-    secondsLate: z.number().nullable(),
-    subAssignmentTag: z.string().nullable(),
-  })
-  .strict()
-
-// Only this 2 fields are needed for SubmissionHelper.ts
-const ZTurnitinData = z
-  .object({
-    assetString: z.string(),
-    score: z.number().nullable(),
-    status: z.string().nullable(),
-    state: z.string().nullable(),
-  })
-  .strict()
-
-const ZVericiteData = z
-  .object({
-    assetString: z.string(),
-    score: z.number().nullable(),
-    status: z.string().nullable(),
-    state: z.string().nullable(),
-  })
-  .strict()
-
 const ZSubmission = z
   .object({
     _id: z.string(),
     attachments: z.array(z.object({_id: z.string()}).strict()),
-    anonymousId: z.string().nullable(),
     assignment: z
       .object({
         _id: z.string(),
-        hasSubAssignments: z.boolean(),
       })
       .strict(),
     attempt: z.number(),
@@ -91,7 +51,7 @@ const ZSubmission = z
     grade: z.string().nullable(),
     gradeMatchesCurrentSubmission: z.boolean().nullable(),
     gradingPeriodId: z.string().nullable(),
-    hasOriginalityReport: z.boolean(),
+    gradingRevision: z.string().optional(),
     hasPostableComments: z.boolean(), // was not fetched, but seems to be needed
     late: z.boolean(),
     latePolicyStatus: ZLatePolicyStatus.nullable(),
@@ -103,12 +63,8 @@ const ZSubmission = z
     secondsLate: z.number().nullable(),
     state: ZSubmissionState,
     sticker: z.string().nullable(),
-    hasSubAssignmentSubmissions: z.boolean(),
-    subAssignmentSubmissions: z.array(ZSubAssignmentSubmission).nullable(),
     submissionType: ZSubmissionType.nullable(),
     submittedAt: z.string().nullable(),
-    turnitinData: z.array(ZTurnitinData).nullable(),
-    vericiteData: z.array(ZVericiteData).nullable(),
     updatedAt: z.string().nullable(),
     userId: z.string().nullable(),
   })
@@ -128,7 +84,6 @@ export type GetSubmissionsResult = z.infer<typeof ZGetSubmissionsResult>
 
 const nodeFields = [
   '_id',
-  'anonymousId',
   'attempt',
   'cachedDueDate',
   'customGradeStatusId',
@@ -139,9 +94,8 @@ const nodeFields = [
   'grade',
   'gradeMatchesCurrentSubmission',
   'gradingPeriodId',
-  'hasOriginalityReport',
+  'gradingRevision',
   'hasPostableComments',
-  'hasSubAssignmentSubmissions',
   'late',
   'latePolicyStatus',
   'missing',
@@ -156,40 +110,12 @@ const nodeFields = [
   'submittedAt',
   'updatedAt',
   'userId',
-  {name: 'assignment', fields: ['_id', 'hasSubAssignments']},
+  {name: 'assignment', fields: ['_id']},
   {
     name: 'attachments',
     fields: ['_id'],
   },
-  {
-    name: 'turnitinData',
-    fields: ['assetString', 'score', 'state', 'status'],
-  },
-  {
-    name: 'vericiteData',
-    fields: ['assetString', 'score', 'state', 'status'],
-  },
-  {
-    name: 'subAssignmentSubmissions',
-    fields: [
-      'customGradeStatusId',
-      'enteredGrade',
-      'enteredScore',
-      'excused',
-      'grade',
-      'gradeMatchesCurrentSubmission',
-      'late',
-      'latePolicyStatus',
-      'missing',
-      'publishedGrade',
-      'publishedScore',
-      'score',
-      'secondsLate',
-      'subAssignmentTag',
-    ],
-  },
 ]
-
 type SubmissionsConnectionNodeParams = {
   alias: string
   after: string

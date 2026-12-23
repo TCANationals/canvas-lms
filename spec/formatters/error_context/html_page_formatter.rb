@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "base_formatter"
-require "escape_code"
 
 module ErrorContext
   class HTMLPageFormatter < BaseFormatter
@@ -31,12 +30,8 @@ module ErrorContext
       warn "There was an error generating the error page, sadlol: #{$ERROR_INFO}"
     end
 
-    def escape_code(code)
-      EscapeCode::HtmlFormatter.new(code).generate.html_safe # rubocop:disable Rails/OutputSafety
-    end
-
-    def escape_code_stylesheet
-      EscapeCode::HtmlFormatter.new("").generate_stylesheet
+    def plain_text(code)
+      code.gsub(/\e\[[0-9;]*m/, "")
     end
 
     # make a nice little html file for jenkins

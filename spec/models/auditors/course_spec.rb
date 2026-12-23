@@ -66,12 +66,6 @@ describe Auditors::Course do
       expect(@event.event_source).to eq :api
     end
 
-    it "logs event with sis_batch_id and event source of sis" do
-      sis_batch = @account.root_account.sis_batches.create
-      @event = Auditors::Course.record_created(@course, @teacher, @course.changes, source: :sis, sis_batch:)
-      expect(@event.event_source).to eq :sis
-      expect(@event.sis_batch_id).to eq sis_batch.global_id
-    end
   end
 
   context "type specific" do
@@ -162,7 +156,6 @@ describe Auditors::Course do
         "event_type" => "updated",
         "event_data" => @course.changes,
         "event_source" => "manual",
-        "sis_batch_id" => nil,
         "created_at" => 1.day.ago
       )
       @raw_event2 = Auditors::Course::Stream.insert(record)

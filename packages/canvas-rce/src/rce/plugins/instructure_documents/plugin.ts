@@ -27,7 +27,7 @@ const USER_PLUGIN_KEY = 'user_documents'
 const GROUP_PLUGIN_KEY = 'group_documents'
 
 function getMenuItems(ed: Editor) {
-  const contextType = ed.settings.canvas_rce_user_context.type
+  const contextType = bridge.trayProps.get(ed).contextType
   const items = [
     {
       text: formatMessage('Upload Document'),
@@ -91,7 +91,7 @@ tinymce.PluginManager.add('instructure_documents', function (ed) {
           text: item.text,
           onAction: () => doMenuItem(ed, item.value),
           onSetup: api => {
-            api.setDisabled(!isOKToLink(ed.selection.getContent()))
+            api.setEnabled(isOKToLink(ed.selection.getContent()))
             return () => {}
           },
         }
@@ -113,7 +113,7 @@ tinymce.PluginManager.add('instructure_documents', function (ed) {
       ),
     onSetup(api) {
       function handleNodeChange() {
-        api.setDisabled(!isOKToLink(ed.selection.getContent()))
+        api.setEnabled(isOKToLink(ed.selection.getContent()))
       }
       setTimeout(handleNodeChange)
       ed.on('NodeChange', handleNodeChange)

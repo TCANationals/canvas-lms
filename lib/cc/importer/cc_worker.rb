@@ -28,7 +28,6 @@ class CC::Importer::CCWorker < Canvas::Migration::Worker::Base
       settings[:content_migration_id] = migration_id
       settings[:user_id] = cm.user_id
       settings[:content_migration] = cm
-      settings[:is_discussion_checkpoints_enabled] = discussion_checkpoints_enabled?(cm)
 
       if cm.attachment
         settings[:attachment_id] = cm.attachment.id
@@ -41,10 +40,16 @@ class CC::Importer::CCWorker < Canvas::Migration::Worker::Base
       end
 
       converter_class = settings[:converter_class]
-      unless converter_class
-        if settings[:no_archive_file]
-          raise ArgumentError, "converter_class required for content migration with no file"
+      if settings[:attachment_id] && !cm.for_course_copy?
+        if cm.attachment && cm.attachment.size.to_i > CC::CartridgeIntegrity::MAX_ARCHIVE
+          raise Canvas::Migration::Error, I18n.t("Cartridge archive is too large.")
         end
+
+        archive = CC::CartridgeArchive.new(settings)
+        settings[:archive] = archive.prepare!
+        converter_class = archive.get_converter
+      elsif !converter_class
+        raise ArgumentError, "converter_class required for content migration with no file" if settings[:no_archive_file]
 
         settings[:archive] = Canvas::Migration::Archive.new(settings)
         converter_class = settings[:archive].get_converter
@@ -86,12 +91,9 @@ class CC::Importer::CCWorker < Canvas::Migration::Worker::Base
       cm.fail_with_error!(e, error_message: e.message, issue_level: :warning)
     rescue => e
       cm&.fail_with_error!(e)
+    ensure
+      archive&.close
     end
-  end
-
-  def discussion_checkpoints_enabled?(content_migration)
-    # if context is not an account, then context is either a course or a group, both belong to an account
-    content_migration.context.discussion_checkpoints_enabled?
   end
 
   def self.enqueue(content_migration)

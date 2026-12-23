@@ -207,24 +207,10 @@ class StudentAssignmentPageV2
       f("div[data-testid='rubric-tab']")
     end
 
-    def peer_review_prompt_modal
-      f('[data-testid="peer-review-prompt-modal"]')
-    end
 
-    def peer_review_prompt_modal_close_button
-      f('[data-testid="peer-review-modal-close-button"]')
-    end
 
     def view_rubric_button
       f("button[data-testid='view-rubric-button']")
-    end
-
-    def similarity_pledge_checkbox
-      f("input[data-testid='similarity-pledge-checkbox']")
-    end
-
-    def similarity_pledge
-      f("div[data-testid='similarity-pledge'] div div")
     end
 
     def submit_button
@@ -276,21 +262,9 @@ class StudentAssignmentPageV2
       f('[data-testid="assignment-sub-header"]')
     end
 
-    def peer_review_next_button
-      f('[data-testid="peer-review-next-button"]')
-    end
 
-    def peer_review_close_button
-      f('[data-testid="peer-review-close-button"]')
-    end
 
-    def peer_review_sub_header_text
-      f('[data-testid="peer-review-sub-header-text"]').text
-    end
 
-    def peer_review_header_text
-      f('[data-testid="peer-review-header-text"]').text
-    end
 
     def fill_out_rubric_toggle
       f('[data-testid="fill-out-rubric-toggle"]')
@@ -304,9 +278,6 @@ class StudentAssignmentPageV2
       ff(".rating-description").find { |elt| elt.displayed? && elt.text == criterion }.click
     end
 
-    def submit_peer_review_button
-      f('[data-testid="submit-peer-review-button"]')
-    end
 
     def select_grader(grader)
       click_INSTUI_Select_option(f('[data-testid="select-grader-dropdown"]'), grader)
@@ -324,13 +295,7 @@ class StudentAssignmentPageV2
       f(".rating-tier.selected")
     end
 
-    def peer_review_need_submission_reminder
-      f("h4[data-testid='assignments-2-need-submission-pr-label-1']")
-    end
 
-    def peer_review_unavailible_reminder
-      f("h4[data-testid='assignments-2-unavailable-pr-label-1']")
-    end
 
     def textarea_div_container
       f("#textarea-emoji-container")

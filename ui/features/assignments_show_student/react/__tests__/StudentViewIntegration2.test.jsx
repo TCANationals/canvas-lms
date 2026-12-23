@@ -18,15 +18,9 @@
 import $ from 'jquery'
 import {createCache} from '@canvas/apollo-v3'
 import {render} from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
-import {
-  LOGGED_OUT_STUDENT_VIEW_QUERY,
-  STUDENT_VIEW_QUERY,
-  STUDENT_VIEW_QUERY_WITH_REVIEWER_SUBMISSION,
-  SUBMISSION_HISTORIES_QUERY,
-} from '@canvas/assignments/graphql/student/Queries'
+import {LOGGED_OUT_STUDENT_VIEW_QUERY} from '@canvas/assignments/graphql/student/Queries'
 import {MockedProvider} from '@apollo/client/testing'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {mockQuery} from '@canvas/assignments/graphql/studentMocks'
@@ -39,8 +33,6 @@ vi.mock('../components/AttemptSelect')
 const server = setupServer()
 
 describe('student view integration tests', () => {
-  let user
-
   beforeAll(() => {
     server.listen()
   })
@@ -50,7 +42,6 @@ describe('student view integration tests', () => {
   })
 
   beforeEach(() => {
-    user = userEvent.setup()
     fakeENV.setup({
       FEATURES: {instui_nav: true},
       context_asset_string: 'test_1',
@@ -138,123 +129,6 @@ describe('student view integration tests', () => {
       )
 
       expect(queryByRole('button', {name: 'View Rubric'})).not.toBeInTheDocument()
-    })
-  })
-
-  describe('peer reviews', () => {
-    function createGraphqlMocks(reviewerOverrides = {}) {
-      const mocks = [
-        {
-          query: STUDENT_VIEW_QUERY,
-          variables: {assignmentLid: '1', submissionID: '1'},
-        },
-        {
-          query: STUDENT_VIEW_QUERY_WITH_REVIEWER_SUBMISSION,
-          variables: {assignmentLid: '1', submissionID: '1', reviewerSubmissionID: '2'},
-          overrides: reviewerOverrides,
-        },
-        {
-          query: SUBMISSION_HISTORIES_QUERY,
-          variables: {submissionID: '1'},
-          overrides: {
-            Node: {__typename: 'Submission'},
-            SubmissionHistoryConnection: {nodes: [{attempt: 3}, {attempt: 4}]},
-          },
-        },
-      ]
-
-      const mockResults = Promise.all(
-        mocks.map(async ({query, variables, overrides}) => {
-          const result = await mockQuery(query, overrides, variables)
-          return {
-            request: {query, variables},
-            result,
-          }
-        }),
-      )
-      return mockResults
-    }
-
-    it('renders needs submission view when peer review mode is enabled and the reviewer has not submitted', async () => {
-      fakeENV.setup({
-        peer_review_mode_enabled: true,
-        peer_review_available: true,
-      })
-
-      const mocks = await createGraphqlMocks({Submission: {state: 'unsubmitted'}})
-      const {findByText} = render(
-        <MockedQueryProvider>
-          <MockedProvider mocks={mocks} cache={createCache()}>
-            <StudentViewQuery assignmentLid="1" submissionID="1" reviewerSubmissionID="2" />
-          </MockedProvider>
-        </MockedQueryProvider>,
-      )
-      expect(
-        await findByText('You must submit your own work before you can review your peers.'),
-      ).toBeInTheDocument()
-    })
-
-    it('renders unavailible view when peer review mode is enabled and the reviewer has submitted but there are no submissions to review', async () => {
-      fakeENV.setup({
-        peer_review_mode_enabled: true,
-        peer_review_available: false,
-      })
-
-      const mocks = await createGraphqlMocks({Submission: {state: 'submitted'}})
-      const {findByText} = render(
-        <MockedQueryProvider>
-          <MockedProvider mocks={mocks} cache={createCache()}>
-            <StudentViewQuery assignmentLid="1" submissionID="1" reviewerSubmissionID="2" />
-          </MockedProvider>
-        </MockedQueryProvider>,
-      )
-      expect(
-        await findByText('There are no submissions available to review just yet.'),
-      ).toBeInTheDocument()
-    })
-
-    it('does not render unavailible or needs submission view when peer review mode is disabled', async () => {
-      fakeENV.setup({
-        peer_review_mode_enabled: false,
-        peer_review_available: false,
-      })
-
-      const mocks = await createGraphqlMocks()
-      const {queryByText} = render(
-        <MockedQueryProvider>
-          <MockedProvider mocks={mocks} cache={createCache()}>
-            <StudentViewQuery assignmentLid="1" submissionID="1" reviewerSubmissionID="2" />
-          </MockedProvider>
-        </MockedQueryProvider>,
-      )
-      expect(
-        queryByText('You must submit your own work before you can review your peers.'),
-      ).not.toBeInTheDocument()
-      expect(
-        queryByText('There are no submissions available to review just yet.'),
-      ).not.toBeInTheDocument()
-    })
-
-    it('does not render unavailible or needs submission view when peer review mode is enabled and there are submissions to review', async () => {
-      fakeENV.setup({
-        peer_review_mode_enabled: true,
-        peer_review_available: true,
-      })
-
-      const mocks = await createGraphqlMocks()
-      const {queryByText} = render(
-        <MockedQueryProvider>
-          <MockedProvider mocks={mocks} cache={createCache()}>
-            <StudentViewQuery assignmentLid="1" submissionID="1" reviewerSubmissionID="2" />
-          </MockedProvider>
-        </MockedQueryProvider>,
-      )
-      expect(
-        queryByText('You must submit your own work before you can review your peers.'),
-      ).not.toBeInTheDocument()
-      expect(
-        queryByText('There are no submissions available to review just yet.'),
-      ).not.toBeInTheDocument()
     })
   })
 })

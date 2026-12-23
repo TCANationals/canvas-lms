@@ -345,10 +345,9 @@ describe "context modules", :ignore_js_errors do
             submission_types: "online_text_entry",
             only_visible_to_overrides: false
           )
-        @due_discussion = @course.discussion_topics.create!(title: "Graded Discussion", workflow_state: "active", assignment: graded_assignment)
         @due_assignment = @course.assignments.create!(title: "Due Assignment", submission_types: "online_text_entry", points_possible: 10, workflow_state: "published", due_at: 2.days.from_now)
         @module1.add_item(type: "quiz", id: @due_quiz.id)
-        @module1.add_item(type: "discussion_topic", id: @due_discussion.id)
+          @module1.add_item(type: "assignment", id: graded_assignment.id)
         @module1.add_item(type: "assignment", id: @due_assignment.id)
 
         go_to_modules
@@ -477,27 +476,6 @@ describe "context modules", :ignore_js_errors do
 
       page_icon = module_item_page_icon(page_module_item.id)
       expect(page_icon).to be_displayed
-    end
-
-    it 'shows Discussion icon and the text "Discussion" if a discussion' do
-      discussion = @course.discussion_topics.create!(
-        title: "Test Discussion",
-        workflow_state: "active",
-        assignment: @course.assignments.create!(
-          title: "Graded Discussion",
-          points_possible: 10,
-          submission_types: "discussion_topic",
-          workflow_state: "published"
-        )
-      )
-      discussion_module_item = @module1.add_item(type: "discussion_topic", id: discussion.id)
-      go_to_modules
-      module_header_expand_toggles[0].click
-      discussion_item = module_item_by_id(discussion_module_item.id)
-      expect(discussion_item.text).to include("Discussion")
-
-      discussion_icon = module_item_discussion_icon(discussion_module_item.id)
-      expect(discussion_icon).to be_displayed
     end
 
     it "shows a header if it is a header" do

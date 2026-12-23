@@ -17,7 +17,6 @@
 //
 
 import $ from 'jquery'
-import addLinkRow from '../../jst/addLinkRow.handlebars'
 import AvatarModal from '@canvas/avatar-dialog-view/react/AvatarModal'
 import Backbone from '@canvas/backbone'
 import '@canvas/jquery/jquery.instructure_forms'
@@ -25,7 +24,7 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import {showConfirmationDialog} from '@canvas/dialogs/react/ConfirmationDialog'
 import React from 'react'
 import {render, rerender} from '@canvas/react'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 const I18n = createI18nScope('user_profile')
 
@@ -142,64 +141,15 @@ export default class ProfileShow extends Backbone.View {
     if (typeof this[method] === 'function') return this[method](event, $target)
   }
 
-  // #
-  // first run initializes some stuff, then is reassigned
-  // to a showEditForm
   editProfile() {
-    this.initEdit()
-    return (this.editProfile = this.showEditForm)
-  }
-
-  showEditForm() {
     this.$el.addClass('editing').removeClass('not-editing')
     const elementToFocus =
       document.querySelector('#name_input') || document.querySelector('#profile_bio')
-    return elementToFocus.focus()
-  }
-
-  initEdit() {
-    if (this.options.links && this.options.links.length) {
-      for (const {title, url} of this.options.links) {
-        this.addLinkField(null, null, title, url)
-      }
-    } else {
-      this.addLinkField()
-      this.addLinkField()
-    }
-
-    return this.showEditForm()
+    elementToFocus?.focus()
   }
 
   cancelEditProfile() {
     return this.$el.addClass('not-editing').removeClass('editing')
-  }
-
-  // #
-  // Event handler that can also be called manually.
-  // When called manually, it will focus the first input in the new row
-  addLinkField(event, $el, title = '', url = '') {
-    if (this.$linkFields == null) {
-      this.$linkFields = this.$('#profile_link_fields')
-    }
-    const $row = $(addLinkRow({title, url}))
-    this.$linkFields.append($row)
-
-    // focus if called from the "add row" button
-    if (event != null) {
-      event.preventDefault()
-      return $row.find('input:first').focus()
-    }
-  }
-
-  removeLinkRow(event, $el) {
-    const $parentRow = $el.parents('tr')
-    let $toFocus = $parentRow.prev().find('.remove_link_row')
-    if ($toFocus.length === 0) {
-      $toFocus = $('#profile_bio')
-    }
-
-    $parentRow.remove()
-    return $toFocus.focus()
   }
 
   validateForm(event) {
@@ -218,17 +168,6 @@ export default class ProfileShow extends Backbone.View {
         'user_profile[bio]': function (value) {
           if (value && value.length > 65536) {
             return I18n.t('profile_bio_too_long', 'Bio is too long')
-          }
-        },
-        'link_urls[]': function (input) {
-          if (Array.isArray(input)) {
-            for (const url of input) {
-              if (url && /\s/.test(url)) {
-                return I18n.t('invalid_url', 'Invalid URL')
-              }
-            }
-          } else if (input && /\s/.test(input)) {
-            return I18n.t('invalid_url', 'Invalid URL')
           }
         },
       },

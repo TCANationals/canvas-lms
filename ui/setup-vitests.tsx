@@ -227,58 +227,10 @@ vi.mock('@canvas/grading-scheme', () => ({
   UsedLocationsModal: () => null,
 }))
 
-// Mock fcUtil to avoid fullCalendar dependency issues in tests
-// fullCalendar doesn't properly attach to jQuery in Vitest environment
-vi.mock('@canvas/calendar/jquery/fcUtil', async () => {
-  const moment = await import('moment')
-  const tz = await import('@instructure/moment-utils')
-
-  return {
-    default: {
-      wrap(date: Date | string | null | undefined) {
-        if (!date) return null
-        try {
-          // fudgeDateForProfileTimezone may not be available, so just use moment directly
-          return moment.default(date)
-        } catch (e) {
-          console.error('Error in fcUtil.wrap:', e)
-          return moment.default(date)
-        }
-      },
-      unwrap(date: any) {
-        if (!date) return null
-        if (date.hasZone && date.hasZone()) {
-          return date.toDate()
-        } else {
-          return tz.parse(date.format())
-        }
-      },
-      now() {
-        return moment.default()
-      },
-      clone(momentObj: any) {
-        return moment.default(momentObj)
-      },
-      addMinuteDelta(momentObj: any, minuteDelta: number) {
-        const dayDelta = (minuteDelta / 1440) | 0
-        minuteDelta %= 1440
-        const result = moment.default(momentObj)
-        result.add(dayDelta, 'days')
-        result.add(minuteDelta, 'minutes')
-        return result
-      },
-    },
-  }
-})
-
 // Make jQuery available globally BEFORE importing plugins
 // This is needed for jqueryui plugins to attach to the correct jQuery instance
 vi.stubGlobal('$', $)
 vi.stubGlobal('jQuery', $)
-
-// Make moment available globally for fullCalendar
-import moment from 'moment'
-vi.stubGlobal('moment', moment)
 
 // Import jqueryui modules in dependency order
 // 1. core.js defines $.ui namespace and $.ui.plugin (used by draggable/resizable)

@@ -26,45 +26,9 @@ class SplitUsers
     { table: "asset_user_accesses",
       scope: -> { joins(:context_group).where(groups: { context_type: "Course" }) },
       context_id: "groups.context_id" }.freeze,
-    { table: "calendar_events",
-      scope: -> { where(context_type: "Course") } }.freeze,
-    { table: "calendar_events",
-      scope: -> { joins(:context_group).where(groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
-    { table: "collaborations",
-      scope: -> { where(context_type: "Course") } }.freeze,
-    { table: "collaborations",
-      scope: -> { joins(:group).where(groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
     { table: "context_module_progressions",
       scope: -> { joins(:context_module) },
       context_id: "context_modules.context_id" }.freeze,
-    { table: "discussion_entries",
-      scope: -> { joins(:discussion_topic).where(discussion_topics: { context_type: "Course" }) },
-      context_id: "discussion_topics.context_id" }.freeze,
-    { table: "discussion_entries",
-      scope: -> { joins({ discussion_topic: :group }).where(groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
-    { table: "discussion_entries",
-      foreign_key: :editor_id,
-      scope: -> { joins(:discussion_topic).where(discussion_topics: { context_type: "Course" }) },
-      context_id: "discussion_topics.context_id" }.freeze,
-    { table: "discussion_entries",
-      foreign_key: :editor_id,
-      scope: -> { joins({ discussion_topic: :group }).where(groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
-    { table: "discussion_topics",
-      scope: -> { where(context_type: "Course") } }.freeze,
-    { table: "discussion_topics",
-      scope: -> { joins(:group).where(groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
-    { table: "discussion_topics",
-      foreign_key: :editor_id,
-      scope: -> { where(context_type: "Course") } }.freeze,
-    { table: "discussion_topics",
-      foreign_key: :editor_id,
-      scope: -> { joins(:group).where(groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
     { table: "page_views",
       scope: -> { where(context_type: "Course") } }.freeze,
     { table: "rubric_assessments",
@@ -75,17 +39,6 @@ class SplitUsers
       scope: -> { joins({ submission: :assignment }) },
       context_id: "assignments.context_id" }.freeze,
     { table: "submission_comments", foreign_key: :author_id }.freeze,
-    { table: "web_conference_participants",
-      scope: -> { joins(:web_conference).where(web_conferences: { context_type: "Course" }) },
-      context_id: "web_conferences.context_id" }.freeze,
-    { table: "web_conference_participants",
-      scope: -> { joins({ web_conference: :group }).where(web_conferences: { context_type: "Course" }, groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
-    { table: "web_conferences",
-      scope: -> { where(context_type: "Course") } }.freeze,
-    { table: "web_conferences",
-      scope: -> { joins(:group).where(web_conferences: { context_type: "Course" }, groups: { context_type: "Course" }) },
-      context_id: "groups.context_id" }.freeze,
     { table: "wiki_pages",
       scope: -> { joins({ wiki: :course }) },
       context_id: "courses.id" }.freeze
@@ -121,7 +74,6 @@ class SplitUsers
         records = check_and_update_local_ids(records) if merge_data.from_user_id > Shard::IDS_PER_SHARD
         records = records.preload(:context)
         restore_merge_items
-        undo_move_lti_ids
         move_records_to_old_user(records, pseudonyms)
         # update account associations for each split out user
         users = [restored_user, source_user]
@@ -136,45 +88,14 @@ class SplitUsers
   private
 
   MERGE_ITEM_TYPES = { access_token: :user_id,
-                       conversation_message: :author_id,
-                       favorite: :user_id,
-                       ignore: :user_id,
-                       user_past_lti_id: :user_id,
-                       "Polling::Poll": :user_id }.freeze
+                       favorite: :user_id }.freeze
   private_constant :MERGE_ITEM_TYPES
 
   def restore_merge_items
-    Shard.with_each_shard(restored_user.associated_shards + restored_user.associated_shards(:weak) + restored_user.associated_shards(:shadow)) do
-      UserPastLtiId.where(user: source_user, user_lti_id: restored_user.lti_id).delete_all
-    end
-    source_user.shard.activate do
-      ConversationParticipant.where(id: merge_data.items.find_by(item_type: "conversation_ids")&.item).find_each { |c| c.move_to_user(restored_user) }
-    end
     MERGE_ITEM_TYPES.each do |klass, user_attr|
       ids = merge_data.items.find_by(item_type: klass.to_s + "_ids")&.item
       Shard.partition_by_shard(ids) { |shard_ids| klass.to_s.classify.constantize.where(id: shard_ids).update_all(user_attr => restored_user.id) } if ids
     end
-  end
-
-  def undo_move_lti_ids
-    old_lti_id = merge_data.items.where(item_type: "lti_id").pick(:item)
-    old_uuid = merge_data.items.where(item_type: "uuid").pick(:item)
-    if old_lti_id && old_uuid
-      # if these merge items are here, we moved LTI IDs as part of the merge
-      # and we need to move them back now
-      UserMerge.from(source_user).move_lti_ids_to(restored_user)
-      # ask for a real sub-transaction to avoid rolling back the parent transaction
-      User.transaction(requires_new: true) do
-        source_user.override_lti_id_lock = true
-        source_user.update!(lti_id: old_lti_id, uuid: old_uuid)
-      end
-    end
-  rescue ActiveRecord::RecordNotUnique
-    # if we get a unique constraint failure, track via a statsd counter
-    # and move on. this is a rare case, but it can happen if we swap source user lti/uuid
-    # values (to the restored/target user) that match the merge data items we're trying to restore
-    # to the source user.
-    InstStatsd::Statsd.distributed_increment("split_users.undo_move_lti_ids.unique_constraint_failure")
   end
 
   def check_and_update_local_ids(records)
@@ -189,16 +110,11 @@ class SplitUsers
 
   def move_records_to_old_user(records, pseudonyms)
     fix_communication_channels(records.where(context_type: "CommunicationChannel"))
-    move_user_observers(records.where(context_type: ["UserObserver", "UserObservationLink"], previous_user_id: restored_user))
     move_attachments(records.where(context_type: "Attachment"))
     handle_submissions(records)
     enrollment_ids = records.where(context_type: "Enrollment", previous_user_id: restored_user).pluck(:context_id)
     Shard.partition_by_shard(enrollment_ids) do |enrollments|
       restore_enrollments(enrollments)
-    end
-    observer_enrollment_ids = records.where(context_type: "Enrollment").where.not(previous_user_id: [source_user, restored_user]).pluck(:context_id)
-    Shard.partition_by_shard(observer_enrollment_ids) do |shard_enrollment_ids|
-      restore_associated_user_ids(shard_enrollment_ids)
     end
     Shard.partition_by_shard(pseudonyms) do |shard_pseudonyms|
       move_new_enrollments(enrollment_ids, shard_pseudonyms)
@@ -210,7 +126,6 @@ class SplitUsers
     Shard.partition_by_shard(account_users_ids) do |shard_account_user_ids|
       AccountUser.where(id: shard_account_user_ids).where.not(user_id: restored_user).update_all(user_id: restored_user.id)
     end
-    restore_institutional_tag_associations(records.where(context_type: "InstitutionalTagAssociation", previous_user_id: restored_user))
     restore_workflow_states_from_records(records)
   end
 
@@ -243,27 +158,11 @@ class SplitUsers
     end
   end
 
-  def restore_associated_user_ids(enrollment_ids)
-    ObserverEnrollment.where(id: enrollment_ids, associated_user_id: source_user)
-                      .where(<<~SQL.squish)
-                        NOT EXISTS(SELECT 1 FROM #{Enrollment.quoted_table_name} e2
-                          WHERE e2.user_id = enrollments.user_id
-                          AND e2.course_section_id = enrollments.course_section_id
-                          AND e2.type = enrollments.type
-                          AND e2.role_id = enrollments.role_id
-                          AND e2.associated_user_id = #{restored_user.id})
-                      SQL
-                      .update_all(associated_user_id: restored_user.id, updated_at: Time.now.utc)
-  end
-
   def fix_communication_channels(cc_records)
     if source_user.shard != restored_user.shard
       source_user.shard.activate do
         # remove communication channels that didn't exist prior to the merge
         ccs = CommunicationChannel.where(id: cc_records.where(previous_workflow_state: "non_existent").pluck(:context_id))
-        DelayedMessage.where(communication_channel_id: ccs).delete_all
-        NotificationPolicy.where(communication_channel: ccs).delete_all
-        NotificationPolicyOverride.where(communication_channel: ccs).delete_all
         ccs.delete_all
       end
     end
@@ -308,24 +207,6 @@ class SplitUsers
 
     cc_records.where.not(previous_workflow_state: "non existent").each do |cr|
       CommunicationChannel.where(id: cr.context_id).update_all(workflow_state: cr.previous_workflow_state)
-    end
-  end
-
-  def move_user_observers(records)
-    # skip when the user observer is between the two users. Just undelete the record
-    not_obs = UserObservationLink.where(user_id: [source_user, restored_user], observer_id: [source_user, restored_user])
-    obs = UserObservationLink.where(id: records.pluck(:context_id)).where.not(id: not_obs)
-
-    not_obs.update(workflow_state: "active")
-    Shard.partition_by_shard(obs) do |shard_obs|
-      UserObservationLink.where(user_id: source_user.id, id: shard_obs).update_all(user_id: restored_user.id)
-      UserObservationLink.where(observer_id: source_user.id, id: shard_obs).update_all(observer_id: restored_user.id)
-    end
-
-    delete_ids = merge_data.records.where(context_type: "UserObservationLink", previous_workflow_state: "non_existent", previous_user_id: source_user).pluck(:context_id)
-    Shard.partition_by_shard(delete_ids) do |sharded_ids|
-      UserObservationLink.where(user_id: source_user.id).where(id: sharded_ids).delete_all
-      UserObservationLink.where(observer_id: source_user.id).where(id: sharded_ids).delete_all
     end
   end
 
@@ -496,33 +377,6 @@ class SplitUsers
     else
       # don't go through the swap rigamarole if we don't have to
       model.where(id: ids_to_restored_user).update_all(user_id: restored_user.id)
-    end
-  end
-
-  def restore_institutional_tag_associations(records)
-    association_ids = records.pluck(:context_id)
-    return if association_ids.empty?
-
-    Shard.partition_by_shard(association_ids) do |shard_ids|
-      # Restore moved associations (currently live on source_user)
-      moved_scope = InstitutionalTagAssociation.where(id: shard_ids, user_id: source_user)
-
-      # Guard against unique index violation: skip tags restored_user already has active
-      # (e.g. added via SIS import between merge and split)
-      existing_tag_ids = InstitutionalTagAssociation
-                         .active
-                         .where(user_id: restored_user)
-                         .where(institutional_tag_id: moved_scope.select(:institutional_tag_id))
-                         .pluck(:institutional_tag_id)
-
-      movable = moved_scope.where.not(institutional_tag_id: existing_tag_ids)
-      movable.update_all(user_id: restored_user.id, updated_at: Time.now.utc)
-
-      # Reactivate soft-deleted conflict associations (belong to restored_user but were deleted during merge)
-      InstitutionalTagAssociation
-        .where(id: shard_ids, user_id: restored_user)
-        .where.not(workflow_state: "active")
-        .update_all(workflow_state: "active", updated_at: Time.now.utc)
     end
   end
 

@@ -24,8 +24,6 @@ describe Types::GroupSetType do
   before(:once) do
     course_with_student(active_all: true)
     @group_set = @course.group_categories.create! name: "asdf",
-                                                  self_signup: "restricted",
-                                                  auto_leader: "random",
                                                   sis_source_id: "sisSet"
     @group = @group_set.groups.create! name: "group 1", context: @course
     @membership = @group.add_user(@student)
@@ -51,8 +49,6 @@ describe Types::GroupSetType do
   it "works" do
     expect(group_set_type.resolve("_id")).to eq @group_set.id.to_s
     expect(group_set_type.resolve("name")).to eq @group_set.name
-    expect(group_set_type.resolve("selfSignup")).to eq "restricted"
-    expect(group_set_type.resolve("autoLeader")).to eq "random"
     expect(group_set_type.resolve("nonCollaborative")).to be false
     expect(group_set_type.resolve("groupsConnection { edges { node { _id } } }")).to eq [@group.id.to_s]
     expect(group_set_type.resolve("groups{  _id }")).to eq [@group.id.to_s]
@@ -83,11 +79,6 @@ describe Types::GroupSetType do
 
       expect(group_set_type.resolve("singleTag")).to be false
     end
-  end
-
-  it "returns 'disabled' for null self_signup" do
-    @group_set.update! self_signup: nil
-    expect(group_set_type.resolve("selfSignup")).to eq "disabled"
   end
 
   context "sis field" do

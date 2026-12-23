@@ -38,12 +38,10 @@ type Props = {
   hideColorOverlays: boolean
   connectDropTarget: any
   showSplitDashboardView: boolean
-  observedUserId: string
 }
 
 type State = {
   courseCards: Card[]
-  observedUserId: string
 }
 
 export default class DashboardCardBox extends React.Component<Props, State> {
@@ -59,7 +57,6 @@ export default class DashboardCardBox extends React.Component<Props, State> {
     super(props)
 
     this.state = {
-      observedUserId: props.observedUserId,
       courseCards: [],
     }
     this.handleRerenderCards = this.handleRerenderCards.bind(this)
@@ -197,8 +194,6 @@ export default class DashboardCardBox extends React.Component<Props, State> {
         moveCard={this.moveCard}
         totalCards={this.state.courseCards.length}
         isFavorited={card.isFavorited}
-        enrollmentType={card.enrollmentType}
-        observee={card.observee}
         published={!!card.published}
         canChangeCoursePublishState={!!card.canChangeCoursePublishState}
         defaultView={card.defaultView}
@@ -224,7 +219,7 @@ export default class DashboardCardBox extends React.Component<Props, State> {
     const emptyEl = <Text size="medium">{I18n.t('No courses to display')}</Text>
 
     return (
-      <div key={this.state.observedUserId} className="unpublished_courses_redesign">
+      <div className="unpublished_courses_redesign">
         <div className="ic-DashboardCard__box">
           <HeadingElement className="ic-DashboardCard__box__header">
             {I18n.t(`Published Courses (%{count})`, {
@@ -259,7 +254,7 @@ export default class DashboardCardBox extends React.Component<Props, State> {
     if (!showSplitDashboardView) {
       const cards = this.state.courseCards.map(card => this.renderCard(card))
       dashboardCardBox = (
-        <div key={this.state.observedUserId} className="ic-DashboardCard__box">
+        <div className="ic-DashboardCard__box">
           <div className="ic-DashboardCard__box__container">{cards}</div>
         </div>
       )

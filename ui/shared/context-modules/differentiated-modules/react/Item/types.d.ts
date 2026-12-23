@@ -17,7 +17,7 @@
  */
 
 import {FetchLinkHeader} from '@canvas/do-fetch-api-effect/types'
-import type {Breakpoints} from '@instructure/platform-with-breakpoints'
+import type {Breakpoints} from '@canvas/with-breakpoints'
 import type {SyntheticEvent} from 'react'
 
 export interface BaseDateDetails {
@@ -25,11 +25,6 @@ export interface BaseDateDetails {
   due_at: string | null
   unlock_at: string | null
   lock_at: string | null
-  reply_to_topic_due_at: string | null
-  required_replies_due_at: string | null
-  peer_review_available_to: string | null
-  peer_review_available_from: string | null
-  peer_review_due_at: string | null
   group_category_id: string | null
   only_visible_to_overrides: boolean
   visible_to_everyone: boolean
@@ -51,7 +46,6 @@ export interface exportedOverride {
   non_collaborative?: boolean
   name: string
   type: string
-  noop_id: string
   unassign_item: boolean
 }
 
@@ -67,53 +61,13 @@ export interface DateDetailsOverride {
   group_id?: string
   due_at: string | null
   unlock_at: string | null
-  reply_to_topic_due_at: string | null
-  required_replies_due_at: string | null
   lock_at: string | null
   all_day?: boolean
   all_day_date?: string | null
   context_module_id?: string | null
   context_module_name?: string | null
-  noop_id?: number
   unassign_item: boolean
   non_collaborative?: boolean
-  peer_review_override_id?: string | null
-  peer_review_available_from?: string | null
-  peer_review_due_at?: string | null
-  peer_review_available_to?: string | null
-  peer_review_default_dates?: boolean
-}
-
-export interface PeerReviewDates {
-  id?: string
-  due_at?: string | null
-  unlock_at?: string | null
-  lock_at?: string | null
-}
-
-export type BackendDateDetailsOverride = DateDetailsOverride & {
-  peer_review_dates?: PeerReviewDates
-}
-
-export type AssignmentOnlyOverride = Omit<
-  DateDetailsOverride,
-  | 'peer_review_override_id'
-  | 'peer_review_available_from'
-  | 'peer_review_due_at'
-  | 'peer_review_available_to'
-  | 'peer_review_default_dates'
->
-
-export interface PeerReviewOverride {
-  id?: string
-  course_section_id?: string | null
-  student_ids?: string[]
-  course_id?: string | null
-  group_id?: string
-  due_at: string | null
-  unlock_at: string | null
-  lock_at: string | null
-  unassign_item: boolean
 }
 
 export interface ItemAssignToCardSpec {
@@ -125,13 +79,7 @@ export interface ItemAssignToCardSpec {
   hasAssignees: boolean
   due_at: string | null
   unlock_at: string | null
-  reply_to_topic_due_at: string | null
-  required_replies_due_at: string | null
   lock_at: string | null
-  peer_review_available_from: string | null
-  peer_review_due_at: string | null
-  peer_review_available_to: string | null
-  peer_review_override_id?: string | null
   selectedAssigneeIds: string[]
   initialAssigneeOptions?: AssigneeOption[]
   defaultOptions?: string[]
@@ -141,23 +89,12 @@ export interface ItemAssignToCardSpec {
   [key: string]: any // Define an index signature to allow string indexing (for dynamic date field)
 }
 
-export type DateLockTypes = 'due_dates' | 'availability_dates'
-
 export interface DateDetails extends BaseDateDetails {
   overrides?: DateDetailsOverride[]
-  blueprint_date_locks?: DateLockTypes[]
-}
-
-export interface PeerReviewPayload {
-  unlock_at?: string | null
-  due_at?: string | null
-  lock_at?: string | null
-  peer_review_overrides?: PeerReviewOverride[]
 }
 
 export interface DateDetailsPayload extends BaseDateDetails {
   assignment_overrides: DateDetailsOverride[]
-  peer_review?: PeerReviewPayload
 }
 
 export interface FetchDueDatesResponse {
@@ -168,7 +105,6 @@ export interface FetchDueDatesResponse {
 export type CustomDateTimeInputProps = {
   validationErrors: Record<string, string>
   unparsedFieldKeys: Set<string>
-  blueprintDateLocks?: DateLockTypes[]
   dateInputRefs: Record<string, HTMLInputElement | null>
   timeInputRefs: Record<string, HTMLInputElement | null>
   handleBlur: (unparsedFieldKey: string) => (e: SyntheticEvent) => void
@@ -193,14 +129,4 @@ export type UseFetchAssigneesResult = {
   isLoading: boolean
   loadedAssignees: boolean
   setSearchTerm
-}
-
-export type AssignmentWithPeerReviewPayload = {
-  assignmentOverrides: AssignmentOnlyOverride[]
-  peerReview?: {
-    unlock_at?: string | null
-    due_at?: string | null
-    lock_at?: string | null
-    peer_review_overrides?: PeerReviewOverride[]
-  }
 }

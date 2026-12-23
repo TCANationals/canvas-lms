@@ -19,9 +19,9 @@
 #
 
 describe "rubrics" do
-  it "doesn't render edit links for outcome criterion rows" do
+  it "renders edit links for reference and scored criteria" do
     course_with_teacher_logged_in(active_all: true)
-    outcome_with_rubric
+    mixed_rubric_model
     @course.disable_feature!(:enhanced_rubrics)
     @rubric.rubric_associations.create!(
       association_object: @course,
@@ -33,7 +33,7 @@ describe "rubrics" do
 
     expect(response).to be_successful
     page = Nokogiri::HTML5(response.body)
-    expect(page.css("#rubrics .rubric_table .criterion:nth-child(1) .edit_criterion_link")).to be_empty
+    expect(page.css("#rubrics .rubric_table .criterion:nth-child(1) .edit_criterion_link")).not_to be_empty
     expect(page.css("#rubrics .rubric_table .criterion:nth-child(2) .edit_criterion_link")).not_to be_empty
   end
 end

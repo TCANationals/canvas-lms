@@ -72,11 +72,8 @@ describe('CreateEditAssignmentModal', () => {
     timezone: 'UTC',
     validDueAtRange: {},
     defaultDueTime: '23:59',
-    dueDateRequired: false,
     maxNameLength: 255,
     minNameLength: 1,
-    syncGradesToSISFF: false,
-    shouldSyncGradesToSIS: false,
     courseHasGradingPeriods: false,
     activeGradingPeriods: [],
     ...overrides,
@@ -115,7 +112,6 @@ describe('CreateEditAssignmentModal', () => {
         name: 'Test Assignment',
         dueAt: '2024-01-15T00:00:00.000Z',
         points: 100,
-        syncToSIS: false,
       },
       false,
     )
@@ -178,18 +174,6 @@ describe('CreateEditAssignmentModal', () => {
       expect(getByTestId('save-and-publish-button')).toBeInTheDocument()
     })
 
-    it('renders "Sync To SIS" toggle when passed into modal props', () => {
-      const overrides = {
-        syncGradesToSISFF: true,
-        shouldSyncGradesToSIS: true,
-      }
-      const {getByTestId} = render(<CreateEditAssignmentModal {...defaultProps(overrides)} />)
-
-      const toggle = getByTestId('sync-sis-toggle')
-      expect(toggle).toBeInTheDocument()
-      expect(toggle).toBeChecked()
-    })
-
     it('can select different assignment types', () => {
       const {getByTestId, getAllByTestId} = render(
         <CreateEditAssignmentModal {...defaultProps()} />,
@@ -197,11 +181,6 @@ describe('CreateEditAssignmentModal', () => {
 
       fireEvent.click(getByTestId('assignment-type-select'))
       fireEvent.click(getAllByTestId('assignment-type-option')[1])
-
-      expect(getByTestId('assignment-type-select')).toHaveValue('Discussion')
-
-      fireEvent.click(getByTestId('assignment-type-select'))
-      fireEvent.click(getAllByTestId('assignment-type-option')[2])
 
       expect(getByTestId('assignment-type-select')).toHaveValue('Quiz')
     })
@@ -228,7 +207,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 0,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -267,7 +245,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -287,7 +264,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 100,
           publish: true,
-          syncToSIS: false,
         },
         true,
       )
@@ -314,7 +290,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-15T23:59:00.000Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -342,7 +317,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-15T03:00:00.000Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -362,7 +336,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 35.35,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -382,7 +355,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '',
           points: 0,
           publish: false,
-          syncToSIS: false,
         },
         true,
       )
@@ -457,7 +429,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-15T00:00:00.000Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         false,
       )
@@ -478,7 +449,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-14T23:00:00Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         false,
       )
@@ -499,7 +469,6 @@ describe('CreateEditAssignmentModal', () => {
           dueAt: '2024-01-14T00:00:00Z',
           points: 100,
           publish: false,
-          syncToSIS: false,
         },
         false,
       )
@@ -613,27 +582,6 @@ describe('CreateEditAssignmentModal', () => {
         expect(getByTestId('multiple-due-dates-message')).toBeInTheDocument()
         expect(getByTestId('multiple-due-dates-message')).toHaveValue('Differentiated Due Date')
         expect(getByTestId('multiple-due-dates-message')).toBeDisabled()
-      })
-
-      it('Displays "Peer Review Due Date" message when assignment has peer review sub assignment', () => {
-        const assignment = {...assignmentData, peerReviewInGradedMode: true}
-        const {getByTestId} = render(<CreateEditAssignmentModal {...defaultProps({assignment})} />)
-
-        expect(getByTestId('multiple-due-dates-message')).toBeInTheDocument()
-        expect(getByTestId('multiple-due-dates-message')).toHaveValue('Peer Review Due Date')
-        expect(getByTestId('multiple-due-dates-message')).toBeDisabled()
-      })
-
-      it('Displays "Peer Review Due Date" over "Multiple Due Dates" when both apply', () => {
-        const assignment = {
-          ...assignmentData,
-          multipleDueDates: true,
-          differentiatedAssignment: true,
-          peerReviewInGradedMode: true,
-        }
-        const {getByTestId} = render(<CreateEditAssignmentModal {...defaultProps({assignment})} />)
-
-        expect(getByTestId('multiple-due-dates-message')).toHaveValue('Peer Review Due Date')
       })
 
       it('Disables fields when included in frozenFields', () => {

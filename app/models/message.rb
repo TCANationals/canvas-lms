@@ -27,9 +27,6 @@ class Message < ApplicationRecord
   include TextHelper
   include HtmlTextHelper
   include Workflow
-  include RruleHelper
-  include Messages::PeerReviewsHelper
-  include Messages::SendStudentNamesHelper
 
   include CanvasPartman::Concerns::Partitioned
 
@@ -80,7 +77,6 @@ class Message < ApplicationRecord
   belongs_to :root_account, class_name: "Account"
   has_many   :attachments, as: :context, inverse_of: :context
 
-  attr_writer :delayed_messages
   attr_accessor :output_buffer
 
   # Callbacks
@@ -264,19 +260,13 @@ class Message < ApplicationRecord
   # populate the avatar, name, and email in the conversation email notification
 
   def author
-    @_author ||= if author_context.has_attribute?(:user_id)
+    @_author ||= if context.has_attribute?(:user_id)
                    User.find(context.user_id)
-                 elsif author_context.has_attribute?(:author_id)
+                 elsif context.has_attribute?(:author_id)
                    User.find(context.author_id)
                  else
                    nil
                  end
-  end
-
-  def author_context
-    # the user_id on a mention is the user that was mentioned instead of the
-    # author of the message.
-    context.is_a?(Mention) ? context.discussion_entry : context
   end
 
   def avatar_enabled?
@@ -293,10 +283,6 @@ class Message < ApplicationRecord
   end
 
   def author_avatar_url
-    if context.is_a?(DiscussionEntry) && context.discussion_topic.anonymous?
-      return "https://canvas.instructure.com/images/messages/avatar-50.png"
-    end
-
     url = author.try(:avatar_url)
     # The User model currently supports storing either a path or full
     # URL for an avatar. Because of this, alternatives to URI::DEFAULT_PARSER.escape
@@ -309,18 +295,10 @@ class Message < ApplicationRecord
   end
 
   def author_short_name
-    if context.is_a?(DiscussionEntry) && context.discussion_topic.anonymous?
-      return context.author_name
-    end
-
     author.try(:short_name)
   end
 
   def author_email_address
-    if context.is_a?(DiscussionEntry) && context.discussion_topic.anonymous?
-      return nil
-    end
-
     if context_root_account.try(:author_email_in_notifications?)
       author.try(:email)
     end
@@ -331,40 +309,6 @@ class Message < ApplicationRecord
   # it forces option defaults for protocol and host.
   def default_url_options
     { protocol: HostUrl.protocol, host: HostUrl.context_host(link_root_account, ApplicationController.test_cluster_name) }
-  end
-
-  # Public: Helper to generate JSON suitable for publishing via Amazon SNS
-  #
-  # Currently pulls data from email template contents
-  #
-  # Returns a JSON string
-  def sns_json
-    @sns_json ||= begin
-      custom_data = {
-        html_url: url,
-        user_id: user.global_id
-      }
-      custom_data[:api_url] = content(:api_url) if content(:api_url) # no templates define this right now
-
-      {
-        default: subject,
-        GCM: {
-          data: {
-            alert: subject,
-          }.merge(custom_data)
-        }.to_json,
-        APNS_SANDBOX: {
-          aps: {
-            alert: subject
-          }
-        }.merge(custom_data).to_json,
-        APNS: {
-          aps: {
-            alert: subject
-          }
-        }.merge(custom_data).to_json
-      }.to_json
-    end
   end
 
   # overwrite existing html_to_text so that messages with links can have the ids
@@ -407,8 +351,6 @@ class Message < ApplicationRecord
       # and so it's fast, and there are a lot of ways to generate a message.
       context = context.assignment.root_account if context.respond_to?(:assignment) && context.assignment
       context = context.rubric_association.context if context.respond_to?(:rubric_association) && context.rubric_association
-      context = context.appointment_group.contexts.first if context.respond_to?(:appointment_group) && context.appointment_group
-      context = context.master_template.course if context.respond_to?(:master_template) && context.master_template
       context = context.context if context.respond_to?(:context)
       context = context.account if context.respond_to?(:account)
       context = context.root_account if context.respond_to?(:root_account)
@@ -632,29 +574,6 @@ class Message < ApplicationRecord
     self.body = eval(Erubi::Engine.new(message_body_template, bufvar: "@output_buffer").src, binding, filename)
     self.html_body = apply_html_template(binding) if path_type == "email"
 
-    # Append a footer to the body if the path type is email
-    if path_type == "email"
-      footer_path = Canvas::MessageHelper.find_message_path("_email_footer.email.erb")
-      raw_footer_message = File.read(footer_path)
-      footer_message = eval(Erubi::Engine.new(raw_footer_message, bufvar: "@output_buffer").src, nil, footer_path)
-      # currently, _email_footer.email.erb only contains a way for users to change notification prefs
-      # they can only change it if they are registered in the first place
-      # do not show this for emails telling users to register
-      if footer_message.present? && !notification&.registration?
-        self.body = <<~TEXT
-          #{body}
-
-
-
-
-
-          ________________________________________
-
-          #{footer_message}
-        TEXT
-      end
-    end
-
     body
   end
 
@@ -687,11 +606,9 @@ class Message < ApplicationRecord
       message_body_template = get_template(filename)
     end
 
-    context, asset, user, delayed_messages, data = [self.context,
-      self.context,
-self.user,
-@delayed_messages,
-@data]
+    context = asset = self.context
+    user = self.user
+    data = @data
 
     link_root_account.shard.activate do
       if message_body_template.present?
@@ -719,6 +636,10 @@ self.user,
   end
   # rubocop:enable Security/Eval
 
+  def security_email?
+    path_type == "email" && Notification::SECURITY_EMAIL_NAMES.include?(notification&.name || notification_name)
+  end
+
   # Public: Deliver this message.
   #
   # Returns nothing.
@@ -726,24 +647,7 @@ self.user,
     # don't dispatch canceled or already-sent messages.
     return nil unless dispatch
 
-    unless path_type.present?
-      logger.warn "Could not find a path type for #{inspect}"
-      return nil
-    end
-
-    if path_type == "slack" && !context_root_account.settings[:encrypted_slack_key]
-      logger.warn("Could not send slack message without configured key")
-      return nil
-    end
-
-    check_acct = infer_feature_account
-
-    return skip_and_cancel if path_type == "sms"
-
-    if path_type == "push" &&
-       (Notification.types_to_send_in_push.exclude?(notification_name) || !check_acct.enable_push_notifications?)
-      return skip_and_cancel
-    end
+    return skip_and_cancel unless security_email?
 
     InstStatsd::Statsd.distributed_increment("message.deliver.#{path_type}.#{notification_name}",
                                              short_stat: "message.deliver",
@@ -754,16 +658,7 @@ self.user,
                                  short_stat: "message.deliver_per_account",
                                  tags: { path_type: }.merge(Utils::InstStatsdUtils::Tags.tags_for(shard)))
 
-    if check_acct.feature_enabled?(:notification_service)
-      enqueue_to_sqs
-    else
-      delivery_method = :"deliver_via_#{path_type}"
-      if !delivery_method || !respond_to?(delivery_method, true)
-        logger.warn("Could not set delivery_method from #{path_type}")
-        return nil
-      end
-      send(delivery_method)
-    end
+    deliver_via_email
   end
 
   def skip_and_cancel
@@ -771,86 +666,6 @@ self.user,
                                              short_stat: "message.skip",
                                              tags: { path_type:, notification_name: })
     cancel
-  end
-
-  # Public: Enqueues a message to the notification_service's sqs queue
-  #
-  # Returns nothing
-  def enqueue_to_sqs
-    targets = notification_targets
-    if targets.empty?
-      # Log no_targets_specified error to DataDog
-      InstStatsd::Statsd.distributed_increment("message.no_targets_specified",
-                                               short_stat: "message.no_targets_specified",
-                                               tags: { path_type: })
-
-      self.transmission_errors = "No notification targets specified"
-      set_transmission_error
-    else
-      targets.each do |target|
-        Services::NotificationService.process(
-          notification_service_id,
-          notification_message,
-          path_type,
-          target,
-          priority: notification&.priority?
-        )
-      end
-      complete_dispatch
-    end
-  rescue => e
-    Canvas::Errors.capture(
-      e,
-      message: "Message delivery failed",
-      to:,
-      object: inspect
-    )
-    error_string = "Exception: #{e.class}: #{e.message}\n\t#{e.backtrace.join("\n\t")}"
-    self.transmission_errors = error_string
-    errored_dispatch
-    raise
-  end
-
-  # Public: Determines the message body for a notification endpoint
-  #
-  # Returns target notification message body
-  def notification_message
-    case path_type
-    when "email"
-      Mailer.create_message(self).to_s
-    when "push"
-      sns_json
-    else
-      if to =~ /^\+[0-9]+$/ || path_type == "slack"
-        body
-      else
-        Mailer.create_message(self).to_s
-      end
-    end
-  end
-
-  # Public: Returns all notification_service targets to send to
-  #
-  # Returns the targets in which to send the notification to
-  def notification_targets
-    case path_type
-    when "push"
-      # get all unique tokens/arns for the user, preferring the most recently updated ones
-      # without the order_by, DISTINCT ON would be non-deterministic
-      user.notification_endpoints
-          .select("DISTINCT ON (token, arn) *")
-          .order(:token, :arn, updated_at: :desc)
-          .map(&:arn)
-    when "slack"
-      [
-        "recipient" => to,
-        "access_token" => Canvas::Security.decrypt_password(context_root_account.settings[:encrypted_slack_key],
-                                                            context_root_account.settings[:encrypted_slack_key_salt],
-                                                            "instructure_slack_encrypted_key")
-      ]
-    else
-      [to]
-    end
   end
 
   # Public: Fetch the dashboard messages for the given messages.
@@ -885,10 +700,6 @@ self.user,
   #
   # Returns an account.
   def context_root_account
-    if context.is_a?(AccountNotification)
-      return context.account.root_account
-    end
-
     unbounded_loop_paranoia_counter = 10
     current_context                 = context
 
@@ -929,18 +740,6 @@ self.user,
     return context if context.is_a?(Course)
 
     (context.respond_to?(:course) && context.course) ? context.course : link_root_account
-  end
-
-  def notification_service_id
-    "#{global_id}+#{created_at.to_i}"
-  end
-
-  def self.parse_notification_service_id(service_id)
-    if service_id.to_s.include?("+")
-      service_id.split("+")
-    else
-      [service_id, nil]
-    end
   end
 
   def custom_logo
@@ -1038,18 +837,6 @@ self.user,
 
   protected
 
-  # Internal: Choose account to check feature flags on.
-  #
-  # used to choose which account to trust for inspecting
-  # feature state to decide how to send messages.  In general
-  # the root account is a good choice, but for a user-context
-  # message (which would intentionally have a dummy root account),
-  # we want to make sure we aren't inspecting
-  # features on the dummy account
-  def infer_feature_account
-    root_account&.unless_dummy || user&.account || Account.site_admin
-  end
-
   # Internal: Deliver the message through email.
   #
   # Returns nothing.
@@ -1093,74 +880,12 @@ self.user,
     true
   end
 
-  # Internal: Send the message through SMS.
-  #
-  # Returns nothing.
-  def deliver_via_sms
-    if /^\+[0-9]+$/.match?(to)
-      Canvas::Errors.capture(
-        "SMS delivery is disabled",
-        message: "SMS delivery failed",
-        to:,
-        object: inspect,
-        tags: {
-          type: :sms_message
-        }
-      )
-      cancel
-    else
-      deliver_via_email
-    end
-  end
-
-  # Internal: Deliver the message using AWS SNS.
-  #
-  # Returns nothing.
-  def deliver_via_push
-    user.notification_endpoints.each do |notification_endpoint|
-      notification_endpoint.destroy unless notification_endpoint.push_json(sns_json)
-    end
-    complete_dispatch
-  rescue => e
-    @exception = e
-    error_string = "Exception: #{e.class}: #{e.message}\n\t#{e.backtrace.join("\n\t")}"
-    logger.error error_string
-    cancel
-    raise e
-  end
-
   private
 
-  def outgoing_email_default_name_for_messages
-    if root_account && root_account.settings[:outgoing_email_default_name]
-      root_account.settings[:outgoing_email_default_name]
-    else
-      HostUrl.outgoing_email_default_name
-    end
-  end
-
   def infer_from_name
-    if notification_category == "Summaries"
-      return outgoing_email_default_name_for_messages
-    end
-
-    if context.is_a?(DiscussionEntry) && context.discussion_topic.anonymous?
-      return context.author_name
-    end
-
     return name_helper.from_name if name_helper.from_name.present?
-
-    if name_helper.asset.is_a?(AppointmentGroup) && !(names = name_helper.asset.contexts_for_user(user)).nil?
-      names = names.map(&:name).join(", ")
-      if names == ""
-        return name_helper.asset.context.name
-      else
-        return names
-      end
-    end
     return context_context.nickname_for(user) if can_use_name_for_from?(context_context)
-
-    outgoing_email_default_name_for_messages
+    HostUrl.outgoing_email_default_name
   end
 
   def can_use_name_for_from?(c)

@@ -26,7 +26,7 @@ class LatePolicyApplicator
     # If assignment_ids is present, we will only process those specific assignments.
     # This allows for flexibility in processing specific assignments if needed.
     assignments = if assignment_ids.present?
-                    AbstractAssignment.where(context: course, id: assignment_ids).published.has_no_sub_assignments
+                    AbstractAssignment.where(context: course, id: assignment_ids).published
                   else
                     []
                   end
@@ -40,7 +40,6 @@ class LatePolicyApplicator
   end
 
   def self.for_assignment(assignment)
-    return if assignment.has_sub_assignments?
     return unless assignment.published? && assignment.points_possible&.positive?
     return unless assignment.course
 
@@ -53,9 +52,9 @@ class LatePolicyApplicator
   def initialize(course, assignments = [])
     @course = course
     @assignments = if assignments.present?
-                     assignments.select { |a| a.published? && !a.has_sub_assignments? }
+                     assignments.select(&:published?)
                    else
-                     AbstractAssignment.where(context_id: course.id, context_type: "Course").published.has_no_sub_assignments
+                     AbstractAssignment.where(context_id: course.id, context_type: "Course").published
                    end
 
     @relevant_submissions = {}

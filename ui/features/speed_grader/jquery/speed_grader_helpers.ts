@@ -22,9 +22,7 @@ import {each} from 'es-toolkit/compat'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import '@canvas/jquery/jquery.instructure_misc_helpers'
 import {datetimeString} from '@canvas/datetime/date-functions'
-import replaceTags from '@canvas/util/replaceTags'
 import type {
-  HistoricalSubmission,
   StudentWithSubmission,
   Submission,
   SubmissionState,
@@ -51,19 +49,6 @@ const speedGraderHelpers = {
 
   setLocationHash(hash: string) {
     document.location.hash = hash
-  },
-
-  urlContainer(
-    submission: {
-      has_originality_report?: boolean
-    },
-    defaultEl: JQuery,
-    originalityReportEl: JQuery,
-  ) {
-    if (submission.has_originality_report) {
-      return originalityReportEl
-    }
-    return defaultEl
   },
 
   buildIframe(src: string, options = {}, domElement = 'iframe') {
@@ -114,16 +99,6 @@ const speedGraderHelpers = {
     return select + version
   },
 
-  resourceLinkLookupUuidParam(submission: HistoricalSubmission) {
-    const resourceLinkLookupUuid = submission.resource_link_lookup_uuid
-
-    if (resourceLinkLookupUuid) {
-      return `&resource_link_lookup_uuid=${resourceLinkLookupUuid}`
-    }
-
-    return ''
-  },
-
   setRightBarDisabled(isDisabled: boolean) {
     const elements = [
       '#grading-box-extended',
@@ -160,7 +135,6 @@ const speedGraderHelpers = {
     let formatted
     switch (raw) {
       case 'graded':
-      case 'not_gradeable':
         formatted = I18n.t('graded', 'graded')
         break
       case 'not_graded':
@@ -178,7 +152,7 @@ const speedGraderHelpers = {
     return {raw, formatted}
   },
 
-  submissionState(student: StudentWithSubmission, grading_role: string) {
+  submissionState(student: StudentWithSubmission) {
     const submission = student.submission
     if (
       submission &&
@@ -186,13 +160,6 @@ const speedGraderHelpers = {
       (submission.submitted_at || !(typeof submission.grade === 'undefined'))
     ) {
       if (
-        (grading_role === 'provisional_grader' || grading_role === 'moderator') &&
-        !student.needs_provisional_grade &&
-        submission.provisional_grade_id === null
-      ) {
-        // if we are a provisional grader and it doesn't need a grade (and we haven't given one already) then we shouldn't be able to grade it
-        return 'not_gradeable'
-      } else if (
         submission.submitted_at === null &&
         submission.grade === null &&
         submission.workflow_state === 'graded' &&
@@ -203,7 +170,6 @@ const speedGraderHelpers = {
         // does not show as not_graded
         return 'not_submitted'
       } else if (
-        !(submission.final_provisional_grade && submission.final_provisional_grade.grade) &&
         !submission.excused &&
         (typeof submission.grade === 'undefined' ||
           submission.grade === null ||
@@ -220,15 +186,14 @@ const speedGraderHelpers = {
     }
   },
 
-  submissionStateSortingValue(student: StudentWithSubmission, grading_role: string) {
+  submissionStateSortingValue(student: StudentWithSubmission) {
     const states = {
       not_graded: 1,
       resubmitted: 2,
       not_submitted: 3,
       graded: 4,
-      not_gradeable: 5,
     }
-    return states[this.submissionState(student, grading_role)]
+    return states[this.submissionState(student)]
   },
 
   randomizedStudentSorter(
@@ -242,41 +207,6 @@ const speedGraderHelpers = {
       }))
       .sort((a, b) => a.sort - b.sort)
       .map(({student}) => student)
-  },
-
-  plagiarismResubmitHandler: (event: any, resubmitUrl: string) => {
-    event.preventDefault()
-
-    $(event.target).prop('disabled', true).text(I18n.t('turnitin.resubmitting', 'Resubmitting...'))
-    $.ajaxJSON(resubmitUrl, 'POST', {}, () => {
-      speedGraderHelpers.reloadPage()
-    })
-  },
-
-  plagiarismResubmitUrl(
-    submission: HistoricalSubmission,
-    anonymizableUserId: 'anonymous_id' | 'user_id',
-  ) {
-    return replaceTags($('#assignment_submission_resubmit_to_turnitin_url').attr('href') || '', {
-      [anonymizableUserId]: submission[anonymizableUserId],
-    })
-  },
-
-  plagiarismResubmitButton(hasOriginalityScore: boolean, buttonContainer: JQuery) {
-    if (hasOriginalityScore) {
-      buttonContainer.hide()
-    } else {
-      buttonContainer.show()
-    }
-  },
-
-  plagiarismErrorMessage(turnitinAsset: {error_message?: string}) {
-    return (
-      turnitinAsset.error_message ||
-      I18n.t(
-        'There was an error submitting to the similarity detection service. Please try resubmitting the file before contacting support.',
-      )
-    )
   },
 
   reloadPage() {

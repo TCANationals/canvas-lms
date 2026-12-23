@@ -335,21 +335,6 @@ describe "ratio of submissions graded" do
     expect(doc.at_css("#ratio_of_submissions_graded")).to be_nil
   end
 
-  describe "assignment moderation" do
-    let(:moderate_button) { Nokogiri::HTML5(response.body).at_css("#moderated_grading_button") }
-
-    it "shows the moderation link for moderated assignments" do
-      @assignment.update!(moderated_grading: true, grader_count: 1, final_grader: @teacher)
-
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-      expect(moderate_button).not_to be_nil
-    end
-
-    it "does not show the moderation link for non-moderated assignments" do
-      get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-      expect(moderate_button).to be_nil
-    end
-  end
 end
 
 describe "assignments_2 feature flag and parameter" do
@@ -436,54 +421,4 @@ describe "assignments_2 feature flag and parameter" do
     end
   end
 
-  describe "as an observer" do
-    before(:once) do
-      course_with_student(active_all: true)
-      @assignment = @course.assignments.create!(title: "Some Assignment")
-      @observer = user_factory(active_all: true, active_state: "active")
-      @course.enroll_user(
-        @observer,
-        "ObserverEnrollment",
-        section: @course.course_sections.first,
-        enrollment_state: "active",
-        allow_multiple_enrollments: true
-      )
-      add_linked_observer(@student, @observer)
-    end
-
-    before do
-      user_session(@observer)
-    end
-
-    let(:old_assignment_page_indicator) { Nokogiri::HTML5(response.body).at_css("div#assignment_show") }
-
-    context "with the feature disabled" do
-      it "shows the old assignments page even with query parameter" do
-        get "/courses/#{@course.id}/assignments/#{@assignment.id}?assignments_2=1"
-        expect(old_assignment_page_indicator).to be_present
-      end
-
-      it "shows the old assignments page without the query parameter" do
-        get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-        expect(old_assignment_page_indicator).to be_present
-      end
-    end
-
-    context "with the feature enabled" do
-      before :once do
-        Account.default.enable_feature! :assignments_2_student
-      end
-
-      # we always send observers to the 'old' assignments page
-      it "shows the old assignments page even with query parameter" do
-        get "/courses/#{@course.id}/assignments/#{@assignment.id}?assignments_2=1"
-        expect(old_assignment_page_indicator).to be_present
-      end
-
-      it "shows the old assignments page without the query parameter" do
-        get "/courses/#{@course.id}/assignments/#{@assignment.id}"
-        expect(old_assignment_page_indicator).to be_present
-      end
-    end
-  end
 end

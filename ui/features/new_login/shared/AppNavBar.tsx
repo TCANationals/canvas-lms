@@ -22,7 +22,6 @@ import {Responsive} from '@instructure/ui-responsive'
 import {canvas} from '@instructure/ui-themes'
 import {TopNavBar} from '@instructure/ui-top-nav-bar'
 import React from 'react'
-import {useNewLoginData} from '../context'
 
 import CanvasLmsLogoIcon from '../assets/images/canvas-small.svg'
 import CanvasLmsLogo from '../assets/images/canvas.svg'
@@ -30,7 +29,6 @@ import CanvasLmsLogo from '../assets/images/canvas.svg'
 const I18n = createI18nScope('new_login')
 
 const AppNavBar = () => {
-  const {enableCourseCatalog} = useNewLoginData()
 
   return (
     <TopNavBar breakpoint={10} inverseColor={true}>
@@ -76,20 +74,6 @@ const AppNavBar = () => {
                   </Responsive>
                 }
               />
-            }
-            renderActionItems={
-              enableCourseCatalog ? (
-                <TopNavBar.ActionItems
-                  listLabel={I18n.t('Page navigation')}
-                  renderHiddenItemsMenuTriggerLabel={hiddenChildrenCount =>
-                    I18n.t('%{hiddenChildrenCount} More', {hiddenChildrenCount})
-                  }
-                >
-                  <TopNavBar.Item id="browseCourses" href="/search/all_courses">
-                    {I18n.t('Browse Courses')}
-                  </TopNavBar.Item>
-                </TopNavBar.ActionItems>
-              ) : undefined
             }
           />
         )

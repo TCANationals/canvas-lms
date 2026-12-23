@@ -19,7 +19,7 @@
 import React, {Suspense, lazy} from 'react'
 import {Assignment} from '@canvas/assignments/graphql/student/Assignment'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import {CloseButton} from '@instructure/ui-buttons'
 import {Flex} from '@instructure/ui-flex'
 import {View} from '@instructure/ui-view'
@@ -40,16 +40,7 @@ const CommentsTrayBody = lazy(() => {
   )
 })
 
-export function TrayContent({
-  assignment,
-  submission,
-  reviewerSubmission,
-  isPeerReviewEnabled = false,
-  focusTrigger,
-  onSuccessfulPeerReview,
-  usePeerReviewModal = true,
-  suppressSuccessAlert = false,
-}) {
+export function TrayContent({assignment, submission, focusTrigger}) {
   // Case where this is backed by a submission draft, not a real submission, so
   // we can't actually save comments.
   if (submission.state === 'unsubmitted' && submission.attempt > 1) {
@@ -67,12 +58,7 @@ export function TrayContent({
       <CommentsTrayBody
         assignment={assignment}
         submission={submission}
-        reviewerSubmission={reviewerSubmission}
-        isPeerReviewEnabled={isPeerReviewEnabled}
         focusTrigger={focusTrigger}
-        onSuccessfulPeerReview={onSuccessfulPeerReview}
-        usePeerReviewModal={usePeerReviewModal}
-        suppressSuccessAlert={suppressSuccessAlert}
       />
     </Suspense>
   )
@@ -81,31 +67,19 @@ export function TrayContent({
 TrayContent.propTypes = {
   assignment: Assignment.shape.isRequired,
   submission: Submission.shape.isRequired,
-  reviewerSubmission: Submission.shape,
-  isPeerReviewEnabled: bool,
   focusTrigger: number,
-  onSuccessfulPeerReview: func,
-  usePeerReviewModal: bool,
-  suppressSuccessAlert: bool,
 }
 
 export default function CommentsTray({
   assignment,
   submission,
-  reviewerSubmission,
   closeTray,
   open,
-  isPeerReviewEnabled = false,
   focusTrigger,
-  onSuccessfulPeerReview,
-  usePeerReviewModal = true,
-  suppressSuccessAlert = false,
 }) {
   // attempts 0 and 1 get combined into a single attempt
   const attempt = submission?.attempt || 1
-  const label = isPeerReviewEnabled
-    ? I18n.t('Peer Review Comments')
-    : I18n.t('Attempt %{attempt} Feedback', {attempt})
+  const label = I18n.t('Attempt %{attempt} Feedback', {attempt})
 
   return (
     <Tray label={label} open={open} onDismiss={closeTray} size="regular" placement="end">
@@ -134,14 +108,9 @@ export default function CommentsTray({
 
           <Flex.Item shouldGrow={true}>
             <TrayContent
-              isPeerReviewEnabled={isPeerReviewEnabled}
               assignment={assignment}
               submission={submission}
-              reviewerSubmission={reviewerSubmission}
               focusTrigger={focusTrigger}
-              onSuccessfulPeerReview={onSuccessfulPeerReview}
-              usePeerReviewModal={usePeerReviewModal}
-              suppressSuccessAlert={suppressSuccessAlert}
             />
           </Flex.Item>
         </Flex>
@@ -153,12 +122,7 @@ export default function CommentsTray({
 CommentsTray.propTypes = {
   assignment: Assignment.shape.isRequired,
   submission: Submission.shape.isRequired,
-  reviewerSubmission: Submission.shape,
   closeTray: func.isRequired,
   open: bool.isRequired,
-  isPeerReviewEnabled: bool,
   focusTrigger: number,
-  onSuccessfulPeerReview: func,
-  usePeerReviewModal: bool,
-  suppressSuccessAlert: bool,
 }

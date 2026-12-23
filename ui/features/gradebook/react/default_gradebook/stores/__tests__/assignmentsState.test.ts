@@ -389,15 +389,11 @@ describe('Gradebook', () => {
           'assignment_group_id',
           'assignment_visibility',
           'assignments',
-          'grades_published',
           'post_manually',
-          'checkpoints',
           'has_rubric',
-          'peer_review',
           'module_ids', // This should be included because hasModules is true
         ]),
         hide_zero_point_quizzes: false,
-        exclude_assignment_submission_types: ['wiki_page'],
       })
     })
 
@@ -443,11 +439,8 @@ describe('Gradebook', () => {
           'assignment_group_id',
           'assignment_visibility',
           'assignments',
-          'grades_published',
           'post_manually',
-          'checkpoints',
           'has_rubric',
-          'peer_review',
         ]),
         hide_zero_point_quizzes: false,
       })
@@ -585,7 +578,6 @@ describe('Gradebook', () => {
       override_assignment_dates: false,
       hide_zero_point_quizzes: false,
       exclude_response_fields: ['description'],
-      exclude_assignment_submission_types: ['wiki_page'],
       per_page: store.getState().performanceControls.assignmentGroupsPerPage,
     })
 

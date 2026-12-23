@@ -20,7 +20,7 @@ import $ from 'jquery'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import '@canvas/jquery/jquery.ajaxJSON'
 import {setup, teardown} from '../index'
-import {waitFor} from '@testing-library/dom'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 
@@ -44,7 +44,7 @@ describe('submissions grading', () => {
       SUBMISSION: {
         user_id: 1,
         assignment_id: 27,
-        submission: {},
+        submission: {grading_revision: 'r1'},
       },
     })
 
@@ -76,8 +76,30 @@ describe('submissions grading', () => {
   })
 
   afterEach(() => {
+    const dismiss = screen.queryByRole('button', {name: 'Dismiss'})
+    if (dismiss) fireEvent.click(dismiss)
     teardown()
     fakeENV.teardown()
+  })
+
+  test('preserves the entered grade if another judge saved first', async () => {
+    let revision
+    server.use(
+      http.post('http://localhost/submission_data_url.com', async ({request}) => {
+        revision = (await request.formData()).get('grading_revision')
+        return HttpResponse.json({error: 'stale_grading_revision'}, {status: 409})
+      }),
+    )
+    const input = document.querySelector('.grading_value')
+    Object.defineProperty(input, 'offsetWidth', {get: () => 100, configurable: true})
+    Object.defineProperty(input, 'offsetHeight', {get: () => 30, configurable: true})
+    input.value = '91'
+    $(document).triggerHandler('grading_change')
+
+    await waitFor(() => expect(revision).toBe('r1'))
+    const draft = await screen.findByLabelText('Unsaved draft', {}, {timeout: 3000})
+    expect(draft.value).toBe('91')
+    expect(input.value).toBe('91')
   })
 
   // Regression test for CFA-696: a missing semicolon (introduced by biome during

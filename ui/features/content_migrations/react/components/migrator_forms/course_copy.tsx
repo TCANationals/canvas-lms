@@ -18,7 +18,7 @@
 
 import React, {useRef, useState, useCallback, type ChangeEvent, useEffect} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {showFlashError, showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashError, showFlashSuccess} from '@canvas/alerts'
 import {Checkbox} from '@instructure/ui-checkbox'
 import {Flex} from '@instructure/ui-flex'
 import {View} from '@instructure/ui-view'
@@ -27,7 +27,7 @@ import {canvas} from '@instructure/ui-themes'
 import {Responsive} from '@instructure/ui-responsive'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {CommonMigratorControls, type submitMigrationFormData} from '@canvas/content-migrations'
-import {CanvasSelect} from '@instructure/platform-instui-bindings'
+import {CanvasSelect} from '@canvas/instui-bindings'
 import type {onSubmitMigrationFormCallback} from '../types'
 import {parseDateToISOString} from '../utils'
 import {ImportLabel} from './import_label'
@@ -49,8 +49,6 @@ type CourseCopyImporterProps = {
 export const CourseCopyImporter = ({onSubmit, onCancel, isSubmitting}: CourseCopyImporterProps) => {
   const isShowSelect = ENV.SHOW_SELECT
   const currentUser = ENV.current_user.id
-  const nqMigration = ENV.NEW_QUIZZES_MIGRATION
-  const showBpSettingImport = ENV.SHOW_BP_SETTINGS_IMPORT_OPTION
   const newStartDate = ENV.OLD_START_DATE
   const newEndDate = ENV.OLD_END_DATE
 
@@ -413,12 +411,8 @@ export const CourseCopyImporter = ({onSubmit, onCancel, isSubmitting}: CourseCop
       <CommonMigratorControls
         canSelectContent={true}
         isSubmitting={isSubmitting}
-        canImportAsNewQuizzes={nqMigration}
         canAdjustDates={true}
         fileUploadProgress={null}
-        canImportBPSettings={
-          selectedCourse && showBpSettingImport ? selectedCourse.blueprint : false
-        }
         oldStartDate={parseDateToISOString(oldStartDate)}
         oldEndDate={parseDateToISOString(oldEndDate)}
         newStartDate={parseDateToISOString(newStartDate)}

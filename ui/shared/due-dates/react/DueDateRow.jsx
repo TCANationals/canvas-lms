@@ -59,15 +59,13 @@ class DueDateRow extends React.Component {
   // 1 group override => 1 token for the group
 
   tokenizedOverrides = () => {
-    const {sectionOverrides, groupOverrides, adhocOverrides, noopOverrides} = groupBy(
+    const {sectionOverrides, groupOverrides, adhocOverrides} = groupBy(
       this.props.overrides,
       ov => {
         if (ov.get('course_section_id')) {
           return 'sectionOverrides'
         } else if (ov.get('group_id')) {
           return 'groupOverrides'
-        } else if (ov.get('noop_id')) {
-          return 'noopOverrides'
         } else {
           return 'adhocOverrides'
         }
@@ -78,7 +76,6 @@ class DueDateRow extends React.Component {
       this.tokenizedSections(sectionOverrides),
       this.tokenizedGroups(groupOverrides),
       this.tokenizedAdhoc(adhocOverrides),
-      this.tokenizedNoop(noopOverrides),
     )
   }
 
@@ -112,15 +109,6 @@ class DueDateRow extends React.Component {
       },
       [],
     )
-  }
-
-  tokenizedNoop = noopOverrides => {
-    noopOverrides = noopOverrides || []
-    return map(noopOverrides, (override, index) => ({
-      id: `noop-key-${index}`,
-      noop_id: override.get('noop_id'),
-      name: override.get('title'),
-    }))
   }
 
   tokenFromStudentId = (studentId, index) => ({

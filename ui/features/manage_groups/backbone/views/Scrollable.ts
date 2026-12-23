@@ -18,12 +18,10 @@
 import {find, defer, reduce, throttle} from 'es-toolkit/compat'
 import $ from 'jquery'
 
-// @ts-expect-error - Legacy Backbone typing
-let $document, $window
+const $window = $(window)
 const CLASS_ATTRIBUTE = 'ui-cnvs-scrollable'
 const SCROLL_RATE = 10
 
-let $footer = ($window = $document = null)
 // @ts-expect-error - Legacy Backbone typing
 const p = str => parseInt(str, 10)
 
@@ -46,8 +44,6 @@ export default {
   },
 
   _initializeAutoResize() {
-    // @ts-expect-error - Legacy Backbone typing
-    if (!$window) $window = $(window)
     // This procedure for finding $minHeightParent is not optimal. It's an
     // attempt to find the first container with a min-height. (There will be
     // at least one, the #main div whose min-height is 450px.) The number 30
@@ -71,10 +67,6 @@ export default {
 
   // @ts-expect-error - Legacy Backbone typing
   _resize() {
-    // @ts-expect-error - Legacy Backbone typing
-    if (!$footer) $footer = $('#footer')
-    // @ts-expect-error - Legacy Backbone typing
-    if (!$document) $document = $(document)
     const bottomSpacing = reduce(
       // @ts-expect-error - Backbone View property
       this.$el.parents(),
@@ -89,12 +81,7 @@ export default {
     this._resize = function () {
       // @ts-expect-error - Backbone View property
       const offsetTop = this.$el.offset().top
-      // @ts-expect-error - Legacy Backbone typing
-      let availableHeight = $window.height()
-      // @ts-expect-error - Legacy Backbone typing
-      availableHeight -= $footer.outerHeight(true)
-      availableHeight -= offsetTop
-      availableHeight -= bottomSpacing
+      const availableHeight = ($window.height() ?? 0) - offsetTop - bottomSpacing
       // @ts-expect-error - Backbone View property
       return this.$el.height(Math.max(availableHeight, this._minHeight - offsetTop))
     }

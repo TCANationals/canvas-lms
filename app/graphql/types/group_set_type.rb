@@ -31,37 +31,7 @@ module Types
 
     field :name, String, null: true
 
-    class SelfSignupPolicyType < BaseEnum
-      graphql_name "SelfSignupPolicy"
-      description <<~MD
-        Determines if/how a student may join a group. A student can belong to
-        only one group per group set at a time.
-      MD
-
-      value "enabled", "students may join any group", value: "enabled"
-      value "restricted", "students may join a group in their section", value: "restricted"
-      value "disabled", "self signup is not allowed"
-    end
-
-    field :member_limit, Integer, <<~MD, method: :group_limit, null: true
-      Sets a cap on the number of members in the group.  Only applies when
-      self-signup is enabled.
-    MD
-
-    field :self_signup, SelfSignupPolicyType, null: false
-    def self_signup
-      set.self_signup || "disabled"
-    end
-
-    class AutoLeaderPolicyType < BaseEnum
-      graphql_name "AutoLeaderPolicy"
-      description "Determines if/how a leader is chosen for each group"
-
-      value "random", "a leader is chosen at random", value: "random"
-      value "first", "the first student assigned to the group is the leader", value: "first"
-    end
-
-    field :auto_leader, AutoLeaderPolicyType, null: true
+    field :member_limit, Integer, "Maximum number of members per group", method: :group_limit, null: true
 
     field :groups_connection, GroupType.connection_type, null: true
 
@@ -80,7 +50,6 @@ module Types
       end
     end
 
-    # this is a temporary fix for discussion, it should be efficiently paginated asap
     field :groups, [GroupType], null: true
 
     def groups

@@ -50,7 +50,7 @@
         <% @current_groups.each do |group| %>
           <tr>
             <td>
-              <%= link_to group.name, group_path(group) %>
+              <%= group.name %>
             </td>
             <td class="course-list-no-left-border">
               <span class="group-course-name"><%= group.context.name %></span>
@@ -81,20 +81,13 @@
       <% @previous_groups.each do |group| %>
         <tr>
           <td>
-            <%# Don't show the link if the user no longer has access to this concluded course %>
-            <% if group.context.grants_right?(@current_user, session, :read_roster) %>
-              <%= link_to group.name, group_path(group) %>
-            <% else %>
-              <%= group.name %>
-            <% end %>
+            <%= group.name %>
           </td>
           <td>
             <%= group.context.name %>
           </td>
           <td>
             <% if group.context_type == 'Course' && !group.context.enrollment_term.default_term? %>
-              <span class="screenreader-only"><%= group.context.enrollment_term.name %></span>
-            <% else %>
               <%= group.context.enrollment_term.name %>
             <% end %>
           </td>
@@ -102,4 +95,3 @@
       <% end %>
     </table>
   <% end %>
-

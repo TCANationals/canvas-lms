@@ -27,9 +27,9 @@ describe('DefaultGradeInput', () => {
     disabled: false,
     gradingType: 'points',
     onGradeInputChange: onGradeInputChangeMock,
-    header: 'Reply to Topic',
+    header: 'Assignment grade',
     outOfTextValue: '10',
-    name: 'reply_to_topic',
+    name: 'assignment_grade',
     defaultValue: '8',
     ...overrides,
   })
@@ -41,7 +41,7 @@ describe('DefaultGradeInput', () => {
   it('should render', () => {
     const {getByTestId, getByText} = render(<DefaultGradeInput {...defaultProps()} />)
     expect(getByTestId('default-grade-input-text')).toBeInTheDocument()
-    expect(getByText('Reply to Topic')).toBeInTheDocument()
+    expect(getByText('Assignment grade')).toBeInTheDocument()
     expect(getByTestId('default-grade-input')).toHaveValue('8')
     expect(getByTestId('default-grade-input')).not.toBeDisabled()
   })

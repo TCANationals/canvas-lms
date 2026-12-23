@@ -21,7 +21,7 @@ import {fireEvent, render} from '@testing-library/react'
 import {RubricAssessmentTray, type RubricAssessmentTrayProps} from '../RubricAssessmentTray'
 import {RUBRIC_DATA} from './fixtures'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
 describe('RubricAssessmentTray Tests', () => {
@@ -59,7 +59,6 @@ describe('RubricAssessmentTray Tests', () => {
 
   const renderComponentModern = (
     viewMode: string,
-    isPeerReview = false,
     freeFormCriterionComments = false,
     props?: Partial<RubricAssessmentTrayProps>,
   ) => {
@@ -67,22 +66,11 @@ describe('RubricAssessmentTray Tests', () => {
     const rubric = freeFormCriterionComments
       ? {...RUBRIC_DATA, freeFormCriterionComments: true}
       : RUBRIC_DATA
-    return renderComponent({rubric, isPeerReview, ...props})
+    return renderComponent({rubric, ...props})
   }
 
-  describe('Peer Review tests', () => {
-    const renderPeerReviewComponent = () => {
-      return renderComponent({isPeerReview: true})
-    }
-
-    it('should display the peer review text when in peer review mode', () => {
-      const {getByTestId} = renderPeerReviewComponent()
-      expect(getByTestId('rubric-assessment-header')).toHaveTextContent('Peer Review')
-    })
-  })
-
   describe('Preview Mode tests', () => {
-    it('should not render footer section when in peer review mode', () => {
+    it('should not render footer section when in preview mode', () => {
       const {queryByTestId} = renderComponent({isPreviewMode: true})
       expect(queryByTestId('rubric-assessment-footer')).toBeNull()
     })
@@ -99,7 +87,7 @@ describe('RubricAssessmentTray Tests', () => {
 
     describe('Modern View tests', () => {
       it('should not allow users to select ratings when in preview mode', async () => {
-        const {getByTestId, queryByTestId} = renderComponentModern('Horizontal', false, false, {
+        const {getByTestId, queryByTestId} = renderComponentModern('Horizontal', false, {
           isPreviewMode: true,
         })
 
@@ -132,12 +120,12 @@ describe('RubricAssessmentTray Tests', () => {
     })
 
     it('should not display points when hidePoints is true in modern view', () => {
-      const {queryByTestId} = renderComponentModern('Vertical', false, false, {hidePoints: true})
+      const {queryByTestId} = renderComponentModern('Vertical', false, {hidePoints: true})
       expect(queryByTestId('modern-view-out-of-points')).toBeNull()
     })
 
     it('should display points when hidePoints is false in modern view', () => {
-      const {queryAllByTestId} = renderComponentModern('Vertical', false, false, {
+      const {queryAllByTestId} = renderComponentModern('Vertical', false, {
         hidePoints: false,
       })
       expect(queryAllByTestId('modern-view-out-of-points')).toHaveLength(2)

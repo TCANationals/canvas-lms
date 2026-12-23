@@ -18,17 +18,6 @@
                 {{#if no_preferred_editor }} {{#t 'buttons.new_page'}}Page{{/t}} {{/if}}
                 {{#if rce_is_preferred }} {{#t 'buttons.new_rce_page'}}RCE Page{{/t}} {{/if}}
               </a>
-                {{#if hasWikiIndexPlacements}}
-                  <div class="inline-block">
-                    <a class="al-trigger btn" role="button" aria-haspopup="true" aria-owns="toolbar-1" href="#">
-                      <i class="icon-more" aria-hidden="true"></i>
-                      <span class="screenreader-only">{{#t}}Pages Settings{{/t}}</span>
-                    </a>
-                    <ul id="toolbar-1" class="al-options" role="menu" aria-hidden="true" aria-expanded="false">
-                      {{>ui/shared/external-tools/jst/_external_tools_menu.handlebars wikiIndexPlacements}}
-                    </ul>
-                  </div>
-                {{/if}}
             {{/if}}
           </div>
 
@@ -53,9 +42,7 @@
   </div>
 </div>
 
-<div id="external-tool-mount-point"></div>
 <div id="copy-to-mount-point"></div>
-<div id="send-to-mount-point"></div>
 <div id="assign-to-mount-point"></div>
 <div class="index-content-container">
   <div class="index-content">
@@ -88,14 +75,6 @@
             <li><a href="#" data-sort-mobile-field="updated_at" data-sort-mobile-key="desc" title="{{#t}}Last Edit: Descending{{/t}}">
               {{#t}}Last Edit: Descending{{/t}}
             </a></li>
-            {{#if collectionHasTodoDate}}
-              <li><a href="#" data-sort-mobile-field="todo_date" data-sort-mobile-key="asc" title="{{#t}}To-Do Date: Ascending{{/t}}">
-              {{#t}}To-Do Date: Ascending{{/t}}
-              </a></li>
-              <li><a href="#" data-sort-mobile-field="todo_date" data-sort-mobile-key="desc" title="{{#t}}To-Do Date: Descending{{/t}}">
-                {{#t}}To-Do Date: Descending{{/t}}
-              </a></li>
-            {{/if}}
           </ul>
         </div>
         <table class="ic-Table ic-Table--condensed ic-Table--striped ic-Table--hover-row wiki-page-table" role="grid">
@@ -126,13 +105,6 @@
                   <a href="#" data-sort-field="updated_at" tabindex="0" role="button" class="sort-field">{{#t 'headers.last_edit'}}Last edit{{/t}} <i></i></a>
                 </span>
               </th>
-              {{#if collectionHasTodoDate}}
-                <th scope="col" style="width: 20%" role="columnheader">
-                  <span class="mobile-screenreader-only">
-                    <a href="#" data-sort-field="todo_date" tabindex="0" role="button" class="sort-field">{{#t 'headers.todo_date'}}To-Do Date{{/t}} <i></i></a>
-                  </span>
-                </th>
-              {{/if}}
               {{#if CAN.OPEN_MANAGE_OPTIONS}}
                 <th scope="col" style="width: 5%" role="columnheader">
                   <span class="screenreader-only">{{#t}}Master Lock{{/t}}</span>

@@ -251,7 +251,7 @@ describe "Rubrics API", type: :request do
           course_with_teacher active_all: true
           create_rubric(@course)
           RubricAssociation.generate(@teacher, @rubric, @course, association_object: @account)
-          ["grading", "peer_review"].each.with_index do |type, index|
+          ["grading", "self_assessment"].each.with_index do |type, index|
             create_rubric_assessment({ type:, comments: "comment #{index}" })
           end
         end
@@ -270,12 +270,6 @@ describe "Rubrics API", type: :request do
         it "returns any rubric assessments used for grading when passed 'graded_assessments'" do
           response = rubric_api_call(@course, { include: "graded_assessments" })
           expect(response["assessments"][0]["assessment_type"]).to eq "grading"
-          expect(response["assessments"].length).to eq 1
-        end
-
-        it "returns any peer review assessments when passed 'peer_assessments'" do
-          response = rubric_api_call(@course, { include: "peer_assessments" })
-          expect(response["assessments"][0]["assessment_type"]).to eq "peer_review"
           expect(response["assessments"].length).to eq 1
         end
 
@@ -317,7 +311,7 @@ describe "Rubrics API", type: :request do
         end
 
         it "returns an error if passed mutually-exclusive include options" do
-          raw_rubric_call(@course, { include: ["assessments", "peer_assessments"] })
+          raw_rubric_call(@course, { include: ["assessments", "graded_assessments"] })
 
           expect(response).not_to be_successful
           json = JSON.parse response.body
@@ -433,23 +427,18 @@ describe "Rubrics API", type: :request do
         expect(rubric["criteria"][2]["ratings"][0]["points"]).to eq points2
       end
 
-      it "updates a rubric with an outcome criterion" do
-        account = Account.default
-        outcome = account.created_learning_outcomes.create!(
-          title: "My Outcome",
-          description: "Description of my outcome",
-          vendor_guid: "vendorguid9000"
-        )
+      it "persists a reference criterion without counting its points" do
         rating = {
           "0" => { points: 9000, description: "awesome" },
           "1" => { points: 1000, description: "meh" },
           "2" => { points: 100, description: "not good" }
         }
         criteria = {
-          "0" => { id: 1, points: 9000, learning_outcome_id: outcome.id, description: "description", long_description: "long description", ratings: rating },
+          "0" => { id: 1, points: 9000, ignore_for_scoring: true, description: "description", long_description: "long description", ratings: rating },
         }
         response = update_rubric_api_call(@course, { rubric: { criteria: } })
-        expect(response["rubric"]["criteria"][0]["learning_outcome_id"]).to eq outcome.id
+        expect(response["rubric"]["criteria"].first).to include("ignore_for_scoring" => true, "points" => 9000)
+        expect(response["rubric"]["points_possible"]).to eq 0
       end
 
       it "updates a rubric with an association" do
@@ -723,7 +712,7 @@ describe "Rubrics API", type: :request do
           course_with_student(user: @user, active_all: true)
           course_with_teacher active_all: true
           create_rubric(@account)
-          ["grading", "peer_review"].each.with_index do |type, index|
+          ["grading", "self_assessment"].each.with_index do |type, index|
             create_rubric_assessment({ type:, comments: "comment #{index}" })
           end
           @user = account_admin_user
@@ -746,12 +735,6 @@ describe "Rubrics API", type: :request do
           expect(response["assessments"].length).to eq 1
         end
 
-        it "returns any peer review assessments when passed 'peer_assessments'" do
-          response = rubric_api_call(@account, { include: "peer_assessments" }, "account")
-          expect(response["assessments"][0]["assessment_type"]).to eq "peer_review"
-          expect(response["assessments"].length).to eq 1
-        end
-
         it "returns an error if passed an invalid argument" do
           raw_rubric_call(@account, { include: "cheez" }, "account")
 
@@ -761,7 +744,7 @@ describe "Rubrics API", type: :request do
         end
 
         it "returns an error if passed mutually-exclusive include options" do
-          raw_rubric_call(@account, { include: ["assessments", "peer_assessments"] }, "account")
+          raw_rubric_call(@account, { include: ["assessments", "graded_assessments"] }, "account")
 
           expect(response).not_to be_successful
           json = JSON.parse response.body

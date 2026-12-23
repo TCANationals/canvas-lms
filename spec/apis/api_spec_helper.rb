@@ -159,9 +159,8 @@ def check_document(html, course, attachment, include_verifiers, location)
   expect(img3["src"]).to eq "http://www.example.com/courses/#{course.id}/files/#{attachment.id}#{params}"
   video = doc.at_css("video")
   expect(video).to be_present
-  expect(video["poster"]).to match(%r{http://www.example.com/media_objects/qwerty/thumbnail})
-  expect(video["src"]).to match(%r{http://www.example.com/courses/#{course.id}/media_download})
-  expect(video["src"]).to match(/entryId=qwerty/)
+  expect(video["poster"]).to be_nil
+  expect(video["src"]).to eq "http://www.example.com/media_objects/qwerty/redirect"
   expect(doc.css("a").last["data-api-endpoint"]).to match(%r{http://www.example.com/api/v1/courses/#{course.id}/pages/awesome-page})
   expect(doc.css("a").last["data-api-returntype"]).to eq "Page"
   iframe1 = doc.at_css("iframe[data-testid='1']")

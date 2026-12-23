@@ -31,7 +31,7 @@
 #           "items": {
 #             "type": "object"
 #            },
-#           "example": [ {"title": "Add External Tools", "description": "Allows users to add external tools (LTI) to courses."} ]
+#           "example": [ {"title": "Add Assignments", "description": "Allows users to add assignments to courses."} ]
 #         },
 #         "considerations": {
 #           "description": "A list of considerations or warnings about using the permission.",

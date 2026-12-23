@@ -24,17 +24,11 @@ import AssignmentGroupListView from './backbone/views/AssignmentGroupListView'
 import CreateGroupView from './backbone/views/CreateGroupView'
 import IndexView from './backbone/views/IndexView'
 import AssignmentSettingsView from './backbone/views/AssignmentSettingsView'
-import AssignmentSyncSettingsView from './backbone/views/AssignmentSyncSettingsView'
 import AssignmentGroupWeightsView from './backbone/views/AssignmentGroupWeightsView'
 import ToggleShowByView from './backbone/views/ToggleShowByView'
 import splitAssetString from '@canvas/util/splitAssetString'
 import {getPrefetchedXHR} from '@canvas/util/xhr'
 import ready from '@instructure/ready'
-import {addDeepLinkingListener} from '@canvas/deep-linking/DeepLinking'
-import {
-  handleAssignmentIndexDeepLinking,
-  alertIfDeepLinkingCreatedModule,
-} from './helpers/deepLinkingHelper'
 import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -62,7 +56,6 @@ ready(() => {
   })
 
   let assignmentSettingsView = false
-  let assignmentSyncSettingsView = false
   let createGroupView = false
   let showByView = false
 
@@ -85,14 +78,6 @@ ready(() => {
       assignmentGroups,
       weightsView: AssignmentGroupWeightsView,
       userIsAdmin,
-    })
-
-    // @ts-expect-error
-    assignmentSyncSettingsView = new AssignmentSyncSettingsView({
-      collection: assignmentGroups,
-      model: course,
-      // @ts-expect-error
-      sisName: ENV.SIS_NAME,
     })
   }
 
@@ -123,7 +108,6 @@ ready(() => {
     el: indexEl,
     assignmentGroupsView,
     assignmentSettingsView,
-    assignmentSyncSettingsView,
     createGroupView,
     showByView,
     collection: assignmentGroups,
@@ -166,9 +150,6 @@ ready(() => {
       }),
     )
     .then(() => {
-      // Expand peer review sub-assignments before date grouping
-      assignmentGroups.expandPeerReviewSubAssignments()
-
       if (ENV.HAS_GRADING_PERIODS) {
         app.filterResults()
       }
@@ -179,8 +160,4 @@ ready(() => {
         assignmentGroups.getGrades()
       }
     })
-
-  alertIfDeepLinkingCreatedModule()
-  // @ts-expect-error
-  addDeepLinkingListener(handleAssignmentIndexDeepLinking)
 })

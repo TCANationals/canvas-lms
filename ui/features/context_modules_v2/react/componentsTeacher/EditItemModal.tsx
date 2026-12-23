@@ -17,7 +17,7 @@
  */
 
 import React, {useEffect, useState} from 'react'
-import {CanvasModal} from '@instructure/platform-instui-bindings'
+import {CanvasModal} from '@canvas/instui-bindings'
 import {canvasErrorComponent} from '@canvas/error-page-utils'
 import {Button} from '@instructure/ui-buttons'
 import {TextInput} from '@instructure/ui-text-input'
@@ -29,8 +29,7 @@ import {View} from '@instructure/ui-view'
 import IndentSelector from './AddItemModalComponents/IndentSelector'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {submiEditItem, prepareItemData} from '../handlers/editItemHandlers'
-import {queryClient} from '@instructure/platform-query'
-import {ModuleItemMasterCourseRestrictionType} from '../utils/types'
+import {queryClient} from '@canvas/query'
 import {MODULE_ITEMS, MODULE_ITEMS_ALL} from '../utils/constants'
 
 const I18n = createI18nScope('context_modules_v2')
@@ -46,7 +45,6 @@ export interface EditItemModalProps {
   moduleId: string
   itemId: string
   itemType?: string
-  masterCourseRestrictions?: ModuleItemMasterCourseRestrictionType | null
 }
 
 const EditItemModal = (props: EditItemModalProps) => {
@@ -61,7 +59,6 @@ const EditItemModal = (props: EditItemModalProps) => {
     courseId,
     moduleId,
     itemType,
-    masterCourseRestrictions,
   } = props
 
   const [title, setTitle] = useState(itemName)
@@ -78,15 +75,7 @@ const EditItemModal = (props: EditItemModalProps) => {
     setIndent(itemIndent)
   }, [itemIndent, itemName, itemNewTab, itemURL])
 
-  const showExternalUrlFields =
-    itemType &&
-    [
-      'external',
-      'externalurl',
-      'externaltool',
-      'contextexternaltool',
-      'moduleexternaltool',
-    ].includes(itemType)
+  const showExternalUrlFields = itemType && ['external', 'externalurl'].includes(itemType)
 
   const handleSubmit = () => {
     if (title.trim() === '') {
@@ -186,11 +175,6 @@ const EditItemModal = (props: EditItemModalProps) => {
                 display="inline-block"
                 width="12.5rem"
                 data-testid="edit-modal-title"
-                interaction={
-                  masterCourseRestrictions?.all || masterCourseRestrictions?.content
-                    ? 'disabled'
-                    : 'enabled'
-                }
                 messages={nameError ? [{text: I18n.t('Name is required'), type: 'newError'}] : []}
               />
             </Grid.Col>

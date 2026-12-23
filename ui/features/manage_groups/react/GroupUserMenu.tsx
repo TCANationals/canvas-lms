@@ -19,7 +19,7 @@
 import React, {useEffect, useRef, useState} from 'react'
 import {Popover} from '@instructure/ui-popover'
 import {IconButton} from '@instructure/ui-buttons'
-import {IconMoreLine, IconTrashLine, IconUserLine, IconUpdownLine} from '@instructure/ui-icons'
+import {IconMoreLine, IconTrashLine, IconUpdownLine} from '@instructure/ui-icons'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Menu, type MenuItem} from '@instructure/ui-menu'
 import {Text} from '@instructure/ui-text'
@@ -29,15 +29,11 @@ import {AccessibleContent} from '@instructure/ui-a11y-content'
 type Props = {
   userId: number
   userName: string
-  isLeader: boolean
   onRemoveFromGroup: (userId: number) => void
-  onRemoveAsLeader: (userId: number) => void
-  onSetAsLeader: (userId: number) => void
   onMoveTo: (userId: number) => void
 }
 
 type MenuItemProps = {
-  shouldRender?: boolean
   value: string
   onClick: () => void
   alt: string
@@ -94,29 +90,26 @@ export const GroupUserMenu = ({...props}: Props): JSX.Element => {
   }
 
   const renderMenuItem = ({
-    shouldRender = true,
     value,
     onClick,
     alt,
     icon,
     text,
     setRef = () => {},
-  }: MenuItemProps): JSX.Element | false => {
+  }: MenuItemProps): JSX.Element => {
     return (
-      shouldRender && (
-        <Menu.Item value={value} onClick={onClick} data-testid={value} ref={setRef}>
-          <AccessibleContent alt={alt}>
-            <Flex alignItems="center">
-              <Flex.Item>{icon}</Flex.Item>
-              <Flex.Item margin="0 xx-small">
-                <Text as="div" size="small" weight="bold">
-                  {text}
-                </Text>
-              </Flex.Item>
-            </Flex>
-          </AccessibleContent>
-        </Menu.Item>
-      )
+      <Menu.Item value={value} onClick={onClick} data-testid={value} ref={setRef}>
+        <AccessibleContent alt={alt}>
+          <Flex alignItems="center">
+            <Flex.Item>{icon}</Flex.Item>
+            <Flex.Item margin="0 xx-small">
+              <Text as="div" size="small" weight="bold">
+                {text}
+              </Text>
+            </Flex.Item>
+          </Flex>
+        </AccessibleContent>
+      </Menu.Item>
     )
   }
 
@@ -170,28 +163,6 @@ export const GroupUserMenu = ({...props}: Props): JSX.Element => {
                 firstMenuItemRef.current = ref
               }
             },
-          })}
-          {renderMenuItem({
-            shouldRender: props.isLeader,
-            value: 'removeAsLeader',
-            onClick: () => {
-              setIsOpen(false)
-              props.onRemoveAsLeader(props.userId)
-            },
-            alt: I18n.t('Remove %{name} as leader', {name: props.userName}),
-            icon: <IconUserLine size="x-small" />,
-            text: I18n.t('Remove as Leader'),
-          })}
-          {renderMenuItem({
-            shouldRender: !props.isLeader,
-            value: 'setAsLeader',
-            onClick: () => {
-              setIsOpen(false)
-              props.onSetAsLeader(props.userId)
-            },
-            alt: I18n.t('Set %{name} as leader', {name: props.userName}),
-            icon: <IconUserLine size="x-small" />,
-            text: I18n.t('Set as Leader'),
           })}
           {renderMenuItem({
             value: 'moveTo',

@@ -53,15 +53,11 @@ export const defaultAssignment: AssignmentConnection = {
   id: '1',
   assignmentGroupId: '1',
   allowedAttempts: 1,
-  anonymousGrading: false,
-  anonymizeStudents: false,
   courseId: '1',
   dueAt: null,
   gradeGroupStudentsIndividually: false,
-  gradesPublished: false,
   gradingType: 'points',
   htmlUrl: '/courses/1/assignments/1',
-  moderatedGrading: false,
   hasSubmittedSubmissions: false,
   name: 'Missing Assignment 1',
   omitFromFinalGrade: false,
@@ -73,22 +69,6 @@ export const defaultAssignment: AssignmentConnection = {
   workflowState: 'published',
   gradingPeriodId: '1',
   inClosedGradingPeriod: false,
-}
-
-export const checkpointedAssignment: AssignmentConnection = {
-  ...defaultAssignment,
-  pointsPossible: 20,
-  submissionTypes: ['discussion_topic'],
-  checkpoints: [
-    {
-      tag: 'reply_to_topic',
-      pointsPossible: 5,
-    },
-    {
-      tag: 'reply_to_entry',
-      pointsPossible: 15,
-    },
-  ],
 }
 
 export const defaultGradebookOptions: GradebookOptions = {

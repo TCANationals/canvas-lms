@@ -81,10 +81,6 @@ module Canvas
           expect(output[:extra][:user_agent]).to eq("the-agent")
         end
 
-        it "passes oauth header info" do
-          allow(request).to receive(:authorization).and_return(auth_header)
-          check_oauth(output[:extra])
-        end
       end
 
       describe ".useful_http_env_stuff_from_request" do
@@ -122,10 +118,9 @@ module Canvas
       end
 
       describe ".useful_http_headers" do
-        it "returns some oauth header info" do
+        it "does not expose authorization metadata in error reports" do
           req = instance_double(ActionDispatch::Request, authorization: auth_header, headers: {})
-          oauth_info = described_class.useful_http_headers(req)
-          check_oauth(oauth_info)
+          expect(described_class.useful_http_headers(req)).to eq(user_agent: nil)
         end
 
         it "returns user agent" do
@@ -136,18 +131,6 @@ module Canvas
         end
       end
 
-      def check_oauth(oauth_info)
-        expected_info = {
-          "oauth_body_hash" => "2jmj7l5rSw0yVb/vlWAYkK/YBwk=",
-          "oauth_consumer_key" => "test_key",
-          "oauth_nonce" => "QFOhAwKHz0UATQSdycHdNkMZYpkhkzU1lYpwvIF3Q8",
-          "oauth_signature" => "QUfER7WBKsq0nzIjJ8Y7iTcDaq0=",
-          "oauth_signature_method" => "HMAC-SHA1",
-          "oauth_timestamp" => "1445980405",
-          "oauth_version" => "1.0"
-        }
-        assert_hash_contains(oauth_info, expected_info)
-      end
     end
   end
 end

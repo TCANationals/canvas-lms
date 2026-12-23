@@ -149,10 +149,6 @@ const setUp = (props: ModuleHeaderProps, courseId = 'test-course-id') => {
   const contextProps = {
     ...contextModuleDefaultProps,
     courseId,
-    moduleGroupMenuTools: [],
-    moduleMenuModalTools: [],
-    moduleMenuTools: [],
-    moduleIndexMenuModalTools: [],
   }
 
   return render(

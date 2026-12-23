@@ -18,9 +18,9 @@
 
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {useNavigate, useParams} from 'react-router-dom'
-import {queryClient, useAllPages} from '@instructure/platform-query'
+import {queryClient, useAllPages} from '@canvas/query'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import type {Rubric} from '@canvas/rubrics/react/types/rubric'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {Button} from '@instructure/ui-buttons'
@@ -45,7 +45,7 @@ import {
   downloadRubrics,
 } from '../../queries/ViewRubricQueries'
 import {RubricAssessmentTray} from '@canvas/rubrics/react/RubricAssessment'
-import {showFlashError, showFlashSuccess} from '@instructure/platform-alerts'
+import {showFlashError, showFlashSuccess} from '@canvas/alerts'
 import {type FetchUsedLocationResponse, UsedLocationsModal} from './UsedLocationsModal'
 import {ImportRubric} from './ImportRubric'
 import {colors} from '@instructure/canvas-theme'
@@ -62,14 +62,13 @@ export const TABS = {
 
 export type ViewRubricsProps = {
   canManageRubrics?: boolean
-  showHeader?: boolean
 }
 
 const rubricsFromPage = (page: RubricQueryResponse) => (page ? page.rubricsConnection.nodes : [])
 const rubricsFromPages = (resp: InfiniteData<RubricQueryResponse>) =>
   resp?.pages.flatMap(rubricsFromPage)
 
-export const ViewRubrics = ({canManageRubrics = false, showHeader = true}: ViewRubricsProps) => {
+export const ViewRubrics = ({canManageRubrics = false}: ViewRubricsProps) => {
   const navigate = useNavigate()
   const {accountId, courseId} = useParams()
   const isAccount = !!accountId
@@ -304,13 +303,11 @@ export const ViewRubrics = ({canManageRubrics = false, showHeader = true}: ViewR
               wrap="wrap"
               direction={expanded ? 'row' : 'column'}
             >
-              {showHeader && (
-                <FlexItem shouldGrow={true}>
-                  <Heading level="h1" themeOverride={{h1FontWeight: 700}} margin="medium 0 0 0">
-                    {I18n.t('Rubrics')}
-                  </Heading>
-                </FlexItem>
-              )}
+              <FlexItem shouldGrow={true}>
+                <Heading level="h1" themeOverride={{h1FontWeight: 700}} margin="medium 0 0 0">
+                  {I18n.t('Rubrics')}
+                </Heading>
+              </FlexItem>
               <FlexItem>
                 <TextInput
                   renderLabel={

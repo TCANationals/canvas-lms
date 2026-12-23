@@ -43,7 +43,6 @@ const CommonCartridgeImporter = ({
   fileUploadProgress,
   isSubmitting,
 }: CommonCartridgeImporterProps) => {
-  const [isQuestionBankDisabled, setIsQuestionBankDisabled] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const {setFile, fileError, questionBankSettings, setQuestionBankSettings, handleSubmit} =
     useSubmitHandlerWithQuestionBank(onSubmit, fileInputRef)
@@ -60,20 +59,17 @@ const CommonCartridgeImporter = ({
       />
       <QuestionBankSelector
         onChange={setQuestionBankSettings}
-        disable={isSubmitting || isQuestionBankDisabled}
-        notCompatible={isQuestionBankDisabled}
+        disable={isSubmitting}
         questionBankSettings={questionBankSettings}
       />
       <CommonMigratorControls
         canSelectContent={true}
         isSubmitting={isSubmitting}
-        canImportAsNewQuizzes={ENV.NEW_QUIZZES_IMPORT}
         canOverwriteAssessmentContent={true}
         canAdjustDates={true}
         onSubmit={handleSubmit}
         onCancel={onCancel}
         fileUploadProgress={fileUploadProgress}
-        setIsQuestionBankDisabled={setIsQuestionBankDisabled}
         newStartDate={parseDateToISOString(ENV.OLD_START_DATE)}
         newEndDate={parseDateToISOString(ENV.OLD_END_DATE)}
         SubmitLabel={ImportLabel}

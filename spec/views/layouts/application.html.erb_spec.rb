@@ -77,27 +77,6 @@ describe "layouts/application" do
     end
   end
 
-  context "with @show_footer" do
-    it "shows footer when true" do
-      assign(:show_footer, true)
-      render "layouts/application"
-      expect(doc.at_css("#footer.ic-app-footer")).to be_present
-    end
-
-    it "hides footer when false" do
-      assign(:show_footer, false)
-      render "layouts/application"
-      expect(doc.at_css("#footer")).to be_nil
-    end
-
-    it "hides footer when content_only=true regardless of @show_footer" do
-      assign(:show_footer, true)
-      allow(controller).to receive(:params).and_return({ content_only: "true" })
-      render "layouts/application"
-      expect(doc.at_css("#footer")).to be_nil
-    end
-  end
-
   context "with @instui_topnav" do
     it "shows topnav when true" do
       assign(:instui_topnav, true)
@@ -165,52 +144,6 @@ describe "layouts/application" do
             expect(right_of_crumbs).to be_present
             expect(right_of_crumbs["class"]).to include("right-of-crumbs-no-reverse")
           end
-
-          it "renders elements in logical left-to-right order (observer picker first)" do
-            student_in_course(active_all: true, course: @context)
-            observer = user_factory
-            @context.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-            assign(:current_user, observer)
-            assign(:context_enrollment, @context.enrollments.where(user_id: observer.id).first)
-            render "layouts/application"
-
-            right_of_crumbs = doc.at_css(".right-of-crumbs")
-            children = right_of_crumbs.children.select(&:element?)
-            # First element should be observer picker when present
-            expect(children.first["id"]).to eq("observer-picker-mountpoint")
-          end
-
-          it "renders student view button before top-nav-tools when present" do
-            Account.default.enable_feature!(:top_navigation_placement)
-            course_with_teacher_logged_in(active_all: true, course: @context)
-            assign(:current_user, @teacher)
-            render "layouts/application"
-
-            right_of_crumbs = doc.at_css(".right-of-crumbs")
-            children = right_of_crumbs.children.select(&:element?)
-            children_ids = children.pluck("id").compact
-
-            student_view_index = children_ids.index("easy_student_view")
-            top_nav_tools_index = children_ids.index("top-nav-tools-mount-point")
-
-            expect(student_view_index).to be < top_nav_tools_index if student_view_index && top_nav_tools_index
-          end
-
-          it "renders ai-information last" do
-            render "layouts/application"
-            right_of_crumbs = doc.at_css(".right-of-crumbs")
-            children = right_of_crumbs.children.select(&:element?)
-            # Last element should be ai-information-mount
-            expect(children.last["id"]).to eq("ai-information-mount")
-          end
-        end
-
-        context "with top_navigation_placement feature" do
-          it "renders top-nav-tools-mount-point when feature is enabled on domain root account" do
-            Account.default.enable_feature!(:top_navigation_placement)
-            render "layouts/application"
-            expect(doc.at_css("#top-nav-tools-mount-point")).to be_present
-          end
         end
 
         context "with student view button" do
@@ -242,94 +175,6 @@ describe "layouts/application" do
           end
         end
 
-        context "with observer picker" do
-          it "renders observer picker for observers in course context" do
-            student_in_course(active_all: true, course: @context)
-            observer = user_factory
-            enrollment = @context.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-            assign(:current_user, observer)
-            assign(:context_enrollment, enrollment)
-            render "layouts/application"
-            expect(doc.at_css("#observer-picker-mountpoint")).to be_present
-          end
-
-          it "renders observer picker for observers in assignment context" do
-            student_in_course(active_all: true, course: @context)
-            observer = user_factory
-            enrollment = @context.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-            assignment = @context.assignments.create!(title: "Test Assignment")
-            assign(:context, assignment)
-            assign(:current_user, observer)
-            assign(:context_enrollment, enrollment)
-            render "layouts/application"
-            expect(doc.at_css("#observer-picker-mountpoint")).to be_present
-          end
-
-          it "does not render observer picker for non-observers" do
-            course_with_teacher_logged_in(active_all: true, course: @context)
-            assign(:current_user, @teacher)
-            assign(:context_enrollment, @context.enrollments.where(user_id: @teacher.id).first)
-            render "layouts/application"
-            expect(doc.at_css("#observer-picker-mountpoint")).to be_nil
-          end
-        end
-
-        context "with top navigation tools and a11y fixes" do
-          let(:tool) do
-            @context.context_external_tools.create!(
-              name: "Test LTI Tool",
-              consumer_key: "key",
-              shared_secret: "secret",
-              url: "http://example.com/launch",
-              settings: { top_navigation: {} }
-            )
-          end
-
-          before do
-            Account.default.enable_feature!(:top_navigation_placement)
-            course_with_teacher_logged_in(active_all: true, course: @context)
-            assign(:current_user, @teacher)
-            tool # create the tool
-          end
-
-          context "with student view button" do
-            before do
-              allow(view).to receive_messages(show_student_view_button?: true, student_view_text: "View as Student")
-            end
-
-            it "renders student view button before top-nav-tools-mount-point" do
-              render "layouts/application"
-
-              right_of_crumbs = doc.at_css(".right-of-crumbs")
-              children = right_of_crumbs.children.select(&:element?)
-              children_ids = children.pluck("id").compact
-
-              student_view_index = children_ids.index("easy_student_view")
-              top_nav_tools_index = children_ids.index("top-nav-tools-mount-point")
-
-              expect(student_view_index).to be_present
-              expect(top_nav_tools_index).to be_present
-              expect(student_view_index).to be < top_nav_tools_index
-            end
-
-            it "maintains visual order with logical DOM order" do
-              render "layouts/application"
-
-              right_of_crumbs = doc.at_css(".right-of-crumbs")
-              children = right_of_crumbs.children.select(&:element?)
-              children_ids = children.pluck("id").compact
-
-              # Expected order: observer-picker (if any), student-view, top-nav-tools,
-              # immersive-reader (if any), tutorials (if any), ai-information
-              student_view_index = children_ids.index("easy_student_view")
-              top_nav_tools_index = children_ids.index("top-nav-tools-mount-point")
-              ai_info_index = children_ids.index("ai-information-mount")
-
-              expect(student_view_index).to be < top_nav_tools_index
-              expect(top_nav_tools_index).to be < ai_info_index
-            end
-          end
-        end
       end
     end
   end

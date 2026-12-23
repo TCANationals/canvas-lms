@@ -49,10 +49,8 @@ describe "User Profile API", type: :request do
 
   before :once do
     @admin = account_admin_user
-    @admin_lti_user_id = Lti::V1p1::Asset.opaque_identifier_for(@admin)
     course_with_student(user: user_with_pseudonym(name: "Student", username: "pvuser@example.com"))
     @student.pseudonym.update_attribute(:sis_user_id, "sis-user-id")
-    Lti::V1p1::Asset.opaque_identifier_for(@student)
     @user = @admin
     Account.default.tap { |a| a.enable_service(:avatars) }.save
     user_with_pseudonym(user: @user)
@@ -72,7 +70,7 @@ describe "User Profile API", type: :request do
     @me = @user
     new_user = user_factory(name: "new guy")
     @user = @me
-    @course.enroll_user(new_user, "ObserverEnrollment")
+      @course.enroll_student(new_user)
     Account.site_admin.account_users.create!(user: @user)
     json = api_call(:get,
                     "/api/v1/users/#{new_user.id}/profile",
@@ -117,8 +115,6 @@ describe "User Profile API", type: :request do
                          "primary_email" => "nobody@example.com",
                          "login_id" => "nobody@example.com",
                          "avatar_url" => default_avatar_url,
-                         "calendar" => { "ics" => "http://www.example.com/feeds/calendars/user_#{@admin.uuid}.ics" },
-                         "lti_user_id" => @admin_lti_user_id,
                          "title" => nil,
                          "bio" => nil,
                          "pronunciation" => nil,
@@ -149,8 +145,6 @@ describe "User Profile API", type: :request do
                          "primary_email" => "pvuser@example.com",
                          "login_id" => "pvuser@example.com",
                          "avatar_url" => default_avatar_url,
-                         "calendar" => { "ics" => "http://www.example.com/feeds/calendars/user_#{@student.uuid}.ics" },
-                         "lti_user_id" => @student.lti_context_id,
                          "title" => nil,
                          "bio" => nil,
                          "pronunciation" => nil,
@@ -179,8 +173,6 @@ describe "User Profile API", type: :request do
                          "primary_email" => "pvuser@example.com",
                          "login_id" => "pvuser@example.com",
                          "avatar_url" => default_avatar_url,
-                         "calendar" => { "ics" => "http://www.example.com/feeds/calendars/user_#{@student.uuid}.ics" },
-                         "lti_user_id" => @student.lti_context_id,
                          "title" => nil,
                          "bio" => nil,
                          "pronunciation" => nil,
@@ -228,45 +220,6 @@ describe "User Profile API", type: :request do
                  user_id: @admin.to_param,
                  format: "json")
     assert_forbidden
-  end
-
-  context "user_services" do
-    before :once do
-      @student.user_services.create! service: "diigo", service_user_name: "diigo_user", service_user_id: "diigo_user", visible: false
-      @student.user_services.create! service: "somethingthatdoesntexistanymore", service_user_name: "user", service_user_id: "user", visible: true
-    end
-
-    it "returns user_services, if requested" do
-      allow(Diigo::Connection).to receive(:config).and_return(true)
-      @user = @student
-      json = api_call(:get,
-                      "/api/v1/users/#{@student.id}/profile?include[]=user_services",
-                      controller: "profile",
-                      action: "settings",
-                      user_id: @student.to_param,
-                      format: "json",
-                      include: ["user_services"])
-      expect(json["user_services"]).to eq [
-        { "service" => "diigo", "visible" => false, "service_user_link" => "http://www.diigo.com/user/diigo_user" }
-      ]
-    end
-
-    it "returns profile links, if requested" do
-      @student.profile.save
-      @student.profile.links.create! url: "http://instructure.com",
-                                     title: "Instructure"
-
-      json = api_call(:get,
-                      "/api/v1/users/#{@student.id}/profile?include[]=links",
-                      controller: "profile",
-                      action: "settings",
-                      user_id: @student.to_param,
-                      format: "json",
-                      include: %w[links])
-      expect(json["links"]).to eq [
-        { "url" => "http://instructure.com", "title" => "Instructure" }
-      ]
-    end
   end
 
   context "canvas for elementary" do

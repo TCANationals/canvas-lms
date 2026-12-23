@@ -30,7 +30,6 @@ module Auditors::ActiveRecord
     belongs_to :course, class_name: "::Course", inverse_of: :auditor_course_records
     belongs_to :user, inverse_of: :auditor_course_records
     belongs_to :account, inverse_of: :auditor_course_records
-    belongs_to :sis_batch, inverse_of: :auditor_course_records
 
     class << self
       include Auditors::ActiveRecord::Model
@@ -42,7 +41,6 @@ module Auditors::ActiveRecord
         attrs_hash["course_id"] = Shard.relative_id_for(record.course_id, Shard.current, Shard.current)
         attrs_hash["account_id"] = Shard.relative_id_for(record.account_id, Shard.current, Shard.current)
         attrs_hash["user_id"] = Shard.relative_id_for(record.user_id, Shard.current, Shard.current)
-        attrs_hash["sis_batch_id"] = Shard.relative_id_for(record.sis_batch_id, Shard.current, Shard.current)
         attrs_hash
       end
     end

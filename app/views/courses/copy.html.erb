@@ -25,7 +25,6 @@
   <div id="warning_messages_modal_container"></div>
   <% js_bundle :copy_warnings_modal %>
 
-
   <h1><%= t'headings.copy_course', 'Copy %{course}', :course => @context.name %></h1>
   <p>
     <%= t('details', %{Please enter the details for the new course.}) %>
@@ -102,20 +101,11 @@
             <input type="radio" name="selective_import" checked value=false>
             <%= t('select_all_content', 'All content') %>
             <br />
-            <%= t('select_all_content_subtext', 'The following content types will be imported: Course Settings, Syllabus Body, Modules, Assignments, Quizzes, Question Banks, Discussion Topics, Pages, Announcements, Rubrics, Files, and Calendar Events.') %>
+            <%= t('select_all_content_subtext', 'The following content types will be imported: Course Settings, Syllabus Body, Modules, Assignments, Quizzes, Question Banks, Pages, Rubrics, and Files.') %>
             <br />
             <%= t('select_all_content_subtext_continued', "Feature Options aren't imported and must be enabled manually in the new course's Settings.") %>
           </label>
         </div>
-
-        <% if MasterCourses::MasterTemplate.is_master_course?(@context) %>
-          <div class="controls import-blueprint-settings" style="margin-left: 2em; padding-bottom: 0.75em;">
-            <label class="checkbox">
-              <input type="checkbox" name="settings[import_blueprint_settings]">
-              <%= t('Copy Blueprint Course settings') %>
-            </label>
-          </div>
-        <% end %>
 
         <div class="radio">
           <label>
@@ -127,11 +117,6 @@
     </div>
 
     <div class="control-group">
-      <% if @context.root_account.feature_allowed?(:quizzes_next) && @context.root_account.feature_enabled?(:new_quizzes_migration) %>
-        <div class="controls">
-          <div id="new_quizzes_migrate"></div>
-        </div>
-      <% end %>
       <div id="date_shift"></div>
     </div>
 

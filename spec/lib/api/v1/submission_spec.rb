@@ -47,39 +47,6 @@ describe Api::V1::Submission do
   let(:context) { nil }
   let(:params) { { includes: [field] } }
   let(:submission) { assignment.submissions.create!(user:) }
-  let(:provisional_grade) { submission.provisional_grades.create!(scorer: teacher) }
-
-  describe "#provisional_grade_json" do
-    describe "speedgrader_url" do
-      it "links to SpeedGrader for a student's submission" do
-        expect(assignment).to receive(:can_view_student_names?).with(user).and_return true
-        json = fake_controller.provisional_grade_json(
-          course:,
-          assignment:,
-          submission:,
-          provisional_grade:,
-          current_user: user
-        )
-        path = "/courses/#{course.id}/gradebook/speed_grader"
-        query = { assignment_id: assignment.id, student_id: user.id }
-        expect(json.fetch("speedgrader_url")).to match_path(path).and_query(query)
-      end
-
-      it "links to SpeedGrader for a student's anonymous submission when grader cannot view student names" do
-        expect(assignment).to receive(:can_view_student_names?).with(user).and_return false
-        json = fake_controller.provisional_grade_json(
-          course:,
-          assignment:,
-          submission:,
-          provisional_grade:,
-          current_user: user
-        )
-        path = "/courses/#{course.id}/gradebook/speed_grader"
-        query = { assignment_id: assignment.id, anonymous_id: submission.anonymous_id }
-        expect(json.fetch("speedgrader_url")).to match_path(path).and_query(query)
-      end
-    end
-  end
 
   describe "#submission_json" do
     context "when file_association_access feature flag is enabled" do
@@ -92,7 +59,7 @@ describe Api::V1::Submission do
 
       it "should add asset location tag to all other fields of the json for online_upload" do
         student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-        attachment = attachment_model(content_type: "application/pdf", context: student)
+        attachment = pdf_attachment_model(context: student)
         submission = assignment.submit_homework(student, submission_type: "online_upload", attachments: [attachment])
         submission.versioned_attachments = [attachment]
         submission.save!
@@ -111,181 +78,6 @@ describe Api::V1::Submission do
         json = fake_controller.submission_json(submission, assignment, teacher, session, context)
 
         expect(json["body"]).to include("location=#{submission.asset_string}")
-      end
-    end
-
-    context "when discussion_checkpoints feature flag is enabled" do
-      let(:field) { "sub_assignment_submissions" }
-
-      before :once do
-        Account.site_admin.enable_feature!(:discussion_checkpoints)
-      end
-
-      it "includes sub_assignment_submissions for checkpointed assignments with active submissions" do
-        student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-
-        parent_assignment = course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        parent_submission = parent_assignment.submissions.find_by(user_id: student.id)
-        sub1 = parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        sub2 = parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-
-        sub1.submissions.find_by(user_id: student.id) || sub1.submissions.create!(user: student, workflow_state: "unsubmitted")
-        sub2.submissions.find_by(user_id: student.id) || sub2.submissions.create!(user: student, workflow_state: "unsubmitted")
-
-        json = fake_controller.submission_json(parent_submission, parent_assignment, teacher, session, parent_assignment.context, field, params)
-        expect(json["has_sub_assignment_submissions"]).to be true
-        sas = json["sub_assignment_submissions"]
-
-        # the following are properties we expect in the response
-        expect(sas.pluck("sub_assignment_tag")).to match_array([CheckpointLabels::REPLY_TO_TOPIC, CheckpointLabels::REPLY_TO_ENTRY])
-        expect(sas.pluck("id")).to match_array([nil, nil])
-        expect(sas.pluck("missing")).to match_array([false, false])
-        expect(sas.pluck("late")).to match_array([false, false])
-        expect(sas.pluck("excused")).to match_array([nil, nil])
-        expect(sas.pluck("score")).to match_array([nil, nil])
-        expect(sas.pluck("grade")).to match_array([nil, nil])
-        expect(sas.pluck("entered_score")).to match_array([nil, nil])
-        expect(sas.pluck("entered_grade")).to match_array([nil, nil])
-        expect(sas.pluck("user_id")).to match_array([student.id, student.id])
-        expect(sas.pluck("submitted_at")).to match_array([nil, nil])
-        expect(sas.pluck("points_deducted")).to match_array([nil, nil])
-
-        # the following are properties we do not expect in the response since these are sub_assignments already
-        expect(sas.pluck("has_sub_assignment_submissions")).to match_array([nil, nil])
-        expect(sas.pluck("sub_assignment_submissions")).to match_array([nil, nil])
-        expect(sas.pluck("submission_type")).to match_array([nil, nil])
-        expect(sas.pluck("has_postable_comments")).to match_array([nil, nil])
-        expect(sas.pluck("workflow_state")).to match_array([nil, nil])
-        expect(sas.pluck("assignment_id")).to match_array([nil, nil])
-        expect(sas.pluck("redo_request")).to match_array([nil, nil])
-      end
-
-      it "throws MissingSubAssignmentSubmissionError when sub-assignment submissions never existed" do
-        student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-
-        parent_assignment = course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        parent_submission = parent_assignment.submissions.find_by(user_id: student.id)
-        sub1 = parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        submission_to_be_deleted = sub1.find_or_create_submission(student)
-        submission_to_be_deleted.delete
-
-        expect(Submission.unscoped.find_by(user_id: student.id, assignment_id: sub1.id)).to be_nil
-
-        expect do
-          fake_controller.submission_json(parent_submission, parent_assignment, teacher, session, parent_assignment.context, field, params)
-        end.to raise_error(Checkpoints::SubAssignmentSubmissionSerializer::MissingSubAssignmentSubmissionError, /Submission is missing for SubAssignment/)
-      end
-
-      it "handles deleted sub-assignment submissions without throwing error" do
-        student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-
-        parent_assignment = course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        parent_submission = parent_assignment.submissions.find_by(user_id: student.id)
-        sub1 = parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        sub2 = parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-
-        deleted_submission_1 = sub1.find_or_create_submission(student)
-        deleted_submission_2 = sub2.find_or_create_submission(student)
-        deleted_submission_1.update!(workflow_state: "deleted")
-        deleted_submission_2.update!(workflow_state: "deleted")
-
-        expect(Submission.unscoped.find_by(user_id: student.id, assignment_id: sub1.id)).not_to be_nil
-        expect(Submission.unscoped.find_by(user_id: student.id, assignment_id: sub2.id)).not_to be_nil
-
-        expect do
-          json = fake_controller.submission_json(parent_submission, parent_assignment, teacher, session, parent_assignment.context, field, params)
-          expect(json["has_sub_assignment_submissions"]).to be false
-          expect(json["sub_assignment_submissions"]).to be_empty
-        end.not_to raise_error
-      end
-
-      it "correctly sets has_sub_assignment_submissions based on active submissions only" do
-        student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-
-        parent_assignment = course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        parent_submission = parent_assignment.submissions.find_by(user_id: student.id)
-        sub1 = parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        sub2 = parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-
-        sub1.find_or_create_submission(student)
-        deleted_submission = sub2.find_or_create_submission(student)
-        deleted_submission.update!(workflow_state: "deleted")
-
-        expect(Submission.unscoped.find_by(user_id: student.id, assignment_id: sub2.id)).not_to be_nil
-
-        json = fake_controller.submission_json(parent_submission, parent_assignment, teacher, session, parent_assignment.context, field, params)
-        expect(json["has_sub_assignment_submissions"]).to be true
-        expect(json["sub_assignment_submissions"].length).to eq(1)
-        expect(json["sub_assignment_submissions"].first["sub_assignment_tag"]).to eq(CheckpointLabels::REPLY_TO_TOPIC)
-      end
-
-      it "has false sub_assignment_submissions info for non-checkpointed assignments" do
-        student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-        assignment = course.assignments.create!(title: "Assignment 1", has_sub_assignments: false)
-        submission = assignment.submissions.find_by(user_id: student.id)
-
-        json = fake_controller.submission_json(submission, assignment, teacher, session, assignment.context, field, params)
-        expect(json["has_sub_assignment_submissions"]).to be false
-        expect(json["sub_assignment_submissions"]).to be_empty
-      end
-
-      it "sets needs grading fields if a submission checkpoint needs grading" do
-        student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-        parent_assignment = course.assignments.create!(title: "Assignment 1", has_sub_assignments: true, submission_types: "discussion_topics")
-        parent_submission = parent_assignment.submissions.find_by(user_id: student.id)
-        topic_sub_assignment = parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now, submission_types: "discussion_topics")
-        parent_assignment.sub_assignments.create!(context: parent_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now, submission_types: "discussion_topics")
-        topic_sub_assignment.submit_homework(student, submission_type: "discussion_topics")
-
-        json = fake_controller.submission_json(parent_submission, parent_assignment, teacher, session, parent_assignment.context, field, params)
-        # gradebook uses these fields to determine a submission needs grading
-        expect(json["workflow_state"]).to  eq("pending_review")
-        expect(json["submission_type"]).to eq("discussion_topics")
-      end
-
-      it "respects submission_type if submission.needs_grading" do
-        student = course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user
-        assignment = course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        submission = assignment.submit_homework(student, submission_type: "online_text_entry", body: "pay attention to me")
-
-        json = fake_controller.submission_json(submission, assignment, teacher, session, assignment.context, field, params)
-        expect(json["submission_type"]).to eq("online_text_entry")
-      end
-    end
-
-    describe "anonymous_id" do
-      let(:field) { "anonymous_id" }
-      let(:submission) { assignment.submissions.build(user:) }
-      let(:json) do
-        fake_controller.submission_json(submission, assignment, user, session, context, [field], params)
-      end
-
-      context "when not an account user" do
-        it "does not include anonymous_id by default" do
-          expect(json).not_to have_key "anonymous_id"
-        end
-
-        it "includes anonymous_id when passed anonymize_user_id: true" do
-          params[:anonymize_user_id] = true
-          expect(json["anonymous_id"]).to eq submission.anonymous_id
-        end
-
-        it "excludes user_id when passed anonymize_user_id: true" do
-          params[:anonymize_user_id] = true
-          expect(json).not_to have_key "user_id"
-        end
-      end
-
-      context "when an account user" do
-        let(:user) do
-          user = User.create!
-          Account.default.account_users.create!(user:)
-          user
-        end
-
-        it "does include anonymous_id" do
-          expect(json.fetch("anonymous_id")).to eql submission.anonymous_id
-        end
       end
     end
 
@@ -601,99 +393,19 @@ describe Api::V1::Submission do
       end
     end
 
-    describe "canvadoc url" do
+    describe "private preview url" do
       let(:course) { Course.create! }
       let(:assignment) { course.assignments.create! }
       let(:teacher) { course_with_user("TeacherEnrollment", course:, active_all: true, name: "Teacher").user }
       let(:student) { course_with_user("StudentEnrollment", course:, active_all: true, name: "Student").user }
-      let(:attachment) { attachment_model(content_type: "application/pdf", context: student) }
+      let(:attachment) { pdf_attachment_model(context: student) }
       let(:submission) { assignment.submit_homework(student, submission_type: "online_upload", attachments: [attachment]) }
       let(:json) { fake_controller.submission_json(submission, assignment, teacher, session) }
 
-      before do
-        allow(Canvadocs).to receive_messages(annotations_supported?: true, enabled?: true)
-        Canvadoc.create!(document_id: "abc123#{attachment.id}", attachment_id: attachment.id)
-      end
-
       it "includes the submission id in the attachment's preview url" do
-        expect(json.fetch(:attachments).first.fetch(:preview_url)).to include("submission_id%22:#{submission.id}")
+        expect(json.fetch(:attachments).first.fetch(:preview_url)).to include("submission_id=#{submission.id}")
       end
     end
-
-    describe "Quizzes.Next" do
-      before do
-        allow(assignment).to receive(:quiz_lti?).and_return(true)
-        url_grades.each do |h|
-          grade = "#{TextHelper.round_if_whole(h[:grade] * 100)}%"
-          grade, score = assignment.compute_grade_and_score(grade, nil)
-          submission.grade = grade
-          submission.score = score
-          submission.submission_type = "basic_lti_launch"
-          submission.workflow_state = "submitted"
-          submission.submitted_at = Time.zone.now
-          submission.url = h[:url]
-          submission.grader_id = -1
-          submission.with_versioning(explicit: true) { submission.save! }
-        end
-      end
-
-      let(:field) { "submission_history" }
-
-      let(:submission) { assignment.submissions.build(user:) }
-
-      let(:json) do
-        fake_controller.submission_json(submission, assignment, user, session, context, [field], params)
-      end
-
-      let(:urls) do
-        %w[
-          https://abcdef.com/uuurrrlll00
-          https://abcdef.com/uuurrrlll01
-          https://abcdef.com/uuurrrlll02
-          https://abcdef.com/uuurrrlll03
-        ]
-      end
-
-      let(:url_grades) do
-        [
-          # url 0 group
-          { url: urls[0], grade: 0.11 },
-          { url: urls[0], grade: 0.12 },
-          # url 1 group
-          { url: urls[1], grade: 0.22 },
-          { url: urls[1], grade: 0.23 },
-          { url: urls[1], grade: 0.24 },
-          # url 2 group
-          { url: urls[2], grade: 0.33 },
-          # url 3 group
-          { url: urls[3], grade: 0.44 },
-          { url: urls[3], grade: 0.45 },
-          { url: urls[3], grade: 0.46 },
-          { url: urls[3], grade: 0.47 },
-          { url: urls[3], grade: 0.48 }
-        ]
-      end
-
-      it "outputs submission histories only for distinct urls with not null grade and score" do
-        fields = json.fetch(field)
-        expect(fields.count).to be 4
-        fields.each do |field|
-          expect(field["grade"]).not_to be_nil
-          expect(field["score"]).not_to be_nil
-        end
-      end
-
-      it "outputs submission histories only for distinct urls with null grade and score" do
-        assignment.ensure_post_policy(post_manually: true)
-        fields = json.fetch(field)
-        expect(fields.count).to be 4
-        fields.each do |field|
-          expect(field["grade"]).to be_nil
-          expect(field["score"]).to be_nil
-        end
-      end
-    end
-
     describe "posted_at" do
       let(:field) { "posted_at" }
       let(:submission) { assignment.submissions.build(user:) }
@@ -805,13 +517,7 @@ describe Api::V1::Submission do
   describe "#submission_zip" do
     let(:attachment) { fake_controller.submission_zip(assignment) }
 
-    it "locks the attachment if the assignment anonymizes students" do
-      allow(assignment).to receive(:anonymize_students?).and_return(true)
-      expect(attachment).to be_locked
-    end
-
-    it "does not lock the attachment if the assignment is not anonymous" do
-      allow(assignment).to receive(:anonymize_students?).and_return(false)
+    it "creates an unlocked archive" do
       expect(attachment).not_to be_locked
     end
 
@@ -823,7 +529,6 @@ describe Api::V1::Submission do
         uploaded_data: default_uploaded_data,
         workflow_state: "zipped",
         user_id: user.id,
-        locked: quiz.anonymize_students?
       )
       fake_controller.current_user = user
       expect(fake_controller.submission_zip(quiz)).to be_truthy

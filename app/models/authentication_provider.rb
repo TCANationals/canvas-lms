@@ -18,14 +18,10 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require "net-ldap"
-NetLdapExtensions.apply
-
 class AuthenticationProvider < ApplicationRecord
   include Workflow
 
   validates :auth_filter, length: { maximum: maximum_text_length, allow_blank: true }
-  validate :not_in_discovery_page
 
   DEBUG_EXPIRE = 30.minutes
 
@@ -48,18 +44,12 @@ class AuthenticationProvider < ApplicationRecord
     return self if type_name.blank? # super no longer does this in Rails 4
 
     case type_name
-    when "cas", "ldap", "saml"
-      const_get(type_name.upcase)
-    when "apple", "clever", "facebook", "google", "microsoft", "saml_idp_discovery"
-      const_get(type_name.classify)
+    when "saml"
+      SAML
+    when "saml_idp_discovery"
+      SamlIdpDiscovery
     when "canvas"
       Canvas
-    when "github"
-      GitHub
-    when "linkedin"
-      LinkedIn
-    when "openid_connect"
-      OpenIDConnect
     else
       super
     end
@@ -70,10 +60,6 @@ class AuthenticationProvider < ApplicationRecord
   end
 
   def self.singleton?
-    false
-  end
-
-  def self.restorable?
     false
   end
 
@@ -93,16 +79,11 @@ class AuthenticationProvider < ApplicationRecord
     name.try(:demodulize)
   end
 
-  def self.login_message
-    t("Login with %{provider}", provider: display_name)
-  end
-
   def self.supports_autoconfirmed_email?
     true
   end
 
   scope :active, -> { where.not(workflow_state: "deleted") }
-  scope :valid_for_discovery_page, -> { active }
   belongs_to :account
   include ::Canvas::RootAccountCacher
 
@@ -110,7 +91,7 @@ class AuthenticationProvider < ApplicationRecord
   acts_as_list scope: { account: self, workflow_state: [nil, "active"] }
 
   def self.valid_auth_types
-    %w[apple canvas cas clever facebook github google ldap linkedin microsoft openid_connect saml saml_idp_discovery].freeze
+    %w[canvas saml saml_idp_discovery].freeze
   end
 
   validates :auth_type,
@@ -147,35 +128,6 @@ class AuthenticationProvider < ApplicationRecord
     [].freeze
   end
 
-  def self.login_button?
-    Rails.root.join("app/views/shared/svg/_svg_icon_#{sti_name}.svg").exist?
-  end
-
-  def self.find_restorable_provider(root_account:, auth_type:)
-    provider_class = find_sti_class(auth_type)
-
-    # To be a restore candidate, an authentication provider must be
-    # singleton and explicitly marked as restorable
-    return unless provider_class.singleton? && provider_class.restorable?
-
-    root_account.authentication_providers.where.not(workflow_state: :active).find_by(auth_type:)
-  end
-
-  def used_on_discovery_page?
-    return false unless persisted?
-    return false unless account.discovery_page_allowed?
-    return false unless account.discovery_page_active?
-
-    provider_used = ->(configured_provider) { configured_provider[:authentication_provider_id]&.to_i == id }
-    discovery_configuration = account.settings[:discovery_page]
-
-    discovery_configuration[:primary].any?(&provider_used) || discovery_configuration[:secondary].any?(&provider_used)
-  end
-
-  def creation_timeout_options
-    { raise_on_timeout: true, fallback_timeout_length: 10.seconds, exception_class: Timeout::Error }
-  end
-
   def login_authentication_provider_path
     unless self.class.valid_auth_types.include? self.class.sti_name
       raise ActionController::UrlGenerationError, "No route matches #{self.class.sti_name} authentication provider"
@@ -204,7 +156,7 @@ class AuthenticationProvider < ApplicationRecord
     self.workflow_state = "deleted"
     save!
     enable_canvas_authentication
-    delay_if_production.soft_delete_pseudonyms unless self.class.restorable?
+    delay_if_production.soft_delete_pseudonyms
     true
   end
   alias_method :destroy_permanently!, :destroy
@@ -218,18 +170,6 @@ class AuthenticationProvider < ApplicationRecord
       delay_if_production.restore_soft_deleted_pseudonyms(timestamp)
       true
     end
-  end
-
-  def auth_password=(password)
-    return if password.blank?
-
-    self.auth_crypted_password, self.auth_password_salt = ::Canvas::Security.encrypt_password(password, "instructure_auth")
-  end
-
-  def auth_decrypted_password
-    return nil unless auth_password_salt && auth_crypted_password
-
-    ::Canvas::Security.decrypt_password(auth_crypted_password, auth_password_salt, "instructure_auth")
   end
 
   def auth_provider_filter
@@ -310,16 +250,8 @@ class AuthenticationProvider < ApplicationRecord
   end
 
   def federated_attributes_for_api
-    if jit_provisioning?
-      federated_attributes
-    else
-      result = {}
-      federated_attributes.each do |(canvas_attribute_name, provider_attribute_config)|
-        next if provider_attribute_config["provisioning_only"]
-
-        result[canvas_attribute_name] = provider_attribute_config["attribute"]
-      end
-      result
+    federated_attributes.each_with_object({}) do |(name, config), result|
+      result[name] = config["attribute"] unless config["provisioning_only"]
     end
   end
 
@@ -337,38 +269,9 @@ class AuthenticationProvider < ApplicationRecord
     time_zone
   ].freeze
 
-  def provision_user(unique_ids, provider_attributes = {}, default_name = nil)
-    unique_id = nil
-    User.transaction(requires_new: true) do
-      if unique_ids.is_a?(Hash)
-        unique_id = unique_ids[login_attribute]
-      else
-        unique_id = unique_ids
-        unique_ids = {}
-      end
-      user = User.new(default_name: default_name || unique_id, workflow_state: "registered")
-      pseudonym = account.pseudonyms.build
-      pseudonym.user = user
-      pseudonym.authentication_provider = self
-      pseudonym.unique_id = unique_id
-      pseudonym.unique_ids = unique_ids
-      apply_federated_attributes(pseudonym, provider_attributes, purpose: :provisioning, strict: true)
-      try(:post_provision_user, pseudonym:, provider_attributes:)
-      pseudonym
-    end
-  rescue ActiveRecord::RecordNotUnique
-    self.class.uncached do
-      pseudonyms.active_only.by_unique_id(unique_id).take
-    end
-  end
-
-  def apply_federated_attributes(pseudonym, provider_attributes, purpose: :login, translate_attributes: true, strict: false)
+  def apply_federated_attributes(pseudonym, provider_attributes)
     user = pseudonym.user
-
-    canvas_attributes = translate_attributes ? translate_provider_attributes(provider_attributes) : provider_attributes.dup
-    # Only should matter when translate_attributes == false, but safe regardless
-    canvas_attributes.delete_if { |k, _| !federated_attributes[k] }
-    canvas_attributes.delete_if { |k, _| federated_attributes[k]["provisioning_only"] } if purpose != :provisioning
+    canvas_attributes = translate_provider_attributes(provider_attributes)
 
     given_name = canvas_attributes.delete("given_name")
     surname = canvas_attributes.delete("surname")
@@ -457,15 +360,12 @@ class AuthenticationProvider < ApplicationRecord
         end
       end
 
-      save_method = strict ? :save! : :save
-
-      if pseudonym.changed? && !pseudonym.send(save_method)
+      if pseudonym.changed? && !pseudonym.save
         Rails.logger.warn("Unable to save federated pseudonym: #{pseudonym.errors.full_messages.join(", ")}")
       end
-      if user.changed? && !user.send(save_method)
+      if user.changed? && !user.save
         Rails.logger.warn("Unable to save federated user: #{user.errors.full_messages.join(", ")}")
       end
-      try(:post_federated_attribute_application, pseudonym:, provider_attributes:, purpose:)
     end
   end
 
@@ -509,14 +409,6 @@ class AuthenticationProvider < ApplicationRecord
   end
 
   private
-
-  def not_in_discovery_page
-    return unless workflow_state == "deleted" && workflow_state_was == "active"
-
-    if used_on_discovery_page?
-      errors.add(:base, t("Please remove the authentication provider from the discovery page before deleting it"))
-    end
-  end
 
   BOOLEAN_ATTRIBUTE_PROPERTIES = %w[provisioning_only autoconfirm].freeze
   private_constant :BOOLEAN_ATTRIBUTE_PROPERTIES
@@ -568,6 +460,8 @@ class AuthenticationProvider < ApplicationRecord
   def translate_provider_attributes(provider_attributes)
     result = {}
     federated_attributes.each do |(canvas_attribute_name, provider_attribute_config)|
+      next if provider_attribute_config["provisioning_only"]
+
       provider_attribute_name = provider_attribute_config["attribute"]
 
       if provider_attributes.key?(provider_attribute_name)

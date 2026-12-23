@@ -20,21 +20,15 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import $ from 'jquery'
 import React from 'react'
 import {render, rerender} from '@canvas/react'
-import MessageStudentsDialog from '@canvas/message-students-dialog'
 import QuizArrowApplicator from '@canvas/quizzes/jquery/quiz_arrows'
 import inputMethods from '@canvas/quizzes/jquery/quiz_inputs'
 import Quiz from '@canvas/quizzes/backbone/models/Quiz'
 import PublishButtonView from '@canvas/publish-button-view'
 import QuizLogAuditingEventDumper from '@canvas/quiz-log-auditing/jquery/dump_events'
-import CyoeStats from '@canvas/conditional-release-stats/react/index'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
 import 'jqueryui/dialog'
 import '@canvas/rails-flash-notifications'
 import '@canvas/jquery/jquery.instructure_misc_plugins' /* ifExists, confirmDelete */
-import '@canvas/jquery/jquery.disableWhileLoading'
-import '@canvas/message-students-dialog/jquery/message_students' /* messageStudents */
-import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
 import {
@@ -99,7 +93,6 @@ function renderRubric() {
         courseId={ENV.COURSE_ID}
         currentUserId={ENV.current_user_id}
         rubricSelfAssessmentFFEnabled={false}
-        aiRubricsEnabled={ENV.ai_rubrics_enabled}
       />,
     )
   }
@@ -209,58 +202,6 @@ $(document).ready(function () {
       }),
     )
   })
-
-  $('.message_students_link').click(event => {
-    event.preventDefault()
-    ensureStudentsLoaded(() => {
-      const submissionList = ENV.QUIZ_SUBMISSION_LIST
-      const unsubmittedStudents = submissionList.UNSUBMITTED_STUDENTS.map(p => ({
-        ...p,
-        id: p.id.toString(),
-      }))
-      const submittedStudents = submissionList.SUBMITTED_STUDENTS.map(p => ({
-        ...p,
-        id: p.id.toString(),
-      }))
-      const haveTakenQuiz = I18n.t(
-        'students_who_have_taken_the_quiz',
-        'Students who have taken the quiz',
-      )
-      const haveNotTakenQuiz = I18n.t(
-        'students_who_have_not_taken_the_quiz',
-        'Students who have NOT taken the quiz',
-      )
-      const dialog = new MessageStudentsDialog({
-        context: ENV.QUIZ.title,
-        recipientGroups: [
-          {name: haveTakenQuiz, recipients: submittedStudents},
-          {name: haveNotTakenQuiz, recipients: unsubmittedStudents},
-        ],
-      })
-      dialog.open()
-    })
-  })
-
-  function openSendTo(event, open = true) {
-    if (event) event.preventDefault()
-
-    const container = document.getElementById('direct-share-mount-point')
-    const root = render(
-      <DirectShareUserModal
-        open={open}
-        sourceCourseId={ENV.COURSE_ID}
-        contentShare={{content_type: 'quiz', content_id: ENV.QUIZ.id}}
-        onDismiss={() => {
-          root.unmount()
-          openSendTo(null, false)
-          $('.al-trigger').focus()
-        }}
-      />,
-      container,
-    )
-  }
-
-  $('.direct-share-send-to-menu-item').click(openSendTo)
 
   function openCopyTo(event, open = true) {
     if (event) event.preventDefault()
@@ -391,19 +332,6 @@ $(document).ready(function () {
   view.on('publish', refresh)
   view.on('unpublish', refresh)
   view.render()
-
-  const graphsRoot = document.getElementById('crs-graphs')
-  const detailsParent = document.getElementById('not_right_side')
-  CyoeStats.init(graphsRoot, detailsParent)
-
-  if ($('#assignment_external_tools').length) {
-    AssignmentExternalTools.attach(
-      $('#assignment_external_tools')[0],
-      'assignment_view',
-      parseInt(ENV.COURSE_ID, 10),
-      parseInt(ENV.QUIZ.assignment_id, 10),
-    )
-  }
 
   renderRubric()
 })

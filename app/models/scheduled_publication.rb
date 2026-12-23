@@ -55,7 +55,6 @@ module ScheduledPublication
     return unless context.root_account.feature_enabled?(:scheduled_page_publication)
 
     @implicitly_published = true # leave publish_at alone so future course copies can shift it
-    skip_downstream_changes! # ensure scheduled publication doesn't count as a downstream edit for blueprints
     publish!
   end
 end

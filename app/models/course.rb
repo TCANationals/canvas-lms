@@ -26,20 +26,13 @@ class Course < ApplicationRecord
   include HtmlTextHelper
   include TimeZoneHelper
   include ContentLicenses
-  include TurnitinID
   include Courses::ItemVisibilityHelper
   include Courses::ExportWarnings
-  include OutcomeImportContext
   include MaterialChanges
-  include CopiedAssets
   include LinkedAttachmentHandler
 
-  include MasterCourses::Restrictor
-
-  restrict_columns :content, [:syllabus_body]
-
-  attr_accessor :teacher_names, :master_course, :primary_enrollment_role, :saved_by, :saving_user
-  attr_writer :student_count, :teacher_count, :primary_enrollment_type, :primary_enrollment_role_id, :primary_enrollment_rank, :primary_enrollment_state, :primary_enrollment_date, :invitation, :master_migration
+  attr_accessor :teacher_names, :primary_enrollment_role, :saved_by, :saving_user
+  attr_writer :student_count, :teacher_count, :primary_enrollment_type, :primary_enrollment_role_id, :primary_enrollment_rank, :primary_enrollment_state, :primary_enrollment_date, :invitation
 
   alias_attribute :short_name, :course_code
 
@@ -49,18 +42,13 @@ class Course < ApplicationRecord
     root_account_id
     wiki_id
     enrollment_term_id
-    abstract_course_id
     grading_standard_id
     template_course_id
     replacement_course_id
-    latest_outcome_import_id
     homeroom_course_id
     sis_source_id
-    sis_batch_id
     stuck_sis_fields
     integration_id
-    lti_context_id
-    turnitin_id
     workflow_state
     uuid
     indexed
@@ -70,7 +58,6 @@ class Course < ApplicationRecord
     storage_quota
     created_at
     updated_at
-    career_learning_library_only
   ].freeze
 
   time_zone_attribute :time_zone
@@ -83,7 +70,6 @@ class Course < ApplicationRecord
   serialize :tab_configuration
   serialize :settings, type: Hash
   belongs_to :root_account, class_name: "Account"
-  belongs_to :abstract_course
   belongs_to :enrollment_term
   belongs_to :template_course, class_name: "Course"
   has_many :templated_courses, class_name: "Course", foreign_key: "template_course_id", inverse_of: :template_course
@@ -119,7 +105,6 @@ class Course < ApplicationRecord
   has_many :student_enrollments, -> { where("enrollments.workflow_state NOT IN ('rejected', 'completed', 'deleted', 'inactive') AND enrollments.type IN ('StudentEnrollment', 'StudentViewEnrollment')").preload(:user) }, class_name: "Enrollment"
   has_many :student_enrollments_including_completed, -> { where("enrollments.workflow_state NOT IN ('rejected', 'deleted', 'inactive') AND enrollments.type IN ('StudentEnrollment', 'StudentViewEnrollment')").preload(:user) }, class_name: "Enrollment"
   has_many :students, through: :student_enrollments, source: :user
-  has_many :self_enrolled_students, -> { where("self_enrolled") }, through: :student_enrollments, source: :user
   has_many :admin_visible_student_enrollments, -> { where("enrollments.workflow_state NOT IN ('rejected', 'completed', 'deleted') AND enrollments.type IN ('StudentEnrollment', 'StudentViewEnrollment')").preload(:user) }, class_name: "Enrollment"
   has_many :admin_visible_students, through: :admin_visible_student_enrollments, source: :user
   has_many :gradable_student_enrollments, -> { where(enrollments: { workflow_state: ["active", "inactive"], type: ["StudentEnrollment", "StudentViewEnrollment"] }).preload(:user) }, class_name: "Enrollment"
@@ -140,30 +125,6 @@ class Course < ApplicationRecord
   has_many :active_teachers, -> { order(:sortable_name) }, through: :active_teacher_enrollments, source: :user
   has_many :ta_enrollments, -> { where("enrollments.workflow_state NOT IN ('rejected', 'deleted')").preload(:user) }, class_name: "TaEnrollment"
   has_many :tas, through: :ta_enrollments, source: :user
-  has_many :observer_enrollments, -> { where("enrollments.workflow_state NOT IN ('rejected', 'deleted')").preload(:user) }, class_name: "ObserverEnrollment"
-  has_many :observers, through: :observer_enrollments, source: :user
-  has_many :non_observer_enrollments,
-           lambda {
-             where("enrollments.workflow_state NOT IN ('rejected', 'deleted') AND enrollments.type<>'ObserverEnrollment'")
-               .preload(:user)
-           },
-           class_name: "Enrollment"
-  has_many :enrollments_excluding_linked_observers,
-           lambda {
-             where("enrollments.workflow_state NOT IN ('rejected', 'deleted') AND NOT (enrollments.type = 'ObserverEnrollment' AND enrollments.associated_user_id IS NOT NULL)")
-               .preload(:user)
-           },
-           class_name: "Enrollment"
-  has_many :participating_observers, -> { where(enrollments: { workflow_state: "active" }) }, through: :observer_enrollments, source: :user
-  has_many :participating_observers_by_date,
-           lambda {
-             where(enrollments: { type: "ObserverEnrollment", workflow_state: "active" })
-               .joins("INNER JOIN #{EnrollmentState.quoted_table_name} ON enrollment_states.enrollment_id=enrollments.id")
-               .where(enrollment_states: { state: "active" })
-           },
-           through: :all_enrollments,
-           source: :user
-
   has_many :instructors, -> { where(enrollments: { type: ["TaEnrollment", "TeacherEnrollment"] }) }, through: :enrollments, source: :user
   has_many :instructor_enrollments, -> { where(type: ["TaEnrollment", "TeacherEnrollment"]) }, class_name: "Enrollment"
   has_many :participating_instructors, -> { where(enrollments: { type: ["TaEnrollment", "TeacherEnrollment"], workflow_state: "active" }) }, through: :enrollments, source: :user
@@ -192,7 +153,6 @@ class Course < ApplicationRecord
   has_many :student_view_students, through: :student_view_enrollments, source: :user
   has_many :custom_gradebook_columns, -> { order("custom_gradebook_columns.position, custom_gradebook_columns.title") }, dependent: :destroy
 
-  include LearningOutcomeContext
   include RubricContext
 
   has_many :course_account_associations
@@ -201,7 +161,6 @@ class Course < ApplicationRecord
   has_many :current_users, -> { distinct }, through: :current_enrollments, source: :user
   has_many :all_current_users, -> { distinct }, through: :all_current_enrollments, source: :user
   has_many :active_users, -> { distinct }, through: :participating_enrollments, source: :user
-  has_many :user_past_lti_ids, as: :context, inverse_of: :context
   has_many :group_categories, -> { collaborative.where(deleted_at: nil) }, class_name: "GroupCategory", as: :context, inverse_of: :context
   has_many :all_group_categories, -> { collaborative }, class_name: "GroupCategory", as: :context, inverse_of: :context
   has_many :combined_group_and_differentiation_tag_categories, class_name: "GroupCategory", as: :context, inverse_of: :context
@@ -216,16 +175,8 @@ class Course < ApplicationRecord
   has_many :combined_groups_and_differentiation_tags, class_name: "Group", as: :context, inverse_of: :context
   has_many :assignment_groups, -> { order("assignment_groups.position", AssignmentGroup.best_unicode_collation_key("assignment_groups.name")) }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :assignments, -> { order("assignments.created_at") }, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :ai_experiences, dependent: :destroy
-  has_many :calendar_events, -> { where("calendar_events.workflow_state<>'cancelled'") }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :submissions, -> { active.order("submissions.updated_at DESC") }, inverse_of: :course, dependent: :destroy
   has_many :submission_comments, -> { published }, as: :context, inverse_of: :context
-  has_many :discussion_topics, -> { where("discussion_topics.workflow_state<>'deleted'").preload(:user).order("discussion_topics.position DESC, discussion_topics.created_at DESC") }, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :active_discussion_topics, -> { where("discussion_topics.workflow_state<>'deleted'").preload(:user) }, as: :context, inverse_of: :context, class_name: "DiscussionTopic"
-  has_many :all_discussion_topics, -> { preload(:user) }, as: :context, inverse_of: :context, class_name: "DiscussionTopic", dependent: :destroy
-  has_many :discussion_entries, -> { preload(:discussion_topic, :user) }, through: :discussion_topics, dependent: :destroy
-  has_many :announcements, as: :context, inverse_of: :context, class_name: "Announcement", dependent: :destroy
-  has_many :active_announcements, -> { where("discussion_topics.workflow_state<>'deleted'") }, as: :context, inverse_of: :context, class_name: "Announcement"
   has_many :attachments, as: :context, inverse_of: :context, dependent: :destroy, extend: Attachment::FindInContextAssociation
   has_many :attachment_associations, as: :context, inverse_of: :context
   has_many :active_images, -> { where("attachments.file_state<>? AND attachments.content_type LIKE 'image%'", "deleted").order("attachments.display_name").preload(:thumbnail) }, as: :context, inverse_of: :context, class_name: "Attachment"
@@ -233,8 +184,6 @@ class Course < ApplicationRecord
   has_many :folders, -> { order("folders.name") }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :active_folders, -> { where("folders.workflow_state<>'deleted'").order("folders.name") }, class_name: "Folder", as: :context, inverse_of: :context
   has_many :messages, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :context_external_tools, -> { order(:name) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :tool_proxies, class_name: "Lti::ToolProxy", as: :context, inverse_of: :context, dependent: :destroy
   belongs_to :wiki
   has_many :wiki_pages, as: :context, inverse_of: :context
   has_many :wiki_page_lookups, as: :context, inverse_of: :context
@@ -247,11 +196,8 @@ class Course < ApplicationRecord
     account.inherited_assessment_question_banks(*(include_self ? [self] : []), include_self: true)
   end
 
-  has_many :external_feeds, as: :context, inverse_of: :context, dependent: :destroy
   belongs_to :grading_standard
   has_many :grading_standards, -> { where("workflow_state<>'deleted'") }, as: :context, inverse_of: :context
-  has_many :web_conferences, -> { order(created_at: :desc) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :collaborations, -> { order(Arel.sql("collaborations.title, collaborations.created_at")) }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :context_modules, -> { ordered }, as: :context, inverse_of: :context, dependent: :destroy
   has_many :context_module_progressions, through: :context_modules
   has_many :active_context_modules, -> { where(workflow_state: "active") }, as: :context, inverse_of: :context, class_name: "ContextModule"
@@ -262,40 +208,20 @@ class Course < ApplicationRecord
   has_many :role_overrides, as: :context, inverse_of: :context
   has_many :content_migrations, as: :context, inverse_of: :context
   has_many :content_exports, as: :context, inverse_of: :context
-  has_many :epub_exports, -> { where(type: nil).order(created_at: :desc) }
-  has_many :course_reports, dependent: :destroy
 
   has_many :gradebook_filters, inverse_of: :course, dependent: :destroy
-  attr_accessor :latest_epub_export
-
-  has_many :web_zip_exports, -> { where(type: "WebZipExport") }
-  has_many :alerts, -> { preload(:criteria) }, as: :context, inverse_of: :context
-  has_many :appointment_group_contexts, as: :context, inverse_of: :context
-  has_many :appointment_groups, through: :appointment_group_contexts
-  has_many :appointment_participants, -> { where("workflow_state = 'locked' AND parent_calendar_event_id IS NOT NULL") }, class_name: "CalendarEvent", foreign_key: :effective_context_code, primary_key: :asset_string, inverse_of: false
 
   has_many :content_participation_counts, as: :context, inverse_of: :context, dependent: :destroy
-  has_many :poll_sessions, class_name: "Polling::PollSession", dependent: :destroy
   has_many :grading_period_groups, dependent: :destroy
   has_many :grading_periods, through: :grading_period_groups
   has_many :usage_rights, as: :context, inverse_of: :context, class_name: "UsageRights", dependent: :destroy
 
   has_many :custom_grade_statuses, -> { active }, through: :root_account
-  has_many :sis_post_grades_statuses
 
   has_many :progresses, as: :context, inverse_of: :context
   has_many :gradebook_csvs, inverse_of: :course, class_name: "GradebookCSV"
-  has_many :institutional_tag_associations
-  has_many :institutional_tags, through: :institutional_tag_associations
 
-  has_many :master_course_templates, class_name: "MasterCourses::MasterTemplate"
-  # only valid if non-nil
-  attr_accessor :is_master_course
-
-  has_many :master_course_subscriptions, class_name: "MasterCourses::ChildSubscription", foreign_key: "child_course_id", inverse_of: :child_course
   has_one :late_policy, dependent: :destroy, inverse_of: :course
-  has_many :quiz_migration_alerts, dependent: :destroy
-  has_many :notification_policy_overrides, as: :context, inverse_of: :context
 
   has_many :post_policies, dependent: :destroy, inverse_of: :course
   has_many :assignment_post_policies, -> { where.not(assignment_id: nil) }, class_name: "PostPolicy", inverse_of: :course
@@ -311,67 +237,40 @@ class Course < ApplicationRecord
            inverse_of: :course,
            class_name: "Auditors::ActiveRecord::GradeChangeRecord",
            dependent: :destroy
-  has_many :lti_resource_links,
-           as: :context,
-           inverse_of: :context,
-           class_name: "Lti::ResourceLink",
-           dependent: :destroy
 
-  has_many :conditional_release_rules, inverse_of: :course, class_name: "ConditionalRelease::Rule", dependent: :destroy
-  has_one :outcome_proficiency, -> { preload(:outcome_proficiency_ratings) }, as: :context, inverse_of: :context, dependent: :destroy
-  has_one :outcome_calculation_method, as: :context, inverse_of: :context, dependent: :destroy
 
-  has_one :microsoft_sync_group, class_name: "MicrosoftSync::Group", dependent: :destroy, inverse_of: :course
-  has_many :microsoft_sync_partial_sync_changes, class_name: "MicrosoftSync::PartialSyncChange", dependent: :destroy, inverse_of: :course
 
   has_many :comment_bank_items, inverse_of: :course
 
-  has_many :course_paces
-  has_many :blackout_dates, as: :context, inverse_of: :context
   has_many :favorites, as: :context, inverse_of: :context, dependent: :destroy
   has_many :group_and_membership_importers, dependent: :destroy, inverse_of: :course
 
   has_many :accessibility_resource_scans, dependent: :destroy
   has_many :accessibility_issues, dependent: :destroy
-  has_many :allocation_rules, dependent: :destroy
 
   has_one :accessibility_course_statistic, dependent: :destroy
 
   prepend Profile::Association
 
   before_create :set_restrict_quantitative_data_when_needed
-  before_create :snapshot_account_default_discussion_settings
 
   before_save :assign_uuid
   before_validation :assert_defaults
   before_save :update_enrollments_later
   before_save :update_show_total_grade_as_on_weighting_scheme_change
-  before_save :set_self_enrollment_code
   before_save :validate_license
-  before_save :set_career_learning_library_only, if: -> { account_id_changed? || new_record? || career_learning_library_only_changed? }
-  before_save :set_horizon_course, if: -> { account_id_changed? || new_record? }
   before_save :update_syllabus_timestamp
-  before_save :handle_syllabus_master_template_tracking
   before_save :touch_root_folder_if_necessary
-  after_save :handle_horizon_activation, if: :just_became_horizon_course?
   after_save :update_final_scores_on_weighting_scheme_change
   after_save :update_account_associations_if_changed
-  after_save :update_lti_context_controls_if_necessary
   after_save :update_enrollment_states_if_necessary
   after_save :clear_caches_if_necessary
-  after_save :log_published_assignment_count
-  after_save :remove_course_pacing_overrides_if_disabled
   after_commit :update_cached_due_dates
 
   after_create :set_default_post_policy
   after_create :copy_from_course_template
 
   after_update :clear_cached_short_name, if: :saved_change_to_course_code?
-  after_update :log_create_to_publish_time, if: :saved_change_to_workflow_state?
-  after_update :track_end_date_stats
-  after_update :log_course_pacing_publish_update, if: :saved_change_to_workflow_state?
-  after_update :log_course_format_publish_update, if: :saved_change_to_workflow_state?
-  after_update :log_course_pacing_settings_update, if: :change_to_logged_settings?
   after_update :log_rqd_setting_enable_or_disable
   after_update :queue_remap_enrollment_roles
 
@@ -449,8 +348,7 @@ class Course < ApplicationRecord
                  :restrict_enrollments_to_course_dates,
                  :enrollment_term_id,
                  :workflow_state,
-                 :account_id,
-                 :grade_passback_setting
+                 :account_id
 
   include FeatureFlags
 
@@ -465,10 +363,6 @@ class Course < ApplicationRecord
                         }
 
   has_a_broadcast_policy
-
-  # A hard limit on the number of graders (excluding the moderator) a moderated
-  # assignment can have.
-  MODERATED_GRADING_GRADER_LIMIT = 10
 
   # Maximum number of resources that can be scanned for accessibility issues
   MAX_ACCESSIBILITY_SCAN_RESOURCES = 1000
@@ -497,21 +391,6 @@ class Course < ApplicationRecord
     statuses = %w[late missing none excused]
     statuses << "extended" if root_account.feature_enabled?(:extended_submission_state)
     statuses
-  end
-
-  def events_for(user)
-    if user
-      CalendarEvent
-        .active
-        .for_user_and_context_codes(user, [asset_string])
-        .preload(:child_events)
-        .reject(&:hidden?) +
-        AppointmentGroup.manageable_by(user, [asset_string]) +
-        user.assignments_visible_in_course(self)
-    else
-      calendar_events.active.preload(:child_events).reject(&:hidden?) +
-        assignments.active
-    end
   end
 
   def dummy?
@@ -557,17 +436,7 @@ class Course < ApplicationRecord
   end
 
   def assignments_scope
-    scope = assignments.active
-    if discussion_checkpoints_enabled?
-      # We need to update the scope to use AbstractAssignment instead of its subclass Assignment so that we can merge the
-      # scope query with the checkpoints_scope query
-      scope_assignment_ids = scope.pluck(:id)
-      scope = AbstractAssignment.where(id: scope_assignment_ids)
-      checkpoints_scope = SubAssignment.active.where(parent_assignment_id: scope_assignment_ids)
-      # merge the queries
-      scope = scope.or(checkpoints_scope)
-    end
-    scope
+    assignments.active
   end
 
   def grading_standard_read_permission
@@ -578,24 +447,6 @@ class Course < ApplicationRecord
     if (saved_change_to_root_account_id? || saved_change_to_account_id?) && !self.class.skip_updating_account_associations?
       delay(synchronous: !Rails.env.production? || previously_new_record?).update_account_associations
     end
-  end
-
-  def update_lti_context_controls_if_necessary
-    # course has been reparented, and this is not a new record
-    if saved_change_to_account_id? && !saved_change_to_id?
-      Lti::ContextControl.update_paths_for_reparent(self, account_id_before_last_save, account_id)
-    end
-  end
-
-  def delete_lti_context_controls
-    updates = { workflow_state: "deleted_with_context", updated_at: Time.current }
-    Lti::ContextControl.where(course_id: id).active.in_batches.update_all(updates)
-  end
-
-  def undelete_lti_context_controls
-    updates = { workflow_state: "active", updated_at: Time.current }
-    # Only restore context controls that were deleted with the context (course)
-    Lti::ContextControl.where(course_id: id, workflow_state: "deleted_with_context").in_batches.update_all(updates)
   end
 
   def update_enrollment_states_if_necessary
@@ -620,37 +471,6 @@ class Course < ApplicationRecord
     end
 
     @changed_settings = nil
-  end
-
-  def track_end_date_stats
-    return unless saved_changes.keys.intersect?(%w[restrict_enrollments_to_course_dates conclude_at enrollment_term_id settings workflow_state]) && published?
-
-    just_published = saved_change_to_workflow_state && workflow_state == "available"
-    has_end_date = restrict_enrollments_to_course_dates ? conclude_at.present? : enrollment_term&.end_at.present?
-    had_end_date = restrict_enrollments_to_course_dates_before_last_save ? conclude_at_before_last_save.present? : EnrollmentTerm.find(enrollment_term_id_before_last_save)&.end_at&.present?
-
-    return unless just_published || (has_end_date != had_end_date) || (settings_before_last_save[:enable_course_paces] != settings[:enable_course_paces])
-
-    InstStatsd::Statsd.increment(enable_course_paces ? "course.paced.has_end_date" : "course.unpaced.has_end_date") if has_end_date
-
-    return if just_published # Don't decrement on publish
-
-    InstStatsd::Statsd.decrement(settings_before_last_save[:enable_course_paces] ? "course.paced.has_end_date" : "course.unpaced.has_end_date") if had_end_date
-  end
-
-  def remove_course_pacing_overrides_if_disabled
-    return unless root_account&.feature_enabled?(:course_pace_remove_overrides_on_disable)
-    return unless saved_changes[:settings]
-
-    old_settings = saved_changes[:settings][0] || {}
-    new_settings = saved_changes[:settings][1] || {}
-
-    return unless old_settings[:enable_course_paces] == true && new_settings[:enable_course_paces] == false
-
-    CoursePacing::RemoveOverridesService.delay_if_production(
-      priority: Delayed::LOW_PRIORITY,
-      n_strand: ["course_pacing_remove_overrides", global_root_account_id]
-    ).call(id)
   end
 
   def module_based?
@@ -906,39 +726,6 @@ class Course < ApplicationRecord
                       elsif banner_image_url
                         banner_image_url
                       end
-  end
-
-  def course_visibility_options
-    options = [
-      "course",
-      {
-        setting: t("course", "Course")
-      },
-      "institution",
-      {
-        setting: t("institution", "Institution")
-      },
-      "public",
-      {
-        setting: t("public", "Public")
-      }
-    ]
-    options = root_account.available_course_visibility_override_options(options).to_a.flatten
-    ActiveSupport::OrderedHash[*options]
-  end
-
-  def course_visibility_option_descriptions
-    {
-      "course" => t("All users associated with this course"),
-      "institution" => t("All users associated with this institution"),
-      "public" => t("Anyone with the URL")
-    }
-  end
-
-  def custom_course_visibility
-    CUSTOMIZABLE_PERMISSIONS.any? do |k, _v|
-      custom_visibility_option(k) != course_visibility
-    end
   end
 
   def custom_visibility_option(key)
@@ -1257,33 +1044,13 @@ class Course < ApplicationRecord
   scope :deleted, -> { where(workflow_state: "deleted") }
   scope :archived, -> { deleted.where.not(archived_at: nil) }
 
-  scope :master_courses, -> { joins(:master_course_templates).where.not(MasterCourses::MasterTemplate.table_name => { workflow_state: "deleted" }) }
-  scope :not_master_courses, -> { left_joins(:master_course_templates).where("master_courses_master_templates.id IS NULL OR master_courses_master_templates.workflow_state = 'deleted'") }
-
-  scope :associated_courses, -> { joins(:master_course_subscriptions).where.not(MasterCourses::ChildSubscription.table_name => { workflow_state: "deleted" }) }
-  scope :not_associated_courses, -> { left_joins(:master_course_subscriptions).where("master_courses_child_subscriptions.id IS NULL OR master_courses_child_subscriptions.workflow_state = 'deleted'") }
-
   scope :public_courses, -> { where(is_public: true) }
   scope :not_public_courses, -> { where(is_public: false) }
 
   scope :templates, -> { where(template: true) }
 
   scope :homeroom, -> { where(homeroom_course: true) }
-  scope :syncing_subjects, -> { joins("INNER JOIN #{Course.quoted_table_name} AS homeroom ON homeroom.id = courses.homeroom_course_id").where("homeroom.homeroom_course = true AND homeroom.workflow_state <> 'deleted'").where(sis_batch_id: nil).where(sync_enrollments_from_homeroom: true).where.not(workflow_state: "deleted") }
-
-  scope :horizon, -> { where(horizon_course: true) }
-  scope :not_horizon, -> { where(horizon_course: false) }
-
-  scope :career_learning_library, -> { where(career_learning_library_only: true) }
-  scope :not_career_learning_library, -> { where(career_learning_library_only: false) }
-
-  def potential_collaborators
-    current_users
-  end
-
-  def potential_collaborators_for(current_user)
-    users_visible_to(current_user)
-  end
+  scope :syncing_subjects, -> { joins("INNER JOIN #{Course.quoted_table_name} AS homeroom ON homeroom.id = courses.homeroom_course_id").where("homeroom.homeroom_course = true AND homeroom.workflow_state <> 'deleted'").where(sync_enrollments_from_homeroom: true).where.not(workflow_state: "deleted") }
 
   def broadcast_data
     { course_id: id, root_account_id: }
@@ -1291,7 +1058,7 @@ class Course < ApplicationRecord
 
   set_broadcast_policy do |p|
     p.dispatch :grade_weight_changed
-    p.to { participating_students_by_date + participating_observers_by_date }
+    p.to { participating_students_by_date }
     p.whenever do |record|
       (record.available? && @grade_weight_changed) ||
         (
@@ -1458,17 +1225,6 @@ class Course < ApplicationRecord
     end
   end
 
-  def user_has_been_observer?(user)
-    return false unless user
-    if @user_ids_by_enroll_type
-      return preloaded_user_has_been?(user, "ObserverEnrollment")
-    end
-
-    fetch_on_enrollments("user_has_been_observer", user) do
-      observer_enrollments.shard(self).active.where(user_id: user).exists? # active here is !deleted; it still includes concluded, etc.
-    end
-  end
-
   def user_has_been_student?(user)
     return false unless user
     if @user_ids_by_enroll_type
@@ -1567,13 +1323,12 @@ class Course < ApplicationRecord
     true
   end
 
-  def update_enrolled_users(sis_batch: nil)
+  def update_enrolled_users
     shard.activate do
-      if workflow_state_changed? || (sis_batch && saved_change_to_workflow_state?)
+      if workflow_state_changed?
         if completed?
           current_enrollments = enrollments.where(workflow_state: ["active", "invited"])
           if current_enrollments.any?
-            data = SisBatchRollBackData.build_dependent_data(sis_batch:, contexts: current_enrollments.select(:id, :workflow_state), updated_state: "completed")
             current_enrollments.update_all(workflow_state: "completed", completed_at: Time.now.utc)
 
             EnrollmentState.transaction do
@@ -1582,14 +1337,10 @@ class Course < ApplicationRecord
             end
             EnrollmentState.delay_if_production.process_states_for_ids(current_enrollments.pluck(:id)) # recalculate access
           end
-
-          appointment_participants.active.current.update_all(workflow_state: "deleted")
-          appointment_groups.each(&:clear_cached_available_slots!)
         elsif deleted?
           user_ids = enrollments.group(:user_id).pluck(:user_id).uniq
           if user_ids.any?
             if enrollments.any?
-              data = SisBatchRollBackData.build_dependent_data(sis_batch:, contexts: enrollments.select(:id, :workflow_state), updated_state: "deleted")
               enrollments.update_all(workflow_state: "deleted", archived_at:)
               EnrollmentState.transaction do
                 enroll_states = EnrollmentState.where(enrollment_id: enrollments).lock("FOR NO KEY UPDATE").order(:enrollment_id)
@@ -1613,59 +1364,7 @@ class Course < ApplicationRecord
         # so we can skip touching those users' updated_at stamp since another process will do it
         User.touch_and_clear_cache_keys(user_ids, :enrollments, skip_locked: true)
       end
-
-      data
     end
-  end
-
-  def self_enrollment_allowed?
-    !!(account && account.self_enrollment_allowed?(self))
-  end
-
-  def self_enrollment_enabled?
-    self_enrollment? && self_enrollment_allowed?
-  end
-
-  def self_enrollment_code
-    super || set_self_enrollment_code
-  end
-
-  def set_self_enrollment_code
-    return if !self_enrollment_enabled? || self["self_enrollment_code"]
-
-    # subset of letters and numbers that are unambiguous
-    alphanums = "ABCDEFGHJKLMNPRTWXY346789".chars
-    code_length = 6
-
-    # we're returning a 6-digit base-25(ish) code. that means there are ~250
-    # million possible codes. we should expect to see our first collision
-    # within the first 16k or so (thus the retry loop), but we won't risk ever
-    # exhausting a retry loop until we've used up about 15% or so of the
-    # keyspace. if needed, we can grow it at that point (but it's scoped to a
-    # shard, and not all courses will have enrollment codes, so that may not be
-    # necessary)
-    code = nil
-    10.times do
-      code = Array.new(code_length) { alphanums.sample }.join
-      next if Course.where(self_enrollment_code: code).exists?
-
-      self.self_enrollment_code = code
-      break
-    end
-    code
-  end
-
-  def self_enrollment_limit_met?
-    self_enrollment_limit && self_enrolled_students.size >= self_enrollment_limit
-  end
-
-  def long_self_enrollment_code
-    @long_self_enrollment_code ||= Digest::MD5.hexdigest("#{uuid}_for_#{id}")
-  end
-
-  # still include the old longer format, since links may be out there
-  def self_enrollment_codes
-    [self_enrollment_code, long_self_enrollment_code]
   end
 
   def update_show_total_grade_as_on_weighting_scheme_change
@@ -1682,26 +1381,6 @@ class Course < ApplicationRecord
     end
   end
 
-  def set_career_learning_library_only
-    return if dummy?
-
-    new_account = Account.find(account_id)
-    return unless new_account
-
-    unless root_account.feature_enabled?(:horizon_learning_library_ms2) && new_account.horizon_account?
-      self.career_learning_library_only = false
-    end
-  end
-
-  def set_horizon_course
-    return if dummy?
-
-    new_account = Account.find(account_id)
-    return unless new_account
-
-    self.horizon_course = new_account.horizon_account?
-  end
-
   # to ensure permissions on the root folder are updated after hiding or showing the files tab
   def touch_root_folder_if_necessary
     if tab_configuration_changed?
@@ -1709,14 +1388,6 @@ class Course < ApplicationRecord
       Folder.root_folders(self).each(&:touch) if files_tab_was_hidden != tab_hidden?(TAB_FILES)
     end
     true
-  end
-
-  def just_became_horizon_course?
-    saved_change_to_horizon_course? && horizon_course?
-  end
-
-  def handle_horizon_activation
-    delay(n_strand: ["horizon_content_discovery", global_root_account_id], singleton: "horizon_content_discovery:#{global_id}").ingest_horizon_content
   end
 
   def update_cached_due_dates
@@ -1781,55 +1452,13 @@ class Course < ApplicationRecord
     )
   end
 
-  def ingest_horizon_content
-    return unless horizon_course?
-
-    files = attachments
-            .active
-            .by_content_types(PineClient.allowed_attachment_content_types)
-
-    pages = wiki_pages.active
-
-    files.find_each(&:index_in_pine)
-
-    pages.find_each(&:index_in_pine)
-  end
-
   def self.html_fields
     %w[syllabus_body].freeze
-  end
-
-  # rubocop:disable Naming/PredicatePrefix
-  # Method name matches existing convention used across master courses
-  # Course uses cached lookup since it doesn't have migration_id column
-  def is_child_content?
-    MasterCourses::ChildSubscription.is_child_course?(id)
-  end
-  # rubocop:enable Naming/PredicatePrefix
-
-  def find_child_content_restrictions
-    {}
   end
 
   def update_syllabus_timestamp
     if syllabus_body_changed?
       self.syllabus_updated_at = Time.now.utc
-    end
-  end
-
-  def handle_syllabus_master_template_tracking
-    return unless syllabus_body_changed?
-
-    migration = @importing_migration || @master_migration
-    if migration
-      updating_master_template_id = migration.master_course_subscription.master_template_id
-      self.syllabus_master_template_id ||= updating_master_template_id if syllabus_body_was.blank?
-      if self.syllabus_master_template_id.to_i != updating_master_template_id
-        restore_syllabus_body!
-        migration.add_skipped_item(:syllabus)
-      end
-    elsif self.syllabus_master_template_id
-      self.syllabus_master_template_id = nil
     end
   end
 
@@ -1859,10 +1488,6 @@ class Course < ApplicationRecord
 
   # Allows the account to be set directly
   belongs_to :account
-
-  def discussion_checkpoints_enabled?
-    account&.discussion_checkpoints_enabled?
-  end
 
   def wiki
     return super if wiki_id
@@ -1907,9 +1532,6 @@ class Course < ApplicationRecord
       event :offer, transitions_to: :available
       event :complete, transitions_to: :completed
       event :delete, transitions_to: :deleted
-      on_entry do |prior_state, _event|
-        undelete_lti_context_controls if prior_state == :deleted
-      end
     end
 
     state :available do
@@ -1927,7 +1549,6 @@ class Course < ApplicationRecord
 
     state :deleted do
       event :undelete, transitions_to: :claimed
-      on_entry { delete_lti_context_controls }
     end
   end
 
@@ -1964,24 +1585,17 @@ class Course < ApplicationRecord
     save!
   end
 
-  def self.destroy_batch(courses, sis_batch: nil, batch_mode: false, archive: false)
+  def self.destroy_batch(courses, archive: false)
     archived_at = Time.now.utc if archive
     enroll_scope = Enrollment.active.where(course_id: courses)
     enroll_scope.find_in_batches do |e_batch|
       user_ids = e_batch.map(&:user_id).uniq.sort
-      data = SisBatchRollBackData.build_dependent_data(sis_batch:,
-                                                       contexts: e_batch,
-                                                       updated_state: "deleted",
-                                                       batch_mode_delete: batch_mode)
-      SisBatchRollBackData.bulk_insert_roll_back_data(data) if data
       Enrollment.where(id: e_batch.map(&:id)).update_all(workflow_state: "deleted", updated_at: Time.zone.now, archived_at:)
       EnrollmentState.where(enrollment_id: e_batch.map(&:id))
                      .update_all(["state = ?, state_is_current = ?, lock_version = lock_version + 1, updated_at = ?", "deleted", true, Time.now.utc])
       User.touch_and_clear_cache_keys(user_ids, :enrollments)
       User.delay_if_production.update_account_associations(user_ids) if user_ids.any?
     end
-    c_data = SisBatchRollBackData.build_dependent_data(sis_batch:, contexts: courses, updated_state: "deleted", batch_mode_delete: batch_mode)
-    SisBatchRollBackData.bulk_insert_roll_back_data(c_data) if c_data
     Course.where(id: courses).update_all(workflow_state: "deleted", updated_at: Time.zone.now, archived_at:)
     courses.count
   end
@@ -2083,31 +1697,9 @@ class Course < ApplicationRecord
     name
   end
 
-  def to_atom
-    {
-      title: self.name,
-      updated: updated_at,
-      published: created_at,
-      link: "/#{context_url_prefix}/courses/#{id}"
-    }
-  end
-
-  def unenrolled_user_can_read?(user, setting)
-    return false unless available?
-
-    setting == "public" || (setting == "institution" && user&.persisted?)
-  end
-
   set_policy do
-    given { |user| unenrolled_user_can_read?(user, course_visibility) }
-    can :read and can :read_outcomes and can :read_syllabus
-
-    CUSTOMIZABLE_PERMISSIONS.each_key do |type|
-      given do |user|
-        grants_right?(user, :read_as_member) || unenrolled_user_can_read?(user, custom_visibility_option(type))
-      end
-      can :"read_#{type}"
-    end
+    given { |user| grants_right?(user, :read_as_member) }
+    can :read_files, :read_syllabus
 
     RoleOverride.permissions.each do |permission, details|
       given do |user|
@@ -2118,22 +1710,16 @@ class Course < ApplicationRecord
     end
 
     given { |_user, session| session && session[:enrollment_uuid] && (hash = Enrollment.course_user_state(self, session[:enrollment_uuid]) || {}) && (hash[:enrollment_state] == "invited" || (hash[:enrollment_state] == "active" && hash[:user_state].to_s == "pre_registered")) && (available? || completed? || (claimed? && hash[:is_admin])) }
-    can :read, :read_outcomes, :read_as_member
+    can :read, :read_as_member
 
     given { |user| (available? || completed?) && user && fetch_on_enrollments("has_not_inactive_enrollment", user) { enrollments.for_user(user).not_inactive_by_date.exists? } }
-    can :read, :read_outcomes, :read_as_member
+    can :read, :read_as_member
 
     # Active students
     given do |user|
       available? && user && fetch_on_enrollments("has_active_student_enrollment", user) { enrollments.for_user(user).active_by_date.of_student_type.exists? }
     end
-    can :read, :participate_as_student, :read_grades, :read_outcomes, :read_as_member, :reset_what_if_grades
-
-    given do |user|
-      (available? || completed?) && user &&
-        fetch_on_enrollments("has_active_observer_enrollment", user) { enrollments.for_user(user).active_by_date.where(type: "ObserverEnrollment").where.not(associated_user_id: nil).exists? }
-    end
-    can :read_grades
+    can :read, :participate_as_student, :read_grades, :read_as_member, :reset_what_if_grades
 
     # Active admins (Teacher/TA/Designer)
     given do |user|
@@ -2148,7 +1734,6 @@ class Course < ApplicationRecord
       read_as_member
       manage
       update
-      read_outcomes
       view_unpublished_items
       view_feature_flags
       read_rubrics
@@ -2181,21 +1766,21 @@ class Course < ApplicationRecord
 
     # Student view student
     given { |user| user&.fake_student? && current_enrollments.for_user(user).exists? }
-    can %i[read participate_as_student read_grades read_outcomes read_as_member]
+    can %i[read participate_as_student read_grades read_as_member]
 
     # Prior users
     given do |user|
       (available? || completed?) && user &&
         fetch_on_enrollments("has_completed_enrollment", user) { enrollments.for_user(user).completed_by_date.exists? }
     end
-    can :read, :read_outcomes, :read_as_member
+    can :read, :read_as_member
 
     # Admin (Teacher/TA/Designer) of a concluded course
     given do |user|
       !deleted? && user &&
         fetch_on_enrollments("has_completed_admin_enrollment", user) { enrollments.for_user(user).of_admin_type.completed_by_date.exists? }
     end
-    can %i[read read_as_admin use_student_view read_outcomes view_unpublished_items read_rubrics read_as_member]
+    can %i[read read_as_admin use_student_view view_unpublished_items read_rubrics read_as_member]
 
     # overrideable permissions for concluded users
     RoleOverride.concluded_permission_types.each do |permission, details|
@@ -2222,10 +1807,10 @@ class Course < ApplicationRecord
       (available? || completed?) && user &&
         fetch_on_enrollments("has_completed_student_enrollment", user) do
           enrollments.for_user(user).completed_by_date
-                     .where("enrollments.type = ? OR (enrollments.type = ? AND enrollments.associated_user_id IS NOT NULL)", "StudentEnrollment", "ObserverEnrollment").exists?
+                     .where(type: "StudentEnrollment").exists?
         end
     end
-    can :read, :read_grades, :read_outcomes, :read_as_member
+    can :read, :read_grades, :read_as_member
 
     # Admin
     given { |user| account_membership_allows(user) }
@@ -2256,7 +1841,7 @@ class Course < ApplicationRecord
     can :delete
 
     given { |user| account_membership_allows(user, :read_course_content) }
-    can %i[read read_outcomes read_as_member]
+    can %i[read read_as_member]
 
     # Admins with read_roster can see prior enrollments (can't just check read_roster directly,
     # because students can't see prior enrollments)
@@ -2507,280 +2092,6 @@ class Course < ApplicationRecord
     end
   end
 
-  def grade_publishing_status_translation(status, message)
-    status = "unpublished" if status.blank?
-
-    if message.present?
-      case status
-      when "error"
-        t("Error: %{message}", message:)
-      when "unpublished"
-        t("Not Synced: %{message}", message:)
-      when "pending"
-        t("Pending: %{message}", message:)
-      when "publishing"
-        t("Syncing: %{message}", message:)
-      when "published"
-        t("Synced: %{message}", message:)
-      when "unpublishable"
-        t("Unsyncable: %{message}", message:)
-      else
-        t("Unknown status, %{status}: %{message}", message:, status:)
-      end
-    else
-      case status
-      when "error"
-        t("Error")
-      when "unpublished"
-        t("Not Synced")
-      when "pending"
-        t("Pending")
-      when "publishing"
-        t("Syncing")
-      when "published"
-        t("Synced")
-      when "unpublishable"
-        t("Unsyncable")
-      else
-        t("Unknown status, %{status}", status:)
-      end
-    end
-  end
-
-  def grade_publishing_statuses
-    found_statuses = [].to_set
-    enrollments = student_enrollments.not_fake.group_by do |e|
-      found_statuses.add e.grade_publishing_status
-      grade_publishing_status_translation(e.grade_publishing_status, e.grade_publishing_message)
-    end
-    overall_status = "error"
-    overall_status = "unpublished" if found_statuses.empty?
-    overall_status = %w[error unpublished pending publishing published unpublishable].detect { |s| found_statuses.include?(s) } || overall_status
-    [enrollments, overall_status]
-  end
-
-  def should_kick_off_grade_publishing_timeout?
-    settings = Canvas::Plugin.find!("grade_export").settings
-    settings[:success_timeout].to_i > 0 && Canvas::Plugin.value_to_boolean(settings[:wait_for_success])
-  end
-
-  def self.valid_grade_export_types
-    @valid_grade_export_types ||= {
-      "instructure_csv" => {
-        name: t("grade_export_types.instructure_csv", "Instructure formatted CSV"),
-        callback: lambda do |course, enrollments, publishing_user, publishing_pseudonym|
-                    grade_export_settings = Canvas::Plugin.find!("grade_export").settings || {}
-                    include_final_grade_overrides = Canvas::Plugin.value_to_boolean(
-                      grade_export_settings[:include_final_grade_overrides]
-                    )
-                    include_final_grade_overrides &= course.allow_final_grade_override?
-
-                    course.generate_grade_publishing_csv_output(
-                      enrollments,
-                      publishing_user,
-                      publishing_pseudonym,
-                      include_final_grade_overrides:
-                    )
-                  end,
-        requires_grading_standard: false,
-        requires_publishing_pseudonym: false
-      }
-    }
-  end
-
-  def allows_grade_publishing_by(user)
-    return false unless Canvas::Plugin.find!("grade_export").enabled?
-
-    settings = Canvas::Plugin.find!("grade_export").settings
-    format_settings = Course.valid_grade_export_types[settings[:format_type]]
-    return false unless format_settings
-    return false if SisPseudonym.for(user, self).nil? && format_settings[:requires_publishing_pseudonym]
-
-    true
-  end
-
-  def publish_final_grades(publishing_user, user_ids_to_publish = nil)
-    # we want to set all the publishing statuses to 'pending' immediately,
-    # and then as a delayed job, actually go publish them.
-
-    raise "final grade publishing disabled" unless Canvas::Plugin.find!("grade_export").enabled?
-
-    settings = Canvas::Plugin.find!("grade_export").settings
-
-    last_publish_attempt_at = Time.now.utc
-    scope = student_enrollments.not_fake
-    scope = scope.where(user_id: user_ids_to_publish) if user_ids_to_publish
-    scope.update_all(grade_publishing_status: "pending",
-                     grade_publishing_message: nil,
-                     last_publish_attempt_at:)
-
-    delay_if_production(n_strand: ["send_final_grades_to_endpoint", global_root_account_id])
-      .send_final_grades_to_endpoint(publishing_user, user_ids_to_publish)
-    delay(run_at: last_publish_attempt_at + settings[:success_timeout].to_i.seconds).expire_pending_grade_publishing_statuses(last_publish_attempt_at) if should_kick_off_grade_publishing_timeout?
-  end
-
-  def send_final_grades_to_endpoint(publishing_user, user_ids_to_publish = nil)
-    # actual grade publishing logic is here, but you probably want
-    # 'publish_final_grades'
-
-    recompute_student_scores_without_send_later(user_ids_to_publish)
-    enrollments = student_enrollments.not_fake.eager_load(:user).preload(:course_section).order_by_sortable_name
-    enrollments = enrollments.where(user_id: user_ids_to_publish) if user_ids_to_publish
-
-    errors = []
-    posts_to_make = []
-    posted_enrollment_ids = []
-    all_enrollment_ids = enrollments.map(&:id)
-
-    begin
-      raise "final grade publishing disabled" unless Canvas::Plugin.find!("grade_export").enabled?
-
-      settings = Canvas::Plugin.find!("grade_export").settings
-      raise "endpoint undefined" if settings[:publish_endpoint].blank?
-
-      format_settings = Course.valid_grade_export_types[settings[:format_type]]
-      raise "unknown format type: #{settings[:format_type]}" unless format_settings
-      raise "grade publishing requires a grading standard" if !grading_standard_enabled? && format_settings[:requires_grading_standard]
-
-      publishing_pseudonym = SisPseudonym.for(publishing_user, self)
-      raise "publishing disallowed for this publishing user" if publishing_pseudonym.nil? && format_settings[:requires_publishing_pseudonym]
-
-      callback = Course.valid_grade_export_types[settings[:format_type]][:callback]
-      posts_to_make = callback.call(self, enrollments, publishing_user, publishing_pseudonym)
-    rescue => e
-      Enrollment.where(id: all_enrollment_ids).update_all(grade_publishing_status: "error", grade_publishing_message: e.to_s)
-      raise e
-    end
-
-    default_timeout = Setting.get("send_final_grades_to_endpoint_timelimit", 15.seconds.to_s).to_f
-
-    timeout_options = { raise_on_timeout: true, fallback_timeout_length: default_timeout }
-
-    posts_to_make.each do |enrollment_ids, res, mime_type, headers = {}|
-      posted_enrollment_ids += enrollment_ids
-      if res
-        Canvas.timeout_protection("send_final_grades_to_endpoint:#{global_root_account_id}", timeout_options) do
-          SSLCommon.post_data(settings[:publish_endpoint], res, mime_type, headers)
-        end
-      end
-      Enrollment.where(id: enrollment_ids).update_all(grade_publishing_status: (should_kick_off_grade_publishing_timeout? ? "publishing" : "published"), grade_publishing_message: nil)
-    rescue => e
-      errors << e
-      Enrollment.where(id: enrollment_ids).update_all(grade_publishing_status: "error", grade_publishing_message: e.to_s)
-    end
-
-    Enrollment.where(id: (all_enrollment_ids.to_set - posted_enrollment_ids.to_set).to_a).update_all(grade_publishing_status: "unpublishable", grade_publishing_message: nil)
-
-    raise errors[0] unless errors.empty?
-  end
-
-  def generate_grade_publishing_csv_output(enrollments, publishing_user, publishing_pseudonym, include_final_grade_overrides: false)
-    ActiveRecord::Associations.preload(enrollments, { user: :pseudonyms })
-    custom_gradebook_statuses_enabled = Account.site_admin.feature_enabled?(:custom_gradebook_statuses) && include_final_grade_overrides
-
-    enrollment_ids = []
-
-    res = CSV.generate do |csv|
-      column_names = %w[
-        publisher_id
-        publisher_sis_id
-        course_id
-        course_sis_id
-        section_id
-        section_sis_id
-        student_id
-        student_sis_id
-        enrollment_id
-        enrollment_status
-        score
-      ]
-      column_names << "grade" if grading_standard_enabled?
-      column_names << "custom_grade_status" if custom_gradebook_statuses_enabled
-      csv << column_names
-
-      if include_final_grade_overrides
-        custom_grade_status_map = custom_grade_statuses.pluck(:id, :name).to_h
-      end
-
-      enrollments.each do |enrollment|
-        next if include_final_grade_overrides && !enrollment.effective_final_score
-        next if !include_final_grade_overrides && !enrollment.computed_final_score
-
-        enrollment_ids << enrollment.id
-
-        if include_final_grade_overrides
-          grade = enrollment.effective_final_grade
-          score = enrollment.effective_final_score
-
-          if custom_gradebook_statuses_enabled
-            custom_grade_status_id = enrollment.effective_final_grade_custom_status_id
-            custom_grade_status_name = custom_grade_status_map[custom_grade_status_id]
-          end
-        else
-          grade = enrollment.computed_final_grade
-          score = enrollment.computed_final_score
-        end
-
-        sis_pseudonyms =
-          SisPseudonym.for(enrollment.user, root_account, include_all_pseudonyms: true)
-        pseudonym_sis_ids = sis_pseudonyms ? sis_pseudonyms.map(&:sis_user_id) : [nil]
-
-        pseudonym_sis_ids.each do |pseudonym_sis_id|
-          row = [
-            publishing_user.try(:id),
-            publishing_pseudonym.try(:sis_user_id),
-            enrollment.course.id,
-            enrollment.course.sis_source_id,
-            enrollment.course_section.id,
-            enrollment.course_section.sis_source_id,
-            enrollment.user.id,
-            pseudonym_sis_id,
-            enrollment.id,
-            enrollment.workflow_state,
-            score
-          ]
-          row << grade if grading_standard_enabled?
-          row << custom_grade_status_name if custom_gradebook_statuses_enabled
-          csv << row
-        end
-      end
-    end
-
-    if enrollment_ids.any?
-      [[enrollment_ids, res, "text/csv"]]
-    else
-      []
-    end
-  end
-
-  def expire_pending_grade_publishing_statuses(last_publish_attempt_at)
-    student_enrollments.not_fake.where(grade_publishing_status: ["pending", "publishing"],
-                                       last_publish_attempt_at:)
-                       .update_all(grade_publishing_status: "error", grade_publishing_message: "Timed out.")
-  end
-
-  def run_bulk_assign_enrollment_paces_delayed_job(enrollment_ids, pace_create_params)
-    progress = Progress.create!(context: self, tag: "bulk_assign_paces")
-    progress.process_job(self,
-                         :bulk_assign_enrollment_paces,
-                         { priority: Delayed::HIGH_PRIORITY },
-                         enrollment_ids,
-                         pace_create_params.to_h)
-  end
-
-  def bulk_assign_enrollment_paces(_, enrollment_ids, pace_create_params)
-    Enrollment.where(id: enrollment_ids).find_each do |enrollment|
-      pace_create_params[:user_id] = enrollment.user_id
-      pace_create_params[:workflow_state] = "active"
-      pace_create_params[:course_id] = enrollment.course_id
-      pace = enrollment.course_paces.new(pace_create_params)
-
-      if pace.save
-        pace.create_publish_progress(run_at: Time.zone.now)
-      end
-    end
-  end
-
   def gradebook_to_csv_in_background(filename, user, options = {})
     progress = progresses.build(tag: "gradebook_to_csv", user:)
     progress.save!
@@ -2817,21 +2128,6 @@ class Course < ApplicationRecord
     attachment.save!
   end
 
-  def create_or_update_quiz_migration_alert(user_id, migration)
-    quiz_migration_alert = quiz_migration_alerts.find_by(user_id:)
-
-    if quiz_migration_alert.nil?
-      new_quiz_migration_alert = quiz_migration_alerts.build(user_id:, migration:)
-      new_quiz_migration_alert.save
-    elsif quiz_migration_alert && quiz_migration_alert.migration != migration
-      quiz_migration_alert.update(migration:)
-    end
-  end
-
-  def quiz_migration_alert_for_user(user_id)
-    quiz_migration_alerts.find_by(user_id:)
-  end
-
   # included to make it easier to work with api, which returns
   # sis_source_id as sis_course_id.
   alias_attribute :sis_course_id, :sis_source_id
@@ -2850,10 +2146,6 @@ class Course < ApplicationRecord
     grading_standard_or_default.score_to_grade(score)
   end
 
-  def active_course_level_observers
-    participating_observers.observing_full_course(id)
-  end
-
   def participants(opts = {})
     participants = []
     by_date = opts[:by_date]
@@ -2867,11 +2159,6 @@ class Course < ApplicationRecord
                           end
 
     participants += applicable_students
-
-    if opts[:include_observers]
-      participants += User.observing_students_in_course(applicable_students.map(&:id), id)
-      participants += User.observing_full_course(id)
-    end
 
     participants.uniq
   end
@@ -2894,19 +2181,16 @@ class Course < ApplicationRecord
   end
 
   def enroll_user(user, type = "StudentEnrollment", opts = {})
+    raise ArgumentError, "Invalid enrollment type" unless Enrollment.typed_enrollment(type)
+
     enrollment_state = opts[:enrollment_state]
-    if (type == "ObserverEnrollment" || opts[:temporary_enrollment_source_user_id]) && user.registered?
-      enrollment_state ||= "active"
-    end
     section = opts[:section]
     limit_privileges_to_course_section = opts[:limit_privileges_to_course_section] || false
-    associated_user_id = opts[:associated_user_id]
 
     role = opts[:role] || shard.activate { Enrollment.get_built_in_role_for_type(type, root_account_id: self.root_account_id) }
 
     start_at = opts[:start_at]
     end_at = opts[:end_at]
-    self_enrolled = opts[:self_enrolled]
     section ||= default_section
     enrollment_state ||= available? ? "invited" : "creation_pending"
     if type.include?("TeacherEnrollment") || type.include?("TaEnrollment") || type.include?("DesignerEnrollment")
@@ -2916,14 +2200,8 @@ class Course < ApplicationRecord
     end
 
     Course.unique_constraint_retry do
-      course_scope = all_enrollments.where(user_id: user, type:, role_id: role, associated_user_id:)
-      section_scope = section.all_enrollments.where(user_id: user, type:, role_id: role, associated_user_id:)
-
-      if root_account.feature_enabled?(:temporary_enrollments) && opts[:temporary_enrollment_source_user_id] &&
-         opts[:temporary_enrollment_pairing_id]
-        source_user_id = opts[:temporary_enrollment_source_user_id]
-        pairing_id = opts[:temporary_enrollment_pairing_id]
-      end
+      course_scope = all_enrollments.where(user_id: user, type:, role_id: role)
+      section_scope = section.all_enrollments.where(user_id: user, type:, role_id: role)
 
       # Try to find an existing enrollment for this user/role in the target section.
       # If not found AND allow_multiple_enrollments is NOT set, fall back to any enrollment in this course.
@@ -2936,7 +2214,6 @@ class Course < ApplicationRecord
       if e && (!e.active? || opts[:force_update])
         e.already_enrolled = true
         e.course_id = id if e.course_id != id # in case we found it via section_scope
-        e.sis_batch_id = nil if e.workflow_state == "deleted" # clear sis_batch_id so it can be reimported
 
         desired_workflow_state = e.is_a?(StudentViewEnrollment) ? "active" : enrollment_state
         needs_state_change = e.completed? || e.rejected? || e.deleted? || e.workflow_state != desired_workflow_state
@@ -2964,11 +2241,7 @@ class Course < ApplicationRecord
           limit_privileges_to_course_section:
         )
       end
-      e.associated_user_id = associated_user_id
-      e.temporary_enrollment_source_user_id = source_user_id
-      e.temporary_enrollment_pairing_id = pairing_id
       e.role = role
-      e.self_enrolled = self_enrolled
       e.start_at = start_at
       e.end_at = end_at
       e.sis_pseudonym_id = opts[:sis_pseudonym_id]
@@ -2983,7 +2256,6 @@ class Course < ApplicationRecord
       e.user = user
       claim if created? && e && e.admin?
       unless opts[:skip_touch_user]
-        e.associated_user.try(:touch)
         user.touch
       end
       user.reload
@@ -2993,16 +2265,6 @@ class Course < ApplicationRecord
 
   def enroll_student(user, opts = {})
     enroll_user(user, "StudentEnrollment", opts)
-  end
-
-  def self_enroll_student(user, opts = {})
-    enrollment = enroll_student(user, opts.merge(self_enrolled: true))
-    enrollment.accept(force: true)
-    unless opts[:skip_pseudonym]
-      new_pseudonym = user.find_or_initialize_pseudonym_for_account(root_account)
-      new_pseudonym.save if new_pseudonym&.changed?
-    end
-    enrollment
   end
 
   def enroll_ta(user, opts = {})
@@ -3017,8 +2279,7 @@ class Course < ApplicationRecord
     enroll_user(user, "TeacherEnrollment", opts)
   end
 
-  def resubmission_for(asset)
-    asset.ignores.where(purpose: "grading", permanent: false).delete_all
+  def resubmission_for
     instructors.clear_cache_keys(:todo_list)
   end
 
@@ -3098,47 +2359,6 @@ class Course < ApplicationRecord
     User.file_structure_for(self, user)
   end
 
-  delegate :turnitin_settings, to: :account
-
-  def turnitin_pledge
-    account.closest_turnitin_pledge
-  end
-
-  def turnitin_originality
-    account.closest_turnitin_originality
-  end
-
-  def all_turnitin_comments
-    comments = account.closest_turnitin_comments || ""
-    if turnitin_comments.present?
-      comments += "\n\n" if comments.present?
-      comments += turnitin_comments
-    end
-    extend TextHelper
-
-    format_message(comments).first
-  end
-
-  def turnitin_enabled?
-    !!turnitin_settings
-  end
-
-  def vericite_enabled?
-    Canvas::Plugin.find(:vericite).try(:enabled?)
-  end
-
-  def vericite_pledge
-    if vericite_enabled?
-      Canvas::Plugin.find(:vericite).settings[:pledge]
-    end
-  end
-
-  def vericite_comments
-    if vericite_enabled?
-      Canvas::Plugin.find(:vericite).settings[:comments]
-    end
-  end
-
   def bool_res(val)
     Canvas::Plugin.value_to_boolean(val)
   end
@@ -3166,43 +2386,21 @@ class Course < ApplicationRecord
   def self.clonable_attributes
     %i[group_weighting_scheme
        grading_standard_id
-       is_public
-       is_public_to_auth_users
-       public_syllabus
-       public_syllabus_to_auth
-       files_visibility
        allow_student_wiki_edits
-       show_public_context_messages
        syllabus_body
        syllabus_course_summary
-       allow_student_forum_attachments
-       lock_all_announcements
        default_wiki_editing_roles
-       allow_student_organized_groups
        default_view
        show_total_grade_as_points
        allow_final_grade_override
-       open_enrollment
        filter_speed_grader_by_student_group
        storage_quota
        tab_configuration
        allow_wiki_comments
-       turnitin_comments
-       self_enrollment
        license
-       indexed
        locale
        hide_final_grade
        hide_distribution_graphs
-       allow_student_anonymous_discussion_topics
-       allow_student_discussion_topics
-       allow_student_discussion_editing
-       lock_all_announcements
-       allow_student_discussion_reporting
-       organize_epub_by_content_type
-       show_announcements_on_home_page
-       home_page_announcement_limit
-       enable_offline_web_export
        usage_rights_required
        restrict_student_future_view
        restrict_student_past_view
@@ -3211,15 +2409,9 @@ class Course < ApplicationRecord
        course_color
        alt_name
        restrict_quantitative_data
-       horizon_course
-       career_learning_library_only
-       conditional_release
+
        default_due_time
        content_library]
-  end
-
-  def student_reporting?
-    !!allow_student_discussion_reporting
   end
 
   def set_course_dates_if_blank(shift_options)
@@ -3237,7 +2429,6 @@ class Course < ApplicationRecord
 
   def all_dates
     [
-      calendar_events.active.pluck(:start_at, :end_at),
       assignments.active.pluck(:due_at),
       context_modules.not_deleted.pluck(:unlock_at),
       quizzes.active.pluck(:due_at),
@@ -3282,27 +2473,13 @@ class Course < ApplicationRecord
       enrollment_rows = all_enrollments
                         .where(user:)
                         .where.not(workflow_state: workflow_not)
-                        .preload(:enrollment_state)
+                        .pluck(:course_section_id, :limit_privileges_to_course_section, :type, :workflow_state)
 
-      enrollment_rows = enrollment_rows.filter do |e|
-        # only keep temporary enrollments if they are active, and keep all permanent enrollments
-        e.temporary_enrollment? ? e.enrollment_state.active? : true
-      end
-
-      enrollment_rows = enrollment_rows.pluck(
-        :course_section_id,
-        :limit_privileges_to_course_section,
-        :type,
-        :associated_user_id,
-        :workflow_state
-      )
-
-      enrollment_rows.map do |section_id, limit_privileges, type, associated_user_id, workflow_state|
+      enrollment_rows.map do |section_id, limit_privileges, type, workflow_state|
         {
           course_section_id: section_id,
           limit_privileges_to_course_section: limit_privileges,
           type:,
-          associated_user_id:,
           admin: ADMIN_TYPES.include?(type),
           workflow_state:
         }
@@ -3358,8 +2535,6 @@ class Course < ApplicationRecord
       # don't really include concluded unless user is able to view them
       scope = scope.where("enrollments.workflow_state <> 'completed'")
     end
-    # See also MessageableUser::Calculator (same logic used to get
-    # users across multiple courses) (should refactor)
     case visibility_level
     when :full, :limited
       scope
@@ -3368,8 +2543,7 @@ class Course < ApplicationRecord
                   visibilities.pluck(:course_section_id),
                   false)
     when :restricted
-      user_ids = visibilities.filter_map { |s| s[:associated_user_id] }
-      scope.where(enrollments: { user_id: (user_ids + [user&.id]).compact })
+      scope.where(enrollments: { user_id: [user&.id].compact })
     else
       scope.none
     end
@@ -3411,11 +2585,10 @@ class Course < ApplicationRecord
       scope = scope.where.not(enrollments: { workflow_state: exclude_enrollment_state })
     end
     scope = scope.where(enrollments: { course_section_id: section_ids }) if section_ids.present?
-    # See also MessageableUsers (same logic used to get users across multiple courses) (should refactor)
     case visibility
     when :full then scope
     when :sections then scope.where(enrollments: { course_section_id: visibilities.pluck(:course_section_id) })
-    when :restricted then scope.where(enrollments: { user_id: (visibilities.filter_map { |s| s[:associated_user_id] } + [user]) })
+    when :restricted then scope.where(enrollments: { user_id: user })
     when :limited then scope.where(enrollments: { type: %w[StudentEnrollment TeacherEnrollment TaEnrollment StudentViewEnrollment] })
     when :sections_limited then scope.where(enrollments: { course_section_id: visibilities.pluck(:course_section_id) })
                                      .where(enrollments: { type: %w[StudentEnrollment TeacherEnrollment TaEnrollment StudentViewEnrollment] })
@@ -3427,7 +2600,7 @@ class Course < ApplicationRecord
   def course_section_visibility(user, opts = {})
     visibilities = section_visibilities_for(user, opts)
     visibility = enrollment_visibility_level_for(user, visibilities, check_full: false)
-    enrollment_types = %w[StudentEnrollment StudentViewEnrollment ObserverEnrollment]
+    enrollment_types = %w[StudentEnrollment StudentViewEnrollment]
     if [:restricted, :sections].include?(visibility) || (
         visibilities.any? && visibilities.all? { |v| enrollment_types.include? v[:type] }
       )
@@ -3455,16 +2628,11 @@ class Course < ApplicationRecord
   # so don't bother with an extra permission check to see if they have :full. Just return :limited.
   def enrollment_visibility_level_for(user,
                                       visibilities = section_visibilities_for(user),
-                                      require_message_permission: false,
                                       check_full: true)
-    return :restricted if require_message_permission && !grants_right?(user, :send_messages)
-
-    has_read_roster = grants_right?(user, :read_roster) unless require_message_permission
+    has_read_roster = grants_right?(user, :read_roster)
 
     visibility_limited_to_section = visibilities.present? && visibility_limited_to_course_sections?(user, visibilities)
-    if require_message_permission
-      has_admin = true
-    elsif visibility_limited_to_section || check_full || !has_read_roster
+    if visibility_limited_to_section || check_full || !has_read_roster
       has_admin = grants_any_right?(user,
                                     :read_as_admin,
                                     :view_all_grades,
@@ -3473,7 +2641,6 @@ class Course < ApplicationRecord
                                     :allow_course_admin_actions)
     end
 
-    # e.g. observer, can only see admins in the course
     return :restricted unless has_read_roster || has_admin
 
     if visibility_limited_to_section
@@ -3517,28 +2684,15 @@ class Course < ApplicationRecord
   TAB_GRADES = 5
   TAB_PEOPLE = 6
   TAB_GROUPS = 7
-  TAB_DISCUSSIONS = 8
   TAB_MODULES = 10
   TAB_FILES = 11
-  TAB_CONFERENCES = 12
   TAB_SETTINGS = 13
-  TAB_ANNOUNCEMENTS = 14
-  TAB_OUTCOMES = 15
-  TAB_COLLABORATIONS = 16
-  TAB_COLLABORATIONS_NEW = 17
   TAB_RUBRICS = 18
   TAB_SCHEDULE = 19
-  TAB_COURSE_PACES = 20
-  TAB_SEARCH = 21
   TAB_ACCESSIBILITY = 22
-  TAB_ITEM_BANKS = 23
-  TAB_YOUTUBE_MIGRATION = 24
-  TAB_AI_EXPERIENCES = 25
-  TAB_NOTEBOOK = 26
 
-  CANVAS_K6_TAB_IDS = [TAB_HOME, TAB_ANNOUNCEMENTS, TAB_GRADES, TAB_MODULES].freeze
+  CANVAS_K6_TAB_IDS = [TAB_HOME, TAB_GRADES, TAB_MODULES].freeze
   COURSE_SUBJECT_TAB_IDS = [TAB_HOME, TAB_SCHEDULE, TAB_MODULES, TAB_GRADES, TAB_GROUPS].freeze
-  HORIZON_HIDDEN_TABS = [TAB_HOME, TAB_RUBRICS, TAB_OUTCOMES, TAB_COLLABORATIONS, TAB_COLLABORATIONS_NEW, TAB_DISCUSSIONS].freeze
 
   def self.default_tabs
     [{
@@ -3548,25 +2702,11 @@ class Course < ApplicationRecord
       href: :course_path
     },
      {
-       id: TAB_ANNOUNCEMENTS,
-       label: t("#tabs.announcements", "Announcements"),
-       css_class: "announcements",
-       href: :course_announcements_path,
-       icon: "icon-announcement"
-     },
-     {
        id: TAB_ASSIGNMENTS,
        label: t("#tabs.assignments", "Assignments"),
        css_class: "assignments",
        href: :course_assignments_path,
        icon: "icon-assignment"
-     },
-     {
-       id: TAB_DISCUSSIONS,
-       label: t("#tabs.discussions", "Discussions"),
-       css_class: "discussions",
-       href: :course_discussion_topics_path,
-       icon: "icon-discussion"
      },
      {
        id: TAB_GRADES,
@@ -3600,12 +2740,6 @@ class Course < ApplicationRecord
        href: :syllabus_course_assignments_path
      },
      {
-       id: TAB_OUTCOMES,
-       label: t("#tabs.outcomes", "Outcomes"),
-       css_class: "outcomes",
-       href: :course_outcomes_path
-     },
-     {
        id: TAB_RUBRICS,
        label: t("#tabs.rubrics", "Rubrics"),
        css_class: "rubrics",
@@ -3625,24 +2759,6 @@ class Course < ApplicationRecord
        href: :course_context_modules_path
      },
      {
-       id: TAB_CONFERENCES,
-       label: WebConference.conference_tab_name,
-       css_class: "conferences",
-       href: :course_conferences_path
-     },
-     {
-       id: TAB_COLLABORATIONS,
-       label: t("#tabs.collaborations", "Collaborations"),
-       css_class: "collaborations",
-       href: :course_collaborations_path
-     },
-     {
-       id: TAB_COLLABORATIONS_NEW,
-       label: t("#tabs.collaborations", "Collaborations"),
-       css_class: "collaborations",
-       href: :course_lti_collaborations_path
-     },
-     {
        id: TAB_SETTINGS,
        label: t("#tabs.settings", "Settings"),
        css_class: "settings",
@@ -3652,10 +2768,9 @@ class Course < ApplicationRecord
 
   def self.default_homeroom_tabs
     default_tabs = Course.default_tabs
-    homeroom_tabs = [default_tabs.find { |tab| tab[:id] == TAB_ANNOUNCEMENTS }]
     syllabus_tab = default_tabs.find { |tab| tab[:id] == TAB_SYLLABUS }
     syllabus_tab[:label] = t("Important Info")
-    homeroom_tabs << syllabus_tab
+    homeroom_tabs = [syllabus_tab]
     homeroom_tabs << default_tabs.find { |tab| tab[:id] == TAB_PEOPLE }
     homeroom_tabs << default_tabs.find { |tab| tab[:id] == TAB_FILES }
     homeroom_tabs << default_tabs.find { |tab| tab[:id] == TAB_SETTINGS }
@@ -3681,14 +2796,6 @@ class Course < ApplicationRecord
     course_tabs.sort_by { |tab| COURSE_SUBJECT_TAB_IDS.index tab[:id] }
   end
 
-  def self.horizon_course_nav_tabs
-    tabs = Course.default_tabs.reject do |tab|
-      HORIZON_HIDDEN_TABS.include?(tab[:id])
-    end
-    tabs.find { |tab| tab[:id] == TAB_SYLLABUS }[:label] = t("Overview")
-    tabs
-  end
-
   def self.elementary_course_nav_tabs
     tabs = Course.default_tabs.reject { |tab| tab[:id] == TAB_HOME }
     tabs.find { |tab| tab[:id] == TAB_SYLLABUS }[:label] = t("Important Info")
@@ -3702,12 +2809,6 @@ class Course < ApplicationRecord
   def tab_hidden?(id)
     tab = tab_configuration.find { |t| t[:id] == id }
     tab && tab[:hidden]
-  end
-
-  def external_tool_tabs(opts, user)
-    tools = Lti::ContextToolFinder.new(self, type: :course_navigation)
-                                  .all_tools_scope_union.to_unsorted_array.select { |t| t.permission_given?(:course_navigation, user, self) && t.feature_flag_enabled?(self) }
-    Lti::ExternalToolTab.new(self, :course_navigation, tools, opts[:language]).tabs
   end
 
   def tabs_available(user = nil, opts = {})
@@ -3727,30 +2828,9 @@ class Course < ApplicationRecord
                      Course.course_subject_tabs
                    elsif elementary_subject_course?
                      Course.elementary_course_nav_tabs
-                   elsif horizon_course?
-                     Course.horizon_course_nav_tabs
                    else
                      Course.default_tabs
                    end
-
-    if SmartSearch.smart_search_available?(self)
-      default_tabs.insert(1,
-                          {
-                            id: TAB_SEARCH,
-                            label: t("IgniteAI Search"),
-                            css_class: "search",
-                            href: :course_search_path
-                          })
-    end
-
-    if enable_course_paces && grants_any_right?(user, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
-      default_tabs.insert(default_tabs.index { |t| t[:id] == TAB_MODULES } + 1, {
-                            id: TAB_COURSE_PACES,
-                            label: t("#tabs.course_paces", "Course Pacing"),
-                            css_class: "course_paces",
-                            href: :course_course_pacing_path
-                          })
-    end
 
     if a11y_checker_enabled? && grants_any_right?(user, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
       default_tabs.push({
@@ -3759,37 +2839,6 @@ class Course < ApplicationRecord
                           css_class: "accessibility",
                           href: :course_accessibility_index_path
                         })
-    end
-
-    # Add AI Experiences tab before Settings if feature flag is enabled
-    # Tab is visible to all users, but functionality differs based on permissions
-    # Teachers can create/edit/delete, students can only view published experiences
-    if feature_enabled?(:ai_experiences)
-      settings_index = default_tabs.index { |t| t[:id] == TAB_SETTINGS }
-      settings_index ||= default_tabs.length
-      default_tabs.insert(settings_index, {
-                            id: TAB_AI_EXPERIENCES,
-                            label: t("#tabs.ai_experiences", "AI Experiences"),
-                            css_class: "ai_experiences",
-                            href: :course_ai_experiences_path
-                          })
-    end
-
-    if account.feature_enabled?(:notebook)
-      default_tabs << {
-        id: TAB_NOTEBOOK,
-        label: t("#tabs.notebook", "Notebook"),
-        css_class: "notebook",
-        href: :course_notebook_path,
-        visibility: "members"
-      }
-    end
-
-    # Remove already cached tabs for Horizon courses
-    if horizon_course?
-      default_tabs.delete_if do |tab|
-        HORIZON_HIDDEN_TABS.include?(tab[:id])
-      end
     end
 
     opts[:include_external] = false if elementary_homeroom_course?
@@ -3801,17 +2850,7 @@ class Course < ApplicationRecord
       tabs = start_from_tab_config ? tab_configuration.compact : []
       home_tab = default_tabs.find { |t| t[:id] == TAB_HOME }
       settings_tab = default_tabs.find { |t| t[:id] == TAB_SETTINGS }
-      external_tool_tabs = if opts[:include_external]
-                             external_tool_tabs(opts, user) +
-                               Lti::MessageHandler.lti_apps_tabs(self, [Lti::ResourcePlacement::COURSE_NAVIGATION], opts)
-                           else
-                             []
-                           end
-      item_banks_tab = Lti::ResourcePlacement.update_tabs_and_return_item_banks_tab(external_tool_tabs)
-      external_tabs = external_tool_tabs
-      if opts[:include_external] && root_account.feature_enabled?(:nav_menu_links)
-        external_tabs += NavMenuLinkTabs.course_tabs(self)
-      end
+      external_tabs = opts[:include_external] && root_account.feature_enabled?(:nav_menu_links) ? NavMenuLinkTabs.course_tabs(self) : []
 
       tabs = tabs.map do |tab|
         default_tab = default_tabs.find { |t| t[:id] == tab[:id] } ||
@@ -3839,49 +2878,15 @@ class Course < ApplicationRecord
         tabs.insert(1, default_tabs.delete(schedule_tab)) if schedule_tab && !tabs.empty?
       end
 
-      # since TAB_SEARCH is added dynamically, we don't need an extra smart search check
-      smart_search_tab = default_tabs.detect { |t| t[:id] == TAB_SEARCH }
-      tabs.insert(1, default_tabs.delete(smart_search_tab)) if smart_search_tab && !tabs.empty?
-
-      # since TAB_AI_EXPERIENCES is added dynamically, insert it before Settings if not already configured
-      # If it was configured by the user, it will have been removed from default_tabs by the mapping above
-      ai_experiences_tab = default_tabs.detect { |t| t[:id] == TAB_AI_EXPERIENCES }
-      if ai_experiences_tab && !tabs.empty?
-        settings_index = tabs.index { |t| t[:id] == TAB_SETTINGS }
-        settings_index ||= tabs.length
-        tabs.insert(settings_index, default_tabs.delete(ai_experiences_tab))
-      end
-
       tabs += default_tabs
       tabs += external_tabs
 
-      is_ams = root_account.feature_enabled?(:ams_root_account_integration) &&
-               feature_enabled?(:ams_course_integration)
-
-      item_bank_href_override = if is_ams
-                                  :course_item_banks_path
-                                elsif feature_enabled?(:new_quizzes_native_experience)
-                                  :course_new_quizzes_banks_path
-                                else
-                                  nil
-                                end
-
-      if item_bank_href_override
-        item_banks_tab = NewQuizzesHelper.override_item_banks_tab(
-          tabs:,
-          href: item_bank_href_override,
-          context: self,
-          css_class: is_ams ? "item_banks" : nil
-        ) || item_banks_tab
-      end
-
       tabs.delete_if { |t| t[:id] == TAB_SETTINGS }
       if course_subject_tabs
-        # Don't show Settings or AI Experiences, ensure that all
-        # external tool and nav menu links tools are at the bottom
+        # Don't show Settings, ensure that all
+        # nav menu links are at the bottom
         # (with the exception of Groups, which should stick to the
         # end unless it has been re-ordered)
-        tabs.delete_if { |t| t[:id] == TAB_AI_EXPERIENCES }
         ext_tabs = tabs.filter { |t| t[:external] }
         tabs -= ext_tabs
         groups_tab = tabs.pop if tabs.last&.dig(:id) == TAB_GROUPS && !opts[:for_reordering]
@@ -3919,11 +2924,7 @@ class Course < ApplicationRecord
         { id: TAB_FILES, relation: :files },
         { id: TAB_QUIZZES, relation: :quizzes },
         { id: TAB_ASSIGNMENTS, relation: :assignments },
-        { id: TAB_ANNOUNCEMENTS, relation: :announcements },
-        { id: TAB_OUTCOMES, relation: :outcomes },
-        { id: TAB_PAGES, relation: :pages, additional_check: -> { allow_student_wiki_edits } },
-        { id: TAB_CONFERENCES, relation: :conferences, additional_check: -> { check_for_permission.call(:create_conferences) } },
-        { id: TAB_DISCUSSIONS, relation: :discussions, additional_check: -> { allow_student_discussion_topics } }
+        { id: TAB_PAGES, relation: :pages, additional_check: -> { allow_student_wiki_edits } }
       ].select { |hidable_tab| tabs.any? { |t| t[:id] == hidable_tab[:id] } }
 
       if course_subject_tabs
@@ -3952,7 +2953,7 @@ class Course < ApplicationRecord
 
       # remove tabs that the user doesn't have access to
       unless opts[:for_reordering]
-        delete_unless.call([TAB_HOME, TAB_ANNOUNCEMENTS, TAB_PAGES, TAB_OUTCOMES, TAB_CONFERENCES, TAB_COLLABORATIONS, TAB_MODULES], :read, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
+        delete_unless.call([TAB_HOME, TAB_PAGES, TAB_MODULES], :read, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
 
         member_only_tabs = tabs.select { |t| t[:visibility] == "members" }
         tabs -= member_only_tabs if member_only_tabs.present? && !check_for_permission.call(:participate_as_student, :read_as_admin)
@@ -3975,33 +2976,13 @@ class Course < ApplicationRecord
           end
         end
 
-        hidden_external_tabs = tabs.select do |t|
-          # Hidden tools do not show for admins. Hidden Nav Menu Links are
-          # shown with "crossed-out eye" icon like other tabs.
-          t[:external] &&
-            !NavMenuLinkTabs.nav_menu_link_tab_id?(t[:id]) &&
-            (start_from_tab_config ? t[:hidden] : hidden_tab_ids.include?(t[:id]))
-        end
-        tabs -= hidden_external_tabs if hidden_external_tabs.present? && !(opts[:api] && check_for_permission.call(:read_as_admin))
-
         delete_unless.call([TAB_GRADES], :read_grades, :view_all_grades, :manage_grades)
         delete_unless.call([TAB_GROUPS], :read_roster)
 
         delete_unless.call([TAB_PEOPLE], :read_roster)
-        delete_unless.call([TAB_DISCUSSIONS], :read_forum, :post_to_forum, :create_forum, :moderate_forum)
-        delete_unless.call([TAB_NOTEBOOK], :participate_as_student)
         delete_unless.call([TAB_SETTINGS], :read_as_admin)
-        delete_unless.call([TAB_ANNOUNCEMENTS], :read_announcements)
         delete_unless.call([TAB_RUBRICS], :read_rubrics, :manage_rubrics)
         delete_unless.call([TAB_FILES], :read_files, *RoleOverride::GRANULAR_FILE_PERMISSIONS)
-
-        if item_banks_tab &&
-           !check_for_permission.call(*RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS)
-          tabs.reject! { |tab| tab[:id] == item_banks_tab[:id] }
-        end
-        # remove outcomes tab for logged-out users or non-students
-        outcome_tab = tabs.detect { |t| t[:id] == TAB_OUTCOMES }
-        tabs.delete(outcome_tab) if outcome_tab && (!user || !check_for_permission.call(*RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS, :participate_as_student, :read_as_admin))
 
         # remove hidden tabs from students
         additional_checks = {
@@ -4010,7 +2991,6 @@ class Course < ApplicationRecord
           TAB_QUIZZES => [*RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS, *RoleOverride::GRANULAR_MANAGE_ASSIGNMENT_PERMISSIONS],
           TAB_GRADES => [:view_all_grades, :manage_grades],
           TAB_FILES => RoleOverride::GRANULAR_FILE_PERMISSIONS,
-          TAB_DISCUSSIONS => [:moderate_forum],
           TAB_PEOPLE => RoleOverride::GRANULAR_MANAGE_USER_PERMISSIONS
         }
 
@@ -4022,18 +3002,6 @@ class Course < ApplicationRecord
             # can't do any of the additional things required
             (!additional_checks[t[:id]] || !check_for_permission.call(*additional_checks[t[:id]]))
         end
-      end
-
-      # Add YouTube migration tab before Settings if conditions are met
-      if feature_enabled?(:youtube_migration) && grants_any_right?(user, *RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS) && has_studio_integration?
-        settings_index = tabs.index { |t| t[:id] == TAB_SETTINGS }
-        settings_index ||= tabs.length
-        tabs.insert(settings_index, {
-                      id: TAB_YOUTUBE_MIGRATION,
-                      label: t("#tabs.youtube_migration", "YouTube Migration"),
-                      css_class: "youtube_migration",
-                      href: :course_youtube_migration_path
-                    })
       end
 
       tabs
@@ -4115,26 +3083,14 @@ class Course < ApplicationRecord
   add_setting :hide_sections_on_course_users_page, boolean: true, default: false
   add_setting :hide_distribution_graphs, boolean: true
   add_setting :allow_final_grade_override, boolean: false, default: false
-  add_setting :allow_student_discussion_topics, boolean: true, default: true
-  add_setting :allow_student_discussion_editing, boolean: true, default: true
-  add_setting :allow_student_forum_attachments, boolean: true, default: true
-  add_setting :allow_student_discussion_reporting, boolean: true, default: true
-  add_setting :allow_student_anonymous_discussion_topics, boolean: true, default: false
-  add_setting :use_default_discussion_settings, boolean: true, default: false
-  add_setting :default_discussion_settings, arbitrary: true
   add_setting :show_total_grade_as_points, boolean: true, default: false
   add_setting :filter_speed_grader_by_student_group, boolean: true, default: false
-  add_setting :default_student_gradebook_view, boolean: true, default: false
-  add_setting :lock_all_announcements, boolean: true, default: false, inherited: true
   add_setting :large_roster, boolean: true, default: ->(c) { c.root_account.large_course_rosters? }
   add_setting :course_format
-  add_setting :newquizzes_engine_selected
   add_setting :image_id
   add_setting :image_url
   add_setting :banner_image_id
   add_setting :banner_image_url
-  add_setting :organize_epub_by_content_type, boolean: true, default: false
-  add_setting :enable_offline_web_export, boolean: true, default: ->(c) { c.account.enable_offline_web_export? }
   add_setting :is_public_to_auth_users, boolean: true, default: false
   add_setting :overridden_course_visibility
 
@@ -4143,11 +3099,9 @@ class Course < ApplicationRecord
   add_setting :restrict_student_past_view, boolean: true, inherited: true
 
   add_setting :timetable_data, arbitrary: true
-  add_setting :syllabus_master_template_id
   add_setting :syllabus_course_summary, boolean: true, default: true
   add_setting :syllabus_updated_at
 
-  add_setting :enable_course_paces, boolean: true, default: false
 
   add_setting :usage_rights_required, boolean: true, default: false, inherited: true
 
@@ -4155,8 +3109,7 @@ class Course < ApplicationRecord
   add_setting :alt_name
 
   add_setting :default_due_time, inherited: true
-  add_setting :conditional_release, default: false, boolean: true, inherited: true
-  add_setting :search_embedding_version, arbitrary: true
+
 
   add_setting :show_student_only_module_id
   add_setting :show_teacher_only_module_id
@@ -4231,10 +3184,6 @@ class Course < ApplicationRecord
     self.alt_name = name
   end
 
-  def lock_all_announcements?
-    !!lock_all_announcements || elementary_homeroom_course?
-  end
-
   def self.sync_with_homeroom
     syncing_subjects.find_each(&:sync_with_homeroom)
   end
@@ -4245,7 +3194,7 @@ class Course < ApplicationRecord
   end
 
   def can_sync_with_homeroom?
-    elementary_subject_course? && sync_enrollments_from_homeroom && sis_batch_id.blank? && linked_homeroom_course.present? && linked_homeroom_course.elementary_homeroom_course? && !linked_homeroom_course.deleted?
+    elementary_subject_course? && sync_enrollments_from_homeroom && linked_homeroom_course.present? && linked_homeroom_course.elementary_homeroom_course? && !linked_homeroom_course.deleted?
   end
 
   def sync_homeroom_participation
@@ -4269,10 +3218,10 @@ class Course < ApplicationRecord
     linked_homeroom_course.all_enrollments.find_each do |enrollment|
       shard.activate do
         course_enrollment = if shard == enrollment.shard
-                              all_enrollments.find_or_initialize_by(type: enrollment.type, user_id: enrollment.user_id, role_id: enrollment.role_id, associated_user_id: enrollment.associated_user_id)
+                              all_enrollments.find_or_initialize_by(type: enrollment.type, user_id: enrollment.user_id, role_id: enrollment.role_id)
                             else
                               # roles don't apply across shards, so fall back to the base type
-                              all_enrollments.find_or_initialize_by(type: enrollment.type, user_id: enrollment.user_id, associated_user_id: enrollment.associated_user_id)
+                              all_enrollments.find_or_initialize_by(type: enrollment.type, user_id: enrollment.user_id)
                             end
         course_enrollment.workflow_state = enrollment.workflow_state
         course_enrollment.start_at = enrollment.start_at
@@ -4282,13 +3231,6 @@ class Course < ApplicationRecord
         progress.increment_completion!(1) if progress&.total
       end
     end
-  end
-
-  def user_can_manage_own_discussion_posts?(user)
-    return true if allow_student_discussion_editing?
-    return true if user_is_instructor?(user)
-
-    false
   end
 
   def filter_attributes_for_user(hash, user, _session)
@@ -4325,9 +3267,7 @@ class Course < ApplicationRecord
           wiki_id
           default_view
           tab_configuration
-          lti_context_id
           workflow_state
-          latest_outcome_import_id
           grading_standard_id
         ]
         exempt_fields << "uuid" if reset_uuid
@@ -4337,14 +3277,12 @@ class Course < ApplicationRecord
         end
         new_course.workflow_state = (admins.any? ? "claimed" : "created")
         # there's a unique constraint on this, so we need to clear it out
-        self.self_enrollment_code = nil
-        self.self_enrollment = false
         # The order here is important; we have to set our sis id to nil and save first
         # so that the new course can be saved, then we need the new course saved to
         # get its id to move over sections and enrollments.  Setting this course to
         # deleted has to be last otherwise it would set all the enrollments to
         # deleted before they got moved
-        self.sis_source_id = self.sis_batch_id = self.integration_id = nil
+        self.sis_source_id = self.integration_id = nil
         self.uuid = nil unless reset_uuid
         save!
         Course.process_as_sis { new_course.save! }
@@ -4537,13 +3475,6 @@ class Course < ApplicationRecord
     end
   end
 
-  def serialize_permissions(permissions_hash, user, session)
-    permissions_hash.merge(
-      create_discussion_topic: DiscussionTopic.context_allows_user_to_create?(self, user, session),
-      create_announcement: Announcement.context_allows_user_to_create?(self, user, session)
-    )
-  end
-
   def active_section_count
     @section_count ||= active_course_sections.count
   end
@@ -4578,9 +3509,7 @@ class Course < ApplicationRecord
     if changes[:is_public] || changes[:is_public_to_auth_users]
       assignments.touch_all
       attachments.touch_all
-      calendar_events.touch_all
       context_modules.touch_all
-      discussion_topics.touch_all
       quizzes.touch_all
       wiki.touch
       wiki_pages.touch_all
@@ -4698,14 +3627,6 @@ class Course < ApplicationRecord
                                     !!relevant_grading_period_group&.weighted?
   end
 
-  def quiz_lti_tool
-    Lti::ContextToolFinder.ordered_by_context_for(self).quiz_lti.first
-  end
-
-  def has_new_quizzes?
-    assignments.active.quiz_lti.exists?
-  end
-
   def find_or_create_progressions_for_user(user)
     @progressions ||= {}
     @progressions[user.id] ||= ContextModuleProgressions::Finder.find_or_create_for_context_and_user(self, user)
@@ -4749,22 +3670,6 @@ class Course < ApplicationRecord
     filter_speed_grader_by_student_group
   end
 
-  def moderators
-    participating_instructors.distinct.select { |user| grants_right?(user, :select_final_grade) }
-  end
-
-  def moderated_grading_max_grader_count
-    count = participating_instructors.distinct.count
-    # A moderated assignment must have at least 1 (non-moderator) grader.
-    return 1 if count < 2
-    # grader count cannot exceed the hard limit
-    return MODERATED_GRADING_GRADER_LIMIT if count > MODERATED_GRADING_GRADER_LIMIT + 1
-
-    # for any given assignment: 1 assigned moderator + N max graders = all participating instructors
-    # so N max graders = all participating instructors - 1 assigned moderator
-    count - 1
-  end
-
   def post_manually?
     default_post_policy.present? && default_post_policy.post_manually?
   end
@@ -4780,7 +3685,6 @@ class Course < ApplicationRecord
                                    .where(post_manually:)
 
     assignments.active
-               .where(anonymous_grading: false, moderated_grading: false)
                .where.not(matching_post_policies_scope.arel.exists)
                .preload(:post_policy)
                .each do |assignment|
@@ -4797,76 +3701,11 @@ class Course < ApplicationRecord
     end
   end
 
-  def apply_overridden_course_visibility(visibility)
-    self.overridden_course_visibility = if !%w[institution public course].include?(visibility) &&
-                                           root_account.available_course_visibility_override_options.key?(visibility)
-                                          visibility
-                                        else
-                                          nil
-                                        end
-  end
-
-  def apply_visibility_configuration(course_visibility)
-    apply_overridden_course_visibility(course_visibility)
-    case course_visibility
-    when "institution"
-      self.is_public_to_auth_users = true
-      self.is_public = false
-    when "public"
-      self.is_public = true
-    else
-      self.is_public_to_auth_users = false
-      self.is_public = false
-    end
-  end
-
-  def apply_custom_visibility_configuration(key, visibility)
-    return unless visibility.present?
-
-    perm_cfg = CUSTOMIZABLE_PERMISSIONS[key.to_s]
-
-    if visibility.to_s == "inherit"
-      if perm_cfg[:as_bools]
-        settings_frd.delete(:"public_#{key}")
-        settings_frd.delete(:"public_#{key}_to_auth")
-      else
-        settings_frd.delete(:"#{key}_visibility")
-      end
-    else
-      flex = perm_cfg[:flex]
-      allow_tighter = [:tighter, :any].include?(flex)
-      allow_looser = [:looser, :any, nil].include?(flex)
-
-      visibility_levels = course_visibility_options.keys
-      course_level = visibility_levels.index(course_visibility)
-      key_level = visibility_levels.index(visibility)
-
-      if (!allow_tighter && key_level < course_level) || (!allow_looser && key_level > course_level)
-        visibility = visibility_levels[course_level]
-      end
-
-      if perm_cfg[:as_bools]
-        send(:"public_#{key}=", visibility == "public")
-        send(:"public_#{key}_to_auth=", visibility == "institution")
-      else
-        send(:"#{key}_visibility=", visibility)
-      end
-    end
-  end
-
   def sections_hidden_on_roster_page?(current_user:)
     course_sections.active.many? &&
       hide_sections_on_course_users_page? &&
       !current_user.enrollments.active.where(course: self).empty? &&
       current_user.enrollments.active.where(course: self).all?(&:student?)
-  end
-
-  def resolved_outcome_proficiency
-    outcome_proficiency&.active? ? outcome_proficiency : account&.resolved_outcome_proficiency
-  end
-
-  def resolved_outcome_calculation_method
-    outcome_calculation_method&.active? ? outcome_calculation_method : account&.resolved_outcome_calculation_method
   end
 
   def can_become_template?
@@ -4905,26 +3744,6 @@ class Course < ApplicationRecord
     completed_ids
   end
 
-  # fix for appointment_participants using asset_string as primary key, even though it's
-  # not a real column
-  def _read_attribute(attr_name)
-    return asset_string if attr_name == "asset_string"
-
-    super
-  end
-
-  def horizon_course?
-    horizon_course && account&.feature_enabled?(:horizon_course_setting)
-  end
-
-  def horizon_back_to_units_enabled?
-    horizon_course?
-  end
-
-  def requirement_count_api_enabled?
-    horizon_course?
-  end
-
   def use_modules_rewrite_view?(user, session)
     if grants_right?(user, session, :read_as_admin)
       return root_account.feature_enabled?(:modules_page_rewrite)
@@ -4939,24 +3758,12 @@ class Course < ApplicationRecord
   def exceeds_accessibility_scan_limit?
     wiki_page_count = wiki_pages.not_deleted.count
     assignment_count = assignments.active.not_excluded_from_accessibility_scan.count
-    discussion_topic_count = discussion_topics.scannable.count
-    announcement_count = announcements.active.count
 
-    total = wiki_page_count + assignment_count + discussion_topic_count + announcement_count
+    total = wiki_page_count + assignment_count
     total > MAX_ACCESSIBILITY_SCAN_RESOURCES
   end
 
-  def self.find_studio_tool(course)
-    Lti::ContextToolFinder.all_tools_for(course).find_by(domain: "arc.instructure.com")
-  end
-
-  def has_studio_integration?
-    !!Course.find_studio_tool(self)
-  end
-
-  delegate :a11y_checker_ai_table_caption_generation?,
-           :a11y_checker_ai_alt_text_generation?,
-           :a11y_checker_close_issues?,
+  delegate :a11y_checker_close_issues?,
            :a11y_checker_account_statistics?,
            :a11y_checker_additional_resources?,
            to: :account
@@ -4992,7 +3799,6 @@ class Course < ApplicationRecord
       content_migration.migration_settings[:migration_ids_to_import] = { copy: { everything: true } }
       content_migration.workflow_state = "importing"
       priority = Delayed::LOW_PRIORITY
-      priority += 5 if saved_by == :sis_import
       content_migration.save!
       content_migration.queue_migration(priority:)
     end
@@ -5004,123 +3810,6 @@ class Course < ApplicationRecord
        account.restrict_quantitative_data[:locked] == true
       self.restrict_quantitative_data = true
     end
-  end
-
-  def snapshot_account_default_discussion_settings
-    return unless account&.root_account&.feature_enabled?(:default_discussion_options)
-    # When a course is created, snapshot the course template's default
-    # discussion settings so that discussions use the defaults active at
-    # creation time.
-    return unless (template = account&.effective_course_template)
-
-    self.use_default_discussion_settings = template.use_default_discussion_settings?
-    defaults = template.default_discussion_settings
-    self.default_discussion_settings = defaults if defaults.present?
-  end
-
-  def log_create_to_publish_time
-    return unless publishing?
-
-    publish_time = ((updated_at - created_at) * 1000).round
-    statsd_bucket = enable_course_paces? ? "paced" : "unpaced"
-    InstStatsd::Statsd.timing("course.#{statsd_bucket}.create_to_publish_time", publish_time)
-  end
-
-  def log_published_assignment_count
-    return unless publishing?
-
-    statsd_bucket = enable_course_paces? ? "paced" : "unpaced"
-    InstStatsd::Statsd.count("course.#{statsd_bucket}.assignment_count", assignments.published.size)
-  end
-
-  def publishing?
-    valid_workflow_states = %w[created claimed]
-    available? && valid_workflow_states.include?(workflow_state_before_last_save)
-  end
-
-  def log_course_pacing_publish_update
-    if publishing?
-      statsd_bucket = enable_course_paces? ? "paced" : "unpaced"
-      InstStatsd::Statsd.distributed_increment("course.#{statsd_bucket}.paced_courses")
-    end
-  end
-
-  def log_course_format_publish_update
-    if publishing?
-      statsd_bucket = enable_course_paces? ? "paced" : "unpaced"
-      course_format_value = course_format.nil? ? "unset" : course_format
-      InstStatsd::Statsd.distributed_increment("course.#{statsd_bucket}.#{course_format_value}")
-    end
-  end
-
-  def change_to_logged_settings?
-    return false unless saved_change_to_settings? && available? && !publishing?
-
-    @enable_paces_change = change_to_enable_paces?
-    @course_format_change = changes_to_course_format?
-
-    @enable_paces_change || @course_format_change
-  end
-
-  def change_to_enable_paces?
-    # Get the settings changes into a parameter
-    setting_changes = saved_changes[:settings]
-    old_enable_paces_setting = setting_changes[0][:enable_course_paces]
-    new_enable_paces_setting = setting_changes[1][:enable_course_paces]
-
-    # Check to see if enable_course_paces is in list of updated items
-    return false if new_enable_paces_setting.nil?
-
-    # If enable_course_paces IS in the list, then check to see if the original value is present or if it's nil
-    # It can be nil when a course is initially created and published without other settings present.
-    # In this case, then, it's going from nil to a value we care about one way or the other.
-    if old_enable_paces_setting.nil?
-      return true
-    end
-
-    # Finally this is the case where the list of settings may include enable_course_paces, but it didn't change --
-    # another setting changed.
-    old_enable_paces_setting != new_enable_paces_setting
-  end
-
-  def changes_to_course_format?
-    # Get the settings changes into a parameter
-    setting_changes = saved_changes[:settings]
-    old_course_format_setting = setting_changes[0][:course_format]
-    new_course_format_setting = setting_changes[1][:course_format]
-
-    old_course_format_setting != new_course_format_setting
-  end
-
-  def log_course_pacing_settings_update
-    if @enable_paces_change
-      log_enable_pacing_update
-    end
-
-    if @course_format_change
-      log_course_format_update
-    end
-  end
-
-  def log_enable_pacing_update
-    setting_changes = saved_changes[:settings]
-    new_enable_paces_setting = setting_changes[1][:enable_course_paces]
-
-    statsd_bucket = new_enable_paces_setting ? "paced" : "unpaced"
-
-    InstStatsd::Statsd.distributed_increment("course.#{statsd_bucket}.paced_courses")
-
-    log_course_format_update unless @course_format_change
-  end
-
-  def log_course_format_update
-    setting_changes = saved_changes[:settings]
-    new_enable_paces_setting = setting_changes[1][:enable_course_paces]
-
-    new_stats_course_format = setting_changes[1][:course_format].nil? ? "unset" : setting_changes[1][:course_format]
-
-    statsd_bucket = new_enable_paces_setting ? "paced" : "unpaced"
-    InstStatsd::Statsd.distributed_increment("course.#{statsd_bucket}.#{new_stats_course_format}")
   end
 
   def log_rqd_setting_enable_or_disable

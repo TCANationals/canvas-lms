@@ -142,77 +142,6 @@ describe GradesPresenter do
     end
   end
 
-  describe "#observed_enrollments" do
-    let(:enrollment) { instance_double(Enrollment, state_based_on_date: :active, is_a?: true, associated_user_id: 1, course_id: 1) }
-    let(:enrollment2) { instance_double(Enrollment, state_based_on_date: :active, is_a?: true, associated_user_id: 2, course_id: 2) }
-    let(:enrollments) { [enrollment, enrollment2] }
-    let(:presenter) { GradesPresenter.new(enrollments) }
-
-    before do
-      enrollments.each do |e|
-        allow(e).to receive(:shard).and_return(shard)
-      end
-    end
-
-    it "uniqs out duplicates" do
-      allow(StudentEnrollment).to receive_messages(active: class_double(StudentEnrollment, where: [3]))
-      expect(presenter.observed_enrollments).to eq [3]
-    end
-
-    it "removes nil enrollments" do
-      allow(StudentEnrollment).to receive_messages(active: class_double(StudentEnrollment, where: []))
-      expect(presenter.observed_enrollments).to eq []
-    end
-
-    context "exclusions" do
-      before do
-        active_enrollments = class_double(Enrollment)
-        allow(active_enrollments).to receive(:where).and_return([1], [2], [3])
-        allow(StudentEnrollment).to receive_messages(active: active_enrollments)
-      end
-
-      it "only selects ObserverEnrollments" do
-        student_enrollment = instance_double(Enrollment, state_based_on_date: :active)
-        expect(student_enrollment).to receive(:is_a?).with(ObserverEnrollment).and_return(false)
-        allow(student_enrollment).to receive(:shard).and_return(shard)
-        enrollments << student_enrollment
-        expect(presenter.observed_enrollments).to eq [1, 2]
-      end
-
-      it "excludes enrollments without an associated user id" do
-        unassociated_enrollment = instance_double(Enrollment, state_based_on_date: :active, is_a?: true, associated_user_id: nil)
-        allow(unassociated_enrollment).to receive(:shard).and_return(shard)
-        enrollments << unassociated_enrollment
-        expect(presenter.observed_enrollments).to eq [1, 2]
-      end
-    end
-
-    context "across multiple shards" do
-      specs_require_sharding
-
-      it "pulls the student enrollment from the same shard as the observer enrollment" do
-        course = Course.create!
-        course.offer!
-        enrollments = []
-
-        @shard2.activate do
-          @student = User.create!
-          @observer = User.create!
-        end
-        student_enrollment = course.enroll_student(@student)
-        student_enrollment.accept!
-        observer_enrollment = course.observer_enrollments.build(user: @observer)
-        observer_enrollment.associated_user = @student
-        observer_enrollment.save!
-        enrollments << observer_enrollment
-
-        enrollments.each { |e| allow(e).to receive(:state_based_on_date).and_return(:active) }
-        presenter = GradesPresenter.new(enrollments)
-        expect(presenter.observed_enrollments).to include(student_enrollment)
-      end
-    end
-  end
-
   describe "#teacher_enrollments" do
     let(:course1) { instance_double(Course) }
     let(:course2) { instance_double(Course) }
@@ -242,14 +171,8 @@ describe GradesPresenter do
       { student?: false, instructor?: false, course_id: 1, state_based_on_date: :active, course:, is_a?: false }
     end
 
-    let(:observed_enrollment) { instance_double(StudentEnrollment, attrs.merge(is_a?: true, associated_user_id: 1)) }
     let(:teacher_enrollment) { instance_double(TeacherEnrollment, attrs.merge(instructor?: true)) }
     let(:student_enrollment) { instance_double(StudentEnrollment, attrs.merge(student?: true)) }
-
-    before do
-      allow(StudentEnrollment).to receive_messages(active: class_double(StudentEnrollment, where: [instance_double(StudentEnrollment)]))
-      allow(observed_enrollment).to receive(:shard).and_return(shard)
-    end
 
     it "is true with one student enrollment" do
       expect(GradesPresenter.new([student_enrollment]).has_single_enrollment?).to be_truthy
@@ -259,12 +182,8 @@ describe GradesPresenter do
       expect(GradesPresenter.new([teacher_enrollment]).has_single_enrollment?).to be_truthy
     end
 
-    it "is true with one observed enrollment" do
-      expect(GradesPresenter.new([observed_enrollment]).has_single_enrollment?).to be_truthy
-    end
-
     it "is false with one of each" do
-      enrollments = [teacher_enrollment, student_enrollment, observed_enrollment]
+      enrollments = [teacher_enrollment, student_enrollment]
       expect(GradesPresenter.new(enrollments).has_single_enrollment?).to be_falsey
     end
 

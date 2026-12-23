@@ -25,7 +25,7 @@ import coursesQuery, {hideHomeroomCourseIfK5Student} from '../queries/coursesQue
 import {Text} from '@instructure/ui-text'
 import {ActiveText} from './utils'
 import {useQuery} from '@tanstack/react-query'
-import {sessionStoragePersister} from '@instructure/platform-query'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('CoursesTray')
 

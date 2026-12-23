@@ -23,13 +23,9 @@ class UserMergeDataRecord < ApplicationRecord
   belongs_to :context, polymorphic: [:account_user,
                                      :enrollment,
                                      :pseudonym,
-                                     :user_observer,
-                                     :user_observation_link,
                                      :attachment,
                                      :communication_channel,
-                                     :user_service,
                                      :submission,
                                      { quiz_submission: "Quizzes::QuizSubmission" },
-                                     :assignment_override_student,
-                                     :institutional_tag_association]
+                                     :assignment_override_student]
 end

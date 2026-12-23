@@ -64,7 +64,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
 
     assignment = {
       id: '2301',
-      anonymize_students: false,
       assignment_visibility: null,
       course_id: '1201',
       grading_type: 'points',
@@ -210,19 +209,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
       gradebook.getDownloadSubmissionsAction = vi.fn().mockReturnValue('DownloadAction')
       renderComponent()
       expect(component.props.downloadSubmissionsAction).toBe('DownloadAction')
-    })
-
-    it('the anonymizeStudents prop is `true` when the assignment is anonymous', () => {
-      buildGradebook()
-      assignment.anonymize_students = true
-      renderComponent()
-      expect(component.props.assignment.anonymizeStudents).toBe(true)
-    })
-
-    it('the anonymizeStudents prop is `false` when the assignment is not anonymous', () => {
-      buildGradebook()
-      renderComponent()
-      expect(component.props.assignment.anonymizeStudents).toBe(false)
     })
 
     it('shows the "enter grades as" setting for a "points" assignment', () => {
@@ -639,17 +625,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
       expect(studentProp.isTestStudent).toBe(false)
     })
 
-    it('getCurrentlyShownStudents() fetches students using visibleStudentsThatCanSeeAssignment', () => {
-      buildGradebook()
-      gradebook.visibleStudentsThatCanSeeAssignment = vi
-        .fn()
-        .mockReturnValue({[student.id]: student})
-
-      renderComponent()
-      const visibleStudents = component.props.getCurrentlyShownStudents()
-      expect(visibleStudents.map(s => s.id)).toEqual([student.id])
-    })
-
     it('includes a callback for keyDown events', () => {
       buildGradebook()
       gradebook.handleHeaderKeyDown = vi.fn()
@@ -732,16 +707,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
       gradebook.contentLoadStates.assignmentsLoaded.all = false
       gradebook.setStudentsLoaded(true)
       gradebook.setSubmissionsLoaded(true)
-      renderComponent()
-      expect(component.props.sortBySetting.disabled).toBe(true)
-    })
-
-    it('sets the "Sort by" disabled setting to true when anonymize_students is true', () => {
-      buildGradebook()
-      gradebook.setAssignmentsLoaded()
-      gradebook.setStudentsLoaded(true)
-      gradebook.setSubmissionsLoaded(true)
-      assignment.anonymize_students = true
       renderComponent()
       expect(component.props.sortBySetting.disabled).toBe(true)
     })
@@ -830,32 +795,6 @@ describe('GradebookGrid AssignmentColumnHeaderRenderer', () => {
       expect(component.props.sortBySetting.settingKey).toBe('grade')
     })
 
-    it('sets showMessageStudentsWithObserversDialog to true if enabled in gradebook', () => {
-      buildGradebook()
-      gradebook.options.show_message_students_with_observers_dialog = true
-      renderComponent()
-      expect(component.props.showMessageStudentsWithObserversDialog).toBe(true)
-    })
-
-    it('sets showMessageStudentsWithObserversDialog to false if not enabled in gradebook', () => {
-      buildGradebook()
-      gradebook.options.show_message_students_with_observers_dialog = false
-      renderComponent()
-      expect(component.props.showMessageStudentsWithObserversDialog).toBe(false)
-    })
-
-    it('sends message when handleSendMessageStudentsWho is executed', () => {
-      const recipientsIds = [1, 2, 3, 4]
-      const subject = 'foo'
-      const body = 'bar'
-      const contextCode = '1'
-
-      buildGradebook()
-      gradebook.sendMessageStudentsWho = vi.fn()
-      renderComponent()
-      component.props.onSendMessageStudentsWho(recipientsIds, subject, body, contextCode)
-      expect(gradebook.sendMessageStudentsWho).toHaveBeenCalledTimes(1)
-    })
   })
 
   describe('#destroy()', () => {

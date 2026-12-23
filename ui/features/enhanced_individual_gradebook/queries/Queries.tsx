@@ -23,11 +23,8 @@ import type {
   AssignmentConnection,
   AssignmentGroupConnection,
   EnrollmentConnection,
-  GradebookCourseOutcomeCalculationMethod,
-  GradebookCourseOutcomeProficiency,
   GradebookStudentQueryResponse,
   GradebookSubmissionCommentsResponse,
-  Outcome,
   SectionConnection,
   SubmissionConnection,
 } from '../types'
@@ -35,28 +32,6 @@ import type {
 export const GRADEBOOK_QUERY = gql`
   query GradebookQuery($courseId: ID!) {
     course(id: $courseId) {
-      rootOutcomeGroup {
-        outcomes {
-          nodes {
-            ... on LearningOutcome {
-              id: _id
-              assessed
-              calculationInt
-              calculationMethod
-              description
-              displayName
-              masteryPoints
-              pointsPossible
-              title
-              ratings {
-                mastery
-                points
-                description
-              }
-            }
-          }
-        }
-      }
       enrollmentsConnection(
         filter: {
           states: [active, invited, completed]
@@ -82,7 +57,6 @@ export const GRADEBOOK_QUERY = gql`
       submissionsConnection(
         filter: {
           states: [graded, pending_review, submitted, ungraded, unsubmitted]
-          includePeerReviewSubmissions: true
         }
       ) {
         nodes {
@@ -96,18 +70,6 @@ export const GRADEBOOK_QUERY = gql`
           state
           gradingPeriodId
           excused
-          subAssignmentSubmissions {
-            grade
-            score
-            publishedGrade
-            publishedScore
-            assignmentId
-            gradeMatchesCurrentSubmission
-            subAssignmentTag
-            enteredGrade
-            enteredScore
-            excused
-          }
         }
       }
       assignmentGroupsConnection {
@@ -124,7 +86,6 @@ export const GRADEBOOK_QUERY = gql`
           position
           assignmentsConnection(filter: {gradingPeriodId: null}) {
             nodes {
-              anonymizeStudents
               assignmentGroupId
               gradingType
               id: _id
@@ -137,47 +98,12 @@ export const GRADEBOOK_QUERY = gql`
               groupCategoryId
               gradeGroupStudentsIndividually
               allowedAttempts
-              anonymousGrading
               courseId
-              gradesPublished
               htmlUrl
-              moderatedGrading: moderatedGradingEnabled
               postManually
               published
               hasSubmittedSubmissions
               inClosedGradingPeriod
-              checkpoints {
-                unlockAt
-                lockAt
-                dueAt
-                name
-                pointsPossible
-                tag
-              }
-              peerReviewSubAssignment {
-                anonymizeStudents
-                assignmentGroupId
-                gradingType
-                id: _id
-                name
-                omitFromFinalGrade
-                pointsPossible
-                position
-                submissionTypes
-                dueAt
-                groupCategoryId
-                gradeGroupStudentsIndividually
-                allowedAttempts
-                anonymousGrading
-                courseId
-                gradesPublished
-                htmlUrl
-                moderatedGrading: moderatedGradingEnabled
-                postManually
-                published
-                hasSubmittedSubmissions
-                inClosedGradingPeriod
-              }
             }
           }
         }
@@ -223,7 +149,6 @@ export const GRADEBOOK_STUDENT_QUERY = gql`
         studentIds: [$userId]
         filter: {
           states: [graded, pending_review, submitted, ungraded, unsubmitted]
-          includePeerReviewSubmissions: true
         }
       ) {
         nodes {
@@ -244,22 +169,11 @@ export const GRADEBOOK_STUDENT_QUERY = gql`
           userId
           cachedDueDate
           gradingPeriodId
+          gradingRevision
           deductedPoints
           enteredGrade
           gradeMatchesCurrentSubmission
           customGradeStatus
-          subAssignmentSubmissions {
-            grade
-            score
-            publishedGrade
-            publishedScore
-            assignmentId
-            gradeMatchesCurrentSubmission
-            subAssignmentTag
-            enteredGrade
-            enteredScore
-            excused
-          }
         }
         pageInfo {
           hasNextPage
@@ -338,7 +252,6 @@ export const GRADEBOOK_SUBMISSIONS_QUERY = gql`
         first: 100
         filter: {
           states: [graded, pending_review, submitted, ungraded, unsubmitted]
-          includePeerReviewSubmissions: true
         }
       ) {
         nodes {
@@ -352,18 +265,6 @@ export const GRADEBOOK_SUBMISSIONS_QUERY = gql`
           state
           gradingPeriodId
           excused
-          subAssignmentSubmissions {
-            grade
-            score
-            publishedGrade
-            publishedScore
-            assignmentId
-            gradeMatchesCurrentSubmission
-            subAssignmentTag
-            enteredGrade
-            enteredScore
-            excused
-          }
         }
         pageInfo {
           hasNextPage
@@ -385,39 +286,6 @@ export const GRADEBOOK_SECTIONS_QUERY = gql`
         pageInfo {
           hasNextPage
           endCursor
-        }
-      }
-    }
-  }
-`
-
-export const GRADEBOOK_OUTCOMES_QUERY = gql`
-  query GradebookOutcomesQuery($courseId: ID!, $cursor: String) {
-    course(id: $courseId) {
-      rootOutcomeGroup {
-        outcomes(first: 100, after: $cursor) {
-          nodes {
-            ... on LearningOutcome {
-              id: _id
-              assessed
-              calculationInt
-              calculationMethod
-              description
-              displayName
-              masteryPoints
-              pointsPossible
-              title
-              ratings {
-                mastery
-                points
-                description
-              }
-            }
-          }
-          pageInfo {
-            hasNextPage
-            endCursor
-          }
         }
       }
     }
@@ -454,7 +322,6 @@ export const GRADEBOOK_ASSIGNMENTS_QUERY = gql`
     course(id: $courseId) {
       assignmentsConnection(after: $cursor, first: 100, filter: {gradingPeriodId: null}) {
         nodes {
-          anonymizeStudents
           assignmentGroupId
           gradingType
           id: _id
@@ -467,67 +334,17 @@ export const GRADEBOOK_ASSIGNMENTS_QUERY = gql`
           groupCategoryId
           gradeGroupStudentsIndividually
           allowedAttempts
-          anonymousGrading
           courseId
-          gradesPublished
           htmlUrl
-          moderatedGrading: moderatedGradingEnabled
           postManually
           published
           hasSubmittedSubmissions
           inClosedGradingPeriod
-          checkpoints {
-            unlockAt
-            lockAt
-            dueAt
-            name
-            pointsPossible
-            tag
-          }
-          peerReviewSubAssignment {
-            anonymizeStudents
-            assignmentGroupId
-            gradingType
-            id: _id
-            name
-            omitFromFinalGrade
-            pointsPossible
-            position
-            submissionTypes
-            dueAt
-            groupCategoryId
-            gradeGroupStudentsIndividually
-            allowedAttempts
-            anonymousGrading
-            courseId
-            gradesPublished
-            htmlUrl
-            moderatedGrading: moderatedGradingEnabled
-            postManually
-            published
-            hasSubmittedSubmissions
-            inClosedGradingPeriod
-          }
         }
         pageInfo {
           hasNextPage
           endCursor
         }
-      }
-    }
-  }
-`
-
-export const GRADEBOOK_COURSE_OUTCOME_MASTERY_SCALES_QUERY = gql`
-  query GradebookCourseOutcomeMasteryScalesQuery($courseId:ID!) {
-    course(id: $courseId){
-      outcomeCalculationMethod {
-        _id
-        calculationInt
-        calculationMethod
-      }
-      outcomeProficiency {
-        masteryPoints
       }
     }
   }
@@ -593,56 +410,6 @@ export const fetchSections = async ({
 export const getNextSectionsPage = (lastPage: FetchSectionsResponse) => {
   const {pageInfo} = lastPage.course.sectionsConnection
   return pageInfo.hasNextPage ? pageInfo.endCursor : null
-}
-
-export type FetchOutcomesResponse = {
-  course: {
-    rootOutcomeGroup: {
-      outcomes: {
-        nodes: Outcome[]
-        pageInfo: PageInfo
-      }
-    }
-  }
-}
-export const fetchOutcomes = async ({
-  pageParam,
-  queryKey,
-}: QueryFunctionContext<[string, string], unknown>): Promise<FetchOutcomesResponse> => {
-  let cursor: string | null = null
-  if (pageParam === null) {
-    cursor = null
-  } else if (typeof pageParam === 'string') {
-    cursor = pageParam
-  }
-
-  return executeQuery<FetchOutcomesResponse>(GRADEBOOK_OUTCOMES_QUERY, {
-    courseId: queryKey[1],
-    cursor,
-  })
-}
-export const getNextOutcomesPage = (lastPage: FetchOutcomesResponse) => {
-  const {pageInfo} = lastPage.course.rootOutcomeGroup.outcomes
-  return pageInfo.hasNextPage ? pageInfo.endCursor : null
-}
-
-type FetchCourseOutcomeMasteryScalesResponse = {
-  course: {
-    outcomeCalculationMethod: GradebookCourseOutcomeCalculationMethod
-    outcomeProficiency: GradebookCourseOutcomeProficiency
-  }
-}
-export const fetchCourseOutcomeMasteryScales = async ({
-  queryKey,
-}: {
-  queryKey: FetchRequestParams['queryKey']
-}) => {
-  return executeQuery<FetchCourseOutcomeMasteryScalesResponse>(
-    GRADEBOOK_COURSE_OUTCOME_MASTERY_SCALES_QUERY,
-    {
-      courseId: queryKey[COURSE_ID_INDEX],
-    },
-  )
 }
 
 export type FetchSubmissionsResponse = {

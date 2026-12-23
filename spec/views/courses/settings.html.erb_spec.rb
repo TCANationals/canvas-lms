@@ -34,58 +34,13 @@ describe "courses/settings" do
     assign(:context, @course)
     assign(:user_counts, {})
     assign(:all_roles, Role.custom_roles_and_counts_for_course(@course, @user))
-    assign(:course_settings_sub_navigation_tools, [])
   end
-
-  describe "Hide sections on course users page checkbox" do
-    it "does not display checkbox for teacher when there is one section" do
-      view_context(@course, @user)
-      assign(:current_user, @user)
-      render
-      expect(response).not_to have_tag("input#course_hide_sections_on_course_users_page")
-    end
-
-    it "displays checkbox for teacher when there is more than one section" do
-      @course.course_sections.create!
-      view_context(@course, @user)
-      assign(:current_user, @user)
-      render
-      expect(response).to have_tag("input#course_hide_sections_on_course_users_page")
-    end
-  end
-
-  describe "crosslisted sections" do
-    it "does not display anything related to crosslisted sections" do
-      @course.course_sections.create!
-      view_context(@course, @user)
-      assign(:current_user, @user)
-      render
-      expect(response).not_to have_tag("div.course_section_crosslist")
-    end
-
-    it "display info on crosslisted sections" do
-      @subaccount.courses.create!
-      @course.course_sections.create!
-      @course.course_sections.last.update(nonxlist_course_id: @subaccount.courses.last.id)
-      view_context(@course, @user)
-      assign(:current_user, @user)
-      render
-
-      expect(response).to have_tag("div.course_section_crosslist")
-      expect(response).to include "Section Crosslisted From:"
-    end
-
-    it "display read only info for section in original course" do
-      @subaccount.courses.create!
-      @course.course_sections.create!
-      CourseSection.last.update(course_id: @subaccount.courses.last.id, nonxlist_course_id: @course.id)
-      view_context(@course, @user)
-      assign(:current_user, @user)
-      render
-
-      expect(response).to have_tag("div.course_section_crosslist")
-      expect(response).to include "Section Crosslisted To:"
-    end
+  it "does not offer section management or cross-listing" do
+    view_context(@course, @user)
+    assign(:current_user, @user)
+    render
+    expect(response).not_to have_tag("div#tab-sections-mount")
+    expect(response).not_to have_tag("form#add_section_form")
   end
 
   describe "sis_source_id edit box" do
@@ -123,27 +78,6 @@ describe "courses/settings" do
       expect(response).not_to have_tag("input#course_sis_source_id")
     end
 
-    it "shows grade export when enabled" do
-      admin = account_admin_user(account: @course.root_account)
-      view_context(@course, admin)
-      assign(:current_user, admin)
-      assign(:publishing_enabled, true)
-      render
-      html = Nokogiri::HTML(response.body)
-      expect(html.at_css("#tab-grade-publishing-mount")["id"]).to eq("tab-grade-publishing-mount")
-      expect(html.at_css("div#tab-grade-publishing-mount")).not_to be_nil
-    end
-
-    it "does not show grade export when disabled" do
-      admin = account_admin_user(account: @course.root_account)
-      view_context(@course, admin)
-      assign(:current_user, admin)
-      assign(:publishing_enabled, false)
-      render
-      html = Nokogiri::HTML(response.body)
-      expect(html.at_css("#tab-grade-publishing")).to be_nil
-      expect(html.at_css("#tab-grade-publishing-mount")).to be_nil
-    end
   end
 
   describe "quota box" do
@@ -286,15 +220,6 @@ describe "courses/settings" do
     end
   end
 
-  describe "visibility settings" do
-    it "calls Course::CUSTOMIZABLE_PERMISSIONS's get_setting_name to get translated setting name" do
-      expect(Course::CUSTOMIZABLE_PERMISSIONS["syllabus"][:get_setting_name]).to receive(:call).once.and_call_original
-      expect(Course::CUSTOMIZABLE_PERMISSIONS["files"][:get_setting_name]).to receive(:call).once.and_call_original
-      view_context(@course, @user)
-      render
-    end
-  end
-
   describe "manage_course_content_edit permission" do
     before :once do
       RoleOverride.create!(context: @course.account, permission: "manage_course_content_edit", role: teacher_role, enabled: false)
@@ -318,60 +243,11 @@ describe "courses/settings" do
       expect(doc.at_css("footer.sticky-footer button[type=submit]")).to be_nil
     end
 
-    it "disables visibility controls when user lacks manage_course_content_edit" do
-      render
-      doc = Nokogiri::HTML5(response.body)
-      visibility_select = doc.at_css("select#course_course_visibility")
-      expect(visibility_select["disabled"]).to eq "disabled"
-    end
-
     it "disables grading scheme checkbox when user lacks manage_course_content_edit" do
       render
       doc = Nokogiri::HTML5(response.body)
       checkbox = doc.at_css("input#course_course_grading_standard_enabled")
       expect(checkbox["disabled"]).to eq "disabled"
-    end
-  end
-
-  describe "course pacing setting" do
-    context "with course_pace_enable_from_account_setting ff off" do
-      it "is visible" do
-        render
-        doc = Nokogiri::HTML5(response.body)
-        expect(doc.at_css("input#course_enable_course_paces")).not_to be_nil
-      end
-    end
-
-    context "with course_pace_enable_from_account_setting ff on" do
-      before do
-        @course.root_account.enable_feature!(:course_pace_enable_from_account_setting)
-        @course.reload
-      end
-
-      it "is visible when account setting is enabled" do
-        @course.root_account.update(settings: { enable_course_paces: { value: true, locked: false } })
-
-        render
-        doc = Nokogiri::HTML5(response.body)
-        expect(doc.at_css("input#course_enable_course_paces")).not_to be_nil
-      end
-
-      it "is hidden when account setting is disabled" do
-        @course.root_account.update(settings: { enable_course_paces: { value: false, locked: false } })
-
-        render
-        doc = Nokogiri::HTML5(response.body)
-        expect(doc.at_css("input#course_enable_course_paces")).to be_nil
-      end
-
-      it "is visible when account setting is disabled but already using course pacing" do
-        @course.update(settings: { enable_course_paces: true })
-        @course.root_account.update(settings: { enable_course_paces: { value: false, locked: false } })
-
-        render
-        doc = Nokogiri::HTML5(response.body)
-        expect(doc.at_css("input#course_enable_course_paces")).not_to be_nil
-      end
     end
   end
 end

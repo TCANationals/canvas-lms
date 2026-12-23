@@ -21,12 +21,12 @@ import {render, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AssignmentGroupCollection from '@canvas/assignments/backbone/collections/AssignmentGroupCollection'
 import Assignment from '@canvas/assignments/backbone/models/Assignment'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import CreateAssignmentViewAdapter from '../CreateAssignmentViewAdapter'
 import Backbone from '@canvas/backbone'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashAlert: vi.fn(() => vi.fn(() => {})),
@@ -87,7 +87,6 @@ describe('CreateAssignmentViewAdapter', () => {
   }
 
   beforeEach(() => {
-    window.ENV.FLAGS = {new_quizzes_by_default: false}
     window.ENV.PERMISSIONS = {
       manage_assignments_edit: true,
       manage_assignments_delete: true,
@@ -101,7 +100,6 @@ describe('CreateAssignmentViewAdapter', () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
-    delete window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED
   })
 
   it('renders the CreateEditAssignmentModal', () => {
@@ -133,59 +131,5 @@ describe('CreateAssignmentViewAdapter', () => {
         type: 'error',
       })
     })
-  })
-
-  it('disables certain fields if locked by blueprint course', async () => {
-    const assignmentOverride = {
-      is_master_course_child_content: true,
-      master_course_restrictions: {
-        content: true,
-        points: false,
-        due_dates: true,
-      },
-    }
-    const {getByTestId, getByLabelText} = renderComponent({
-      assignment: new Assignment(buildAssignment(assignmentOverride)),
-    })
-    await waitFor(() => {
-      // Should be disabled because they are locked by blueprint course
-      expect(getByTestId('assignment-name-input')).toBeDisabled()
-      expect(getByLabelText('Date')).toBeDisabled()
-      expect(getByLabelText('Time')).toBeDisabled()
-
-      // Not controlled by blueprint course
-      expect(getByTestId('points-input')).not.toBeDisabled()
-    })
-  })
-
-  it('shows "Peer Review Due Date" when assignment has peer review sub assignment and FF is enabled', () => {
-    window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = true
-    const assignment = new Assignment(
-      buildAssignment({
-        id: 1,
-        peer_reviews: true,
-        peer_review_sub_assignment: {id: 10, peer_review_count: 2},
-      }),
-    )
-    const {getByTestId} = renderComponent({assignment})
-
-    expect(getByTestId('multiple-due-dates-message')).toBeInTheDocument()
-    expect(getByTestId('multiple-due-dates-message')).toHaveValue('Peer Review Due Date')
-    expect(getByTestId('multiple-due-dates-message')).toBeDisabled()
-  })
-
-  it('does not show "Peer Review Due Date" when FF is disabled', () => {
-    window.ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED = false
-    const assignment = new Assignment(
-      buildAssignment({
-        id: 1,
-        peer_reviews: true,
-        peer_review_sub_assignment: {id: 10, peer_review_count: 2},
-      }),
-    )
-    const {queryByTestId, getByLabelText} = renderComponent({assignment})
-
-    expect(queryByTestId('multiple-due-dates-message')).not.toBeInTheDocument()
-    expect(getByLabelText('Date')).toBeInTheDocument()
   })
 })

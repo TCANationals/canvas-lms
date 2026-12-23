@@ -46,11 +46,6 @@
 #           "example": 123,
 #           "type": "integer"
 #         },
-#         "discussion_topic_id": {
-#           "description": "the ID of the discussion the override applies to (present if the override applies to an ungraded discussion)",
-#           "example": 123,
-#           "type": "integer"
-#         },
 #         "wiki_page_id": {
 #           "description": "the ID of the page the override applies to (present if the override applies to a page)",
 #           "example": 123,
@@ -81,31 +76,6 @@
 #           "description": "the title of the override",
 #           "example": "an assignment override",
 #           "type": "string"
-#         },
-#         "due_at": {
-#           "description": "the overridden due at (present if due_at is overridden)",
-#           "example": "2012-07-01T23:59:00-06:00",
-#           "type": "datetime"
-#         },
-#         "all_day": {
-#           "description": "the overridden all day flag (present if due_at is overridden)",
-#           "example": true,
-#           "type": "boolean"
-#         },
-#         "all_day_date": {
-#           "description": "the overridden all day date (present if due_at is overridden)",
-#           "example": "2012-07-01",
-#           "type": "datetime"
-#         },
-#         "unlock_at": {
-#           "description": "the overridden unlock at (present if unlock_at is overridden)",
-#           "example": "2012-07-01T23:59:00-06:00",
-#           "type": "datetime"
-#         },
-#         "lock_at": {
-#           "description": "the overridden lock at, if any (present if lock_at is overridden)",
-#           "example": "2012-07-01T23:59:00-06:00",
-#           "type": "datetime"
 #         }
 #       }
 #     }
@@ -198,23 +168,7 @@ class AssignmentOverridesController < ApplicationController
   #   section of the assignment's course not already targetted by a different
   #   override.
   #
-  # @argument assignment_override[due_at] [DateTime] The day/time
-  #   the overridden assignment is due. Accepts times in ISO 8601 format, e.g.
-  #   2014-10-21T18:48:00Z. If absent, this override will not affect due date.
-  #   May be present but null to indicate the override removes any previous due
-  #   date.
-  #
-  # @argument assignment_override[unlock_at] [DateTime] The day/time
-  #   the overridden assignment becomes unlocked. Accepts times in ISO 8601
-  #   format, e.g. 2014-10-21T18:48:00Z. If absent, this override will not
-  #   affect the unlock date. May be present but null to indicate the override
-  #   removes any previous unlock date.
-  #
-  # @argument assignment_override[lock_at] [DateTime] The day/time
-  #   the overridden assignment becomes locked. Accepts times in ISO 8601
-  #   format, e.g. 2014-10-21T18:48:00Z. If absent, this override will not
-  #   affect the lock date. May be present but null to indicate the override
-  #   removes any previous lock date.
+  # Overrides control visibility only. Set due and availability dates on the assignment.
   #
   # One of student_ids, group_id, or course_section_id must be present. At most
   # one should be present; if multiple are present only the most specific
@@ -229,7 +183,6 @@ class AssignmentOverridesController < ApplicationController
   #        -X POST \
   #        -F 'assignment_override[student_ids][]=8' \
   #        -F 'assignment_override[title]=Fred Flinstone' \
-  #        -F 'assignment_override[due_at]=2012-10-08T21:00:00Z' \
   #        -H "Authorization: Bearer <token>"
   #
   def create
@@ -256,27 +209,9 @@ class AssignmentOverridesController < ApplicationController
   # @argument assignment_override[title] [String] The title of an adhoc
   #   assignment override. Ignored unless the override being updated is adhoc.
   #
-  # @argument assignment_override[due_at] [DateTime] The day/time
-  #   the overridden assignment is due. Accepts times in ISO 8601 format, e.g.
-  #   2014-10-21T18:48:00Z. If absent, this override will not affect due date.
-  #   May be present but null to indicate the override removes any previous due
-  #   date.
+  # Overrides control visibility only. Set due and availability dates on the assignment.
   #
-  # @argument assignment_override[unlock_at] [DateTime] The day/time
-  #   the overridden assignment becomes unlocked. Accepts times in ISO 8601
-  #   format, e.g. 2014-10-21T18:48:00Z. If absent, this override will not
-  #   affect the unlock date. May be present but null to indicate the override
-  #   removes any previous unlock date.
-  #
-  # @argument assignment_override[lock_at] [DateTime] The day/time
-  #   the overridden assignment becomes locked. Accepts times in ISO 8601
-  #   format, e.g. 2014-10-21T18:48:00Z. If absent, this override will not
-  #   affect the lock date. May be present but null to indicate the override
-  #   removes any previous lock date.
-  #
-  # All current overridden values must be supplied if they are to be retained;
-  # e.g. if due_at was overridden, but this PUT omits a value for due_at,
-  # due_at will no longer be overridden. If the override is adhoc and
+  # If the override is adhoc and
   # student_ids is not supplied, the target override set is unchanged. Target
   # override sets cannot be changed for group or section overrides.
   #
@@ -287,7 +222,6 @@ class AssignmentOverridesController < ApplicationController
   #   curl 'https://<canvas>/api/v1/courses/1/assignments/2/overrides/3.json' \
   #        -X PUT \
   #        -F 'assignment_override[title]=Fred Flinstone' \
-  #        -F 'assignment_override[due_at]=2012-10-08T21:00:00Z' \
   #        -H "Authorization: Bearer <token>"
   #
   def update
@@ -397,7 +331,6 @@ class AssignmentOverridesController < ApplicationController
   #        -F "assignment_overrides[][title]=foo" \
   #        -F "assignment_overrides[][assignment_id]=13" \
   #        -F "assignment_overrides[][course_section_id]=200" \
-  #        -F "assignment_overrides[][due_at]=2012-10-08T21:00:00Z" \
   #        -H "Authorization: Bearer <token>"
   #
   def batch_create
@@ -411,9 +344,7 @@ class AssignmentOverridesController < ApplicationController
   # See {api:AssignmentOverridesController#update Update an assignment override} for
   # available attributes.
   #
-  # All current overridden values must be supplied if they are to be retained;
-  # e.g. if due_at was overridden, but this PUT omits a value for due_at,
-  # due_at will no longer be overridden. If the override is adhoc and
+  # If the override is adhoc and
   # student_ids is not supplied, the target override set is unchanged. Target
   # override sets cannot be changed for group or section overrides.
   #
@@ -433,7 +364,6 @@ class AssignmentOverridesController < ApplicationController
   #        -F "assignment_overrides[][title]=foo" \
   #        -F "assignment_overrides[][id]=993" \
   #        -F "assignment_overrides[][assignment_id]=13" \
-  #        -F "assignment_overrides[][due_at]=2012-10-08T21:00:00Z" \
   #        -H "Authorization: Bearer <token>"
   #
   def batch_update
@@ -500,12 +430,4 @@ class AssignmentOverridesController < ApplicationController
       bad_request(errors:)
     end
   end
-
-  # @!appendix Group assignments
-  #
-  #  {include:file:doc/examples/group_assignment.md}
-  #
-  #  @see api:AssignmentOverridesController#create Creating an assignment override
-  #  @see api:AssignmentsApiController#create Creating an assignment
-  #  @see api:Assignments:Assignment
 end

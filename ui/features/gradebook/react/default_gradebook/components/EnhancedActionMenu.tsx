@@ -26,7 +26,6 @@ import {
   IconGradebookExportLine,
   IconGradebookImportLine,
   IconKeyboardShortcutsLine,
-  IconSisSyncedLine,
 } from '@instructure/ui-icons'
 import {Menu} from '@instructure/ui-menu'
 import {Text} from '@instructure/ui-text'
@@ -34,7 +33,6 @@ import {View} from '@instructure/ui-view'
 import $ from 'jquery'
 import PropTypes from 'prop-types'
 import React, {useRef, useEffect, useState} from 'react'
-import PostGradesApp from '../../SISGradePassback/PostGradesApp'
 import GradebookExportManager from '../../shared/GradebookExportManager'
 import '@canvas/rails-flash-notifications'
 import {assignLocation} from '@canvas/util/globalUtils'
@@ -43,9 +41,7 @@ const I18n = createI18nScope('gradebookActionMenu')
 
 const {Item: MenuItem, Separator: MenuSeparator} = Menu as any
 
-const {arrayOf, bool, func, object, shape, string} = PropTypes
-
-type Lti = {id: string; name: string; onSelect: () => void}
+const {bool, func, shape, string} = PropTypes
 
 export type EnhancedActionMenuProps = {
   attachment: any
@@ -58,17 +54,6 @@ export type EnhancedActionMenuProps = {
   gradebookIsEditable: boolean
   gradingPeriodId: string
   lastExport: any
-  postGradesFeature: {
-    enabled?: boolean
-    returnFocusTo: HTMLElement
-    label: string
-    store: any
-  }
-  postGradesLtis: Lti[]
-  publishGradesToSis: {
-    isEnabled: boolean
-    publishToSisUrl: string
-  }
   showStudentFirstLastName: boolean
   updateExportState: (name?: string, val?: number) => void
   setExportManager: (val?: GradebookExportManager) => void
@@ -82,7 +67,6 @@ export default function EnhancedActionMenu(props: EnhancedActionMenuProps) {
   }>(null)
   const exportManager = useRef<GradebookExportManager | null>(null)
   const [toggleExportMenu, setToggleExportMenu] = useState(false)
-  const [toggleSyncMenu, setToggleSyncMenu] = useState(false)
   const [openKeyboardShortcut, setOpenKeyboardShortcut] = useState(null)
 
   useEffect(() => {
@@ -209,10 +193,6 @@ export default function EnhancedActionMenu(props: EnhancedActionMenuProps) {
     assignLocation(props.gradebookImportUrl)
   }
 
-  const handlePublishGradesToSis = () => {
-    assignLocation(props.publishGradesToSis.publishToSisUrl)
-  }
-
   const disableImports = () => {
     return !(props.gradebookIsEditable && props.contextAllowsGradebookUploads)
   }
@@ -227,47 +207,6 @@ export default function EnhancedActionMenu(props: EnhancedActionMenuProps) {
     if (exportInProgress || !previousExportState) return undefined
 
     return previousExportState
-  }
-
-  const launchPostGrades = () => {
-    const {store, returnFocusTo} = props.postGradesFeature
-    setTimeout(() => PostGradesApp.AppLaunch(store, returnFocusTo), 10)
-  }
-
-  const renderPostGradesTools = () => {
-    const tools = renderPostGradesLtis()
-
-    if (props.postGradesFeature.enabled) {
-      tools.push(renderPostGradesFeature())
-    }
-
-    if (tools.length) {
-      tools.push(<MenuSeparator key="postGradesSeparator" />)
-    }
-
-    return tools
-  }
-
-  const renderPostGradesLtis = () => {
-    return props.postGradesLtis.map((tool: Lti) => {
-      const key = `post_grades_lti_${tool.id}`
-      return (
-        <MenuItem onSelect={tool.onSelect} key={key}>
-          <span data-menu-id={key}>{I18n.t('Sync to %{name}', {name: tool.name})}</span>
-        </MenuItem>
-      )
-    })
-  }
-
-  const renderPostGradesFeature = () => {
-    const sisName = props.postGradesFeature.label || I18n.t('SIS')
-    return (
-      <MenuItem onSelect={launchPostGrades} key="post_grades_feature_tool">
-        <span data-menu-id="post_grades_feature_tool">
-          {I18n.t('Sync to %{sisName}', {sisName})}
-        </span>
-      </MenuItem>
-    )
   }
 
   const getPreviousExport = () => {
@@ -310,57 +249,6 @@ export default function EnhancedActionMenu(props: EnhancedActionMenuProps) {
     return [<MenuSeparator key="previousExportSeparator" />, previousMenu]
   }
 
-  const renderPublishGradesToSis = () => {
-    const {isEnabled, publishToSisUrl} = props.publishGradesToSis
-
-    if (!isEnabled || !publishToSisUrl) {
-      return null
-    }
-
-    return (
-      <MenuItem
-        onSelect={() => {
-          handlePublishGradesToSis()
-        }}
-      >
-        <span data-menu-id="publish-grades-to-sis">{I18n.t('Sync grades to SIS')}</span>
-      </MenuItem>
-    )
-  }
-
-  const handleRenderArrowIconSyncMenu = () => {
-    setToggleSyncMenu(!toggleSyncMenu)
-  }
-
-  const renderSyncDropdown = () => {
-    const {isEnabled, publishToSisUrl} = props.publishGradesToSis
-    const shouldRenderPublishGradesToSis = isEnabled && publishToSisUrl
-    const shouldRenderPostGradesLti = props.postGradesLtis.length > 0
-    if (shouldRenderPublishGradesToSis || shouldRenderPostGradesLti) {
-      return (
-        <Menu
-          trigger={
-            // @ts-expect-error
-            <Button color="secondary" margin="0 small 0 0" renderIcon={IconSisSyncedLine}>
-              <View margin="0 x-small 0 0">
-                <Text weight="normal" fontStyle="normal" size="medium" color="primary">
-                  {I18n.t('Sync')}
-                </Text>
-              </View>
-              {toggleSyncMenu ? <IconArrowOpenUpLine /> : <IconArrowOpenDownLine />}
-            </Button>
-          }
-          onToggle={handleRenderArrowIconSyncMenu}
-        >
-          {renderPostGradesTools()}
-          {renderPublishGradesToSis()}
-        </Menu>
-      )
-    } else {
-      return null
-    }
-  }
-
   const handleRenderArrowIconExportMenu = () => {
     setToggleExportMenu(!toggleExportMenu)
   }
@@ -377,7 +265,6 @@ export default function EnhancedActionMenu(props: EnhancedActionMenuProps) {
           renderIcon={IconKeyboardShortcutsLine}
         />
       )}
-      {renderSyncDropdown()}
       <Button
         id="import_btn" // EVAL-4230
         color="secondary"
@@ -457,25 +344,6 @@ EnhancedActionMenu.propTypes = {
     createdAt: string.isRequired,
   }),
 
-  postGradesLtis: arrayOf(
-    shape({
-      id: string.isRequired,
-      name: string.isRequired,
-      onSelect: func.isRequired,
-    }),
-  ),
-
-  postGradesFeature: shape({
-    enabled: bool,
-    store: object.isRequired,
-    returnFocusTo: object,
-  }).isRequired,
-
-  publishGradesToSis: shape({
-    isEnabled: bool.isRequired,
-    publishToSisUrl: string,
-  }),
-
   gradingPeriodId: string.isRequired,
   showStudentFirstLastName: bool,
   updateExportState: PropTypes.func,
@@ -485,9 +353,5 @@ EnhancedActionMenu.propTypes = {
 EnhancedActionMenu.defaultProps = {
   lastExport: undefined,
   attachment: undefined,
-  postGradesLtis: [],
-  publishGradesToSis: {
-    publishToSisUrl: undefined,
-  },
   showStudentFirstLastName: false,
 }

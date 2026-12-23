@@ -18,7 +18,7 @@
 
 import {gql} from '@apollo/client'
 import {executeQuery} from '@canvas/graphql'
-import {getCookie} from '@instructure/platform-get-cookie'
+import {getCookie} from '@canvas/get-cookie'
 
 export const ASSIGNMENT_RUBRIC_ASSESSMENTS_QUERY = gql`
   query GetAssignmentRubricAssessments($assignmentId: ID!) {
@@ -76,7 +76,6 @@ export type RubricAssessmentImportResponse = {
     shortName: string
     sisUserId: string | null
     integrationId: string | null
-    sisImportId: string | null
     loginId: string
   }
   attachment: {
@@ -158,7 +157,6 @@ const mapImport = (importData: any): RubricAssessmentImportResponse => {
       shortName: importData.user.short_name,
       sisUserId: importData.user.sis_user_id,
       integrationId: importData.user.integration_id,
-      sisImportId: importData.user.sis_import_id,
       loginId: importData.user.login_id,
     },
     attachment: {

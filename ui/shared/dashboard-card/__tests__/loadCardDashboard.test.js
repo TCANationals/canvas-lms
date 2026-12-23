@@ -18,10 +18,10 @@
 
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import {CardDashboardLoader, resetCardCache} from '../loadCardDashboard'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 const server = setupServer()
 
@@ -52,12 +52,10 @@ describe('loadCardDashboard', () => {
     server.close()
   })
 
-  describe('with observer', () => {
+  describe('loading cards', () => {
     it('loads student cards asynchronously and calls back renderFn', async () => {
       server.use(
-        http.get('*/api/v1/dashboard/dashboard_cards', ({request}) => {
-          const url = new URL(request.url)
-          expect(url.searchParams.get('observed_user_id')).toBe('2')
+        http.get('*/api/v1/dashboard/dashboard_cards', () => {
           return new HttpResponse(JSON.stringify(['card']), {
             status: 200,
             headers: {'Content-Type': 'application/json'},
@@ -68,7 +66,7 @@ describe('loadCardDashboard', () => {
       const callback = vi.fn()
 
       // The CardDashboardLoader uses a timeout to debounce calls
-      cardDashboardLoader.loadCardDashboard(callback, 2)
+      cardDashboardLoader.loadCardDashboard(callback)
 
       // Wait for the async operations to complete
       await new Promise(resolve => setTimeout(resolve, 100))
@@ -89,14 +87,14 @@ describe('loadCardDashboard', () => {
       )
 
       const callback = vi.fn()
-      cardDashboardLoader.loadCardDashboard(callback, 5)
+      cardDashboardLoader.loadCardDashboard(callback)
 
       // Wait for first load
       await new Promise(resolve => setTimeout(resolve, 100))
 
       // Reset and load again
       resetCardCache()
-      cardDashboardLoader.loadCardDashboard(callback, 5)
+      cardDashboardLoader.loadCardDashboard(callback)
 
       // Wait for second load
       await new Promise(resolve => setTimeout(resolve, 100))
@@ -115,11 +113,10 @@ describe('loadCardDashboard', () => {
       )
 
       const callback = vi.fn()
-      cardDashboardLoader.loadCardDashboard(callback, 2)
+      cardDashboardLoader.loadCardDashboard(callback)
 
       // Wait for the async operations to complete
       await new Promise(resolve => setTimeout(resolve, 100))
-
       expect(showFlashAlert).toHaveBeenCalledTimes(1)
     })
   })

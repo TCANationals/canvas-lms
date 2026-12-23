@@ -23,10 +23,10 @@ import {ActivityStreamSummary} from './ActivityStream'
 const dashcard_query_enabled = !!ENV?.FEATURES?.dashboard_graphql_integration
 
 export const LOAD_DASHBOARD_CARDS_QUERY = gql`
-  query GetDashboardCards($userID: ID!, $observedUserID: ID = null) {
+  query GetDashboardCards($userID: ID!) {
     legacyNode(_id: $userID, type: User) {
       ... on User {
-        favoriteCoursesConnection(dashboardFilter: {observedUserId: $observedUserID}) {
+        favoriteCoursesConnection {
           nodes {
             _id
             dashboardCard {

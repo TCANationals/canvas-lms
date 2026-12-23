@@ -7,15 +7,11 @@ require:
 plugins:
   - rubocop-factory_bot
   - rubocop-graphql
+  - rubocop-performance
   - rubocop-rails
   - rubocop-rake
   - rubocop-rspec
   - rubocop-rspec_rails
-
-inherit_gem:
-  rubocop-inst:
-  - rubocop.yml
-  - rubocop-rspec.yml
 
 AllCops:
   TargetRubyVersion: 3.4
@@ -103,7 +99,6 @@ Rails:
   Severity: error
   Exclude:
     - "bin/**/*"
-    - "gems/google_drive/**/*"
 Rails/ActionControllerFlashBeforeRender:
   AutoCorrect: false # auto-correct just changes it to `flash.now`, when that may not be appropriate
 Rails/ApplicationRecord:

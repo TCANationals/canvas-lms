@@ -30,7 +30,6 @@ class GroupCategory < ApplicationRecord
   attr_readonly :non_collaborative
 
   belongs_to :context, polymorphic: [:course, :account]
-  belongs_to :sis_batch
   belongs_to :root_account, class_name: "Account", inverse_of: :all_group_categories
   has_many :assignments, inverse_of: :group_category
   has_many :groups, dependent: :destroy
@@ -40,11 +39,11 @@ class GroupCategory < ApplicationRecord
 
   before_validation :set_root_account_id
   validates :sis_source_id, uniqueness: { scope: :root_account }, allow_nil: true
+  validates :role, inclusion: { in: %w[imported uncategorized] }, allow_nil: true
   validate :validate_non_collaborative_constraints, if: :non_collaborative?
 
   after_save :auto_create_groups
   after_update :update_groups_max_membership
-  after_update :clear_permissions_cache_for_selfsignup
 
   delegate :time_zone, to: :context
 
@@ -77,28 +76,6 @@ class GroupCategory < ApplicationRecord
     record.errors.add attr, t(:greater_than_1, "Must be greater than 1") unless value.to_i > 1
   end
 
-  validates_each :self_signup do |record, attr, value|
-    next unless record.self_signup_changed?
-    next if value.blank?
-
-    if !record.context.is_a?(Course) && record != communities_for(record.context)
-      record.errors.add :enable_self_signup, t(:self_signup_for_courses, "Self-signup may only be enabled for course groups or communities")
-    elsif value != "enabled" && value != "restricted"
-      record.errors.add attr, t(:invalid_self_signup, "Self-signup needs to be one of the following values: %{values}", values: "null, 'enabled', 'restricted'")
-    elsif record.restricted_self_signup? && record.has_heterogenous_group?
-      record.errors.add :restrict_self_signup, t(:cant_restrict_self_signup, "Can't restrict self-signup while a mixed-section group exists in the category")
-    end
-  end
-
-  validates_each :auto_leader do |record, attr, value|
-    next unless record.auto_leader_changed?
-    next if value.blank?
-
-    unless ["first", "random"].include?(value)
-      record.errors.add attr, t(:invalid_auto_leader, "AutoLeader type needs to be one of the following values: %{values}", values: "null, 'first', 'random'")
-    end
-  end
-
   validates :context_id, presence: { message: t(:empty_course_or_account_id, "Must have an account or course ID") }
 
   validates_each :context_type do |record, attr, value|
@@ -120,16 +97,8 @@ class GroupCategory < ApplicationRecord
       protected_names_for_context(context).include?(name)
     end
 
-    def student_organized_for(context)
-      role_category_for_context("student_organized", context)
-    end
-
     def imported_for(context)
       role_category_for_context("imported", context)
-    end
-
-    def communities_for(context)
-      role_category_for_context("communities", context)
     end
 
     def uncategorized(context: nil)
@@ -142,17 +111,14 @@ class GroupCategory < ApplicationRecord
 
     def name_for_role(role)
       case role
-      when "student_organized" then t("group_categories.student_organized", "Student Groups")
       when "imported"          then t("group_categories.imported", "Imported Groups")
-      when "communities"       then t("group_categories.communities", "Communities")
       when "uncategorized"     then t("group_categories.uncategorized", "Uncategorized")
       end
     end
 
     def protected_roles_for_context(context)
       case context
-      when Course  then ["student_organized", "imported"]
-      when Account then ["communities", "imported"]
+      when Course, Account then ["imported"]
       else              []
       end
     end
@@ -177,61 +143,8 @@ class GroupCategory < ApplicationRecord
     end
   end
 
-  def communities?
-    role == "communities"
-  end
-
-  def student_organized?
-    role == "student_organized"
-  end
-
   def protected?
     role.present? && role != "imported"
-  end
-
-  # Group categories generally restrict students to only be in one group per
-  # category, but we sort of cheat and implement student organized groups and
-  # communities as one big group category, and then relax that membership
-  # restriction.
-  def allows_multiple_memberships?
-    student_organized? || communities?
-  end
-
-  # this is preferred over setting self_signup directly. know that if you set
-  # self_signup directly to anything other than nil (or ''), 'restricted', or
-  # 'enabled', it will behave as if you used 'enabled'.
-  def configure_self_signup(enabled, restricted)
-    args = { enable_self_signup: enabled, restrict_self_signup: restricted }
-    self.self_signup = GroupCategories::Params.new(args).self_signup
-    save!
-  end
-
-  def self_signup?
-    self_signup.present?
-  end
-
-  def unrestricted_self_signup?
-    self_signup.present? && self_signup != "restricted"
-  end
-
-  def restricted_self_signup?
-    self_signup.present? && self_signup == "restricted"
-  end
-
-  def past_self_signup_end_at?
-    return false unless context.is_a?(Course) && context.account.feature_enabled?(:self_signup_deadline)
-
-    self_signup? && self_signup_end_at.present? && self_signup_end_at < Time.now.utc
-  end
-
-  def has_heterogenous_group?
-    # if it's not a course, we want the answer to be false. but that same
-    # condition would may any group in the category say has_common_section?
-    # false, and force us true. so we special case it, and get the short
-    # circuit as a bonus.
-    return false unless context.is_a?(Course)
-
-    groups.any? { |group| !group.has_common_section? }
   end
 
   def group_for(user)
@@ -407,11 +320,6 @@ class GroupCategory < ApplicationRecord
   def finish_group_member_assignment
     return unless reload.groups.any?
 
-    if auto_leader
-      groups.each do |group|
-        GroupLeadership.new(group).auto_assign!(auto_leader)
-      end
-    end
     Group.where(id: groups).touch_all
     if context_type == "Course"
       opts = { assignments: Assignment.where(context_type:, context_id:, group_category_id: self).pluck(:id) }
@@ -507,7 +415,7 @@ class GroupCategory < ApplicationRecord
   end
 
   def unassigned_users
-    context.users_not_in_groups(allows_multiple_memberships? ? [] : groups.active)
+    context.users_not_in_groups(groups.active)
   end
 
   def assign_unassigned_members(by_section: false, updating_user: nil)
@@ -545,7 +453,7 @@ class GroupCategory < ApplicationRecord
     groups.preload(:group_memberships).find_each do |group|
       new_group = group.dup
       new_group.group_category = new_group_category
-      %i[sis_batch_id sis_source_id uuid wiki_id].each do |attr|
+      %i[sis_source_id uuid].each do |attr|
         new_group[attr] = nil
       end
       new_group.save!
@@ -569,12 +477,6 @@ class GroupCategory < ApplicationRecord
       end
     end
     can :read
-  end
-
-  def discussion_topics
-    shard.activate do
-      DiscussionTopic.where(context_type:, context_id:, group_category_id: self)
-    end
   end
 
   def submission_ids_by_user_id(user_ids = nil)
@@ -615,7 +517,6 @@ class GroupCategory < ApplicationRecord
 
   def validate_non_collaborative_constraints
     errors.add(:base, "Non-collaborative group categories can only be created for courses") unless context_type == "Course"
-    errors.add(:base, "Non-collaborative group categories cannot be student organized or communities") if ["student_organized", "communities"].include?(role)
     errors.add(:base, "You have reached the tag limit for this course") if new_record? && max_diff_tag_validation_count >= self.MAX_DIFFERENTIATION_TAG_PER_COURSE
   end
 
@@ -736,11 +637,5 @@ class GroupCategory < ApplicationRecord
         end
       end
     end
-  end
-
-  def clear_permissions_cache_for_selfsignup
-    return unless %i[self_signup self_signup_end_at].any? { |k| saved_changes.key?(k) } # Skip if neither setting was changed
-
-    context.students.each { |student| clear_permissions_cache(student) } if context.is_a?(Course)
   end
 end

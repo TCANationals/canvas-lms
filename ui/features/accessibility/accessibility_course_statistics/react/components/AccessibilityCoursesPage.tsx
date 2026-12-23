@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useEffect} from 'react'
+import React from 'react'
 import {Heading} from '@instructure/ui-heading'
 import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
@@ -30,11 +30,10 @@ import {CoursesSearch} from './CoursesSearch'
 import {TermFilter} from './TermFilter'
 import {useAccessibilityIssueSummary} from '../../hooks/useAccessibilityIssueSummary'
 import {AccessibilityGenericErrorPage} from './AccessibilityGenericErrorPage'
-import {EmptyDesert} from '@instructure/platform-images'
+import {EmptyDesert} from '@canvas/images'
 import type {CoursesResponse, SortOrder} from '../../types/course'
 import {Flex} from '@instructure/ui-flex'
 import {IssueStatusBarChart} from '../../../shared/react/components/BarChart'
-import {useA11yTracking} from '../../../shared/react/hooks/useA11yTracking'
 
 const I18n = createI18nScope('accessibility_course_statistics')
 
@@ -135,12 +134,6 @@ export const AccessibilityCoursesPage: React.FC = () => {
     accountId,
     enrollmentTermId: enrollmentTermId || undefined,
   })
-  const {trackA11yEvent} = useA11yTracking()
-
-  useEffect(() => {
-    trackA11yEvent('ReportPageVisited', {accountId})
-  }, [])
-
   return (
     <View as="div">
       <Heading level="h1" margin="0 0 medium">

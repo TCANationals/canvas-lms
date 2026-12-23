@@ -21,7 +21,6 @@ import AsyncComponents from '../AsyncComponents'
 
 function gradebookSettingsModalProps() {
   return {
-    anonymousSpeedGraderAlertNode: document.createElement('div'),
     colors: {
       dropped: '#FEF0E5',
       excused: '#FEF7E5',
@@ -174,58 +173,6 @@ describe('#renderGradebookSettingsModal', () => {
       gradebookSettingsModalProps().onCourseSettingsUpdated(settings)
       const [givenSettings] = handleUpdatedMock.mock.calls[0]
       expect(givenSettings).toBe(settings)
-    })
-  })
-
-  describe('anonymousAssignmentsPresent prop', () => {
-    const anonymousAssignmentGroup = {
-      assignments: [
-        {
-          anonymous_grading: true,
-          assignment_group_id: '10001',
-          id: '101',
-          name: 'Anonymous',
-          points_possible: 10,
-          published: true,
-        },
-      ],
-      group_weight: 1,
-      id: '10001',
-      name: 'An anonymous assignment group',
-    }
-
-    const nonAnonymousAssignmentGroup = {
-      assignments: [
-        {
-          anonymous_grading: false,
-          assignment_group_id: '10002',
-          id: '102',
-          name: 'Not-Anonymous',
-          points_possible: 10,
-          published: true,
-        },
-      ],
-      group_weight: 1,
-      id: '10002',
-      name: 'An anonymous assignment group',
-    }
-
-    test('is passed as true if the course has at least one anonymous assignment', () => {
-      window.ENV.SETTINGS = {}
-      gradebook = createGradebook()
-      gradebook.gotAllAssignmentGroups([anonymousAssignmentGroup, nonAnonymousAssignmentGroup])
-      gradebook.renderGradebookSettingsModal()
-
-      expect(gradebookSettingsModalProps().anonymousAssignmentsPresent).toBe(true)
-    })
-
-    test('is passed as false if the course has no anonymous assignments', () => {
-      window.ENV.SETTINGS = {}
-      gradebook = createGradebook()
-      gradebook.gotAllAssignmentGroups([nonAnonymousAssignmentGroup])
-      gradebook.renderGradebookSettingsModal()
-
-      expect(gradebookSettingsModalProps().anonymousAssignmentsPresent).toBe(false)
     })
   })
 

@@ -42,16 +42,6 @@ class Types::AccountUsersFilterInputType < Types::BaseInputObject
            "Include users with deleted pseudonyms",
            required: false
 
-  argument :temporary_enrollment_recipients,
-           Boolean,
-           "Only include temporary enrollment recipients",
-           required: false
-
-  argument :temporary_enrollment_providers,
-           Boolean,
-           "Only include temporary enrollment providers",
-           required: false
-
   def prepare_search_term(term)
     if term.present? && term.length < SearchTermHelper::MIN_SEARCH_TERM_LENGTH
       raise GraphQL::ExecutionError,

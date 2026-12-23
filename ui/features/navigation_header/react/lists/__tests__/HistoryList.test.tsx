@@ -24,15 +24,15 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 describe('HistoryList', () => {
   const historyPage1 = [
     {
-      asset_code: 'discussion_topic_1',
-      asset_icon: 'icon-discussion',
+      asset_code: 'wiki_page_1',
+      asset_icon: 'icon-page',
       asset_name: 'Longitude vs Latitude',
-      asset_readable_category: 'Discussion',
+      asset_readable_category: 'Page',
       context_id: 1,
       context_name: 'Geography 100',
       context_type: 'Course',
       visited_at: '2024-10-01T16:12:39Z',
-      visited_url: 'http://localhost:3000/courses/1/discussion_topics/1',
+      visited_url: 'http://localhost:3000/courses/1/wiki_pages/1',
     },
     {
       asset_code: 'assignment_1',
@@ -49,15 +49,15 @@ describe('HistoryList', () => {
 
   const historyPage2 = [
     {
-      asset_code: 'discussion_topic_1',
-      asset_icon: 'icon-discussion',
+      asset_code: 'wiki_page_1',
+      asset_icon: 'icon-page',
       asset_name: 'Longitude vs Latitude',
-      asset_readable_category: 'Discussion',
+      asset_readable_category: 'Page',
       context_id: 1,
       context_name: 'Geography 100',
       context_type: 'Course',
       visited_at: '2022-10-01T16:12:39Z',
-      visited_url: 'http://localhost:3000/courses/1/discussion_topics/1',
+      visited_url: 'http://localhost:3000/courses/1/wiki_pages/1',
     },
   ]
 
@@ -99,15 +99,15 @@ describe('HistoryList', () => {
 
   it('renders a history item with the link', () => {
     const {getByText} = renderWithClient(<HistoryList />)
-    const discussionLink = getByText('Longitude vs Latitude')
-    expect(discussionLink).toHaveAttribute('href', historyPage1[0].visited_url)
+    const pageLink = getByText('Longitude vs Latitude')
+    expect(pageLink).toHaveAttribute('href', historyPage1[0].visited_url)
   })
 
   it('links descriptive text to the link', () => {
     const {getByText, container} = renderWithClient(<HistoryList />)
-    const discussionLink = getByText('Longitude vs Latitude')
-    expect(discussionLink).toHaveAttribute('aria-describedby', 'history_list_discussion_topic_1')
-    expect(container.querySelector('#history_list_discussion_topic_1')).toBeInTheDocument()
+    const pageLink = getByText('Longitude vs Latitude')
+    expect(pageLink).toHaveAttribute('aria-describedby', 'history_list_wiki_page_1')
+    expect(container.querySelector('#history_list_wiki_page_1')).toBeInTheDocument()
   })
 
   it('renders context', () => {
@@ -117,11 +117,11 @@ describe('HistoryList', () => {
 
   it('renders most recent visited between duplicates', () => {
     const {getAllByText, getByTestId} = renderWithClient(<HistoryList />)
-    const discussions = getAllByText('Longitude vs Latitude')
-    const dates = getByTestId('discussion_topic_1_time_ago')
+    const pages = getAllByText('Longitude vs Latitude')
+    const dates = getByTestId('wiki_page_1_time_ago')
     // time ago is formatted according to 'time from current date'
     // to keep tests consistent, check data-timestamp attr instead
     expect(dates).toHaveAttribute('data-timestamp', historyPage1[0].visited_at)
-    expect(discussions).toHaveLength(1)
+    expect(pages).toHaveLength(1)
   })
 })

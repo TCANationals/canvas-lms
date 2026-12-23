@@ -47,14 +47,6 @@ function standardAssignmentResponse() {
           lock_at: '2020-04-11T00:00:00Z',
           can_edit: true,
         },
-        {
-          id: 'override_1',
-          title: '2 students',
-          unlock_at: '2020-03-29T00:00:00Z',
-          due_at: '2020-03-30T00:00:00Z',
-          lock_at: '2020-04-21T00:00:00Z',
-          can_edit: true,
-        },
       ],
     },
     {
@@ -122,9 +114,9 @@ describe('Assignment Bulk Edit Dates - Save Dates', () => {
 
   it('sets all dates in the set if any one date is edited', async () => {
     const {assignments, getByText, getAllByLabelText} = await renderBulkEditAndWait()
-    const overrideDueAtInput = getAllByLabelText('Due At')[1]
+    const dueAtInput = getAllByLabelText('Due At')[0]
     const dueAtDate = '2020-04-01'
-    changeAndBlurInput(overrideDueAtInput, dueAtDate)
+    changeAndBlurInput(dueAtInput, dueAtDate)
     fetchMock.putOnce('/api/v1/courses/42/assignments/bulk_update', {})
     fireEvent.click(getByText('Save'))
     await flushPromises()
@@ -138,8 +130,8 @@ describe('Assignment Bulk Edit Dates - Save Dates', () => {
         all_dates: [
           {
             due_at: '2020-04-01T14:59:59.999Z',
-            unlock_at: assignments[0].all_dates[1].unlock_at,
-            lock_at: assignments[0].all_dates[1].lock_at,
+            unlock_at: assignments[0].all_dates[0].unlock_at,
+            lock_at: assignments[0].all_dates[0].lock_at,
           },
         ],
       },
@@ -148,9 +140,9 @@ describe('Assignment Bulk Edit Dates - Save Dates', () => {
 
   it('disables the Save button while saving', async () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait()
-    const overrideDueAtInput = getAllByLabelText('Due At')[1]
+    const dueAtInput = getAllByLabelText('Due At')[0]
     const dueAtDate = '2020-04-01'
-    changeAndBlurInput(overrideDueAtInput, dueAtDate)
+    changeAndBlurInput(dueAtInput, dueAtDate)
     const saveButton = getByText('Save').closest('button')
     expect(saveButton.disabled).toBe(false)
     fireEvent.click(saveButton)
@@ -182,8 +174,8 @@ describe('Assignment Bulk Edit Dates - Save Dates', () => {
 
   it('invokes fancy midnight on new dates for due_at and lock_at', async () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait()
-    const dueAtInput = getAllByLabelText('Due At')[2]
-    const lockAtInput = getAllByLabelText('Available Until')[2]
+    const dueAtInput = getAllByLabelText('Due At')[1]
+    const lockAtInput = getAllByLabelText('Available Until')[1]
     const dueAtDate = '2020-04-01'
     const lockAtDate = '2020-04-02'
 
@@ -227,7 +219,7 @@ describe('Assignment Bulk Edit Dates - Save Dates', () => {
 
   it('invokes beginning of day on new dates for unlock_at', async () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait()
-    const unlockAtInput = getAllByLabelText('Available From')[2]
+    const unlockAtInput = getAllByLabelText('Available From')[1]
     const unlockDate = '2020-04-01'
 
     changeAndBlurInput(unlockAtInput, unlockDate)

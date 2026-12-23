@@ -125,8 +125,6 @@
 #
 class ContentMigrationsController < ApplicationController
   include Api::V1::ContentMigration
-  include Api::V1::ExternalTools
-  include NewQuizzesFeaturesHelper
   include K5Mode
 
   before_action :require_context
@@ -152,16 +150,8 @@ class ContentMigrationsController < ApplicationController
                COURSE_ID: @context.id,
                UPLOAD_LIMIT: Attachment.quota_available(@context),
                QUESTION_BANKS: @context.assessment_question_banks.except(:preload).select([:title, :id]).active,
-               SHOW_BP_SETTINGS_IMPORT_OPTION: MasterCourses::MasterTemplate.blueprint_eligible?(@context) &&
-                 @context.account.grants_all_rights?(@current_user, session, :manage_courses_admin, :manage_master_courses),
 
                # These values are used based on the same logic as ui/features/content_migrations/setup.js do.
-               QUIZZES_NEXT_ENABLED: new_quizzes_enabled?,
-               NEW_QUIZZES_IMPORT: new_quizzes_import_enabled?,
-               NEW_QUIZZES_MIGRATION: new_quizzes_migration_enabled?,
-               NEW_QUIZZES_MIGRATION_DEFAULT: new_quizzes_migration_default,
-               NEW_QUIZZES_MIGRATION_REQUIRED: new_quizzes_require_migration?,
-               NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS: new_quizzes_unattached_bank_migrations_enabled?,
 
                CONTENT_MIGRATIONS_EXPIRE_DAYS: ContentMigration.expire_days,
                OLD_START_DATE: datetime_string(@context.start_at, :verbose),
@@ -171,7 +161,7 @@ class ContentMigrationsController < ApplicationController
              })
       set_tutorial_js_env
     else
-      scope = @context.content_migrations.where(child_subscription_id: nil).order(id: :desc)
+      scope = @context.content_migrations.order(id: :desc)
       @migrations = Api.paginate(scope, self, api_v1_course_content_migration_list_url(@context))
       @migrations.each(&:check_for_pre_processing_timeout)
       content_migration_json_hash = content_migrations_json(@migrations, @current_user, session)
@@ -179,20 +169,11 @@ class ContentMigrationsController < ApplicationController
       if api_request?
         render json: content_migration_json_hash
       else # Block below should be removed when instui_for_import_page FF stops begin a thing
-        @plugins = ContentMigration.migration_plugins(exclude_hidden: true).sort_by { |p| [p.metadata(:sort_order) || CanvasSort::Last, p.metadata(:select_text)] }
+        @plugins = ContentMigration.migration_plugins.sort_by { |p| [p.metadata(:sort_order) || CanvasSort::Last, p.metadata(:select_text)] }
 
         options = @plugins.map { |p| { label: p.metadata(:select_text), id: p.id } }
 
-        external_tools = fetch_external_tools
-        options.concat(external_tools.map do |et|
-          {
-            id: et.asset_string,
-            label: et.label_for("migration_selection", I18n.locale)
-          }
-        end)
-
         js_env({
-                 EXTERNAL_TOOLS: external_tools_json(external_tools, @context, @current_user, session),
                  UPLOAD_LIMIT: Attachment.quota_available(@context),
                  SELECT_OPTIONS: options,
                  QUESTION_BANKS: @context.assessment_question_banks.except(:preload).select([:title, :id]).active,
@@ -203,15 +184,6 @@ class ContentMigrationsController < ApplicationController
 
                  SHOW_SELECT: should_show_course_copy_dropdown,
                  CONTENT_MIGRATIONS_EXPIRE_DAYS: ContentMigration.expire_days,
-                 QUIZZES_NEXT_ENABLED: new_quizzes_enabled?,
-                 NEW_QUIZZES_IMPORT: new_quizzes_import_enabled?,
-                 NEW_QUIZZES_MIGRATION: new_quizzes_migration_enabled?,
-                 NEW_QUIZZES_MIGRATION_DEFAULT: new_quizzes_migration_default,
-                 NEW_QUIZZES_MIGRATION_REQUIRED: new_quizzes_require_migration?,
-                 NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS: new_quizzes_unattached_bank_migrations_enabled?,
-                 BLUEPRINT_ELIGIBLE_IMPORT: MasterCourses::MasterTemplate.blueprint_eligible?(@context),
-                 SHOW_BP_SETTINGS_IMPORT_OPTION: MasterCourses::MasterTemplate.blueprint_eligible?(@context) &&
-                   @context.account.grants_all_rights?(@current_user, session, :manage_courses_admin, :manage_master_courses),
                  MISSING_POLICY_ENABLED: @context.late_policy&.missing_submission_deduction_enabled || false
                })
         set_tutorial_js_env
@@ -235,10 +207,6 @@ class ContentMigrationsController < ApplicationController
     @content_migration = @context.content_migrations.find(params[:id])
     @content_migration.check_for_pre_processing_timeout
     render json: content_migration_json(@content_migration, @current_user, session, nil, params[:include])
-  end
-
-  def fetch_external_tools
-    Lti::ContextToolFinder.all_tools_for(@context, placements: :migration_selection, current_user: @current_user) || []
   end
 
   def migration_plugin_supported?(plugin)
@@ -279,7 +247,7 @@ class ContentMigrationsController < ApplicationController
   #   {api:ContentMigrationsController#available_migrators Migrator} endpoint to
   #   see all available migrators. Default allowed values:
   #   canvas_cartridge_importer, common_cartridge_importer,
-  #   course_copy_importer, zip_file_importer, qti_converter, moodle_converter
+  #   course_copy_importer, zip_file_importer
   #
   # @argument pre_attachment[name] [String]
   #   Required if uploading a file. This is the first step in uploading a file
@@ -295,6 +263,11 @@ class ContentMigrationsController < ApplicationController
   # @argument settings[content_export_id] [String]
   #   The id of a ContentExport to import. This allows you to import content previously exported from Canvas
   #   without needing to download and re-upload it.
+  #
+  # @argument idempotency_key [String]
+  #   For automatic course copies, retry with the same key (1–128 characters)
+  #   to receive the original migration and its current progress. Keys are scoped
+  #   to the requesting user, destination and source. Use a new key for a new copy.
   #
   # @argument settings[source_course_id] [String]
   #   The course to copy from for a course copy migration. (required if doing
@@ -336,11 +309,6 @@ class ContentMigrationsController < ApplicationController
   # @argument settings[importer_skips] [Optional,Array,"all_course_settings"|"visibility_settings"]
   #   Set of importers to skip, even if otherwise selected by migration settings.
   #
-  # @argument settings[import_blueprint_settings] [Boolean]
-  #   Import the "use as blueprint course" setting as well as the list of locked items
-  #   from the source course or package. The destination course must not be associated
-  #   with an existing blueprint course and cannot have any student or observer enrollments.
-  #
   # @argument date_shift_options[shift_dates] [Boolean]
   #   Whether to shift dates in the copied course
   #
@@ -374,7 +342,7 @@ class ContentMigrationsController < ApplicationController
   #   {api:ContentMigrationsController#update Update endpoint} and provide these
   #   copy parameters to start the import.
   #
-  # @argument select [Optional, Hash, "folders"|"files"|"attachments"|"quizzes"|"assignments"|"announcements"|"calendar_events"|"discussion_topics"|"modules"|"module_items"|"pages"|"rubrics"]
+  # @argument select [Optional, Hash, "folders"|"files"|"attachments"|"quizzes"|"assignments"|"announcements"|"discussion_topics"|"modules"|"module_items"|"pages"|"rubrics"]
   #   For +course_copy_importer+ migrations, this parameter allows you to select
   #   the objects to copy without using the +selective_import+ argument and
   #   +waiting_for_select+ state as is required for uploaded imports (though that
@@ -403,7 +371,7 @@ class ContentMigrationsController < ApplicationController
   def create
     return unless authorized_action(@context, @current_user, :manage_course_content_add)
 
-    @plugin = find_migration_plugin params[:migration_type]
+    @plugin = Canvas::Plugin.find(params[:migration_type])
 
     unless @plugin
       return render(json: { message: t("bad_migration_type", "Invalid migration_type") }, status: :bad_request)
@@ -426,16 +394,27 @@ class ContentMigrationsController < ApplicationController
       return render(json: { message: res.respond_to?(:call) ? res.call : res }, status: :bad_request)
     end
 
-    @content_migration = @context.content_migrations.build(
-      user: @current_user,
-      context: @context,
-      migration_type: params[:migration_type],
-      initiated_source: (in_app? ? :api_in_app : :api)
-    )
-    @content_migration.workflow_state = "created"
-    @content_migration.source_course = source_course if source_course
+    return create_migration(source_course) unless params[:migration_type] == "course_copy_importer" && params.key?(:idempotency_key)
 
-    update_migration
+    key = params[:idempotency_key]
+    unless key.is_a?(String) && key.present? && key.length <= 128
+      return render(json: { message: t("Invalid course copy idempotency key") }, status: :bad_request)
+    end
+    if params[:pre_attachment] || params.dig(:settings, :content_export_id).present? ||
+       Canvas::Plugin.value_to_boolean(params[:do_not_run]) || Canvas::Plugin.value_to_boolean(params[:selective_import])
+      return render(json: { message: t("Idempotency keys require an automatic course copy") }, status: :bad_request)
+    end
+
+    # Serialize retries across processes until both the migration and progress
+    # are durable. Replays must not queue the job or reset its progress.
+    @context.with_lock do
+      existing = @context.content_migrations.find_by(user: @current_user, source_course:, copy_request_key: key)
+      if existing
+        render json: content_migration_json(existing, @current_user, session)
+      else
+        create_migration(source_course, key)
+      end
+    end
   end
 
   # @API Update a content migration
@@ -452,8 +431,12 @@ class ContentMigrationsController < ApplicationController
     return unless authorized_action(@context, @current_user, :manage_course_content_edit)
 
     @content_migration = @context.content_migrations.find(params[:id])
+    @plugin = Canvas::Plugin.find(@content_migration.migration_type)
+    unless @plugin
+      return render(json: { message: t("bad_migration_type", "Invalid migration_type") }, status: :bad_request)
+    end
+
     @content_migration.check_for_pre_processing_timeout
-    @plugin = find_migration_plugin @content_migration.migration_type
     lookup_sis_source_course
     update_migration
   end
@@ -475,7 +458,7 @@ class ContentMigrationsController < ApplicationController
   def available_migrators
     return unless authorized_action(@context, @current_user, RoleOverride::GRANULAR_MANAGE_COURSE_CONTENT_PERMISSIONS)
 
-    systems = ContentMigration.migration_plugins(exclude_hidden: true).select { |sys| migration_plugin_supported?(sys) }
+    systems = ContentMigration.migration_plugins.select { |sys| migration_plugin_supported?(sys) }
     json = systems.map do |p|
       {
         type: p.id,
@@ -483,18 +466,6 @@ class ContentMigrationsController < ApplicationController
         name: p.meta["select_text"].call,
         required_settings: p.settings[:required_settings] || []
       }
-    end
-
-    if Account.site_admin.feature_enabled? :instui_for_import_page
-      external_tool_migrators = fetch_external_tools.map do |tool|
-        {
-          type: tool.asset_string,
-          requires_file_upload: false,
-          name: tool.label_for("migration_selection", I18n.locale),
-          required_settings: []
-        }
-      end
-      json.concat(external_tool_migrators)
     end
 
     render json:
@@ -556,7 +527,7 @@ class ContentMigrationsController < ApplicationController
   #
   # You can include multiple copy parameters to selectively import multiple items or groups of items.
   #
-  # @argument type ["context_modules"|"assignments"|"quizzes"|"assessment_question_banks"|"discussion_topics"|"wiki_pages"|"context_external_tools"|"tool_profiles"|"announcements"|"calendar_events"|"rubrics"|"groups"|"learning_outcomes"|"attachments"]
+  # @argument type ["context_modules"|"assignments"|"quizzes"|"assessment_question_banks"|"discussion_topics"|"wiki_pages"|"announcements"|"rubrics"|"groups"|"attachments"]
   #   The type of content to enumerate.
   #
   # @returns list of content items
@@ -578,9 +549,9 @@ class ContentMigrationsController < ApplicationController
 
   # @API Get asset id mapping
   #
-  # Given a complete course copy or blueprint import content migration, return a mapping of asset ids
+  # Given a complete course copy content migration, return a mapping of asset ids
   # from the source course to the destination course that were copied in this migration or an earlier one
-  # with the same course pair and migration_type (course copy or blueprint).
+  # with the same course pair and migration_type.
   #
   # The returned object's keys are asset types as they appear in API URLs (+announcements+, +assignments+,
   # +discussion_topics+, +files+, +module_items+, +modules+, +pages+, and +quizzes+). The values are a mapping
@@ -603,21 +574,25 @@ class ContentMigrationsController < ApplicationController
 
     content_migration = @context.content_migrations.find(params[:id])
     return render json: { message: "Migration is incomplete" }, status: :bad_request unless content_migration.imported?
-    return render json: { message: "Migration is not course copy or blueprint" }, status: :bad_request unless content_migration.source_course_id.present?
+    return render json: { message: "Migration is not course copy" }, status: :bad_request unless content_migration.source_course_id.present?
 
     render json: content_migration.asset_id_mapping
   end
 
   protected
 
-  def find_migration_plugin(name)
-    if name.include?("context_external_tool")
-      plugin = Canvas::Plugin.new(name)
-      plugin.meta[:settings] = { requires_file_upload: true, worker: "CCWorker", valid_contexts: %w[Course] }.with_indifferent_access
-      plugin
-    else
-      Canvas::Plugin.find(name)
-    end
+  def create_migration(source_course, copy_request_key = nil)
+    @content_migration = @context.content_migrations.build(
+      user: @current_user,
+      context: @context,
+      migration_type: params[:migration_type],
+      initiated_source: (in_app? ? :api_in_app : :api),
+      copy_request_key:
+    )
+    @content_migration.workflow_state = "created"
+    @content_migration.source_course = source_course if source_course
+
+    update_migration
   end
 
   def update_migration
@@ -648,9 +623,6 @@ class ContentMigrationsController < ApplicationController
       @content_migration.migration_settings[:migration_ids_to_import] ||= {}
       @content_migration.migration_settings[:migration_ids_to_import][:copy] = copy_options
       @content_migration.copy_options = copy_options
-      if params[:import_immediately] && @context.try(:horizon_course?)
-        @content_migration.migration_settings[:import_immediately] = true
-      end
     else
       @content_migration.migration_settings[:import_immediately] = true
       @content_migration.copy_options = { everything: true }

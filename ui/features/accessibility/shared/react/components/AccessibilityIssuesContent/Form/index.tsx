@@ -46,7 +46,6 @@ interface FormProps {
   onClearError?: () => void
   onValidationChange?: (isValid: boolean, errorMessage?: string) => void
   isDisabled?: boolean
-  onGenerateLoadingChange?: (loading: boolean) => void
 }
 
 const FormTypeMap = {
@@ -68,7 +67,6 @@ const Form: React.FC<FormProps & React.RefAttributes<FormHandle>> = forwardRef<
       onClearError,
       onValidationChange,
       isDisabled,
-      onGenerateLoadingChange,
     }: FormProps,
     ref,
   ) => {
@@ -110,7 +108,6 @@ const Form: React.FC<FormProps & React.RefAttributes<FormHandle>> = forwardRef<
         onReload={onReload}
         onValidationChange={onValidationChange}
         isDisabled={isDisabled}
-        onGenerateLoadingChange={onGenerateLoadingChange}
       />
     )
   },

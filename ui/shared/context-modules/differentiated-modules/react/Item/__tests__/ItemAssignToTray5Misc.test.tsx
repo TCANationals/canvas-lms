@@ -91,7 +91,8 @@ describe('ItemAssignToTray - Module Overrides', () => {
     const cards = await findAllByTestId('item-assign-to-card')
     expect(getByText('Inherited from')).toBeInTheDocument()
     expect(getByTestId('context-module-text')).toBeInTheDocument()
-    expect(cards).toHaveLength(1)
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toHaveTextContent('Dates for all assignees')
   })
 
   it('does not show overridden module cards', async () => {
@@ -104,81 +105,8 @@ describe('ItemAssignToTray - Module Overrides', () => {
     const cards = await findAllByTestId('item-assign-to-card')
     expect(queryByText('Inherited from')).not.toBeInTheDocument()
     expect(queryByTestId('context-module-text')).not.toBeInTheDocument()
-    expect(cards).toHaveLength(1)
-  })
-})
-
-describe('ItemAssignToTray - Paced Course with Mastery Paths', () => {
-  let sectionsFetched: ReturnType<typeof vi.fn>
-  let overridesFetched: ReturnType<typeof vi.fn>
-
-  beforeAll(() => {
-    setupFlashHolder()
-    server.listen({onUnhandledRequest: 'bypass'})
-  })
-
-  beforeEach(() => {
-    sectionsFetched = vi.fn()
-    overridesFetched = vi.fn()
-    setupEnv()
-    setupBaseMocks()
-    server.use(
-      http.get(/\/api\/v1\/courses\/.+\/sections/, () => {
-        sectionsFetched()
-        return HttpResponse.json([])
-      }),
-      http.get('/api/v1/courses/1/assignments/23/date_details', () => {
-        overridesFetched()
-        return HttpResponse.json({})
-      }),
-    )
-    ENV.IN_PACED_COURSE = true
-    ENV.FEATURES ||= {}
-    ENV.FEATURES.course_pace_pacing_with_mastery_paths = true
-  })
-
-  afterEach(() => {
-    ENV.IN_PACED_COURSE = false
-    if (ENV.FEATURES) {
-      ENV.FEATURES.course_pace_pacing_with_mastery_paths = false
-    }
-    server.resetHandlers()
-    teardownEnv()
-    clearQueryCache()
-    cleanup()
-  })
-
-  afterAll(() => {
-    server.close()
-  })
-
-  it('does not fetch assignee options', async () => {
-    renderComponent()
-    // Wait a tick to ensure no async fetch would have been triggered
-    await new Promise(resolve => setTimeout(resolve, 50))
-    expect(sectionsFetched).not.toHaveBeenCalled()
-  })
-
-  describe('with mastery paths', () => {
-    beforeEach(() => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = true
-    })
-
-    afterEach(() => {
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED = false
-    })
-
-    it('requests the existing overrides', async () => {
-      renderComponent()
-      await waitFor(() => {
-        expect(overridesFetched).toHaveBeenCalledTimes(1)
-      })
-    })
-
-    it('shows the mastery path toggle', () => {
-      const {getByTestId} = renderComponent()
-      expect(getByTestId('MasteryPathToggle')).toBeInTheDocument()
-    })
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toHaveTextContent('Dates for all assignees')
   })
 })
 
@@ -237,7 +165,8 @@ describe('ItemAssignToTray - Group Set Handling', () => {
     })
 
     const cards = await findAllByTestId('item-assign-to-card')
-    expect(cards).toHaveLength(1)
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toHaveTextContent('Dates for all assignees')
 
     expect(onDismissMock).not.toHaveBeenCalled()
     expect(onCloseMock).not.toHaveBeenCalled()

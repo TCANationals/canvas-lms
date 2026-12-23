@@ -17,11 +17,8 @@
  */
 
 import React from 'react'
-import {useParams} from 'react-router-dom'
 import {Portal} from '@instructure/ui-portal'
 import FeatureFlags from '@canvas/feature-flags'
-import AlertList, {calculateUIMetadata} from '@canvas/student-alerts/react/AlertList'
-import {AmsLoader} from '../../../shared/ams'
 
 type PortalMount = {
   mountPoint: HTMLElement
@@ -42,54 +39,10 @@ function featureFlagsTab(portals: PortalMount[]): void {
   })
 }
 
-// Alerts tab
-function alertsTab(portals: PortalMount[], courseId?: string): void {
-  const mountPoint = document.getElementById('alerts_mount_point')
-  if (!mountPoint || !courseId) return
-
-  const alerts = ENV.ALERTS?.data
-  if (typeof alerts === 'undefined') return
-  const accountRoles = ENV.ALERTS?.account_roles ?? []
-  const uiMetadata = calculateUIMetadata(accountRoles)
-
-  portals.push({
-    mountPoint,
-    component: (
-      <AlertList
-        alerts={alerts}
-        contextType="Course"
-        contextId={courseId}
-        uiMetadata={uiMetadata}
-      />
-    ),
-  })
-}
-
-// Quiz Settings tab
-function quizSettingsTab(portals: PortalMount[]): void {
-  const mountPoint = document.getElementById('tab-quiz-settings-mount')
-  if (!mountPoint) return
-
-  if (ENV.FEATURES.ams_root_account_integration) {
-    portals.push({
-      mountPoint,
-      component: (
-        <>
-          <div id="ams_container"></div>
-          <AmsLoader containerId="ams_container" />
-        </>
-      ),
-    })
-  }
-}
-
 export function Component(): JSX.Element | null {
-  const params = useParams()
   const portals: Array<PortalMount> = []
 
   featureFlagsTab(portals)
-  alertsTab(portals, params.courseId)
-  quizSettingsTab(portals)
 
   return (
     <>

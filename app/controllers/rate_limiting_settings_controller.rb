@@ -20,7 +20,7 @@
 
 # Rate Limiting Settings
 #
-# Controller for managing rate limiting settings for external tools and integrations.
+# Controller for managing rate limiting settings for API clients.
 #
 class RateLimitingSettingsController < ApplicationController
   before_action :get_context

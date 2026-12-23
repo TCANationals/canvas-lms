@@ -111,30 +111,6 @@ describe "context modules" do
       expect(f("#progression_student_#{@students[1].id}_module_#{@module1.id} .items").text).to include(@external_url_tag.title)
       expect(f("#progression_student_#{@students[1].id}_module_#{@module2.id} .status").text).to include("Locked")
     end
-
-    it "shows multiple student progressions to observers" do
-      @observer = user_factory
-      @course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true,
-                                                             associated_user_id: @students[0].id })
-      @course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true,
-                                                             associated_user_id: @students[2].id })
-
-      user_session(@observer)
-
-      get "/courses/#{@course.id}/modules/progressions"
-
-      expect(f("#content")).not_to contain_css("#progression_student_#{@students[1].id}")
-      expect(f("#content")).not_to contain_css("#progression_student_#{@students[3].id}")
-      expect(f("#progression_student_#{@students[0].id}_module_#{@module1.id} .status").text).to include("Complete")
-      expect(f("#progression_student_#{@students[0].id}_module_#{@module2.id} .status").text).to include("Locked")
-      expect(f("#content")).not_to contain_css("#progression_student_#{@students[0].id}_module_#{@module3.id}")
-      f("#progression_student_#{@students[2].id}").click
-      wait_for_ajaximations
-      expect(f("#progression_student_#{@students[2].id}_module_#{@module1.id} .status").text).to include("In Progress")
-      expect(f("#progression_student_#{@students[2].id}_module_#{@module1.id} .items").text).to include(@assignment_tag.title)
-      expect(f("#progression_student_#{@students[2].id}_module_#{@module1.id} .items").text).not_to include(@external_url_tag.title)
-      expect(f("#progression_student_#{@students[2].id}_module_#{@module2.id} .status").text).to include("Locked")
-    end
   end
 
   context "progression link" do
@@ -281,31 +257,6 @@ describe "context modules" do
       f(".btn-primary").click
       ff(".question_input")[0].click
       f(".btn-primary").click
-      validate_access_to_module
-    end
-
-    it "shows student progress once discussion-view requirement is met", priority: "1" do
-      @discussion_1 = @course.assignments.create!(name: "Discuss!", points_possible: "5", submission_types: "discussion_topic")
-      tag = @module1.add_item({ id: @discussion_1.id, type: "assignment" })
-      add_requirement({ tag.id => { type: "must_view" } })
-      wait_for_ajaximations
-      fln("Discuss!").click
-      validate_access_to_module
-    end
-
-    it "shows student progress once discussion-contribute requirement is met", :ignore_js_errors, priority: "1" do
-      @discussion_1 = @course.assignments.create!(name: "Discuss!", points_possible: "5", submission_types: "discussion_topic")
-      tag = @module1.add_item({ id: @discussion_1.id, type: "assignment" })
-      add_requirement({ tag.id => { type: "must_contribute" } })
-      wait_for_ajaximations
-      fln("Discuss!").click
-      wait_for_ajaximations
-      f('[data-testid="discussion-topic-reply"]').click
-      wait_for_ajaximations
-      wait_for_rce
-      type_in_tiny("textarea", "stuff and things")
-      f('[data-testid="DiscussionEdit-submit"]').click
-      wait_for_ajaximations
       validate_access_to_module
     end
 

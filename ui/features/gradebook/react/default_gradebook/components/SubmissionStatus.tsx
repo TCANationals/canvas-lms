@@ -26,7 +26,6 @@ import {isPostable} from '@canvas/grading/SubmissionHelper'
 const I18n = createI18nScope('gradebook')
 
 interface Assignment {
-  anonymizeStudents: boolean
   postManually: boolean
   published: boolean
 }
@@ -67,11 +66,6 @@ export default class SubmissionStatus extends React.Component<Props> {
           {I18n.t('Unpublished')}
         </Pill>,
       )
-    }
-
-    // If students are anonymized we don't want to leak any information about the submission
-    if (assignment.anonymizeStudents) {
-      return statusPillComponents
     }
 
     if (isPostable(submission)) {

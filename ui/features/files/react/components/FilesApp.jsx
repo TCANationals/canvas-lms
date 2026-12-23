@@ -76,12 +76,6 @@ FilesApp.render = function () {
   const usageRightsRequiredForContext = filesEnv.contextsDictionary[`${contextType}_${contextId}`]
     ? filesEnv.contextsDictionary[`${contextType}_${contextId}`].usage_rights_required
     : false
-  const externalToolsForContext = filesEnv.contextFor({contextType, contextId})
-    ? filesEnv.contextFor({contextType, contextId}).file_menu_tools
-    : []
-  const indexExternalToolsForContext = filesEnv.contextFor({contextType, contextId})
-    ? filesEnv.contextFor({contextType, contextId}).file_index_menu_tools
-    : []
 
   const isAccessRestricted = filesEnv.userFileAccessRestricted
 
@@ -127,7 +121,6 @@ FilesApp.render = function () {
         userCanDeleteFilesForContext={userCanDeleteFilesForContext}
         usageRightsRequiredForContext={usageRightsRequiredForContext}
         userCanRestrictFilesForContext={userCanRestrictFilesForContext}
-        indexExternalToolsForContext={indexExternalToolsForContext}
         getPreviewQuery={this.getPreviewQuery}
         getPreviewRoute={this.getPreviewRoute}
         modalOptions={{
@@ -180,7 +173,6 @@ FilesApp.render = function () {
             userCanDeleteFilesForContext,
             userCanRestrictFilesForContext,
             usageRightsRequiredForContext,
-            externalToolsForContext,
             previewItem: this.previewItem,
             onMove: this.onMove,
             modalOptions: {

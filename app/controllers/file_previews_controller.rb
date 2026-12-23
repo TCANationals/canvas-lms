@@ -28,7 +28,7 @@ class FilePreviewsController < ApplicationController
   end
 
   # renders (or redirects to) appropriate content for the file, such as
-  # canvadocs, inline image, etc.
+  # private documents, inline image, etc.
   def show
     @file = @context.attachments.not_deleted.find_by(id: params[:file_id] || params[:id])
     css_bundle :react_files
@@ -49,18 +49,13 @@ class FilePreviewsController < ApplicationController
       @file.context_module_action(@current_user, :read) if @current_user
       log_asset_access(@file, "files", "files")
       # redirect to or render content for the file according to its type
-      # canvadocs
-      if (url = @file.canvadoc_url(@current_user))
+      if (url = @file.document_preview_url)
         redirect_to url
-      # google docs
-      elsif GoogleDocsPreview.previewable?(@domain_root_account, @file)
-        url = GoogleDocsPreview.url_for(@file)
-        redirect_to("//docs.google.com/viewer?" + { embedded: true, url: }.to_query)
       # images
       elsif @file.content_type&.start_with?("image/")
         render template: "file_previews/img_preview", layout: false
       # media files
-      elsif %r{\A(audio|video)/}.match?(@file.content_type)
+      elsif @file.previewable_media?
         js_env({ NEW_FILES_PREVIEW: 1 })
         js_bundle :file_preview
         render template: "file_previews/media_preview", layout: false

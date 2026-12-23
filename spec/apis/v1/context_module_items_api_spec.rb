@@ -33,9 +33,8 @@ describe "Module Items API", type: :request do
     @quiz.publish!
     @quiz_tag = @module1.add_item(id: @quiz.id, type: "quiz")
 
-    @topic = @course.discussion_topics.create!(message: "pls contribute")
-    @topic.publish! if @topic.unpublished?
-    @topic_tag = @module1.add_item(id: @topic.id, type: "discussion_topic")
+    @contribution_page = @course.wiki_pages.create!(title: "Please contribute", workflow_state: "active")
+    @contribution_page_tag = @module1.add_item(id: @contribution_page.id, type: "wiki_page")
 
     @subheader_tag = @module1.add_item(type: "context_module_sub_header", title: "external resources")
     @subheader_tag.publish! if @subheader_tag.unpublished?
@@ -52,7 +51,7 @@ describe "Module Items API", type: :request do
     @module1.completion_requirements = {
       @assignment_tag.id => { type: "must_submit" },
       @quiz_tag.id => { type: "min_score", min_score: 10 },
-      @topic_tag.id => { type: "must_contribute" },
+      @contribution_page_tag.id => { type: "must_contribute" },
       @external_url_tag.id => { type: "must_view" },
       @assignment_percentage_tag.id => { type: "min_percentage", min_percentage: 60 }
     }
@@ -82,38 +81,6 @@ describe "Module Items API", type: :request do
       course_with_teacher(course: @course, active_all: true)
     end
 
-    it "properly shows a wiki page item locked by CYOE from progressions" do
-      module_with_page = @course.context_modules.create!(name: "new module")
-      assignment = @course.assignments.create!(
-        name: "some assignment",
-        submission_types: ["online_text_entry"],
-        points_possible: 20
-      )
-      module_with_page.add_item(id: assignment.id, type: "assignment")
-      page = @course.wiki_pages.create!(title: "some page")
-      page.assignment = @course.assignments.create!(
-        name: "hidden page",
-        submission_types: ["wiki_page"],
-        only_visible_to_overrides: true
-      )
-      page.save!
-      page_tag = module_with_page.add_item(id: page.id, type: "wiki_page")
-      quiz = @course.quizzes.create!(title: "some quiz")
-      quiz.publish!
-      module_with_page.add_item(id: quiz.id, type: "quiz")
-      json = api_call(
-        :get,
-        "/api/v1/courses/#{@course.id}/" \
-        "module_item_sequence?asset_type=Assignment&asset_id=#{assignment.id}",
-        controller: "context_module_items_api",
-        action: "item_sequence",
-        format: "json",
-        course_id: @course.to_param,
-        asset_type: "Assignment",
-        asset_id: assignment.to_param
-      )
-      expect(json["items"][0]["next"]["id"]).to eq page_tag.id
-    end
 
     it "lists module items" do
       @assignment_tag.unpublish
@@ -139,7 +106,6 @@ describe "Module Items API", type: :request do
           "published" => false,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "Quiz",
@@ -154,22 +120,21 @@ describe "Module Items API", type: :request do
           "published" => true,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
-          "type" => "Discussion",
-          "id" => @topic_tag.id,
-          "content_id" => @topic.id,
-          "html_url" => "http://www.example.com/courses/#{@course.id}/modules/items/#{@topic_tag.id}",
+          "type" => "Page",
+          "id" => @contribution_page_tag.id,
+          "page_url" => @contribution_page.url,
+          "publish_at" => nil,
+          "html_url" => "http://www.example.com/courses/#{@course.id}/modules/items/#{@contribution_page_tag.id}",
           "position" => 3,
-          "url" => "http://www.example.com/api/v1/courses/#{@course.id}/discussion_topics/#{@topic.id}",
-          "title" => @topic_tag.title,
+          "url" => "http://www.example.com/api/v1/courses/#{@course.id}/pages/#{@contribution_page.url}",
+          "title" => @contribution_page_tag.title,
           "indent" => 0,
           "completion_requirement" => { "type" => "must_contribute" },
           "published" => true,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "SubHeader",
@@ -180,7 +145,6 @@ describe "Module Items API", type: :request do
           "published" => true,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "Assignment",
@@ -195,7 +159,6 @@ describe "Module Items API", type: :request do
           "published" => true,
           "unpublishable" => true,
           "module_id" => @module1.id,
-          "quiz_lti" => false
         },
         {
           "type" => "ExternalUrl",
@@ -210,7 +173,6 @@ describe "Module Items API", type: :request do
           "unpublishable" => true,
           "module_id" => @module1.id,
           "new_tab" => nil,
-          "quiz_lti" => false
         }
       ]
       expect(json).to eq expected
@@ -270,110 +232,6 @@ describe "Module Items API", type: :request do
       end
     end
 
-    context "show item with estimated duration" do
-      before do
-        Account.default.enable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: true)
-        @course.save!
-
-        @module_est = @course.context_modules.create(name: "module_est")
-        @assignment_est = @course.assignments.create!(name: "Assignment Est")
-        @assignment_est.publish! if @assignment_est.unpublished?
-        EstimatedDuration.create!(assignment_id: @assignment_est.id, duration: 12.minutes)
-        @assignment_tag_est = @module_est.add_item(id: @assignment_est.id, type: "assignment")
-        @module_est.save!
-      end
-
-      let(:json) do
-        api_call(:get,
-                 "/api/v1/courses/#{@course.id}/modules/#{@module_est.id}/items/#{@assignment_tag_est.id}?include[]=estimated_durations",
-                 controller: "context_module_items_api",
-                 action: "show",
-                 format: "json",
-                 course_id: @course.id.to_s,
-                 module_id: @module_est.id.to_s,
-                 include: %w[estimated_durations],
-                 id: @assignment_tag_est.id.to_s)
-      end
-
-      let(:estimated_duration) { json["estimated_duration"] }
-
-      it "includes item estimated duration" do
-        expect(estimated_duration).to eq("PT12M")
-      end
-    end
-
-    it "returns the url for external tool items" do
-      tool = @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      @module1.add_item(type: "external_tool", title: "Tool", id: tool.id, url: "http://www.google.com", new_tab: false, indent: 0)
-      @module1.save!
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-                      controller: "context_module_items_api",
-                      action: "index",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      module_id: @module1.id.to_s)
-
-      items = json.select { |item| item["type"] == "ExternalTool" }
-      expect(items.length).to eq 1
-      items.each do |item|
-        expect(item).to include("url")
-        uri = URI(item["url"])
-        expect(uri.path).to eq "/api/v1/courses/#{@course.id}/external_tools/sessionless_launch"
-        expect(uri.query).to include("module_item_id=#{@module1.content_tags.last.id}")
-        expect(uri.query).to include("launch_type=module_item")
-      end
-    end
-
-    it "returns the url for external tool manually entered urls" do
-      @module1.add_item(type: "external_tool", title: "Tool", url: "http://www.google.com", new_tab: false, indent: 0)
-      @module1.save!
-      @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-                      controller: "context_module_items_api",
-                      action: "index",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      module_id: @module1.id.to_s)
-
-      items = json.select { |item| item["type"] == "ExternalTool" }
-      expect(items.length).to eq 1
-      items.each do |item|
-        expect(item).to include("url")
-        uri = URI(item["url"])
-        expect(uri.path).to eq "/api/v1/courses/#{@course.id}/external_tools/sessionless_launch"
-        expect(uri.query).to include("url=")
-      end
-    end
-
-    it "returns the url for external tool with tool_id" do
-      tool = @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret", tool_id: "ewet00b")
-      @module1.add_item(type: "external_tool", title: "Tool", id: tool.id, url: "http://www.google.com", new_tab: false, indent: 0)
-      @module1.save!
-
-      json = api_call(:get,
-                      "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-                      controller: "context_module_items_api",
-                      action: "index",
-                      format: "json",
-                      course_id: @course.id.to_s,
-                      module_id: @module1.id.to_s)
-
-      items = json.select { |item| item["type"] == "ExternalTool" }
-      expect(items.length).to eq 1
-      items.each do |item|
-        expect(item).to include("url")
-        uri = URI(item["url"])
-        expect(uri.path).to eq "/api/v1/courses/#{@course.id}/external_tools/sessionless_launch"
-        expect(uri.query).to include("id=#{tool.id}")
-        expect(uri.query).to include("url=")
-      end
-    end
-
     it "shows module items individually" do
       json = api_call(:get,
                       "/api/v1/courses/#{@course.id}/modules/#{@module2.id}/items/#{@wiki_page_tag.id}",
@@ -396,7 +254,6 @@ describe "Module Items API", type: :request do
                            "publish_at" => nil,
                            "unpublishable" => true,
                            "module_id" => @module2.id,
-                           "quiz_lti" => false
                          })
 
       @attachment_tag.unpublish
@@ -420,7 +277,6 @@ describe "Module Items API", type: :request do
                            "published" => false,
                            "unpublishable" => true,
                            "module_id" => @module2.id,
-                           "quiz_lti" => false
                          })
     end
 
@@ -651,67 +507,9 @@ describe "Module Items API", type: :request do
                  { expected_status: 400 })
       end
 
-      context "creates external tool items" do
-        subject do
-          api_call(:post,
-                   "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
-                   api_call_params,
-                   api_call_body_params)
-        end
-
-        let(:tool) do
-          @course.context_external_tools.create!(
-            name: "b",
-            url: "https://www.google.com",
-            consumer_key: "12345",
-            shared_secret: "secret"
-          )
-        end
-
-        let(:api_call_params) do
-          {
-            controller: "context_module_items_api",
-            action: "create",
-            format: "json",
-            course_id: @course.id.to_s,
-            module_id: @module1.id.to_s
-          }
-        end
-
-        let(:api_call_body_params) do
-          {
-            module_item: {
-              title: "Blah",
-              type: "ExternalTool",
-              content_id: tool.id,
-              external_url: tool.url
-            }
-          }
-        end
-
-        it "with new_tab" do
-          api_call_body_params[:module_item][:new_tab] = "true"
-
-          expect(subject["new_tab"]).to be true
-
-          tag = @module1.content_tags.where(id: subject["id"]).first
-          expect(tag.new_tab).to be true
-        end
-
-        it "with iframe launch dimension settings" do
-          api_call_body_params[:module_item][:iframe] = {
-            width: 123,
-            height: 456
-          }
-
-          content_tag = @module1.content_tags.where(id: subject["id"]).last
-          expect(content_tag[:link_settings]).to eq({ "selection_width" => "123", "selection_height" => "456" })
-        end
-      end
-
       it "creates with url for external url items" do
         new_title = "New title"
-        new_url = "http://example.org/new_tool"
+        new_url = "http://example.org/new_url"
         json = api_call(:post,
                         "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items",
                         { controller: "context_module_items_api",
@@ -1011,27 +809,26 @@ describe "Module Items API", type: :request do
       end
 
       it "updates new_tab" do
-        tool = @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        external_tool_tag = @module1.add_item(type: "context_external_tool", id: tool.id, url: tool.url, new_tab: false)
+        url_tag = @module1.add_item(type: "external_url", title: "Example", url: "https://example.com", new_tab: false)
 
         json = api_call(:put,
-                        "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{external_tool_tag.id}",
+                        "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{url_tag.id}",
                         { controller: "context_module_items_api",
                           action: "update",
                           format: "json",
                           course_id: @course.id.to_s,
                           module_id: @module1.id.to_s,
-                          id: external_tool_tag.id.to_s },
+                          id: url_tag.id.to_s },
                         { module_item: { new_tab: "true" } })
 
         expect(json["new_tab"]).to be true
 
-        external_tool_tag.reload
-        expect(external_tool_tag.new_tab).to be true
+        url_tag.reload
+        expect(url_tag.new_tab).to be true
       end
 
       it "updates the url for an external url item" do
-        new_url = "http://example.org/new_tool"
+        new_url = "http://example.org/new_url"
         json = api_call(:put,
                         "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{@external_url_tag.id}",
                         { controller: "context_module_items_api",
@@ -1047,103 +844,8 @@ describe "Module Items API", type: :request do
         expect(@external_url_tag.reload.url).to eq new_url
       end
 
-      context "with external tool tags" do
-        subject do
-          api_call(:put,
-                   "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{external_tool_tag.id}",
-                   { controller: "context_module_items_api",
-                     action: "update",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     module_id: @module1.id.to_s,
-                     id: external_tool_tag.id.to_s },
-                   { module_item: { external_url: } })
-        end
-
-        let(:external_tool_tag) do
-          tag = @module1.add_item(type: "context_external_tool",
-                                  title: "Example Tool",
-                                  url: tag_url)
-          tag.content = tool
-          tag.save!
-          tag
-        end
-        let(:tag_url) { "http://example.com/tool/launch" }
-        let(:external_url) { "http://example.org/new_tool" }
-        let(:tool_url) { "http://example.com/tool" }
-        let(:tool) do
-          @course.context_external_tools.create!(name: "a", url: tool_url, consumer_key: "12345", shared_secret: "secret")
-        end
-
-        context "when tool doesn't match" do
-          context "when external_url remains the same" do
-            let(:external_url) { tag_url }
-
-            it "does not change content_id" do
-              expect { subject }.not_to change { external_tool_tag.reload.content_id }
-            end
-          end
-
-          context "when external_url is changed" do
-            it "does not change content_id" do
-              expect { subject }.not_to change { external_tool_tag.reload.content_id }
-            end
-
-            it "saves the new url" do
-              expect(subject["external_url"]).to eq external_url
-              expect(external_tool_tag.reload.url).to eq external_url
-            end
-          end
-        end
-
-        context "when tool matches via domain and url remains the same" do
-          let(:external_url) { tag_url }
-
-          before do
-            tool.domain = "example.com"
-            tool.save!
-          end
-
-          it "does not change content_id" do
-            expect { subject }.not_to change { external_tool_tag.reload.content_id }
-          end
-        end
-
-        context "when new tool matches" do
-          let(:new_tool) do
-            t = tool.dup
-            t.url = external_url
-            t.save!
-            t
-          end
-
-          before do
-            new_tool
-          end
-
-          context "when external_url remains the same" do
-            let(:external_url) { tag_url }
-
-            it "does not change content_id" do
-              expect { subject }.not_to change { external_tool_tag.reload.content_id }
-            end
-          end
-
-          context "when external_url is changed" do
-            it "changes content_id to new tool" do
-              expect { subject }.to change { external_tool_tag.reload.content_id }.from(tool.id).to(new_tool.id)
-            end
-
-            it "saves the new url" do
-              expect(subject["external_url"]).to eq external_url
-              expect(external_tool_tag.reload.url).to eq external_url
-            end
-          end
-        end
-      end
-
       it "ignores the url for a non-applicable type" do
-        new_url = "http://example.org/new_tool"
+        new_url = "http://example.org/new_url"
         json = api_call(:put,
                         "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{@assignment_tag.id}",
                         { controller: "context_module_items_api",
@@ -1534,44 +1236,6 @@ describe "Module Items API", type: :request do
         expect(json["modules"].pluck("id").sort).to eq [@module1.id, @module2.id].sort
       end
 
-      context "section specific discussions" do
-        before do
-          @topic_section = @course.course_sections.create!
-          @topic.is_section_specific = true
-          @topic.course_sections = [@topic_section]
-          @topic.save!
-        end
-
-        it "skips discussions invisible by section assignment" do
-          other_section = @course.course_sections.create!
-          @course.enroll_student(user_factory(active_all: true), section: other_section, enrollment_state: "active")
-
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=ModuleItem&asset_id=#{@quiz_tag.id}",
-                          controller: "context_module_items_api",
-                          action: "item_sequence",
-                          format: "json",
-                          course_id: @course.to_param,
-                          asset_type: "ModuleItem",
-                          asset_id: @quiz_tag.to_param)
-          expect(json["items"].first["next"]["id"]).to eq @assignment_percentage_tag.id
-        end
-
-        it "still shows visible section-specific discussions" do
-          @course.enroll_student(user_factory(active_all: true), section: @topic_section, enrollment_state: "active")
-
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=ModuleItem&asset_id=#{@quiz_tag.id}",
-                          controller: "context_module_items_api",
-                          action: "item_sequence",
-                          format: "json",
-                          course_id: @course.to_param,
-                          asset_type: "ModuleItem",
-                          asset_id: @quiz_tag.to_param)
-          expect(json["items"].first["next"]["id"]).to eq @topic_tag.id
-        end
-      end
-
       it "finds a (non-deleted) wiki page by url" do
         json = api_call(:get,
                         "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=Page&asset_id=#{@wiki_page.url}",
@@ -1647,7 +1311,7 @@ describe "Module Items API", type: :request do
                         asset_id: @assignment.to_param)
         expect(json["items"].size).to be 1
         expect(json["items"][0]["current"]["id"]).to eq @assignment_tag.id
-        expect(json["items"][0]["next"]["id"]).to eq @topic_tag.id
+        expect(json["items"][0]["next"]["id"]).to eq @contribution_page_tag.id
       end
 
       it "finds an item containing the assignment associated with a quiz" do
@@ -1666,22 +1330,6 @@ describe "Module Items API", type: :request do
         expect(json["items"][0]["current"]["id"]).to eql wacky_tag.id
       end
 
-      it "finds an item containing the assignment associated with a graded discussion topic" do
-        discussion_assignment = @course.assignments.create!
-        other_topic = @course.discussion_topics.create! assignment: discussion_assignment
-        wacky_tag = @module3.add_item(type: "assignment", id: other_topic.assignment.id)
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=discussioN&asset_id=#{other_topic.id}",
-                        controller: "context_module_items_api",
-                        action: "item_sequence",
-                        format: "json",
-                        course_id: @course.to_param,
-                        asset_type: "discussioN",
-                        asset_id: other_topic.to_param)
-        expect(json["items"].size).to be 1
-        expect(json["items"][0]["current"]["id"]).to eql wacky_tag.id
-      end
-
       it "deals with multiple modules having the same position" do
         @module2.update_attribute(:position, 1)
         json = api_call(:get,
@@ -1694,19 +1342,19 @@ describe "Module Items API", type: :request do
                         asset_id: @quiz.to_param)
         expect(json["items"].size).to be 1
         expect(json["items"][0]["prev"]["id"]).to eql @assignment_tag.id
-        expect(json["items"][0]["next"]["id"]).to eql @topic_tag.id
+        expect(json["items"][0]["next"]["id"]).to eql @contribution_page_tag.id
       end
 
       it "treats a nil position as sort-last" do
         @external_url_tag.update_attribute(:position, nil)
         json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=discussion&asset_id=#{@topic.id}",
+                        "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=page&asset_id=#{@contribution_page.url}",
                         controller: "context_module_items_api",
                         action: "item_sequence",
                         format: "json",
                         course_id: @course.to_param,
-                        asset_type: "discussion",
-                        asset_id: @topic.to_param)
+                        asset_type: "page",
+                        asset_id: @contribution_page.to_param)
         expect(json["items"].size).to be 1
         expect(json["items"][0]["prev"]["id"]).to eql @quiz_tag.id
         expect(json["items"][0]["next"]["id"]).to eql @assignment_percentage_tag.id
@@ -1729,7 +1377,7 @@ describe "Module Items API", type: :request do
           expect(json["items"].size).to be 2
           expect(json["items"][0]["prev"]["id"]).to eq @assignment_tag.id
           expect(json["items"][0]["current"]["id"]).to eq @quiz_tag.id
-          expect(json["items"][0]["next"]["id"]).to eq @topic_tag.id
+          expect(json["items"][0]["next"]["id"]).to eq @contribution_page_tag.id
           expect(json["items"][1]["prev"]["id"]).to eq @attachment_tag.id
           expect(json["items"][1]["current"]["id"]).to eq @other_quiz_tag.id
           expect(json["items"][1]["next"]).to be_nil
@@ -1765,96 +1413,7 @@ describe "Module Items API", type: :request do
           expect(json["items"].size).to be 1
           expect(json["items"][0]["prev"]["id"]).to eq @assignment_tag.id
           expect(json["items"][0]["current"]["id"]).to eq @quiz_tag.id
-          expect(json["items"][0]["next"]["id"]).to eq @topic_tag.id
-        end
-      end
-    end
-
-    describe "POST select_mastery_path" do
-      before do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-        student_in_course(course: @course)
-      end
-
-      def call_select_mastery_path(item, assignment_set_id, student_id, opts = {})
-        api_call(:post,
-                 "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{item.id}/select_mastery_path",
-                 { controller: "context_module_items_api",
-                   action: "select_mastery_path",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   module_id: @module1.id.to_s,
-                   id: item.id.to_s },
-                 { assignment_set_id:, student_id: },
-                 {},
-                 opts)
-      end
-
-      it "requires mastery paths to be enabled" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(false)
-        call_select_mastery_path @assignment_tag, 100, @student.id, expected_status: 400
-      end
-
-      it "requires a student_id specified" do
-        call_select_mastery_path @assignment_tag, 100, nil, expected_status: 403
-      end
-
-      it "requires an assignment_set_id specified" do
-        json = call_select_mastery_path @assignment_tag, nil, @student.id, expected_status: 400
-        expect(json["message"]).to match(/assignment_set_id/)
-      end
-
-      it "requires the module item be attached to an assignment" do
-        json = call_select_mastery_path @external_url_tag, 100, @student.id, expected_status: 400
-        expect(json["message"]).to match(/assignment/)
-      end
-
-      it "does not allow unpublished items" do
-        @assignment.unpublish!
-        call_select_mastery_path @assignment_tag, 100, @student.id, expected_status: 404
-      end
-
-      context "successful" do
-        def cyoe_returns(assignment_ids)
-          expect(ConditionalRelease::OverrideHandler).to receive(:handle_assignment_set_selection).and_return(assignment_ids)
-        end
-
-        it "returns a list of assignments if the action is successful" do
-          assignment_ids = create_assignments([@course.id], 3)
-          cyoe_returns assignment_ids
-          json = call_select_mastery_path @assignment_tag, 100, @student.id
-          expect(json["assignments"].length).to eq 3
-          expect(json["assignments"].pluck("id")).to eq assignment_ids
-          expect(json["items"]).to eq []
-        end
-
-        it "returns a list of associated module items" do
-          @graded_topic = group_discussion_assignment
-          @graded_topic.publish!
-          @graded_topic_tag = @module1.add_item(id: @graded_topic.id, type: "discussion_topic")
-
-          assignment_ids = [@quiz.assignment_id] + create_assignments([@course.id], 3) + [@graded_topic.assignment_id]
-          cyoe_returns assignment_ids
-          json = call_select_mastery_path @assignment_tag, 100, @student.id
-          items = json["items"]
-          expect(items.length).to eq 2
-          expect(items.pluck("id")).to match_array [@quiz_tag.id, @graded_topic_tag.id]
-        end
-
-        it "returns assignments in the same order as cyoe" do
-          assignment_ids = create_assignments([@course.id], 5)
-          cyoe_returns assignment_ids.reverse
-          json = call_select_mastery_path @assignment_tag, 100, @student.id
-          expect(json["assignments"].pluck("id")).to eq assignment_ids.reverse
-          expect(json["items"]).to eq []
-        end
-
-        it "returns only published assignments" do
-          assignment_ids = create_assignments([@course.id], 5)
-          Assignment.find(assignment_ids.last).unpublish!
-          cyoe_returns assignment_ids
-          json = call_select_mastery_path @assignment_tag, 100, @student.id
-          expect(json["assignments"].pluck("id")).to eq assignment_ids[0..-2]
+          expect(json["items"][0]["next"]["id"]).to eq @contribution_page_tag.id
         end
       end
     end
@@ -1865,17 +1424,11 @@ describe "Module Items API", type: :request do
       course_with_student(course: @course, active_all: true)
     end
 
-    def override_assignment
+    def set_assignment_dates
       @due_at = 2.days.from_now
       @unlock_at = 1.day.from_now
       @lock_at = 3.days.from_now
-      @override = assignment_override_model(assignment: @assignment, due_at: @due_at, unlock_at: @unlock_at, lock_at: @lock_at)
-      @override_student = @override.assignment_override_students.build
-      @override_student.user = @student
-      @override_student.save!
-      overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(@assignment, @student)
-      @student = nil
-      overrides
+      @assignment.update!(due_at: @due_at, unlock_at: @unlock_at, lock_at: @lock_at)
     end
 
     it "lists module items" do
@@ -1965,7 +1518,7 @@ describe "Module Items API", type: :request do
       let(:external_url_details) { json.find { |item| item["id"] == @external_url_tag.id }["content_details"] }
 
       before :once do
-        override_assignment
+        set_assignment_dates
         @module1.update_attribute(:require_sequential_progress, true)
       end
 
@@ -1998,216 +1551,6 @@ describe "Module Items API", type: :request do
       end
     end
 
-    context "index items with estimated duration" do
-      before do
-        Account.default.enable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: true)
-        @course.save!
-
-        @module_est = @course.context_modules.create(name: "module_est")
-        @assignment_est = @course.assignments.create!(name: "Assignment Est")
-        @assignment_est.publish! if @assignment_est.unpublished?
-        EstimatedDuration.create!(assignment_id: @assignment_est.id, duration: 12.minutes)
-        @assignment_tag_est = @module_est.add_item(id: @assignment_est.id, type: "assignment")
-        @wiki_page_est = @course.wiki_pages.create!(title: "Wiki Page Est")
-        @wiki_page_est.workflow_state = "active"
-        @wiki_page_est.save!
-        EstimatedDuration.create!(wiki_page_id: @wiki_page_est.id, duration: 30.minutes)
-        @wiki_page_tag_est = @module_est.add_item(id: @wiki_page_est.id, type: "wiki_page")
-        @module_est.save!
-      end
-
-      def api_call_with_items
-        api_call(:get,
-                 "/api/v1/courses/#{@course.id}/modules/#{@module_est.id}/items?include[]=estimated_durations",
-                 controller: "context_module_items_api",
-                 action: "index",
-                 format: "json",
-                 course_id: @course.id.to_s,
-                 module_id: @module_est.id.to_s,
-                 include: %w[estimated_durations])
-      end
-
-      it "includes estimated duration" do
-        json = api_call_with_items
-        assignment_duration = json.find { |item| item["id"] == @assignment_tag_est.id }["estimated_duration"]
-        wiki_page_duration = json.find { |item| item["id"] == @wiki_page_tag_est.id }["estimated_duration"]
-        expect(assignment_duration).to eq("PT12M")
-        expect(wiki_page_duration).to eq("PT30M")
-      end
-
-      it "does not includes estimated duration when course is not horizon" do
-        Account.default.enable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: false)
-        @course.save!
-        json = api_call_with_items
-        assignment_duration = json.find { |item| item["id"] == @assignment_tag_est.id }["estimated_duration"]
-        wiki_page_duration = json.find { |item| item["id"] == @wiki_page_tag_est.id }["estimated_duration"]
-        expect(assignment_duration).to be_nil
-        expect(wiki_page_duration).to be_nil
-      end
-    end
-
-    context "index including mastery_paths (CYOE)" do
-      def has_assignment_model?(item)
-        rules = item.deep_symbolize_keys
-        return false unless rules[:mastery_paths].present?
-
-        rules[:mastery_paths][:assignment_sets].find do |set|
-          set[:assignment_set_associations].find do |asg|
-            asg.key? :model
-          end
-        end
-      end
-
-      before :once do
-        @cyoe_module1 = @course.context_modules.create!(name: "cyoe_module1")
-        @cyoe_module2 = @course.context_modules.create!(name: "cyoe_module2")
-        @cyoe_module3 = @course.context_modules.create!(name: "cyoe_module3")
-
-        [@cyoe_module1, @cyoe_module2, @cyoe_module3].each do |mod|
-          mod.add_item(id: @assignment.id, type: "assignment")
-          mod.add_item(id: @quiz.id, type: "quiz")
-          mod.add_item(id: @topic.id, type: "discussion_topic")
-          mod.add_item(id: @wiki_page.id, type: "wiki_page")
-          mod.add_item(type: "external_url",
-                       url: "http://example.com/cyoe",
-                       title: "cyoe link",
-                       indent: 1,
-                       updated_at: nil).publish!
-          mod.publish
-        end
-
-        range = ConditionalRelease::ScoringRange.new(lower_bound: 0.0, upper_bound: 1.0, assignment_sets: [
-                                                       ConditionalRelease::AssignmentSet.new(assignment_set_associations: [
-                                                                                               ConditionalRelease::AssignmentSetAssociation.new(assignment_id: @assignment.id)
-                                                                                             ])
-                                                     ])
-        @cyoe_rule = @course.conditional_release_rules.create!(trigger_assignment_id: @quiz.assignment_id, scoring_ranges: [range])
-        @course.conditional_release = true
-        @course.save!
-
-        graded_submission(@quiz, @student)
-      end
-
-      describe "module item list response data" do
-        it "includes conditional release information from CYOE" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/modules/#{@cyoe_module2.id}/items?include[]=mastery_paths",
-                          controller: "context_module_items_api",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          module_id: @cyoe_module2.id.to_s,
-                          include: ["mastery_paths"])
-          expect(json).to all(have_key("mastery_paths"))
-        end
-
-        it "properly omits a wiki page item locked by CYOE from progressions" do
-          module_with_page = @course.context_modules.create!(name: "new module")
-          assignment = @course.assignments.create!(
-            name: "some assignment",
-            submission_types: ["online_text_entry"],
-            points_possible: 20
-          )
-          module_with_page.add_item(id: assignment.id, type: "assignment")
-          page = @course.wiki_pages.create!(title: "some page")
-          page.assignment = @course.assignments.create!(
-            name: "hidden page",
-            submission_types: ["wiki_page"],
-            only_visible_to_overrides: true
-          )
-          page.save!
-          module_with_page.add_item(id: page.id, type: "wiki_page")
-          quiz = @course.quizzes.create!(title: "some quiz")
-          quiz.publish!
-          quiz_tag = module_with_page.add_item(id: quiz.id, type: "quiz")
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/" \
-            "module_item_sequence?asset_type=Assignment&asset_id=#{assignment.id}",
-            controller: "context_module_items_api",
-            action: "item_sequence",
-            format: "json",
-            course_id: @course.to_param,
-            asset_type: "Assignment",
-            asset_id: assignment.to_param
-          )
-          expect(json["items"][0]["next"]["id"]).to eq quiz_tag.id
-        end
-
-        it "does not show an unpublished wiki page in progressions" do
-          module_with_page = @course.context_modules.create!(name: "new module")
-          assignment = @course.assignments.create!(
-            name: "some assignment",
-            submission_types: ["online_text_entry"],
-            points_possible: 20
-          )
-          module_with_page.add_item(id: assignment.id, type: "assignment")
-          page = @course.wiki_pages.create!(title: "some page", workflow_state: "unpublished")
-          module_with_page.add_item(id: page.id, type: "wiki_page")
-          quiz = @course.quizzes.create!(title: "some quiz")
-          quiz.publish!
-          quiz_tag = module_with_page.add_item(id: quiz.id, type: "quiz")
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/" \
-            "module_item_sequence?asset_type=Assignment&asset_id=#{assignment.id}",
-            controller: "context_module_items_api",
-            action: "item_sequence",
-            format: "json",
-            course_id: @course.to_param,
-            asset_type: "Assignment",
-            asset_id: assignment.to_param
-          )
-          expect(json["items"][0]["next"]["id"]).to eq quiz_tag.id
-        end
-
-        it "includes model data merge from Canvas" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/modules/#{@cyoe_module2.id}/items?include[]=mastery_paths",
-                          controller: "context_module_items_api",
-                          action: "index",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          module_id: @cyoe_module2.id.to_s,
-                          include: ["mastery_paths"])
-          models = json.any? { |item| has_assignment_model?(item) }
-          expect(models).to be_truthy
-        end
-      end
-
-      describe "module item sequence response data" do
-        it "includes mastery path information" do
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=Quiz&asset_id=#{@quiz.id}",
-                          controller: "context_module_items_api",
-                          action: "item_sequence",
-                          format: "json",
-                          course_id: @course.to_param,
-                          asset_type: "Quiz",
-                          asset_id: @quiz.to_param)
-          expect(json["items"][0]["mastery_path"]).to be_present
-        end
-      end
-
-      describe "caching CYOE data" do
-        it "uses the cache when requested again" do
-          expect(ConditionalRelease::Service).not_to receive(:request_rules)
-          3.times do
-            api_call(:get,
-                     "/api/v1/courses/#{@course.id}/modules/#{@cyoe_module3.id}/items?include[]=mastery_paths",
-                     controller: "context_module_items_api",
-                     action: "index",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     module_id: @cyoe_module3.id.to_s,
-                     include: ["mastery_paths"])
-          end
-        end
-      end
-    end
-
     context "show including content details" do
       let(:json) do
         api_call(:get,
@@ -2223,7 +1566,7 @@ describe "Module Items API", type: :request do
       let(:assignment_details) { json["content_details"] }
 
       before :once do
-        override_assignment
+        set_assignment_dates
       end
 
       it "includes user specific details" do
@@ -2513,16 +1856,16 @@ describe "Module Items API", type: :request do
                           course_id: @course.to_param,
                           asset_type: "Assignment",
                           asset_id: @assignment.to_param)
-          expect(json["items"][0]["next"]["id"]).to eql @topic_tag.id
+          expect(json["items"][0]["next"]["id"]).to eql @contribution_page_tag.id
 
           json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=Discussion&asset_id=#{@topic.id}",
+                          "/api/v1/courses/#{@course.id}/module_item_sequence?asset_type=Page&asset_id=#{@contribution_page.url}",
                           controller: "context_module_items_api",
                           action: "item_sequence",
                           format: "json",
                           course_id: @course.to_param,
-                          asset_type: "Discussion",
-                          asset_id: @topic.to_param)
+                          asset_type: "Page",
+                          asset_id: @contribution_page.to_param)
           expect(json["items"][0]["prev"]["id"]).to eql @assignment_tag.id
         end
       end
@@ -2574,79 +1917,28 @@ describe "Module Items API", type: :request do
       end
     end
 
-    describe "POST select_mastery_path" do
-      before do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-        allow(ConditionalRelease::OverrideHandler).to receive(:handle_assignment_set_selection).and_return([])
+    context "in a course that is public to auth users" do
+      before :once do
+        course_factory(account: @account, active_all: true)
+        @course.is_public_to_auth_users = true
+        @course.save!
       end
 
-      it "allows a mastery path" do
-        api_call(:post,
-                 "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{@assignment_tag.id}/select_mastery_path",
+      it "denies module items to nonmembers despite legacy public visibility" do
+        module_with_page = @course.context_modules.create!(name: "new module")
+        page = @course.wiki_pages.create!(title: "some page", workflow_state: "published")
+        item = module_with_page.add_item(id: page.id, type: "wiki_page")
+        api_call(:get,
+                 "/api/v1/courses/#{@course.id}/modules/#{module_with_page.id}/items/#{item.id}",
                  { controller: "context_module_items_api",
-                   action: "select_mastery_path",
+                   action: "show",
                    format: "json",
-                   course_id: @course.id.to_s,
-                   module_id: @module1.id.to_s,
-                   id: @assignment_tag.id.to_s },
-                 { assignment_set_id: 100 },
+                   course_id: @course.id,
+                   module_id: module_with_page.id,
+                   id: item.id },
                  {},
-                 { expected_status: 200 })
-      end
-
-      it "allows specifying own student id" do
-        api_call(:post,
-                 "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{@assignment_tag.id}/select_mastery_path",
-                 { controller: "context_module_items_api",
-                   action: "select_mastery_path",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   module_id: @module1.id.to_s,
-                   id: @assignment_tag.id.to_s },
-                 { student_id: @student.id, assignment_set_id: 100 },
-                 {},
-                 { expected_status: 200 })
-      end
-
-      it "does not allow selecting another student" do
-        other_student = @student
-        student_in_course(course: @course) # reassigns @student, @user
-        api_call(:post,
-                 "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{@assignment_tag.id}/select_mastery_path",
-                 { controller: "context_module_items_api",
-                   action: "select_mastery_path",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   module_id: @module1.id.to_s,
-                   id: @assignment_tag.id.to_s },
-                 { student_id: other_student.id, assignment_set_id: 100 },
                  {},
                  { expected_status: 403 })
-      end
-
-      context "in a course that is public to auth users" do
-        before :once do
-          course_factory(account: @account, active_all: true)
-          @course.is_public_to_auth_users = true
-          @course.save!
-        end
-
-        it "allows viewing module items" do
-          module_with_page = @course.context_modules.create!(name: "new module")
-          page = @course.wiki_pages.create!(title: "some page", workflow_state: "published")
-          item = module_with_page.add_item(id: page.id, type: "wiki_page")
-          api_call(:get,
-                   "/api/v1/courses/#{@course.id}/modules/#{module_with_page.id}/items/#{item.id}",
-                   { controller: "context_module_items_api",
-                     action: "show",
-                     format: "json",
-                     course_id: @course.id,
-                     module_id: module_with_page.id,
-                     id: item.id },
-                   {},
-                   {},
-                   { expected_status: 200 })
-        end
       end
     end
   end
@@ -2697,58 +1989,6 @@ describe "Module Items API", type: :request do
                {},
                {},
                { expected_status: 400 })
-    end
-
-    context "when the module item is an assignment with a peer review sub assignment" do
-      let(:assignment_with_peer_review) do
-        a = assignment_model(
-          course: @course,
-          title: "PR Module Assignment",
-          points_possible: 10,
-          peer_review_count: 2,
-          peer_reviews: true,
-          submission_types: "online_text_entry"
-        )
-        peer_review_model(parent_assignment: a)
-        a.reload
-      end
-      let(:module_tag) { @module1.add_item(id: assignment_with_peer_review.id, type: "assignment") }
-      let(:original_peer_review_sub) { assignment_with_peer_review.peer_review_sub_assignment }
-      let(:new_assignment) { Assignment.find_by!(duplicate_of: assignment_with_peer_review.id) }
-
-      before do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        api_call(:post,
-                 "/api/v1/courses/#{@course.id}/modules/items/#{module_tag.id}/duplicate",
-                 { controller: "context_module_items_api",
-                   action: "duplicate",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: module_tag.id.to_s },
-                 {},
-                 {},
-                 { expected_status: 200 })
-      end
-
-      it "duplicates the peer review sub assignment" do
-        expect(new_assignment.peer_review_sub_assignment).to be_present
-      end
-
-      it "links the duplicated sub assignment to the new assignment, not the original" do
-        expect(new_assignment.peer_review_sub_assignment.parent_assignment_id).to eq(new_assignment.id)
-        expect(new_assignment.peer_review_sub_assignment.parent_assignment_id).not_to eq(assignment_with_peer_review.id)
-      end
-
-      it "preserves peer_review_count on the duplicated assignment" do
-        expect(new_assignment.peer_review_count).to eq(assignment_with_peer_review.peer_review_count)
-      end
-
-      it "preserves due_at, unlock_at, and lock_at on the duplicated peer review sub assignment" do
-        new_peer_review_sub = new_assignment.peer_review_sub_assignment
-        expect(new_peer_review_sub.due_at).to eq(original_peer_review_sub.due_at)
-        expect(new_peer_review_sub.unlock_at).to eq(original_peer_review_sub.unlock_at)
-        expect(new_peer_review_sub.lock_at).to eq(original_peer_review_sub.lock_at)
-      end
     end
   end
 
@@ -2819,18 +2059,6 @@ describe "Module Items API", type: :request do
                  module_id: @module1.id.to_s,
                  id: @assignment_tag.id.to_s },
                {},
-               {},
-               { expected_status: 403 })
-      allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-      api_call(:post,
-               "/api/v1/courses/#{@course.id}/modules/#{@module1.id}/items/#{@assignment_tag.id}/select_mastery_path",
-               { controller: "context_module_items_api",
-                 action: "select_mastery_path",
-                 format: "json",
-                 course_id: @course.id.to_s,
-                 module_id: @module1.id.to_s,
-                 id: @assignment_tag.id.to_s },
-               { assignment_set_id: 100 },
                {},
                { expected_status: 403 })
     end

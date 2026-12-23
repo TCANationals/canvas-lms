@@ -27,7 +27,6 @@ describe Mutations::UpdateAssignment do
     @teacher = @course.enroll_teacher(User.create!, enrollment_state: "active").user
     @student = @course.enroll_student(User.create!, enrollment_state: "active").user
     @assignment_id = @course.assignments.create!(title: "Example Assignment").id
-    @course.enable_feature!(:anonymous_marking)
   end
 
   def execute_with_input(update_input, user_executing = @teacher)
@@ -54,32 +53,11 @@ describe Mutations::UpdateAssignment do
             onlyVisibleToOverrides
             submissionTypes
             gradeGroupStudentsIndividually
-            anonymousInstructorAnnotations
             omitFromFinalGrade
-            postToSis
-            anonymousGrading
             assignmentOverrides {
               nodes {
                 id
               }
-            }
-            moderatedGrading {
-              enabled
-              graderCount
-              graderCommentsVisibleToGraders
-              graderNamesVisibleToFinalGrader
-              gradersAnonymousToGraders
-              finalGrader { _id }
-            }
-            peerReviews {
-              enabled
-              count
-              dueAt
-              intraReviews
-              anonymousReviews
-              automaticReviews
-              submissionRequired
-              acrossSections
             }
             modules {
               _id
@@ -133,262 +111,13 @@ describe Mutations::UpdateAssignment do
     ["allowedExtensions", :allowed_extensions, [], '[ "docs", "blah" ]', ["docs", "blah"]],
     ["allowedAttempts", :allowed_attempts, nil, 10, 10],
     ["onlyVisibleToOverrides", :only_visible_to_overrides, false, true, true],
-    ["submissionTypes", :submission_types, "none", "[ discussion_topic, not_graded ]", ["discussion_topic", "not_graded"], "discussion_topic,not_graded"],
+    ["submissionTypes", :submission_types, "none", "[ online_upload, online_url ]", ["online_upload", "online_url"], "online_upload,online_url"],
     ["gradeGroupStudentsIndividually", :grade_group_students_individually, false, true, true],
     ["omitFromFinalGrade", :omit_from_final_grade, false, true, true],
-    ["anonymousInstructorAnnotations", :anonymous_instructor_annotations, false, true, true],
-    ["postToSis", :post_to_sis, false, true, true],
-    ["anonymousGrading", :anonymous_grading, false, true, true],
   ].each do |inputs|
     it "can update #{inputs[0]}" do
       run_single_value_update_test(*inputs)
     end
-  end
-
-  it "can update moderatedGrading" do
-    assignment = Assignment.find(@assignment_id)
-    expect(assignment.moderated_grading).to be false
-    expect(assignment.grader_count).to eq 0
-    expect(assignment.grader_comments_visible_to_graders).to be true
-    expect(assignment.grader_names_visible_to_final_grader).to be true
-    expect(assignment.graders_anonymous_to_graders).to be false
-    expect(assignment.final_grader_id).to be_nil
-    result = execute_with_input <<~GQL
-      id: "#{@assignment_id}"
-      moderatedGrading: {
-        enabled: true
-        graderCount: 1
-        graderCommentsVisibleToGraders: false
-        graderNamesVisibleToFinalGrader: false
-        gradersAnonymousToGraders: true
-        finalGraderId: "#{@teacher.id}"
-      }
-    GQL
-    expect(result["errors"]).to be_nil
-    expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "enabled")).to be true
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "graderCount")).to eq 1
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "graderCommentsVisibleToGraders")).to be false
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "graderNamesVisibleToFinalGrader")).to be false
-
-    # this will still be false because it requires graderCommentsVisibleToGraders to be true
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "gradersAnonymousToGraders")).to be false
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "finalGrader", "_id")).to eq @teacher.id.to_s
-    assignment = Assignment.find(@assignment_id)
-    expect(assignment.moderated_grading).to be true
-    expect(assignment.grader_count).to eq 1
-    expect(assignment.grader_comments_visible_to_graders).to be false
-    expect(assignment.grader_names_visible_to_final_grader).to be false
-    expect(assignment.graders_anonymous_to_graders).to be false
-    expect(assignment.final_grader_id).to eq @teacher.id
-    result = execute_with_input <<~GQL
-      id: "#{@assignment_id}"
-      moderatedGrading: {
-        enabled: true
-        graderCount: 1
-        graderCommentsVisibleToGraders: true
-        graderNamesVisibleToFinalGrader: false
-        gradersAnonymousToGraders: true
-        finalGraderId: "#{@teacher.id}"
-      }
-    GQL
-    expect(result["errors"]).to be_nil
-    expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "gradersAnonymousToGraders")).to be true
-    expect(Assignment.find(@assignment_id).graders_anonymous_to_graders).to be true
-  end
-
-  it "can update peerReviews" do
-    assignment = Assignment.find(@assignment_id)
-    expect(assignment.peer_reviews).to be false
-    expect(assignment.peer_review_count).to eq 0
-    expect(assignment.peer_reviews_due_at).to be_nil
-    expect(assignment.intra_group_peer_reviews).to be false
-    expect(assignment.anonymous_peer_reviews).to be false
-    expect(assignment.automatic_peer_reviews).to be false
-    result = execute_with_input <<~GQL
-      id: "#{@assignment_id}"
-      moderatedGrading: {
-        graderCount: 1
-      }
-      peerReviews: {
-        enabled: true
-        count: 2
-        dueAt: "2018-01-01T01:00:00Z"
-        intraReviews: true
-        anonymousReviews: true
-        automaticReviews: true
-      }
-    GQL
-    expect(result["errors"]).to be_nil
-    expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-    expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "enabled")).to be true
-    expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "count")).to eq 2
-    expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "dueAt")).to eq "2018-01-01T01:00:00Z"
-    expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "intraReviews")).to be true
-    expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "anonymousReviews")).to be true
-    expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "automaticReviews")).to be true
-    assignment = Assignment.find(@assignment_id)
-    expect(assignment.peer_reviews).to be true
-    expect(assignment.peer_review_count).to eq 2
-    expect(assignment.peer_reviews_due_at).to eq "2018-01-01T01:00:00Z"
-    expect(assignment.intra_group_peer_reviews).to be true
-    expect(assignment.anonymous_peer_reviews).to be true
-    expect(assignment.automatic_peer_reviews).to be true
-  end
-
-  context "peer review submission_required" do
-    before do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-    end
-
-    it "can update submission_required to true" do
-      assignment = Assignment.find(@assignment_id)
-      assignment.update!(peer_review_submission_required: false)
-
-      result = execute_with_input <<~GQL
-        id: "#{@assignment_id}"
-        peerReviews: {
-          enabled: true
-          submissionRequired: true
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-      expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "submissionRequired")).to be true
-      expect(Assignment.find(@assignment_id).peer_review_submission_required).to be true
-    end
-
-    it "can update submission_required to false" do
-      assignment = Assignment.find(@assignment_id)
-      assignment.update!(peer_review_submission_required: true)
-
-      result = execute_with_input <<~GQL
-        id: "#{@assignment_id}"
-        peerReviews: {
-          enabled: true
-          submissionRequired: false
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-      expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "submissionRequired")).to be false
-      expect(Assignment.find(@assignment_id).peer_review_submission_required).to be false
-    end
-
-    it "returns nil for submission_required when feature flag is disabled" do
-      @course.disable_feature!(:peer_review_allocation_and_grading)
-      assignment = Assignment.find(@assignment_id)
-      assignment.update!(peer_review_submission_required: true)
-
-      result = execute_with_input <<~GQL
-        id: "#{@assignment_id}"
-        peerReviews: {
-          enabled: true
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "submissionRequired")).to be_nil
-    end
-  end
-
-  context "peer review across_sections" do
-    before do
-      @course.enable_feature!(:peer_review_allocation_and_grading)
-    end
-
-    it "can update across_sections to false" do
-      assignment = Assignment.find(@assignment_id)
-      expect(assignment.peer_review_across_sections).to be true
-
-      result = execute_with_input <<~GQL
-        id: "#{@assignment_id}"
-        peerReviews: {
-          enabled: true
-          acrossSections: false
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-      expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "acrossSections")).to be false
-      expect(Assignment.find(@assignment_id).peer_review_across_sections).to be false
-    end
-
-    it "can update across_sections to true" do
-      Assignment.find(@assignment_id)
-
-      result = execute_with_input <<~GQL
-        id: "#{@assignment_id}"
-        peerReviews: {
-          enabled: true
-          acrossSections: true
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-      expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "acrossSections")).to be true
-      expect(Assignment.find(@assignment_id).peer_review_across_sections).to be true
-    end
-
-    it "returns nil for across_sections when feature flag is disabled" do
-      @course.disable_feature!(:peer_review_allocation_and_grading)
-      assignment = Assignment.find(@assignment_id)
-      assignment.update!(peer_review_across_sections: true)
-
-      result = execute_with_input <<~GQL
-        id: "#{@assignment_id}"
-        peerReviews: {
-          enabled: true
-        }
-      GQL
-
-      expect(result["errors"]).to be_nil
-      expect(result.dig("data", "updateAssignment", "assignment", "peerReviews", "acrossSections")).to be_nil
-    end
-  end
-
-  it "enabling moderated grading sticks with other updates" do
-    assignment = Assignment.find(@assignment_id)
-    expect(assignment.moderated_grading).to be false
-    expect(assignment.grader_count).to eq 0
-    expect(assignment.final_grader_id).to be_nil
-    result = execute_with_input <<~GQL
-      id: "#{@assignment_id}"
-      moderatedGrading: {
-        enabled: true
-        graderCount: 1
-        finalGraderId: "#{@teacher.id}"
-      }
-    GQL
-    expect(result["errors"]).to be_nil
-    expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "enabled")).to be true
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "graderCount")).to eq 1
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "finalGrader", "_id")).to eq @teacher.id.to_s
-    assignment = Assignment.find(@assignment_id)
-    expect(assignment.moderated_grading).to be true
-    expect(assignment.grader_count).to eq 1
-    expect(assignment.final_grader_id).to eq @teacher.id
-    result = execute_with_input <<~GQL
-      id: "#{@assignment_id}"
-      moderatedGrading: {
-        graderCount: 2
-      }
-    GQL
-    expect(result["errors"]).to be_nil
-    expect(result.dig("data", "updateAssignment", "errors")).to be_nil
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "enabled")).to be true
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "graderCount")).to eq 2
-    expect(result.dig("data", "updateAssignment", "assignment", "moderatedGrading", "finalGrader", "_id")).to eq @teacher.id.to_s
-    assignment = Assignment.find(@assignment_id)
-    expect(assignment.moderated_grading).to be true
-    expect(assignment.grader_count).to eq 2
-    expect(assignment.final_grader_id).to eq @teacher.id
   end
 
   it "can update assignmentGroupId" do
@@ -593,21 +322,6 @@ describe Mutations::UpdateAssignment do
     expect(result.dig("data", "updateAssignment", "assignment", "modules", 0, "_id")).to eq course_module1.id.to_s
     expect(result.dig("data", "updateAssignment", "assignment", "modules", 1, "_id")).to eq course_module1.id.to_s
     expect(get_assignment_module_ids).to eq([course_module1.id, course_module1.id])
-  end
-
-  it "backend validation happens for moderated grading" do
-    expect(Assignment.find(@assignment_id).moderated_grading).to be false
-    result = execute_with_input <<~GQL
-      id: "#{@assignment_id}"
-      moderatedGrading: {enabled: true}
-    GQL
-    expect(result["errors"]).to be_nil
-    expect(result.dig("data", "updateAssignment", "assignment")).to be_nil
-    expect(result.dig("data", "updateAssignment", "errors").length).to eq 2
-    expect(result.dig("data", "updateAssignment", "errors", 0, "attribute")).to eq "grader_count"
-    expect(result.dig("data", "updateAssignment", "errors", 0, "message")).to eq "must be greater than 0"
-    expect(result.dig("data", "updateAssignment", "errors", 1, "attribute")).to eq "invalid_record"
-    expect(Assignment.find(@assignment_id).moderated_grading).to be false
   end
 
   it "can do multiple updates" do

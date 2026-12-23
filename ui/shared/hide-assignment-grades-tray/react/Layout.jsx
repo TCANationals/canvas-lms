@@ -17,13 +17,12 @@
  */
 
 import React from 'react'
-import {any, arrayOf, bool, shape, string} from 'prop-types'
+import {any, arrayOf} from 'prop-types'
 
 import {AccessibleContent} from '@instructure/ui-a11y-content'
 import {Heading} from '@instructure/ui-heading'
 import {Text} from '@instructure/ui-text'
 import {Badge} from '@instructure/ui-badge'
-import {Alert} from '@instructure/ui-alerts'
 import {FormFieldGroup} from '@instructure/ui-form-field'
 
 import {View} from '@instructure/ui-view'
@@ -35,8 +34,6 @@ import FormContent from './FormContent'
 const I18n = createI18nScope('hide_assignment_grades_tray')
 
 export default function Layout({
-  assignment: {anonymousGrading, gradesPublished},
-  containerName,
   dismiss,
   hideBySections,
   hideBySectionsChanged,
@@ -48,32 +45,8 @@ export default function Layout({
   unhiddenCount,
   showSectionValidation,
 }) {
-  const hasSections = sections.length > 0
-
   return (
     <>
-      {!gradesPublished && (
-        <Alert margin="x-small" variant="warning">
-          {I18n.t(
-            'Hiding grades is not allowed because grades have not been released for this assignment.',
-          )}
-        </Alert>
-      )}
-
-      {gradesPublished && anonymousGrading && containerName === 'SPEED_GRADER' && (
-        <Alert margin="x-small" variant="warning">
-          {I18n.t('Hiding grades will refresh your browser. This may take a moment.')}
-        </Alert>
-      )}
-
-      {gradesPublished && hasSections && anonymousGrading && (
-        <Alert margin="x-small" variant="info">
-          {I18n.t(
-            'When hiding grades for anonymous assignments, grades will be hidden for everyone in the course. Anonymity will be re-applied.',
-          )}
-        </Alert>
-      )}
-
       <FormFieldGroup
         description={
           <View as="div" margin="0 0 small" padding="0 medium">
@@ -99,10 +72,8 @@ export default function Layout({
           </View>
         }
         label={I18n.t('Hide Grades')}
-        disabled={!gradesPublished}
       >
         <FormContent
-          assignment={{anonymousGrading, gradesPublished}}
           dismiss={dismiss}
           onHideClick={onHideClick}
           hideBySections={hideBySections}
@@ -119,11 +90,6 @@ export default function Layout({
 }
 
 Layout.propTypes = {
-  assignment: shape({
-    anonymousGrading: bool.isRequired,
-    gradesPublished: bool.isRequired,
-  }).isRequired,
-  containerName: string,
   sections: arrayOf(any).isRequired,
   ...FormContent.propTypes,
 }

@@ -27,7 +27,7 @@ describe "SpeedGrader - rubrics" do
 
   before do
     course_with_teacher_logged_in
-    outcome_with_rubric
+    scored_rubric_model
     @assignment = @course.assignments.create(name: "assignment with rubric", points_possible: 10)
     @association = @rubric.associate_with(@assignment, @course, purpose: "grading")
   end
@@ -96,7 +96,7 @@ describe "SpeedGrader - rubrics" do
     @association.use_for_grading = true
     @association.save!
 
-    @rubric.data.detect { |row| row[:learning_outcome_id] == @outcome.id }[:ignore_for_scoring] = true
+    @rubric.data.first[:ignore_for_scoring] = true
     @rubric.save!
 
     Speedgrader.visit(@course.id, @assignment.id)
@@ -106,7 +106,7 @@ describe "SpeedGrader - rubrics" do
     expect(f("#rubric_full")).to be_displayed
 
     Speedgrader.expand_right_pane
-    Speedgrader.comment_button_for_row("no outcome row").click
+    Speedgrader.comment_button_for_row("Accuracy").click
     Speedgrader.additional_comment_textarea.send_keys(to_comment)
     wait_for_ajaximations
     Speedgrader.enter_rubric_points("1")
@@ -116,7 +116,7 @@ describe "SpeedGrader - rubrics" do
       true
     end
     wait_for_ajaximations
-    expect(Speedgrader.rubric_comment_for_row("no outcome row")).to include_text to_comment
+    expect(Speedgrader.rubric_comment_for_row("Accuracy")).to include_text to_comment
   end
 
   it "does not convert invalid text to 0", priority: "2" do
@@ -145,7 +145,6 @@ describe "SpeedGrader - rubrics" do
     student_submission
     @association.use_for_grading = true
     @association.save!
-    @ignored = @course.created_learning_outcomes.create!(title: "outcome", description: "just for reference")
     @rubric.data = @rubric.data + [{
       points: 3,
       description: "just for reference",
@@ -164,8 +163,7 @@ describe "SpeedGrader - rubrics" do
           id: 7,
         },
       ],
-      learning_outcome_id: @ignored.id,
-      ignore_for_scoring: "1",
+      ignore_for_scoring: true,
     }]
     @rubric.save!
 

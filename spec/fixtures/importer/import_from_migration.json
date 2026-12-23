@@ -73,15 +73,7 @@
       "migration_id": "1865116014002",
       "attachment_ids": [],
       "multiple_instructions": false,
-      "assignment_id": "1865116014002",
-      "assignment_overrides": [
-        {
-          "title": "we've got to go back",
-          "set_type": "Noop",
-          "set_id": 1985,
-          "due_at": "1238219700000"
-        }
-      ]
+      "assignment_id": "1865116014002"
     },
     {
       "take_backable": true,
@@ -2617,9 +2609,9 @@
         "type": "linked_resource",
         "linked_resource_type": "URL_TYPE",
         "linked_resource_id": "1864019710002",
-        "url": "http://plagiarism.org/learning_center/paraphrase.html",
+        "url": "https://example.org/writing/paraphrase.html",
         "description": "How to paraphrase.",
-        "title": "Plagerism.org"
+        "title": "Writing Resources"
       },
       {
         "type": "linked_resource",

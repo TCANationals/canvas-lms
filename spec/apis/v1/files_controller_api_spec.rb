@@ -138,35 +138,6 @@ describe "Files API", type: :request do
       end
     end
 
-    context "in a canvas career course" do
-      before :once do
-        account = @course.account
-        account.enable_feature!(:horizon_course_setting)
-        @course.update horizon_course: true
-      end
-
-      it "allows setting estimated duration" do
-        api_call(
-          :post,
-          "/api/v1/courses/#{@course.id}/files",
-          {
-            controller: "courses",
-            action: "create_file",
-            course_id: @course.id,
-            format: "json",
-            name: "test_file.png",
-            size: "12345",
-            content_type: "image/png",
-            no_redirect: "true",
-            estimated_duration_attributes: { minutes: 5 }
-          },
-          {},
-          expected_status: 200
-        )
-        expect(Attachment.last.estimated_duration.duration).to eq 5.minutes
-      end
-    end
-
     context "as student" do
       before do
         course_with_student_logged_in(course: @course)
@@ -277,7 +248,7 @@ describe "Files API", type: :request do
                              "modified_at" => @attachment.modified_at.as_json,
                              "mime_class" => @attachment.mime_class,
                              "media_entry_id" => @attachment.media_entry_id,
-                             "canvadoc_session_url" => nil,
+                             "document_preview_url" => "/private_documents/#{@attachment.id}",
                              "category" => "uncategorized",
                              "visibility_level" => @attachment.visibility_level
                            })
@@ -317,7 +288,7 @@ describe "Files API", type: :request do
                              "modified_at" => @attachment.modified_at.as_json,
                              "mime_class" => @attachment.mime_class,
                              "media_entry_id" => @attachment.media_entry_id,
-                             "canvadoc_session_url" => nil,
+                             "document_preview_url" => "/private_documents/#{@attachment.id}",
                              "category" => "uncategorized",
                              "visibility_level" => @attachment.visibility_level
                            })
@@ -380,20 +351,17 @@ describe "Files API", type: :request do
       assert_status(400)
     end
 
-    it "includes canvadoc preview url if requested and available" do
-      allow(Canvadocs).to receive(:enabled?).and_return(true)
-      allow(Canvadoc).to receive(:mime_types).and_return([@attachment.content_type])
+    it "includes a private preview url if requested and available" do
       local_storage!
       upload_data
       json = call_create_success(include: ["preview_url"])
-      expect(json["preview_url"]).to include("/api/v1/canvadoc_session")
+      expect(json["preview_url"]).to eq("/private_documents/#{@attachment.id}")
     end
 
     it "includes nil preview url if requested and not available" do
-      allow(Canvadocs).to receive(:enabled?).and_return(false)
-      allow(Canvadoc).to receive(:mime_types).and_return([])
       local_storage!
       upload_data
+      @attachment.update!(filename: "bundle.zip")
       json = call_create_success(include: ["preview_url"])
       expect(json["preview_url"]).to be_nil
     end
@@ -928,16 +896,6 @@ describe "Files API", type: :request do
           }
         end
 
-        it "triggers a user asset access live event" do
-          expect(Canvas::LiveEvents).to receive(:asset_access).with(
-            ["files", user],
-            "files",
-            "User",
-            nil,
-            { context: nil, context_membership: @user }
-          )
-          subject
-        end
       end
     end
   end
@@ -1189,7 +1147,7 @@ describe "Files API", type: :request do
         "modified_at" => @att.modified_at.as_json,
         "mime_class" => @att.mime_class,
         "media_entry_id" => @att.media_entry_id,
-        "canvadoc_session_url" => nil,
+        "document_preview_url" => nil,
         "category" => "uncategorized",
         "visibility_level" => @att.visibility_level
       }
@@ -1310,7 +1268,6 @@ describe "Files API", type: :request do
           iat: Time.now.to_i
         }
         @token_string = InstAccess::Token.send(:new, jwt_payload).to_unencrypted_token_string
-        allow(Canvadocs).to receive(:enabled?).and_return(true)
         allow(InstFS).to receive_messages(enabled?: true, app_host: "http://instfs.test")
         stub_request(:get, "http://instfs.test/files/stuff/metadata").to_return(status: 200, body: { url: "http://instfs.test/stuff" }.to_json)
       end
@@ -1320,7 +1277,7 @@ describe "Files API", type: :request do
         expect(response).to be_successful
 
         expect(json["preview_url"]).to include "/courses/#{@course.id}/files/#{@att.id}/file_preview?access_token=#{@token_string}&annotate=0&instfs_id=stuff"
-        expect(json["canvadoc_session_url"]).to include "access_token=#{@token_string}"
+        expect(json["document_preview_url"].to_s).not_to include @token_string
         query_params = Addressable::URI.parse(json["preview_url"]).query_values
         expect(query_params["access_token"]).to eq @token_string
         expect(query_params["instfs_id"]).to eq "stuff"
@@ -1343,29 +1300,6 @@ describe "Files API", type: :request do
       expect(json["lock_at"]).to eq one_month_from_now.as_json
     end
 
-    it "returns blueprint course restriction information when requested" do
-      copy_from = course_factory(active_all: true)
-      template = MasterCourses::MasterTemplate.set_as_master_course(copy_from)
-      original_file = copy_from.attachments.create!(
-        display_name: "cat_hugs.mp4", filename: "cat_hugs.mp4", content_type: "video/mp4", media_entry_id: "m-123456"
-      )
-      tag = template.create_content_tag_for!(original_file)
-      tag.update(restrictions: { content: true })
-
-      course_with_teacher(active_all: true)
-      copy_to = @course
-      template.add_child_course!(copy_to)
-
-      # just create a copy directly instead of doing a real migration
-      file_copy = copy_to.attachments.new(
-        display_name: "cat_hugs.mp4", filename: "cat_hugs.mp4", content_type: "video/mp4", media_entry_id: "m-123456"
-      )
-      file_copy.migration_id = tag.migration_id
-      file_copy.save!
-
-      json = api_call(:get, "/api/v1/files/#{file_copy.id}", { controller: "files", action: "api_show", format: "json", id: file_copy.id.to_param }, { include: ["blueprint_course_status"] })
-      expect(json["restricted_by_master_course"]).to be true
-    end
 
     it "is not locked/hidden for a teacher" do
       att2 = Attachment.create!(filename: "test.txt", display_name: "test.txt", uploaded_data: StringIO.new("file"), folder: @root, context: @course, locked: true)
@@ -1381,8 +1315,7 @@ describe "Files API", type: :request do
 
     def should_be_locked(json)
       prohibited_fields = %w[
-        canvadoc_session_url
-        crocodoc_session_url
+        document_preview_url
       ]
 
       expect(json["url"]).to eq ""
@@ -1579,16 +1512,7 @@ describe "Files API", type: :request do
                                           })
     end
 
-    it "views file in Horizon course with query params set" do
-      @course.account.enable_feature!(:horizon_course_setting)
-      @course.update!(horizon_course: true)
-
-      api_options = { controller: "files", action: "api_show", format: "json", course_id: @course.id, id: @att.id.to_param }
-      json = api_call(:get, "/api/v1/courses/#{@course.id}/files/#{@att.id}" + "?view=true", api_options.merge(view: true))
-      expect(json["view"]).to be_truthy
-    end
-
-    it "does not view file if not a Horizon course" do
+    it "does not mark a file as viewed through the API" do
       api_options = { controller: "files", action: "api_show", format: "json", course_id: @course.id, id: @att.id.to_param }
       json = api_call(:get, "/api/v1/courses/#{@course.id}/files/#{@att.id}" + "?view=true", api_options.merge(view: true))
       expect(json["view"]).to be_nil
@@ -1861,208 +1785,6 @@ describe "Files API", type: :request do
         api_call(:post, @file_path, @file_path_options, {}, {}, expected_status: 403)
         expect(@att.reload.uuid).to eq old_uuid
       end
-    end
-  end
-
-  describe "#rce_linked_file_instfs_ids" do
-    before :once do
-      course_with_teacher(active_all: true)
-    end
-
-    before do
-      account_admin_user(account: @course.root_account)
-      user_session(@user)
-      allow(Canvadocs).to receive(:enabled?).and_return(true)
-      allow(InstFS).to receive_messages(enabled?: true, app_host: "http://instfs.test")
-    end
-
-    it "allows access to course files the user has access to manage" do
-      course = @course
-      doc = attachment_model(context: course, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc")
-      image = attachment_model(context: course, display_name: "cn_image.jpg", uploaded_data: fixture_file_upload("cn_image.jpg"), instfs_uuid: "image")
-      media = attachment_model(context: course, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media")
-      diff_course = attachment_model(context: course_factory, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media2")
-
-      file_urls = [
-        "/courses/#{course.id}/files/#{doc.id}?wrap=1",
-        "/courses/#{course.id}/files/#{image.id}/preview",
-        "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true",
-        "/media_attachments_iframe/#{diff_course.id}?type=video&amp;embedded=true"
-      ]
-      body = { user_uuid: @teacher.uuid, file_urls: }
-
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 200)
-      json = JSON.parse(response.body)
-      expect(json).to eq({
-                           "instfs_ids" => { "/courses/#{course.id}/files/#{image.id}/preview" => "image" },
-                           "canvas_instfs_ids" => {
-                             "/courses/#{course.id}/files/#{doc.id}?wrap=1" => "doc",
-                             "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true" => "media"
-                           }
-                         })
-    end
-
-    it "allows access to user files the user has access to manage" do
-      doc = attachment_model(context: @teacher, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc")
-      image = attachment_model(context: @teacher, display_name: "cn_image.jpg", uploaded_data: fixture_file_upload("cn_image.jpg"), instfs_uuid: "image")
-      media = attachment_model(context: @teacher, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media")
-      not_yours = attachment_model(context: @user, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media2")
-
-      file_urls = [
-        "/users/#{@teacher.id}/files/#{doc.id}?wrap=1",
-        "/users/#{@teacher.id}/files/#{image.id}/preview",
-        "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true",
-        "/media_attachments_iframe/#{not_yours.id}?type=video&amp;embedded=true"
-      ]
-      body = { user_uuid: @teacher.uuid, file_urls: }
-
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 200)
-      json = JSON.parse(response.body)
-      expect(json).to eq({
-                           "instfs_ids" => { "/users/#{@teacher.id}/files/#{image.id}/preview" => "image" },
-                           "canvas_instfs_ids" => {
-                             "/users/#{@teacher.id}/files/#{doc.id}?wrap=1" => "doc",
-                             "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true" => "media"
-                           }
-                         })
-    end
-
-    it "allows access to contextless files the user has access to manage" do
-      doc = attachment_model(context: @course, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc")
-
-      file_urls = ["/files/#{doc.id}/download?download_frd=1", "/files/#{doc.id}", "http://example.canvas.edu/files/#{doc.id}/download"]
-      body = { user_uuid: @teacher.uuid, file_urls: }
-
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 200)
-      json = JSON.parse(response.body)
-      expect(json).to eq({
-                           "canvas_instfs_ids" => {
-                             "/files/#{doc.id}/download?download_frd=1" => "doc",
-                             "/files/#{doc.id}" => "doc",
-                             "http://example.canvas.edu/files/#{doc.id}/download" => "doc"
-                           }
-                         })
-    end
-
-    it "doesn't allow deleted file access" do
-      doc = attachment_model(context: @course, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc")
-      image = attachment_model(context: @teacher, display_name: "cn_image.jpg", uploaded_data: fixture_file_upload("cn_image.jpg"), instfs_uuid: "image")
-      media = attachment_model(context: @course, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media")
-      Attachment.where(id: [doc, image, media]).destroy_all
-
-      file_urls = [
-        "/courses/#{@course.id}/files/#{doc.id}?wrap=1",
-        "/courses/#{@course.id}/files/#{image.id}/preview",
-        "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true",
-      ]
-      body = { user_uuid: @teacher.uuid, file_urls: }
-
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 422)
-      json = JSON.parse(response.body)
-      expect(json).to eq({ "errors" => [{ "message" => "No valid file URLs given" }] })
-    end
-
-    it "shows hidden files" do
-      doc = attachment_model(context: @course, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc", file_state: "hidden")
-      image = attachment_model(context: @course, display_name: "cn_image.jpg", uploaded_data: fixture_file_upload("cn_image.jpg"), instfs_uuid: "image", file_state: "hidden")
-      media = attachment_model(context: @course, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media", file_state: "hidden")
-
-      file_urls = [
-        "/courses/#{@course.id}/files/#{doc.id}?wrap=1",
-        "/courses/#{@course.id}/files/#{image.id}/preview",
-        "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true",
-      ]
-      body = { user_uuid: @teacher.uuid, file_urls:, }
-
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 200)
-      json = JSON.parse(response.body)
-      expect(json).to eq({
-                           "instfs_ids" => { "/courses/#{@course.id}/files/#{image.id}/preview" => "image" },
-                           "canvas_instfs_ids" => {
-                             "/courses/#{@course.id}/files/#{doc.id}?wrap=1" => "doc",
-                             "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true" => "media"
-                           }
-                         })
-    end
-
-    it "follows replaced files" do
-      doc2 = attachment_model(context: @course, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc2")
-      image2 = attachment_model(context: @course, display_name: "cn_image.jpg", uploaded_data: fixture_file_upload("cn_image.jpg"), instfs_uuid: "image2")
-      media2 = attachment_model(context: @course, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media2")
-
-      doc = attachment_model(context: @course, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc", replacement_attachment_id: doc2)
-      image = attachment_model(context: @course, display_name: "cn_image.jpg", uploaded_data: fixture_file_upload("cn_image.jpg"), instfs_uuid: "image", replacement_attachment_id: image2)
-      media = attachment_model(context: @course, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media", replacement_attachment_id: media2)
-      Attachment.where(id: [doc, image, media]).destroy_all
-
-      file_urls = [
-        "/courses/#{@course.id}/files/#{doc.id}?wrap=1",
-        "/courses/#{@course.id}/files/#{image.id}/preview",
-        "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true",
-      ]
-      body = { user_uuid: @teacher.uuid, file_urls: }
-
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 200)
-      json = JSON.parse(response.body)
-      expect(json).to eq({
-                           "instfs_ids" => { "/courses/#{@course.id}/files/#{image.id}/preview" => "image2" },
-                           "canvas_instfs_ids" => {
-                             "/courses/#{@course.id}/files/#{doc.id}?wrap=1" => "doc2",
-                             "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true" => "media2"
-                           }
-                         })
-    end
-
-    it "doesn't crash with bad urls" do
-      media = attachment_model(context: @course, display_name: "292.mp3", uploaded_data: fixture_file_upload("292.mp3"), instfs_uuid: "media", replacement_attachment_id: media)
-
-      file_urls = [
-        "/courseles?wrap=1",
-        "https://really-bad-url@",
-        "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true",
-      ]
-      body = { user_uuid: @teacher.uuid, file_urls: }
-
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 200)
-      json = JSON.parse(response.body)
-      expect(json).to eq({
-                           "canvas_instfs_ids" => {
-                             "/media_attachments_iframe/#{media.id}?type=video&amp;embedded=true" => "media"
-                           }
-                         })
-    end
-
-    it "limits the number of file links returned" do
-      file_urls = []
-      101.times { |i| file_urls << "/courses/#{@course.id}/files/#{i}?wrap=1" }
-      body = { user_uuid: @teacher.uuid, file_urls:, location: "quiz/123" }
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 422)
-
-      json = JSON.parse(response.body)
-      expect(json).to eq({ "errors" => [{ "message" => "Too many file links requested.  A maximum of 100 file links can be processed per request." }] })
-    end
-
-    it "returns the display name and instfs uuid when include_display_name is passed" do
-      doc = attachment_model(context: @course, display_name: "test.docx", uploaded_data: fixture_file_upload("test.docx"), instfs_uuid: "doc")
-
-      file_urls = ["/files/#{doc.id}/download?download_frd=1", "/files/#{doc.id}", "http://example.canvas.edu/files/#{doc.id}/download"]
-      body = { user_uuid: @teacher.uuid, file_urls:, include_display_name: true }
-
-      api_call(:post, "/api/v1/rce_linked_file_instfs_ids", { controller: "files", action: "rce_linked_file_instfs_ids", format: "json" }, body, {}, expected_status: 200)
-      json = JSON.parse(response.body)
-      expect(json).to eq({
-                           "canvas_instfs_ids" => {
-                             "/files/#{doc.id}/download?download_frd=1" =>
-                                { "instfs_uuid" => "doc",
-                                  "display_name" => "test.docx" },
-                             "/files/#{doc.id}" =>
-                                { "instfs_uuid" => "doc",
-                                  "display_name" => "test.docx" },
-                             "http://example.canvas.edu/files/#{doc.id}/download" =>
-                                { "instfs_uuid" => "doc",
-                                  "display_name" => "test.docx" }
-                           }
-                         })
     end
   end
 

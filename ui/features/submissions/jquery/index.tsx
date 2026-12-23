@@ -23,6 +23,8 @@ import round from '@canvas/round'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import $ from 'jquery'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
+import {isGradingConflict, rubricDraft, showGradingConflict} from '@canvas/grading/GradingConflict'
+import {showFlashError} from '@canvas/alerts'
 import {colors} from '@instructure/canvas-theme'
 import {AccessibleContent} from '@instructure/ui-a11y-content'
 import {EmojiPicker, EmojiQuickPicker} from '@canvas/emoji'
@@ -40,17 +42,7 @@ import 'jquery-scroll-to-visible/jquery.scrollTo'
 import '@canvas/rubrics/jquery/rubric_assessment'
 import sanitizeHtml from 'sanitize-html-with-tinymce'
 import {containsHtmlTags, formatMessage} from '@canvas/util/TextHelper'
-import CheckpointGradeRoot from '../react/CheckpointGradeRoot'
-import StudentAssetReportModalWrapper from '@canvas/lti-asset-processor/react/StudentAssetReportModalWrapper'
 import FormattedErrorMessage from '@canvas/assignments/react/FormattedErrorMessage'
-import ready from '@instructure/ready'
-import TextEntryAssetReportStatusLink, {
-  ZTextEntryAssetReportStatusLinkProps,
-} from '../react/TextEntryAssetReportStatusLink'
-import {
-  renderAPComponent,
-  renderAPComponentNoQC,
-} from '@canvas/lti-asset-processor/react/util/renderToElements'
 
 const I18n = createI18nScope('submissions')
 /* global rubricAssessment */
@@ -60,6 +52,32 @@ declare const rubricAssessment: any
 
 // @ts-expect-error - Canvas ENV global not fully typed
 const rubricAssessments = ENV.rubricAssessments
+
+function submissionContext() {
+  return (ENV as typeof ENV & {
+    SUBMISSION: {
+      user_id: string | number
+      assignment_id: string | number
+      submission: {grading_revision?: string}
+    }
+  }).SUBMISSION
+}
+
+type RubricSaveResponse = {
+  id: string
+  assessor_name: string
+  artifact?: unknown
+  rubric_association?: unknown
+  rubric_assessment?: unknown
+}
+
+function gradingError(error: unknown, xhr: XMLHttpRequest, draft: () => string) {
+  if (isGradingConflict(xhr.status, error)) {
+    showGradingConflict(draft())
+  } else {
+    showFlashError(I18n.t('An error occurred updating this assignment.'))()
+  }
+}
 
 $('#content').addClass('padless')
 let fileIndex = 1
@@ -73,11 +91,7 @@ function submissionLoaded(data) {
   for (const jdx in data) {
     const submission = data[jdx].submission
     const comments = submission.visible_submission_comments || submission.submission_comments
-    // @ts-expect-error - Canvas ENV.SUBMISSION global not typed in GlobalEnv
-    const anonymizableId = ENV.SUBMISSION.user_id ? 'user_id' : 'anonymous_id'
-    // Be sure not to compare numeric and stringified user IDs
-    // @ts-expect-error - Canvas ENV.SUBMISSION global not typed in GlobalEnv
-    if (submission[anonymizableId].toString() !== ENV.SUBMISSION[anonymizableId]) {
+    if (String(submission.user_id) !== String(submissionContext().user_id)) {
       continue
     }
 
@@ -327,34 +341,8 @@ function insertEmoji(emoji: {native: string}): void {
 // while submissionsSpec.jsx triggers it after setup is complete.
 export function setup(): void {
   $(document).ready(function () {
-    // Render Checkpoint Score Boxes if applicable
-    // The mount point is only available if checkpoints are enabled and the assignment has checkpoints
-    // For reference the mount point is located in the "views/submissions/show.html.erb" file
-    const mountPoint = document.getElementById('checkpoints-grade-inputs-mount-point')
-    if (mountPoint) {
-      const props = {
-        assignment: {
-          grading_type: (ENV as any).GRADING_TYPE,
-          total_score: (ENV as any).SUBMISSION.submission.grade || '',
-          checkpoint_submissions: [
-            {
-              tag: 'reply_to_topic' as const,
-              points_possible: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_topic.points_possible,
-              submission_score: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_topic.entered_score,
-              submission_id: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_topic.submission_id,
-            },
-            {
-              tag: 'reply_to_entry' as const,
-              points_possible: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_entry.points_possible,
-              submission_score: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_entry.entered_score,
-              submission_id: (ENV as any).CHECKPOINT_SUBMISSIONS.reply_to_entry.submission_id,
-            },
-          ],
-        },
-      }
-      render(<CheckpointGradeRoot {...props} />, mountPoint)
-    }
-
+    const {assignment_id, user_id, submission} = submissionContext()
+    let gradingRevision = submission.grading_revision ?? '0'
     if ((ENV as any).EMOJIS_ENABLED) {
       legacyRender(
         <EmojiPicker insertEmoji={insertEmoji} />,
@@ -409,7 +397,8 @@ export function setup(): void {
       const url = $('.update_submission_url').attr('href') ?? ''
       const method = $('.update_submission_url').attr('title') ?? 'POST'
       const formData: Record<string, string | number> = {
-        'submission[assignment_id]': (ENV as any).SUBMISSION.assignment_id,
+        'submission[assignment_id]': assignment_id,
+        'submission[user_id]': user_id,
         'submission[group_comment]': $('#submission_group_comment').prop('checked') ? '1' : '0',
       }
       const fileInputs = $("#add_comment_form input[type='file']")
@@ -420,9 +409,6 @@ export function setup(): void {
           return
         }
       })
-
-      const anonymizableIdKey = (ENV as any).SUBMISSION.user_id ? 'user_id' : 'anonymous_id'
-      formData[`submission[${anonymizableIdKey}]`] = (ENV as any).SUBMISSION[anonymizableIdKey]
 
       if ($('#media_media_recording:visible').length > 0) {
         const comment_id = $('#media_media_recording').data('comment_id')
@@ -487,13 +473,28 @@ export function setup(): void {
       const url = $('.update_submission_url').attr('href') ?? ''
       const method = $('.update_submission_url').attr('title') ?? 'POST'
       const formData: Record<string, string | number> = {
-        'submission[assignment_id]': (ENV as any).SUBMISSION.assignment_id,
-        'submission[user_id]': (ENV as any).SUBMISSION.user_id,
+        'submission[assignment_id]': assignment_id,
+        'submission[user_id]': user_id,
+        grading_revision: gradingRevision,
         'submission[group_comment]': $('#submission_group_comment').prop('checked') ? '1' : '0',
       }
       if ($('.grading_value:visible').length > 0) {
-        formData['submission[grade]'] = GradeFormatHelper.delocalizeGrade($('.grading_value').val())
-        ;($ as any).ajaxJSON(url, method, formData, submissionLoaded)
+        const draft = String($('.grading_value').val() ?? '')
+        formData['submission[grade]'] = GradeFormatHelper.delocalizeGrade(draft)
+        $.ajaxJSON(
+          url,
+          method,
+          formData,
+          (data: unknown, xhr: XMLHttpRequest) => {
+            gradingRevision = xhr.getResponseHeader('X-Grading-Revision') ?? gradingRevision
+            submissionLoaded(data)
+          },
+          (error: unknown, xhr: XMLHttpRequest) => {
+            $('.submission_header').loadingImage('remove')
+            $('.save_comment_button').prop('disabled', false)
+            gradingError(error, xhr, () => draft)
+          },
+        )
       } else {
         $('.submission_header').loadingImage('remove')
         $('.save_comment_button').prop('disabled', false)
@@ -591,15 +592,19 @@ export function setup(): void {
         return false
       }
 
-      const url = $('.update_rubric_assessment_url').attr('href')
+      const url = $('.update_rubric_assessment_url').attr('href') ?? ''
       const method = 'POST'
+      const grading = submitted_data['rubric_assessment[assessment_type]'] === 'grading'
+      if (grading) submitted_data.grading_revision = gradingRevision
       $rubric.loadingImage()
-      ;($ as any).ajaxJSON(url, method, submitted_data, (data: any) => {
+      const onSaved = (assessment: RubricSaveResponse, xhr: XMLHttpRequest) => {
         $rubric.loadingImage('remove')
-        const assessment = data
+        if (grading) {
+          gradingRevision = xhr.getResponseHeader('X-Grading-Revision') ?? gradingRevision
+        }
         let found = false
         if (assessment.rubric_association) {
-          ;(rubricAssessment as any).updateRubricAssociation($rubric, data.rubric_association)
+          rubricAssessment.updateRubricAssociation($rubric, assessment.rubric_association)
           delete assessment.rubric_association
         }
         for (const idx in rubricAssessments) {
@@ -610,10 +615,9 @@ export function setup(): void {
           }
         }
         if (!found) {
-          if (!data.rubric_assessment) {
-            data = {rubric_assessment: data}
-          }
-          rubricAssessments.push(data)
+          rubricAssessments.push(
+            assessment.rubric_assessment ? assessment : {rubric_assessment: assessment},
+          )
           const $option = $(document.createElement('option'))
           $option
             .val(assessment.id)
@@ -625,22 +629,17 @@ export function setup(): void {
         $('#new_rubric_assessment_option').remove()
         $('#rubric_assessments_list').show()
 
-        if (assessment.assessment_type === 'peer_review') {
-          $('.save_rubric_button').remove()
+        rubricAssessment.populateRubric($rubric, assessment)
+        if (assessment.artifact) {
+          showGrade(assessment.artifact)
         }
-
-        /* the 500 timeout is due to the fadeOut in the closeRubric function, which defaults to 400.
-          We need to ensure any warning messages are read out after the fadeOut manages the page focus
-          so that any messages are not interrupted in voiceover utilities */
-        setTimeout(() => {
-          rubricAssessment.populateRubric($rubric, assessment, submitted_data)
-          const submission = assessment.artifact
-          if (submission) {
-            showGrade(submission)
-          }
-        }, 500)
         closeRubric()
-      })
+      }
+      const onError = (error: unknown, xhr: XMLHttpRequest) => {
+        $rubric.loadingImage('remove')
+        gradingError(error, xhr, () => rubricDraft(submitted_data) || I18n.t('Clear rubric assessment'))
+      }
+      $.ajaxJSON(url, method, submitted_data, onSaved, onError)
     })
     $('#rubric_holder .rubric').css({width: 'auto', marginTop: 0})
     makeRubricAccessible($('#rubric_holder'))
@@ -676,9 +675,12 @@ export function setup(): void {
           (ENV as any).rubricAssociation,
         )
 
-        const current_user =
-          !found || found.assessor_id == (ENV as any).RUBRIC_ASSESSMENT.assessor_id
-        $('#rubric_holder .save_rubric_button').showIf(current_user)
+        const canEdit =
+          !found ||
+          (found.assessment_type === 'grading'
+            ? ENV.CURRENT_USER_CAN_GRADE_SUBMISSION
+            : found.assessor_id == ENV.current_user_id)
+        $('#rubric_holder .save_rubric_button').showIf(canEdit)
       })
       .change()
     $('.media_comment_link').click(event => {
@@ -730,7 +732,7 @@ export function setup(): void {
         e.stopPropagation()
       })
 
-    showGrade((ENV as any).SUBMISSION.submission)
+    showGrade(submission)
   })
 }
 // necessary for tests
@@ -774,13 +776,3 @@ $(document).ready(() => {
     false,
   )
 })
-
-ready(() => renderAPComponentNoQC('#asset_report_modal', StudentAssetReportModalWrapper))
-
-ready(() =>
-  renderAPComponent(
-    '#asset_report_status_container',
-    TextEntryAssetReportStatusLink,
-    ZTextEntryAssetReportStatusLinkProps,
-  ),
-)

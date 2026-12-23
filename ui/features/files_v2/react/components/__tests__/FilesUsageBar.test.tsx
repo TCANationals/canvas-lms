@@ -21,14 +21,14 @@ import {render, screen, waitFor} from '@testing-library/react'
 
 import {QueryClient} from '@tanstack/react-query'
 import {MockedQueryClientProvider} from '@canvas/test-utils/query'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import FilesUsageBar from '../FilesUsageBar'
 import {FileManagementProvider} from '../../contexts/FileManagementContext'
 import {createMockFileManagementContext} from '../../__tests__/createMockContext'
 import {useGetQuota} from '../../hooks/useGetQuota'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashError: vi.fn().mockReturnValue(vi.fn()),

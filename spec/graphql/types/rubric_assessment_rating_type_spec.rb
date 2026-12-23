@@ -42,7 +42,6 @@ describe Types::RubricAssessmentRatingType do
       assessment_type: "grading"
     )
   end
-  let(:learning_outcome) { outcome_model }
   let(:submission) { assignment.submissions.where(user: student).first }
   let(:submission_type) { GraphQLTypeTester.new(submission, current_user: teacher) }
 
@@ -73,14 +72,6 @@ describe Types::RubricAssessmentRatingType do
       expect(
         submission_type.resolve("rubricAssessmentsConnection { nodes { assessmentRatings { description } } }")
       ).to eq [rubric_assessment.data.pluck(:description)]
-    end
-
-    it "outcome" do
-      rubric_assessment.data[0][:learning_outcome_id] = learning_outcome.id
-      rubric_assessment.save!
-      expect(
-        submission_type.resolve("rubricAssessmentsConnection { nodes { assessmentRatings { outcome { _id } } } }")
-      ).to eq [[learning_outcome.id.to_s]]
     end
 
     it "points" do

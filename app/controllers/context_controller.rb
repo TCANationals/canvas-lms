@@ -19,23 +19,14 @@
 #
 
 class ContextController < ApplicationController
-  include SearchHelper
-  include CustomSidebarLinksHelper
   include GroupPermissionHelper
 
-  before_action :require_context, except: [:inbox, :object_snippet]
-
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:roster]
+  before_action :require_context, except: :object_snippet
 
   skip_before_action :require_user, only: :object_snippet
-  before_action :reject_student_view_student, only: [:inbox]
   protect_from_forgery except: [:object_snippet], with: :exception
 
   include K5Mode
-
-  MAX_MESSAGES_ON_PROFILE = 10
 
   # safely render object and embed tags as part of user content, by using a
   # iframe pointing to the separate files domain that doesn't contain a user's
@@ -64,10 +55,6 @@ class ContextController < ApplicationController
     render layout: false
   end
 
-  def inbox
-    redirect_to conversations_url, status: :moved_permanently
-  end
-
   def roster
     return unless authorized_action(@context, @current_user, :read_roster)
 
@@ -87,8 +74,7 @@ class ContextController < ApplicationController
       end
 
       all_roles = Role.role_data(@context, @current_user)
-      load_all_contexts(context: @context)
-      manage_students = @context.grants_right?(@current_user, session, :manage_students) && !MasterCourses::MasterTemplate.is_master_course?(@context)
+      manage_students = @context.grants_right?(@current_user, session, :manage_students)
       can_add_enrollments = @context.grants_any_right?(@current_user, session, *RoleOverride::GRANULAR_COURSE_ENROLLMENT_PERMISSIONS)
       allow_assign_to_differentiation_tags = @context.account.allow_assign_to_differentiation_tags?
       js_permissions = {
@@ -101,11 +87,9 @@ class ContextController < ApplicationController
         can_add_groups: can_do(@context.groups.temp_record, @current_user, :create),
         can_allow_course_admin_actions: @context.grants_right?(@current_user, session, :allow_course_admin_actions),
         can_manage_differentiation_tags: @context.grants_any_right?(@current_user, *RoleOverride::GRANULAR_MANAGE_TAGS_PERMISSIONS),
-        can_generate_observer_pairing_code: @context.grants_right?(@current_user, :generate_observer_pairing_code),
         can_read_prior_roster: @context.grants_right?(@current_user, session, :read_prior_roster),
         can_read_roster: @context.grants_right?(@current_user, session, :read_roster),
         can_view_all_grades: @context.grants_right?(@current_user, session, :view_all_grades),
-        self_registration: @context.root_account.self_registration?,
         user_is_instructor: @context.user_is_instructor?(@current_user),
         allow_assign_to_differentiation_tags:,
       }
@@ -114,9 +98,7 @@ class ContextController < ApplicationController
                ALL_ROLES: all_roles,
                SECTIONS: sections.map { |s| { id: s.id.to_s, name: s.name } },
                CONCLUDED_SECTIONS: concluded_sections,
-               SEARCH_URL: search_recipients_url,
                COURSE_ROOT_URL: "/courses/#{@context.id}",
-               CONTEXTS: @contexts,
                resend_invitations_url: course_re_send_invitations_url(@context),
                permissions: js_permissions,
                course: {
@@ -130,8 +112,6 @@ class ContextController < ApplicationController
                  groups_url: context_url(@context, :context_groups_url),
                  prior_enrollments_url: course_prior_users_path(@context),
                  interactions_report_url: user_course_teacher_activity_url(@current_user, @context),
-                 user_services_url: context_url(@context, :context_user_services_url),
-                 observer_pairing_codes_url: course_observer_pairing_codes_url(@context),
                  course_student_count: allow_assign_to_differentiation_tags ? @context.student_enrollments.count : nil,
                  max_differentiation_tag_per_course: allow_assign_to_differentiation_tags ? GroupCategory.MAX_DIFFERENTIATION_TAG_PER_COURSE : nil,
                  max_variants_per_tag_category: allow_assign_to_differentiation_tags ? Group.MAX_VARIANTS_PER_TAG_CATEGORY : nil,
@@ -191,30 +171,6 @@ class ContextController < ApplicationController
     end
   end
 
-  def roster_user_services
-    if authorized_action(@context, @current_user, :read_roster)
-      page_has_instui_topnav
-      @users = @context.users.where(show_user_services: true).order_by_sortable_name
-      @users_hash = {}
-      @users_order_hash = {}
-      @users.each_with_index do |u, i|
-        @users_hash[u.id] = u
-        @users_order_hash[u.id] = i
-      end
-      @current_user_services = {}
-      @current_user.user_services.select { |s| feature_and_service_enabled?(s.service) }.each { |s| @current_user_services[s.service] = s }
-      @services = UserService.for_user(@users.except(:select, :order)).sort_by { |s| @users_order_hash[s.user_id] || CanvasSort::Last }
-      @services = @services.select do |service|
-        feature_and_service_enabled?(service.service.to_sym)
-      end
-      @services_hash = @services.to_a.each_with_object({}) do |item, hash|
-        mapped = item.service
-        hash[mapped] ||= []
-        hash[mapped] << item
-      end
-    end
-  end
-
   def roster_user_usage
     GuardRail.activate(:secondary) do
       if authorized_action(@context, @current_user, :read_reports)
@@ -260,8 +216,7 @@ class ContextController < ApplicationController
           @enrollments = scope.to_a
           user = @membership&.user
           js_permissions = {
-            can_manage_user_details: user.grants_right?(@current_user, :manage_user_details),
-            can_view_user_generated_access_tokens: user.grants_right?(@current_user, :view_user_generated_access_tokens)
+            can_manage_user_details: user.grants_right?(@current_user, :manage_user_details)
           }
           timezones = I18nTimeZone.all.map { |tz| { name: tz.name, name_with_hour_offset: tz.to_s } }
           default_timezone_name = @domain_root_account.try(:default_time_zone)&.name || "Mountain Time (US & Canada)"
@@ -283,16 +238,7 @@ class ContextController < ApplicationController
       when Group
         @membership = @context.group_memberships.active.where(user_id:).first
         @enrollments = []
-        if @membership
-          user = @membership&.user
-          js_permissions = {
-            can_view_user_generated_access_tokens: user.grants_right?(@current_user, :view_user_generated_access_tokens)
-          }
-          js_env({
-                   USER_ID: user_id,
-                   PERMISSIONS: js_permissions,
-                 })
-        end
+        js_env({ USER_ID: user_id }) if @membership
       end
 
       @user = @membership&.user
@@ -312,30 +258,11 @@ class ContextController < ApplicationController
       js_env({ CONTEXT_USER_DISPLAY_NAME: @user.short_name })
 
       js_bundle :user_name, "context_roster_user"
-      css_bundle :roster_user, :pairing_code
+      css_bundle :roster_user
 
       enable_profiles = @domain_root_account.enable_profiles?
-      show_recent_messages_on_new_roster_user_page =
-        Account.site_admin.feature_enabled?(:show_recent_messages_on_new_roster_user_page)
-      if (!enable_profiles || (enable_profiles && show_recent_messages_on_new_roster_user_page)) &&
-         @user.grants_right?(@current_user, session, :read_profile)
-
-        @topics = @context.active_discussion_topics
-                          .not_fully_anonymous
-                          .reject { |dt| dt.locked_for?(@current_user, check_policies: true) }
-        entries = DiscussionEntry.not_anonymous.all_for_user(@user).all_for_topics(@topics).newest_first
-        filtered_entries = entries.select { |entry| entry.grants_right?(@current_user, session, :read) }
-
-        @messages = filtered_entries.take(MAX_MESSAGES_ON_PROFILE)
-      end
-
       if enable_profiles
-        @user_data = profile_data(
-          @user.profile,
-          @current_user,
-          session,
-          ["links", "user_services"]
-        )
+        @user_data = profile_data(@user.profile, @current_user, session)
         add_body_class "not-editing"
 
         add_crumb(t("#crumbs.people", "People"), context_url(@context, :context_users_url))
@@ -355,10 +282,8 @@ class ContextController < ApplicationController
     end
   end
 
-  WORKFLOW_TYPES = %i[all_discussion_topics
-                      assignment_groups
+  WORKFLOW_TYPES = %i[assignment_groups
                       assignments
-                      collaborations
                       context_modules
                       enrollments
                       groups
@@ -382,7 +307,7 @@ class ContextController < ApplicationController
                    .order(updated_at: :desc)
                    .limit(MAX_ITEMS_PER_TYPE)
                    .to_a
-      end.reject { |item| item.is_a?(DiscussionTopic) && !item.restorable? }
+      end
 
       @deleted_items += @context.attachments.where(file_state: "deleted")
                                 .order(deleted_at: :desc)
@@ -418,7 +343,6 @@ class ContextController < ApplicationController
       type = type.join("_")
       scope = @context
       scope = @context.wiki if type == "wiki_page"
-      type = "all_discussion_topic" if type == "discussion_topic"
       type = "combined_group_and_differentiation_tag_categories" if type == "group_category"
 
       type = type.pluralize
@@ -452,8 +376,7 @@ class ContextController < ApplicationController
       add_teacher_to_course: "TeacherEnrollment",
       add_ta_to_course: "TaEnrollment",
       add_designer_to_course: "DesignerEnrollment",
-      add_student_to_course: "StudentEnrollment",
-      add_observer_to_course: "ObserverEnrollment"
+      add_student_to_course: "StudentEnrollment"
     }
     enrollment_granular_permissions_map.select do |key, _|
       context.grants_right?(@current_user, session, key)

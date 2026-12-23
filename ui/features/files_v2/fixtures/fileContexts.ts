@@ -18,15 +18,6 @@
 
 import {FileContext, Permissions} from '@canvas/files_v2/react/modules/filesEnvFactory.types'
 
-const tools = [
-  {
-    id: 'tool1',
-    title: 'Test Tool',
-    base_url: 'http://example.com/tool1',
-    icon_url: 'http://example.com/tool1/icon.png',
-  },
-]
-
 export const MULITPLE_CONTEXTS: FileContext[] = [
   {
     contextType: 'users',
@@ -35,8 +26,6 @@ export const MULITPLE_CONTEXTS: FileContext[] = [
     asset_string: 'user_1',
     permissions: {},
     name: 'My Files',
-    file_menu_tools: tools,
-    file_index_menu_tools: tools,
   },
   {
     contextType: 'courses',
@@ -45,8 +34,6 @@ export const MULITPLE_CONTEXTS: FileContext[] = [
     asset_string: 'course_2',
     permissions: {},
     name: 'Course 1',
-    file_menu_tools: tools,
-    file_index_menu_tools: tools,
   },
 ]
 
@@ -58,14 +45,11 @@ export const SINGLE_CONTEXT: FileContext[] = [
     asset_string: 'course_2',
     permissions: {},
     name: 'Course 1',
-    file_menu_tools: tools,
-    file_index_menu_tools: tools,
   },
 ]
 
 interface FileContextOptions {
   permissions?: Permissions
-  hasNoTools?: boolean
   isMultipleContexts?: boolean
   usageRightsRequired?: boolean
 }
@@ -74,13 +58,6 @@ export const createFilesContexts = (options?: FileContextOptions): FileContext[]
   const sourceContexts = options?.isMultipleContexts ? MULITPLE_CONTEXTS : SINGLE_CONTEXT
   // Create a deep copy to avoid mutating the shared source arrays
   const contexts = sourceContexts.map(context => ({...context}))
-
-  if (options?.hasNoTools) {
-    contexts.forEach(context => {
-      context.file_menu_tools = []
-      context.file_index_menu_tools = []
-    })
-  }
 
   if (options?.permissions) {
     contexts.forEach(context => {

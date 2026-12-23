@@ -23,8 +23,28 @@ describe ContentMigration do
   context "course copy quizzes" do
     include_context "course copy"
 
-    before do
-      skip unless Qti.qti_enabled?
+    it "preserves bank membership, scoring and surveys in a portable contest" do
+      bank = @copy_from.assessment_question_banks.create!(title: "Contest bank")
+      data = multiple_choice_question_data.except(:id, :assessment_question_id)
+      question = bank.assessment_questions.create!(question_data: data)
+      quiz = @copy_from.quizzes.create!(title: "Scored", quiz_type: "assignment")
+      quiz.quiz_questions.create!(question_data: data, assessment_question: question)
+      quiz.publish!
+      survey = @copy_from.quizzes.create!(title: "Reflection", quiz_type: "survey")
+      survey.quiz_questions.create!(question_data: data.merge(question_name: "Reflection"))
+      survey.publish!
+
+      run_export_and_import
+
+      restored = @copy_to.quizzes.find_by!(title: "Scored").quiz_questions.sole
+      expect(restored.assessment_question.assessment_question_bank.title).to eq("Contest bank")
+      expect(restored.assessment_question.assessment_question_bank.context).to eq(@copy_to)
+      expect(restored.question_data[:points_possible]).to eq(50)
+      expect(restored.question_data[:answers].map { |answer| [answer[:text], answer[:weight]] })
+        .to match_array([["a", 0], ["b", 0], ["c", 100], ["d", 0]])
+      reflection = @copy_to.quizzes.find_by!(title: "Reflection")
+      expect(reflection.quiz_type).to eq("survey")
+      expect(reflection.quiz_questions.sole.question_data[:question_name]).to eq("Reflection")
     end
 
     it "copies a quiz when assignment is selected" do
@@ -458,12 +478,8 @@ describe ContentMigration do
         anonymous_submissions: true,
         hide_results: "until_after_last_attempt",
         ip_filter: "192.168.1.1",
-        require_lockdown_browser: true,
-        require_lockdown_browser_for_results: true,
         one_question_at_a_time: true,
         cant_go_back: true,
-        require_lockdown_browser_monitor: true,
-        lockdown_browser_monitor_data: "VGVzdCBEYXRhCg==",
         one_time_results: true,
         show_correct_answers_last_attempt: true,
       }
@@ -489,6 +505,12 @@ describe ContentMigration do
       expect(q_to.reload.hide_results).to be_nil
     end
 
+    def with_lazy_images(html)
+      fragment = Nokogiri::HTML5.fragment(html)
+      fragment.css("img[src]").each { |image| image["loading"] = "lazy" }
+      fragment.to_html
+    end
+
     it "leaves file references in AQ context as-is on copy" do
       @bank = @copy_from.assessment_question_banks.create!(title: "Test Bank")
       @attachment = attachment_with_context(@copy_from)
@@ -509,7 +531,7 @@ describe ContentMigration do
       expect(bank.assessment_questions.count).to eq 1
       aq = bank.assessment_questions.first
 
-      expect(aq.question_data["question_text"]).to match_ignoring_whitespace(@question.question_data["question_text"])
+      expect(aq.question_data["question_text"]).to match_ignoring_whitespace(with_lazy_images(@question.question_data["question_text"]))
     end
 
     it "changes old media file references in AQ context on copy" do
@@ -530,7 +552,7 @@ describe ContentMigration do
       new_att = bank.assessment_questions.first.attachments.take
       translated_body = <<~HTML.strip
         media comment: <iframe id="media_comment_0_l4l5n0wt" class="instructure_inline_media_comment video_comment" style="width: 320px; height: 240px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{new_att.id}?verifier=#{new_att.uuid}&embedded=true&amp;type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt"></iframe>
-        media object: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt" src="/media_attachments_iframe/#{new_att.id}?verifier=#{new_att.uuid}&embedded=true&amp;type=video"></iframe>
+        media object: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt" loading="lazy" src="/media_attachments_iframe/#{new_att.id}?verifier=#{new_att.uuid}&embedded=true&amp;type=video"></iframe>
       HTML
 
       expect(aq.question_data["question_text"]).to match_ignoring_whitespace(translated_body)
@@ -573,8 +595,9 @@ describe ContentMigration do
 
       q_to = @copy_to.quizzes.first
       qq_to = q_to.active_quiz_questions.first
-      expect(qq_to.question_data[:question_text]).to match_ignoring_whitespace(qtext % ["/courses/#{@copy_to.id}/files/#{att_2.id}/preview", @copy_to.id, att_2.id, @copy_to.id, "files/#{att2_2.id}/preview", @copy_to.id, "files/#{att4_2.id}/preview"])
-      expect(qq_to.question_data[:answers][0][:html]).to match_ignoring_whitespace(%(File ref:<img src="/courses/#{@copy_to.id}/files/#{att3_2.id}/download">))
+      expected = qtext % ["/courses/#{@copy_to.id}/files/#{att_2.id}/preview", @copy_to.id, att_2.id, @copy_to.id, "files/#{att2_2.id}/preview", @copy_to.id, "files/#{att4_2.id}/preview"]
+      expect(qq_to.question_data[:question_text]).to match_ignoring_whitespace(with_lazy_images(expected))
+      expect(qq_to.question_data[:answers][0][:html]).to match_ignoring_whitespace(%(File ref:<img src="/courses/#{@copy_to.id}/files/#{att3_2.id}/download" loading="lazy">))
     end
 
     it "updates quiz question media file references to new style" do
@@ -596,7 +619,7 @@ describe ContentMigration do
       new_att = @copy_to.attachments.take
       translated_body = <<~HTML.strip
         media comment: <iframe id="media_comment_0_l4l5n0wt" class="instructure_inline_media_comment video_comment" style="width: 320px; height: 240px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{new_att.id}?embedded=true&amp;type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt"></iframe>
-        media object: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt" src="/media_attachments_iframe/#{new_att.id}?embedded=true&amp;type=video"></iframe>
+        media object: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt" loading="lazy" src="/media_attachments_iframe/#{new_att.id}?embedded=true&amp;type=video"></iframe>
       HTML
 
       expect(question.question_data["question_text"]).to match_ignoring_whitespace(translated_body)
@@ -619,7 +642,7 @@ describe ContentMigration do
 
       q_to = @copy_to.quizzes.where(migration_id: mig_id(q1)).first
       qq_to = q_to.active_quiz_questions.first
-      expect(qq_to.question_data[:question_text]).to match_ignoring_whitespace(qq.question_data[:question_text])
+      expect(qq_to.question_data[:question_text]).to match_ignoring_whitespace(with_lazy_images(qq.question_data[:question_text]))
     end
 
     it "does more terrible equation stuff" do
@@ -719,7 +742,7 @@ describe ContentMigration do
         expect(q.question_data[:matches][0][:text]).to eq data[:matches][0][:text]
         expect(q.question_data[:matches][1][:text]).to eq data[:matches][1][:text]
         expect(q.question_data[:answers][0][:text]).to eq data[:answers][0][:text]
-        expect(q.question_data[:answers][1][:html]).to eq data[:answers][1][:html]
+        expect(q.question_data[:answers][1][:html]).to eq with_lazy_images(data[:answers][1][:html])
       end
     end
 
@@ -836,7 +859,6 @@ describe ContentMigration do
 
     it "rounds numeric answer margins sanely" do
       q = @copy_from.quizzes.create!(title: "blah")
-      # this one targets rounding errors in gems/plugins/qti_exporter/lib/qti/numeric_interaction.rb (import side)
       data1 = { question_type: "numerical_question",
                 question_text: "what is the optimal matter/antimatter intermix ratio",
                 answers: [{
@@ -846,7 +868,6 @@ describe ContentMigration do
                   answer_exact: 1,
                   answer_error_margin: 0.0001
                 }] }.with_indifferent_access
-      # this one targets rounding errors in lib/cc/qti/qti_items.rb (export side)
       data2 = { question_type: "numerical_question",
                 question_text: "what is the airspeed velocity of an unladed African swallow",
                 answers: [{
@@ -1183,45 +1204,6 @@ describe ContentMigration do
       qq2 = q2.quiz_questions.first
       expect(qq2.question_data["neutral_comments_html"]).to eq data["neutral_comments_html"]
       expect(qq2.question_data["neutral_comments"]).to eq data["neutral_comments"]
-    end
-
-    describe "assignment overrides" do
-      before :once do
-        @quiz_plain = @copy_from.quizzes.create!(title: "my quiz")
-        @quiz_assigned = @copy_from.quizzes.create!(title: "assignment quiz")
-        @quiz_assigned.did_edit
-        @quiz_assigned.offer!
-      end
-
-      it "copies only noop overrides" do
-        @copy_from.conditional_release = true
-        @copy_from.save!
-        due_at = 1.hour.from_now.round
-        assignment_override_model(quiz: @quiz_plain, set_type: "Noop", set_id: 1, title: "Tag 3")
-        assignment_override_model(quiz: @quiz_assigned, set_type: "Noop", set_id: 1, title: "Tag 4", due_at:)
-        run_course_copy
-        to_quiz_plain = @copy_to.quizzes.where(migration_id: mig_id(@quiz_plain)).first
-        to_quiz_assigned = @copy_to.quizzes.where(migration_id: mig_id(@quiz_assigned)).first
-        expect(to_quiz_plain.assignment_overrides.pluck(:title)).to eq ["Tag 3"]
-        expect(to_quiz_assigned.assignment_overrides.pluck(:title)).to eq ["Tag 4"]
-        expect(to_quiz_assigned.assignment_overrides.first.due_at).to eq due_at
-      end
-
-      it "ignores conditional release noop overrides if feature is not enabled in destination" do
-        assignment_override_model(quiz: @quiz_assigned, set_type: "Noop", set_id: 1, title: "ignore me")
-        @quiz_assigned.update_attribute(:only_visible_to_overrides, true)
-
-        assignment_override_model(quiz: @quiz_plain, set_type: "Noop", set_id: 9001, title: "should keep this")
-        @quiz_plain.update_attribute(:only_visible_to_overrides, true)
-
-        run_course_copy
-        to_quiz_plain = @copy_to.quizzes.where(migration_id: mig_id(@quiz_plain)).first
-        to_quiz_assigned = @copy_to.quizzes.where(migration_id: mig_id(@quiz_assigned)).first
-        expect(to_quiz_assigned.assignment_overrides.count).to eq 0
-        expect(to_quiz_assigned.only_visible_to_overrides).to be false
-        expect(to_quiz_plain.assignment_overrides.count).to eq 1
-        expect(to_quiz_plain.only_visible_to_overrides).to be true
-      end
     end
 
     it "does not destroy assessment questions when copying twice" do

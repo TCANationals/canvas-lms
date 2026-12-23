@@ -24,7 +24,6 @@ const defaultWhitelistedDomains = {
   account: [],
   effective: [],
   inherited: [],
-  tools: {},
 }
 
 const defaultProps = {
@@ -103,21 +102,6 @@ describe('Whitelist', () => {
     const {getByText} = renderWhitelist()
     const emptyState = getByText('No allowed domains')
     expect(emptyState).toBeInTheDocument()
-  })
-
-  it('renders the tools domain list when present', () => {
-    const {getByText} = renderWhitelist({
-      whitelistedDomains: {
-        ...defaultWhitelistedDomains,
-        account: ['instructure.com'],
-        tools: {
-          'eduappcenter.com': [{id: '1', name: 'Cool Tool 1', account_id: '1'}],
-        },
-      },
-    })
-
-    const toolDomain = getByText('eduappcenter.com')
-    expect(toolDomain).toBeInTheDocument()
   })
 
   it('shows an error message when an invalid domain is entered', () => {

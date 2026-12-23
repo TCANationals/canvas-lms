@@ -137,59 +137,6 @@ describe('AssignmentGroupListItemView', () => {
     if (fixtures) fixtures.innerHTML = ''
   })
 
-  describe('SIS integration', () => {
-    it('shows imported icon when sis_source_id is not empty', () => {
-      model.set('sis_source_id', '1234')
-      view = createView(model)
-
-      const sisIcon = document.querySelector(
-        `#assignment_group_${model.id} .ig-header-title .icon-sis-imported`,
-      )
-      expect(sisIcon).toBeInTheDocument()
-    })
-
-    it('shows imported icon with custom SIS_NAME when sis_source_id is not empty', () => {
-      ENV.SIS_NAME = 'PowerSchool'
-      model.set('sis_source_id', '1234')
-      view = createView(model)
-
-      const sisIcon = document.querySelector(
-        `#assignment_group_${model.id} .ig-header-title .icon-sis-imported`,
-      )
-      expect(sisIcon).toHaveAttribute('title', 'Imported from PowerSchool')
-    })
-
-    it('does not show imported icon when sis_source_id is not set', () => {
-      view = createView(model)
-
-      const sisIcon = document.querySelector(
-        `#assignment_group_${model.id} .ig-header-title .icon-sis-imported`,
-      )
-      expect(sisIcon).not.toBeInTheDocument()
-    })
-
-    it('shows link icon when integration_data contains sistemic mapping', () => {
-      model.set('integration_data', {sistemic: {categoryMapping: {abc: {}}}})
-      view = createView(model)
-
-      const linkIcon = document.querySelector(
-        `#assignment_group_${model.id} .ig-header-title .icon-link`,
-      )
-      expect(linkIcon).toBeInTheDocument()
-      expect(linkIcon).toHaveAttribute('title', 'Grading category aligned with SIS')
-    })
-
-    it('does not show link icon when integration_data does not contain sistemic mapping', () => {
-      model.set('integration_data', {other: {id: '1234'}})
-      view = createView(model)
-
-      const linkIcon = document.querySelector(
-        `#assignment_group_${model.id} .ig-header-title .icon-link`,
-      )
-      expect(linkIcon).not.toBeInTheDocument()
-    })
-  })
-
   describe('group management', () => {
     it('initializes with a collection', () => {
       view = createView(model)

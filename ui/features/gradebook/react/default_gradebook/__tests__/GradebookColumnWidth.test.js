@@ -120,7 +120,6 @@ vi.mock('../Gradebook', () => {
         saveColumnWidthPreference: vi.fn(),
         options: {
           custom_grade_statuses_enabled: false,
-          show_similarity_score: false,
           show_total_grade_as_points: false,
         },
         props,
@@ -143,7 +142,6 @@ describe('Gradebook Grid Column Widths', () => {
       prerequisites: [],
       requirement_count: 0,
       name_length: 9,
-      publish_final_grade: false,
       require_sequential_progress: false,
       items_count: 1,
       items_url: 'http://canvas.docker/api/v1/courses/2/modules/2601/items',

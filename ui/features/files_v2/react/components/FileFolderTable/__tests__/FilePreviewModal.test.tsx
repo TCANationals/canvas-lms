@@ -19,19 +19,12 @@
 import React from 'react'
 import {fireEvent, render, screen} from '@testing-library/react'
 import {MockedQueryClientProvider} from '@canvas/test-utils/query'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {FilePreviewModal, FilePreviewModalProps} from '../FilePreviewModal'
 import {FAKE_FILES} from '../../../../fixtures/fakeData'
-import {setupServer} from 'msw/node'
-import {http, HttpResponse} from 'msw'
 import userEvent from '@testing-library/user-event'
-import {destroyContainer} from '@instructure/platform-alerts'
+import {destroyContainer} from '@canvas/alerts'
 
-const server = setupServer()
-
-vi.mock('@canvas/canvas-studio-player', () => ({
-  default: () => <div data-testid="media-player">Media Player</div>,
-}))
 
 const defaultProps: FilePreviewModalProps = {
   isOpen: true,
@@ -49,21 +42,13 @@ const renderComponent = (props?: Partial<FilePreviewModalProps>) => {
 }
 
 describe('FilePreviewModal', () => {
-  beforeAll(() => server.listen())
-  afterAll(() => server.close())
 
   beforeEach(() => {
     vi.clearAllMocks()
-    server.use(
-      http.get(/\/media_attachments\/\d+\/info/, () => {
-        return HttpResponse.json([])
-      }),
-    )
     window.history.replaceState = vi.fn()
   })
 
   afterEach(() => {
-    server.resetHandlers()
     vi.restoreAllMocks()
     destroyContainer()
   })
@@ -84,11 +69,11 @@ describe('FilePreviewModal', () => {
     expect(screen.queryByText('example.pdf')).not.toBeInTheDocument()
   })
 
-  it('renders StudioMediaPlayer when file is a media type', async () => {
+  it('renders the local player when file is a media type', async () => {
     renderComponent({
       item: {...defaultProps.item!, mime_class: 'video', media_entry_id: 'media-123'},
     })
-    expect(await screen.findByTestId('media-player')).toBeInTheDocument()
+    expect(await screen.findByTitle('Media playback')).toBeInTheDocument()
   })
 
   it('renders the next and previous buttons if collection has more than one item', () => {

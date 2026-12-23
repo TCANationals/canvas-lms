@@ -23,14 +23,11 @@ import {render, waitFor} from '@testing-library/react'
 describe('Webzip export app', () => {
   let $container
   const props = {
-    assignmentID: '71',
-    courseID: '8',
     helpURL: 'example.com/support',
     onMenuShow: () => {},
     openOptionsModal() {},
     openKeyboardShortcutsModal() {},
     showHelpMenuItem: false,
-    showModerationMenuItem: false,
     showKeyboardShortcutsMenuItem: false, // Add missing required prop
   }
 
@@ -38,7 +35,6 @@ describe('Webzip export app', () => {
     $container = document.createElement('div')
     document.body.appendChild($container)
     vi.spyOn(SpeedGraderSettingsMenu, 'setURL').mockImplementation(() => {})
-    vi.spyOn(window, 'open').mockImplementation(() => {})
   })
 
   afterEach(() => {
@@ -87,47 +83,6 @@ describe('Webzip export app', () => {
     await wrapper.getByRole('button').click()
     wrapper.getByText('Keyboard Shortcuts').click()
     expect(props.openKeyboardShortcutsModal).toHaveBeenCalledTimes(1)
-  })
-
-  test('does not include a "Moderation Page" menu item if passed showModerationMenuItem: false', async () => {
-    // Make sure showModerationMenuItem is explicitly set to false
-    props.showModerationMenuItem = false
-    const wrapper = render(<SpeedGraderSettingsMenu {...props} />, {attachTo: $container})
-    await wrapper.getByRole('button').click()
-    expect(wrapper.queryByText('Moderation Page')).toBeNull()
-  })
-
-  test('includes a "Moderation Page" menu item if passed showModerationMenuItem: true', async () => {
-    props.showModerationMenuItem = true
-    const wrapper = render(<SpeedGraderSettingsMenu {...props} />, {attachTo: $container})
-    await wrapper.getByRole('button').click()
-    expect(wrapper.getByText('Moderation Page')).toBeInTheDocument()
-  })
-
-  test('calls window.open when the "Moderation Page" is clicked', async () => {
-    props.showModerationMenuItem = true
-    const wrapper = render(<SpeedGraderSettingsMenu {...props} />, {attachTo: $container})
-    await wrapper.getByRole('button').click()
-    await wrapper.getByText('Moderation Page').click()
-    expect(window.open).toHaveBeenCalledTimes(1)
-  })
-
-  test('opens the moderation page when the "Moderation Page" is clicked', async () => {
-    props.showModerationMenuItem = true
-    const wrapper = render(<SpeedGraderSettingsMenu {...props} />, {attachTo: $container})
-    await wrapper.getByRole('button').click()
-    await wrapper.getByText('Moderation Page').click()
-    const expectedURL = `/courses/${props.courseID}/assignments/${props.assignmentID}/moderate`
-    expect(window.open).toHaveBeenCalledWith(expectedURL, '_blank')
-  })
-
-  test('opens the page in a new tab when the "Moderation Page" is clicked', async () => {
-    props.showModerationMenuItem = true
-    const wrapper = render(<SpeedGraderSettingsMenu {...props} />, {attachTo: $container})
-    await wrapper.getByRole('button').click()
-    await wrapper.getByText('Moderation Page').click()
-    const openInNewTabArgument = '_blank'
-    expect(window.open).toHaveBeenCalledWith(expect.any(String), openInNewTabArgument)
   })
 
   test('does not include a "Help" menu item if passed showHelpMenuItem: false', async () => {

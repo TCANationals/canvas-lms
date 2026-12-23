@@ -95,10 +95,6 @@ class SubmissionsController < SubmissionsBaseController
   before_action :get_course_from_section, only: :create
   before_action :require_context
 
-  include HorizonMode
-
-  before_action :load_canvas_career, only: [:index, :show]
-
   include K5Mode
 
   def index
@@ -123,25 +119,11 @@ class SubmissionsController < SubmissionsBaseController
     begin
       @assignment = @submission_for_show.assignment
       @submission = @submission_for_show.submission
-
-      # If the assignment has checkpoints
-      # We need to find reply_to_topic sub assignment and reply_to_entry sub assignment and their submissions
-      if @assignment.checkpoints_parent?
-        @reply_to_topic_assignment = @assignment.find_checkpoint(CheckpointLabels::REPLY_TO_TOPIC)
-        @reply_to_entry_assignment = @assignment.find_checkpoint(CheckpointLabels::REPLY_TO_ENTRY)
-
-        @reply_to_topic_submission = @reply_to_topic_assignment.submissions.find_by(user_id: @submission.user)
-        @reply_to_entry_submission = @reply_to_entry_assignment.submissions.find_by(user_id: @submission.user)
-      end
     rescue ActiveRecord::RecordNotFound
       return render_user_not_found
     end
 
     return render_unauthorized_action unless @submission.can_view_details?(@current_user)
-
-    # If anonymous peer reviews are enabled, submissions must be peer-reviewed
-    # via this controller's anonymous counterpart
-    return render_unauthorized_action if @assignment.anonymous_peer_reviews? && @submission.peer_reviewer?(@current_user)
 
     super
   end
@@ -151,7 +133,6 @@ class SubmissionsController < SubmissionsBaseController
     "online_url" => ["url"].freeze,
     "online_upload" => ["file_ids"].freeze,
     "media_recording" => ["media_comment_id", "media_comment_type"].freeze,
-    "basic_lti_launch" => ["url"].freeze,
     "student_annotation" => ["annotatable_attachment_id"].freeze
   }.freeze
 
@@ -175,7 +156,7 @@ class SubmissionsController < SubmissionsBaseController
   #   to false). Ignored if this is not a group assignment or if no text_comment
   #   is provided.
   #
-  # @argument submission[submission_type] [Required, String, "online_text_entry"|"online_url"|"online_upload"|"media_recording"|"basic_lti_launch"|"student_annotation"]
+  # @argument submission[submission_type] [Required, String, "online_text_entry"|"online_url"|"online_upload"|"media_recording"|"student_annotation"]
   #   The type of submission being made. The assignment submission_types must
   #   include this submission type as an allowed option, or the submission will be rejected with a 400 error.
   #
@@ -183,8 +164,6 @@ class SubmissionsController < SubmissionsBaseController
   #   used. For instance, to submit a URL, +submission[submission_type]+ must be
   #   set to "online_url", otherwise the +submission[url]+ parameter will be
   #   ignored.
-  #
-  #   "basic_lti_launch" requires the assignment submission_type "online" or "external_tool"
   #
   # @argument submission[body] [String]
   #   Submit the assignment as an HTML document snippet. Note this HTML snippet
@@ -196,7 +175,7 @@ class SubmissionsController < SubmissionsBaseController
   #   Submit the assignment as a URL. The URL scheme must be "http" or "https",
   #   no "ftp" or other URL schemes are allowed. If no scheme is given (e.g.
   #   "www.example.com") then "http" will be assumed. Requires a submission_type
-  #   of "online_url" or "basic_lti_launch".
+  #   of "online_url".
   #
   # @argument submission[file_ids][] [Integer]
   #   Submit the assignment as a set of one or more previously uploaded files
@@ -297,10 +276,6 @@ class SubmissionsController < SubmissionsBaseController
       end
     end
 
-    # When the `resource_link_lookup_uuid` is given, we need to validate if it exists,
-    # in case not, we'll return an error and won't record the submission.
-    return unless valid_resource_link_lookup_uuid?
-
     submission_params = params[:submission].permit(
       :body,
       :url,
@@ -310,8 +285,6 @@ class SubmissionsController < SubmissionsBaseController
       :group_comment,
       :media_comment_type,
       :media_comment_id,
-      :eula_agreement_timestamp,
-      :resource_link_lookup_uuid,
       :annotatable_attachment_id,
       attachment_ids: []
     )
@@ -364,7 +337,7 @@ class SubmissionsController < SubmissionsBaseController
                    status: :created,
                    location: api_v1_course_assignment_submission_url(@context, @assignment, @current_user)
           else
-            render json: @submission.as_json(include: :submission_comments, methods: :late),
+            render json: submission_with_comments_json(methods: :late),
                    status: :created,
                    location: course_gradebook_url(@submission.assignment.context)
           end
@@ -380,7 +353,7 @@ class SubmissionsController < SubmissionsBaseController
   end
 
   def update
-    abstract_assignment = AbstractAssignment.where(context: @context).assignment_or_peer_review.active
+    abstract_assignment = @context.assignments.active
     @assignment = api_find(abstract_assignment, params.fetch(:assignment_id))
     @user = @context.all_students.find(params.fetch(:id))
     @submission = @assignment.find_or_create_submission(@user)
@@ -394,18 +367,6 @@ class SubmissionsController < SubmissionsBaseController
     @submission = @assignment.submission_for_student(@user)
 
     super
-  end
-
-  def audit_events
-    return unless authorized_action(@context, @current_user, :view_audit_trail)
-
-    submission = Submission.find(params[:submission_id])
-
-    respond_to do |format|
-      format.json do
-        render json: submission.enriched_audit_events, status: :ok
-      end
-    end
   end
 
   def lookup_existing_attachments
@@ -530,35 +491,10 @@ class SubmissionsController < SubmissionsBaseController
   private :valid_text_entry?
 
   def always_permitted_create_params
-    always_permitted_params = %i[comment group_comment eula_agreement_timestamp submitted_at resource_link_lookup_uuid should_redirect_to_assignment].freeze
+    always_permitted_params = %i[comment group_comment submitted_at should_redirect_to_assignment].freeze
     params.require(:submission).permit(always_permitted_params)
   end
   private :always_permitted_create_params
-
-  def valid_resource_link_lookup_uuid?
-    return true if params[:submission][:resource_link_lookup_uuid].nil?
-
-    resource_link = Lti::ResourceLink.find_by(
-      lookup_uuid: params[:submission][:resource_link_lookup_uuid],
-      context: @context
-    )
-
-    return true if resource_link
-
-    message = t("Resource link not found for given `resource_link_lookup_uuid`")
-
-    # Homework submission is done by API request, but I saw other parts of code
-    # that are handling HTML and JSON format. So, I kept the same logic here...
-    if api_request?
-      render(json: { message: }, status: :bad_request)
-    else
-      flash[:error] = message
-      redirect_to named_context_url(@context, :context_assignment_url, @assignment)
-    end
-
-    false
-  end
-  private :valid_resource_link_lookup_uuid?
 
   protected
 
@@ -603,23 +539,5 @@ class SubmissionsController < SubmissionsBaseController
         format.json { render json: attachment }
       end
     end
-  end
-
-  def plagiarism_report(type)
-    return head(:bad_request) unless params_are_integers?(:assignment_id, :submission_id)
-
-    @assignment = @context.assignments.active.find(params.require(:assignment_id))
-    @submission = @assignment.submissions.find_by(user_id: params.require(:submission_id))
-
-    super
-  end
-
-  def resubmit_to_plagiarism(type)
-    return head(:bad_request) unless params_are_integers?(:assignment_id)
-
-    @assignment = @context.assignments.active.find(params.require(:assignment_id))
-    @submission = @assignment.submissions.find_by(user_id: params.require(:submission_id))
-
-    super
   end
 end

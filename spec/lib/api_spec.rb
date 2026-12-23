@@ -176,65 +176,6 @@ describe Api do
       end
     end
 
-    it "finds user by lti_context_id" do
-      @user.lti_context_id = Canvas::Security.hmac_sha1(@user.asset_string.to_s, "key")
-      @user.save!
-      expect(@api.api_find(User, "lti_context_id:#{@user.lti_context_id}")).to eq @user
-    end
-
-    it "finds user by lti_context_id, aliased to lti_user_id" do
-      @user.lti_context_id = Canvas::Security.hmac_sha1(@user.asset_string.to_s, "key")
-      @user.save!
-      expect(@api.api_find(User, "lti_user_id:#{@user.lti_context_id}")).to eq @user
-    end
-
-    it "finds merged user by their previous lti_context_id" do
-      @user.update!(lti_context_id: Canvas::Security.hmac_sha1(@user.asset_string.to_s, "key"))
-
-      user2 = User.create!
-      user2_lti_context_id = Canvas::Security.hmac_sha1(user2.asset_string.to_s, "key")
-      user2.update!(lti_context_id: user2_lti_context_id)
-
-      course = course_factory(active_all: true)
-      course.enroll_user(@user)
-      course2 = course_factory(active_all: true)
-      course2.enroll_user(user2)
-
-      UserMerge.from(user2).into(@user)
-
-      expect(@api.api_find(User, "lti_user_id:#{user2_lti_context_id}")).to eq @user
-    end
-
-    it "finds user by lti_context_id, aliased to lti_1_1_id" do
-      @user.lti_context_id = Canvas::Security.hmac_sha1(@user.asset_string.to_s, "key")
-      @user.save!
-      expect(@api.api_find(User, "lti_1_1_id:#{@user.lti_context_id}")).to eq @user
-    end
-
-    it "finds user by lti_1_3_id" do
-      expect(@api.api_find(User, "lti_1_3_id:#{@user.lti_id}")).to eq @user
-    end
-
-    it "finds course by lti_context_id" do
-      lti_course = course_factory
-      lti_course.lti_context_id = Canvas::Security.hmac_sha1(lti_course.asset_string.to_s, "key")
-      lti_course.save!
-      expect(@api.api_find(Course, "lti_context_id:#{lti_course.lti_context_id}")).to eq lti_course
-    end
-
-    it "finds group by lti_context_id" do
-      lti_group = Group.create!(context: course_factory)
-      Lti::V1p1::Asset.opaque_identifier_for(lti_group)
-      expect(@api.api_find(Group, "lti_context_id:#{lti_group.lti_context_id}")).to eq lti_group
-    end
-
-    it "finds account by lti_context_id" do
-      account = Account.create!(name: "account")
-      account.lti_context_id = Canvas::Security.hmac_sha1(account.asset_string.to_s, "key")
-      account.save!
-      expect(@api.api_find(Account, "lti_context_id:#{account.lti_context_id}")).to eq account
-    end
-
     it "finds account by uuid" do
       account = Account.create!(name: "account")
       expect(@api.api_find(Account, "uuid:#{account.uuid}")).to eq account
@@ -267,10 +208,8 @@ describe Api do
     end
 
     it "finds course by uuid" do
-      lti_course = course_factory
-      lti_course.uuid = Canvas::Security.hmac_sha1(lti_course.asset_string.to_s, "key")
-      lti_course.save!
-      expect(@api.api_find(Course, "uuid:#{lti_course.uuid}")).to eq lti_course
+      course = course_factory
+      expect(@api.api_find(Course, "uuid:#{course.uuid}")).to eq course
     end
 
     it "finds assignment by id" do
@@ -279,15 +218,9 @@ describe Api do
     end
 
     it "finds assignment by sis_assignment_id" do
-      assignment = assignment_model(sis_assignment_id: "LTI_CTX_ID1")
+      assignment = assignment_model(sis_assignment_id: "SIS_ASSIGNMENT_1")
       expect(@api.api_find(Assignment, "sis_assignment_id:#{assignment.sis_assignment_id}")).to eq assignment
     end
-
-    it "finds assignment by lti_context_id" do
-      assignment = assignment_model(lti_context_id: "LTI_CTX_ID1")
-      expect(@api.api_find(Assignment, "lti_context_id:#{assignment.lti_context_id}")).to eq assignment
-    end
-
     context "sharding" do
       specs_require_sharding
 
@@ -874,7 +807,7 @@ describe Api do
       end
     end
 
-    it "ignores non-kaltura instructure_inline_media_comment links" do
+    it "ignores non-media instructure_inline_media_comment links" do
       student_in_course
       html = <<~HTML
         <div>This is an awesome youtube:

@@ -18,8 +18,6 @@
 
 import FakeEditor from '../../../__tests__/FakeEditor'
 import {
-  asAudioElement,
-  asVideoElement,
   DISPLAY_AS_DOWNLOAD_LINK,
   DISPLAY_AS_LINK,
   FILE_LINK_TYPE,
@@ -421,71 +419,4 @@ describe('RCE > Plugins > Shared > Content Selection', () => {
     })
   })
 
-  describe('asVideoElement', () => {
-    it('includes viewerRestrictions from contentWindow', () => {
-      const $span = document.createElement('span')
-      $span.setAttribute('data-mce-p-data-media-id', 'm-id')
-      $span.setAttribute('data-mce-p-data-media-type', 'video')
-      const $iframe = document.createElement('iframe')
-      $span.appendChild($iframe)
-      Object.defineProperty($iframe, 'contentWindow', {
-        value: {
-          ['env'.toUpperCase()]: {
-            media_object: {
-              viewer_restrictions: {
-                show_rolling_transcript: true
-              }
-            }
-          }
-        },
-        writable: true,
-      })
-      const result = asVideoElement($span)
-      expect(result.viewerRestrictions).toEqual({show_rolling_transcript: true})
-    })
-
-    it('defaults viewerRestrictions to {} when contentWindow is absent', () => {
-      const $span = document.createElement('span')
-      $span.setAttribute('data-mce-p-data-media-id', 'm-id')
-      $span.setAttribute('data-mce-p-data-media-type', 'video')
-      const $iframe = document.createElement('iframe')
-      $span.appendChild($iframe)
-      const result = asVideoElement($span)
-      expect(result.viewerRestrictions).toEqual({})
-    })
-  })
-
-  describe('asAudioElement', () => {
-    it('includes viewerRestrictions from contentWindow', () => {
-      const $span = document.createElement('span')
-      $span.setAttribute('data-mce-p-data-media-id', 'm-id')
-      const $iframe = document.createElement('iframe')
-      $iframe.setAttribute('src', '/media_objects_iframe/m-id')
-      $span.appendChild($iframe)
-      Object.defineProperty($iframe, 'contentWindow', {
-        value: {
-          ['env'.toUpperCase()]: {
-            media_object: {
-              viewer_restrictions: {
-                show_rolling_transcript: true
-              }
-            }
-          }
-        },
-        writable: true,
-      })
-      const result = asAudioElement($span)
-      expect(result.viewerRestrictions).toEqual({show_rolling_transcript: true})
-    })
-
-    it('defaults viewerRestrictions to {} when contentWindow is absent', () => {
-      const $span = document.createElement('span')
-      $span.setAttribute('data-mce-p-data-media-id', 'm-id')
-      const $iframe = document.createElement('iframe')
-      $iframe.setAttribute('src', '/media_objects_iframe/m-id')
-      $span.appendChild($iframe)
-      const result = asAudioElement($span)
-      expect(result.viewerRestrictions).toEqual({})
-    })
-  })
 })

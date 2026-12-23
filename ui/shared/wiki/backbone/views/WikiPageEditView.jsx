@@ -18,11 +18,8 @@
 import {LATEST_BLOCK_DATA_VERSION} from '@canvas/block-editor/react/utils'
 import {itemTypeToApiURL} from '@canvas/context-modules/differentiated-modules/utils/assignToHelper'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
-import DueDateCalendarPicker from '@canvas/due-dates/react/DueDateCalendarPicker'
 import ValidatedFormView from '@canvas/forms/backbone/views/ValidatedFormView'
-import {redirectWithHorizonParams} from '@canvas/horizon/utils'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import MasteryPathToggle from '@canvas/mastery-path-toggle/react/MasteryPathToggle'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
 import {unfudgeDateForProfileTimezone} from '@instructure/moment-utils'
 import $ from 'jquery'
@@ -52,8 +49,6 @@ export default class WikiPageEditView extends ValidatedFormView {
         '.header-bar-outer-container': '$headerBarOuterContainer',
         '.page-changed-alert': '$pageChangedAlert',
         '.help_dialog': '$helpDialog',
-        '#todo_date_container': '$studentTodoAtContainer',
-        '#student_planner_checkbox': '$studentPlannerCheckbox',
       },
 
       events: {
@@ -61,7 +56,6 @@ export default class WikiPageEditView extends ValidatedFormView {
         'click .delete_page': 'deleteWikiPage',
         'click .form-actions .cancel': 'cancel',
         'click .form-actions .save_and_publish': 'saveAndPublish',
-        'click #student_planner_checkbox': 'toggleStudentTodo',
       },
     })
 
@@ -83,23 +77,15 @@ export default class WikiPageEditView extends ValidatedFormView {
     if (!this.PAGE_RIGHTS) this.PAGE_RIGHTS = {}
     this.queryParams = new URLSearchParams(window.location.search)
     this.enableAssignTo = ENV.COURSE_ID != null && ENV.WIKI_RIGHTS.manage_assign_to
-    this.coursePaceWithMasteryPaths =
-      this.enableAssignTo &&
-      ENV.IN_PACED_COURSE &&
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED &&
-      ENV.FEATURES.course_pace_pacing_with_mastery_paths
     const redirect = () => {
-      redirectWithHorizonParams(this.model.get('html_url'))
+      window.location.href = this.model.get('html_url')
     }
     let callBack = redirect
     if (this.enableAssignTo) {
       callBack = _args => this.handleOverridesSave(_args, redirect)
     }
     this.on('success', callBack)
-    this.lockedItems = options.lockedItems || {}
-    const todoDate = this.model.get('todo_date')
     this.overrides = null
-    return (this.studentTodoAtDateValue = todoDate ? new Date(todoDate) : '')
   }
 
   handleOverridesSave(page, redirect) {
@@ -110,21 +96,7 @@ export default class WikiPageEditView extends ValidatedFormView {
       $.flashError(I18n.t("Oops! We weren't able to save your page. Please try again"))
     }
 
-    const data = this.overrides
-
-    if (
-      ENV.FEATURES.course_pace_pacing_with_mastery_paths &&
-      ENV.IN_PACED_COURSE &&
-      ENV.CONDITIONAL_RELEASE_SERVICE_ENABLED
-    ) {
-      data.only_visible_to_overrides = this.overrides.only_visible_to_overrides
-    } else {
-      data.only_visible_to_overrides = ENV.IN_PACED_COURSE
-        ? false
-        : this.overrides.only_visible_to_overrides
-    }
-
-    $.ajaxJSON(url, 'PUT', JSON.stringify(data), redirect, errorCallBack, {
+    $.ajaxJSON(url, 'PUT', JSON.stringify(this.overrides), redirect, errorCallBack, {
       contentType: 'application/json',
     })
   }
@@ -163,16 +135,12 @@ export default class WikiPageEditView extends ValidatedFormView {
       DELETE: !!this.PAGE_RIGHTS.delete,
       EDIT_TITLE: !!this.PAGE_RIGHTS.update || json.new_record,
       EDIT_ROLES: !!this.WIKI_RIGHTS.update,
-      SELECT_ROLES: !ENV?.horizon_course,
     }
     json.SHOW = {COURSE_ROLES: json.contextName === 'courses'}
 
     json.assignment = json.assignment != null ? json.assignment.toView() : undefined
 
-    json.content_is_locked = this.lockedItems.content
     json.show_assign_to = this.enableAssignTo
-    json.course_pace_with_mastery_paths = this.coursePaceWithMasteryPaths
-    json.edit_with_block_editor = this.model.get('editor') === 'block_editor'
 
     if (
       (this.queryParams.get('editor') === 'block_editor' ||
@@ -208,52 +176,13 @@ export default class WikiPageEditView extends ValidatedFormView {
     }
   }
 
-  // handles the toggling of the student todo date picker
-  toggleStudentTodo(_e) {
-    return this.$studentTodoAtContainer.toggle()
-  }
-
-  handleStudentTodoUpdate = newDate => {
-    this.studentTodoAtDateValue = newDate
-    return this.renderStudentTodoAtDate()
-  }
-
-  renderStudentTodoAtDate() {
-    const elt = this.$studentTodoAtContainer[0]
-    if (elt) {
-      return legacyRender(
-        <DueDateCalendarPicker
-          dateType="todo_date"
-          name="student_todo_at"
-          handleUpdate={this.handleStudentTodoUpdate}
-          rowKey="student_todo_at_date"
-          labelledBy="student_todo_at_date_label"
-          inputClasses=""
-          disabled={false}
-          isFancyMidnight={true}
-          dateValue={this.studentTodoAtDateValue}
-          labelText="Student Planner Date"
-          labelClasses="screenreader-only"
-        />,
-        elt,
-      )
-    }
-  }
-
   // After the page loads, ensure the that wiki sidebar gets initialized
   // correctly.
   // @api custom backbone override
   afterRender() {
     super.afterRender(...arguments)
-    this.renderStudentTodoAtDate()
-
-    if (this.toJSON().todo_date == null) {
-      this.$studentTodoAtContainer.hide()
-    }
-
     renderWikiPageTitle({
       defaultValue: this.model.get('title'),
-      isContentLocked: !!this.lockedItems.content,
       canEdit: this.toJSON().CAN.EDIT_TITLE,
       viewElement: this.$el,
       validationCallback: this.validateFormData,
@@ -273,27 +202,6 @@ export default class WikiPageEditView extends ValidatedFormView {
       renderAssignToTray(mountElement, {pageId, onSync, pageName})
     }
 
-    if (this.coursePaceWithMasteryPaths) {
-      const mountElement = document.getElementById('mastery-paths-toggle-edit-page')
-      const onSync = payload => {
-        this.overrides = {
-          assignment_overrides: payload,
-          only_visible_to_overrides: payload.some(override => override.noop_id == 1),
-        }
-      }
-
-      legacyRender(
-        React.createElement(MasteryPathToggle, {
-          onSync,
-          fetchOwnOverrides: true,
-          courseId: ENV.COURSE_ID,
-          itemType: 'wiki_page',
-          itemContentId: this.model.id,
-        }),
-        mountElement,
-      )
-    }
-
     let chose_block_editor =
       window.location.href.split('?').filter(piece => {
         return piece.indexOf('editor=block_editor') !== -1
@@ -308,7 +216,6 @@ export default class WikiPageEditView extends ValidatedFormView {
     if (this.isBlockContentEditor()) {
       const data = this.model.get('block_editor_attributes')?.['blocks'] ?? null
       import('@canvas/block-content-editor').then(({BlockContentEditor}) => {
-        const aiAltTextGenerationURL = ENV?.ai_alt_text_generation_url ?? null
         const blockContentEditorToolbarReorder =
           ENV?.FEATURES?.block_content_editor_toolbar_reorder ?? false
 
@@ -318,7 +225,6 @@ export default class WikiPageEditView extends ValidatedFormView {
             onInit={handler => {
               this.blockEditorHandler = handler
             }}
-            aiAltTextGenerationURL={aiAltTextGenerationURL}
             toolbarReorder={blockContentEditorToolbarReorder}
           />,
           document.getElementById('block_editor'),
@@ -473,9 +379,9 @@ export default class WikiPageEditView extends ValidatedFormView {
       this.toggleBodyError(body[0])
 
       // tinymce workaround for focus issue
-      if (!tinymce.activeEditor.hidden) {
-        tinymce.activeEditor.fire('focus')
-        tinymce.activeEditor.container.scrollIntoView({behavior: 'smooth', block: 'center'})
+      if (!tinymce.activeEditor.isHidden()) {
+        tinymce.activeEditor.dispatch('focus')
+        tinymce.activeEditor.getContainer().scrollIntoView({behavior: 'smooth', block: 'center'})
       } else {
         const rceHtmlEditor = $('.RceHtmlEditor')
         if (rceHtmlEditor.length) {
@@ -517,16 +423,6 @@ export default class WikiPageEditView extends ValidatedFormView {
 
     if (data.body && new Blob([data.body]).size > BODY_MAX_LENGTH) {
       errors.body = [INPUT_LENGTH_ERROR]
-    }
-
-    const studentTodoAtValid = data.student_todo_at != null && data.student_todo_at !== ''
-    if (data.student_planner_checkbox && !studentTodoAtValid) {
-      errors.student_todo_at = [
-        {
-          type: 'required',
-          message: I18n.t('You must enter a date'),
-        },
-      ]
     }
 
     const sectionViewRef = document.getElementById(
@@ -623,13 +519,6 @@ export default class WikiPageEditView extends ValidatedFormView {
       page_data.assignment = this.model.createAssignment({set_assignment: '0'})
     }
     page_data.set_assignment = page_data.assignment.get('set_assignment')
-
-    page_data.student_planner_checkbox = this.$studentPlannerCheckbox?.is(':checked')
-    if (page_data.student_planner_checkbox) {
-      page_data.student_todo_at = this.studentTodoAtDateValue
-    } else {
-      page_data.student_todo_at = null
-    }
 
     if (page_data.publish_at) {
       page_data.publish_at = unfudgeDateForProfileTimezone(page_data.publish_at)

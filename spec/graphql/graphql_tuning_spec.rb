@@ -29,15 +29,6 @@ RSpec.describe GraphQLTuning do
       "max_query_string_tokens" => "500",
       "max_query_aliases" => "10",
       "max_query_directives" => "5",
-      "create_conversation_rate_limit" => {
-        "teachers_score" => "15",
-        "group_score" => "60",
-        "observers_score" => "110",
-        "section_score" => "55",
-        "students_score" => "105",
-        "course_score" => "260",
-        "threshold" => "1600"
-      }
     }
   end
 
@@ -93,42 +84,4 @@ RSpec.describe GraphQLTuning do
     end
   end
 
-  describe ".create_conversation_rate_limit_defaults" do
-    it "returns the default conversation rate limit hash" do
-      expected = {
-        teachers_score: 5,
-        group_score: 50,
-        observers_score: 100,
-        section_score: 50,
-        students_score: 100,
-        course_score: 250,
-        threshold: 1500,
-      }
-      expect(described_class.create_conversation_rate_limit_defaults).to eq(expected)
-    end
-  end
-
-  describe ".create_conversation_rate_limit" do
-    context "when config has the value" do
-      it "returns the integer value from config" do
-        expect(described_class.create_conversation_rate_limit(:teachers_score)).to eq(15)
-        expect(described_class.create_conversation_rate_limit(:group_score)).to eq(60)
-        expect(described_class.create_conversation_rate_limit(:threshold)).to eq(1600)
-      end
-    end
-
-    context "when config does not have the value" do
-      before do
-        plugin_settings["create_conversation_rate_limit"].delete("teachers_score")
-      end
-
-      it "returns the default value" do
-        expect(described_class.create_conversation_rate_limit(:teachers_score)).to eq(5)
-      end
-
-      it "returns nil for unknown keys not in defaults" do
-        expect(described_class.create_conversation_rate_limit(:unknown_key)).to be_nil
-      end
-    end
-  end
 end

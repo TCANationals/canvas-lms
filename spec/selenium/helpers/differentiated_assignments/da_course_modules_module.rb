@@ -49,11 +49,6 @@ module DifferentiatedAssignments
         second_module.add_quiz(quizzes.quiz_for_section_b)
         second_module.add_quiz(quizzes.quiz_for_second_and_third_students)
 
-        discussions = DifferentiatedAssignments::Homework::Discussions
-        third_module.add_discussion(discussions.discussion_for_section_a)
-        third_module.add_discussion(discussions.discussion_for_section_b)
-        third_module.add_discussion(discussions.discussion_for_first_student)
-
         fourth_module.add_assignment(assignments.assignment_for_section_c)
       end
     end

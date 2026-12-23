@@ -26,24 +26,12 @@
     </h1>
     <% if @context.is_a?(Group) %>
       <div class="actions_buttons-container">
-        <% if can_do(@context.announcements.temp_record, @current_user, :create) %>
-          <a href="<%= group_announcements_path(@context) %>#new" title="Add Announcement" id="add-announcement" class="Button button-sidebar-wide hide-on-mobile">
-            <i class="icon-plus" role="presentation"></i>
-            <%= t 'new_announcement', "Announcement" %>
-          </a>
-        <% end %>
         <% if can_do(@context, @current_user, :update) %>
           <a href="#" id="edit_group" title="Edit Group" class="Button Button--primary button-sidebar-wide">
             <i class="icon-edit" role="presentation"></i>
             <%= t 'edit_group',"Edit Group" %>
           </a>
           <div id="student-group-dialog-mount-point"></div>
-         <% end %>
-         <% if can_do(@context.announcements.temp_record, @current_user, :create) %>
-           <a href="<%= group_announcements_path(@context) %>#new" title="Add Announcement" id="add-announcement" class="Button button-sidebar-wide show-only-on-mobile">
-             <i class="icon-plus" role="presentation"></i>
-             <%= t 'new_announcement', "Announcement" %>
-           </a>
          <% end %>
        </div>
      <% end %>
@@ -64,9 +52,8 @@
       categorize_stream_items(@stream_items)
     end
 %>
-<% %w(Announcement Conversation Assignment DiscussionTopic AssessmentRequest).each do |category| %>
+<% %w(Assignment).each do |category| %>
   <% items = categorized_items[category] %>
-  <% items = items.to_a + categorized_items['DiscussionEntry'].to_a if category == 'DiscussionTopic'%>
   <% category_class = category.underscore %>
   <% if items.present? %>
     <li class="stream-category stream-<%= category_class %>" data-category="<%= category %>">
@@ -74,10 +61,7 @@
         <div class="image-block">
           <div class=image-block-image>
             <i class="<%= {
-              'conversation' => 'icon-message',
               'grading' => 'icon-check-plus',
-              'discussion_topic' => 'icon-discussion',
-              'assessment_request' => 'icon-peer-review'
             }[category_class] || "icon-#{category_class}" %>"></i>
           </div>
           <div class=image-block-content>

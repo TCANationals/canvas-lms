@@ -46,9 +46,6 @@ module Accessibility
           input_label: I18n.t("Alt text"),
           input_description: I18n.t("Describe what this image is meant to convey."),
           input_max_length: ImgAltRuleHelper::MAX_LENGTH,
-          can_generate_fix: true,
-          is_canvas_image: Accessibility::AiGenerationService.extract_attachment_id_from_element(elem).present?,
-          generate_button_label: I18n.t("Generate alt text"),
           value: elem.get_attribute("alt") || ""
         )
       end

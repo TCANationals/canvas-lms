@@ -64,49 +64,14 @@ describe "help dialog" do
       wait_for_ajaximations
 
       expect(f("#help_tray")).to be_displayed
-      expect(f("#help_tray a[href='#teacher_feedback']")).to be_displayed
+      expect(f("#help_tray a[href='#create_ticket']")).to be_displayed
     end
 
-    it "allows sending the teacher a message" do
-      Setting.set("show_feedback_link", "true")
-      course_with_ta(course: @course)
-      get "/courses/#{@course.id}"
-      expect(f("body")).not_to contain_css("#help_tray")
-      trigger = f("#global_nav_help_link")
-      expect(trigger).to be_displayed
-      trigger.click
-      wait_for_ajaximations
-      expect(f("#help_tray")).to be_displayed
-      teacher_feedback_link = f("#help_tray a[href='#teacher_feedback']")
-      expect(teacher_feedback_link).to be_displayed
-      sleep 0.3 # have to wait for instUI tray animations
-      teacher_feedback_link.click
-      feedback_form = f("form[action='/api/v1/conversations']")
-      wait_for_ajaximations
-      expect(feedback_form.find_element(:css, '[name="recipients[]"]')["value"]).to eq "course_#{@course.id}_admins"
-      feedback_form.find_element(:css, '[name="body"]').send_keys("test message")
-      submit_form(feedback_form)
-      wait_for_ajaximations
-      expect(f("body")).not_to contain_css("form[action='/api/v1/conversations']")
-      cm = ConversationMessage.last
-      expect(cm.recipients).to match_array @course.instructors
-      expect(cm.recipients.count).to eq 2
-      expect(cm.body).to match(/test message/)
-    end
   end
 
   context "help dialog as a teacher" do
     before do
       course_with_teacher_logged_in(active_all: true)
-    end
-
-    it "does not show the Message teacher button if not a student" do
-      Setting.set("show_feedback_link", "true")
-      get "/dashboard"
-      f("#global_nav_help_link").click
-      wait_for_ajaximations
-      expect(f("#help_tray")).to be_displayed
-      expect(f("#help_tray")).not_to contain_css("a[href='#teacher_feedback']")
     end
 
     it "shows the Help item in the SpeedGrader settings menu when feedback is enabled" do

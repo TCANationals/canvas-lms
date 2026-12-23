@@ -25,8 +25,6 @@ import {
   IconGroupLine,
   IconClockLine,
   IconUserLine,
-  IconLinkLine,
-  IconExportLine,
 } from '@instructure/ui-icons'
 import useCoursePeopleContext from '../../hooks/useCoursePeopleContext'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -43,25 +41,20 @@ type MenuItemProps = {
 const CoursePeopleOptionsMenu: FC = () => {
   const {
     canAllowCourseAdminActions,
-    canGenerateObserverPairingCode,
     canManageStudents,
     canReadPriorRoster,
     canReadReports,
     canReadRoster,
     canViewAllGrades,
     userIsInstructor,
-    selfRegistration,
     groupsUrl,
     priorEnrollmentsUrl,
     interactionsReportUrl,
-    userServicesUrl,
-    observerPairingCodesUrl,
   } = useCoursePeopleContext()
 
   const canViewPriorEnrollments =
     canAllowCourseAdminActions && canManageStudents && canReadPriorRoster
   const canViewStudentInteractionsReport = userIsInstructor && canReadReports && canViewAllGrades
-  const canExportPairingCodes = selfRegistration && canGenerateObserverPairingCode
 
   const MenuItem = ({href, icon, label, testId}: MenuItemProps) => (
     <Menu.Item href={href} data-testid={testId}>
@@ -73,8 +66,7 @@ const CoursePeopleOptionsMenu: FC = () => {
   if (
     !canReadRoster &&
     !canViewPriorEnrollments &&
-    !canViewStudentInteractionsReport &&
-    !canExportPairingCodes
+    !canViewStudentInteractionsReport
   )
     return null
 
@@ -114,24 +106,7 @@ const CoursePeopleOptionsMenu: FC = () => {
           testId="view-student-interactions-report-option"
         />
       )}
-      {canReadRoster && (
-        <MenuItem
-          href={userServicesUrl}
-          icon={<IconLinkLine />}
-          label={I18n.t('View Registered Services')}
-          testId="view-registered-services-option"
-        />
-      )}
-      {canExportPairingCodes && (
-        <MenuItem
-          href={observerPairingCodesUrl}
-          icon={<IconExportLine />}
-          label={I18n.t('Export Pairing Codes')}
-          testId="export-pairing-codes-option"
-        />
-      )}
     </Menu>
   )
 }
-
 export default CoursePeopleOptionsMenu

@@ -124,16 +124,16 @@ describe "quizzes/quizzes/show" do
     expect(view).not_to have_rendered "quizzes/quizzes/_quiz_show_student"
   end
 
-  it "does not render direct share menu options for students" do
+  it "does not offer course copy to students" do
     course_with_student(active_all: true)
     view_context
     assign(:quiz, @course.quizzes.create!)
     render "quizzes/quizzes/show"
     doc = Nokogiri::HTML5(response)
-    expect(doc.css(".direct-share-send-to-menu-item")).to be_empty
+    expect(doc.css(".direct-share-copy-to-menu-item")).to be_empty
   end
 
-  it "renders direct share menu options for user with :read_as_admin, even without manage permission" do
+  it "offers course copy to a user with :read_as_admin even without manage permission" do
     @account = Account.default
     @role = custom_teacher_role("No Manage")
     @account.role_overrides.create!(permission: :manage_assignments_add, role: @role, enabled: false)
@@ -142,16 +142,17 @@ describe "quizzes/quizzes/show" do
     assign(:quiz, @course.quizzes.create!)
     render "quizzes/quizzes/show"
     doc = Nokogiri::HTML5(response)
-    expect(doc.css(".direct-share-send-to-menu-item")).not_to be_empty
+    expect(doc.css(".direct-share-copy-to-menu-item")).not_to be_empty
   end
 
-  it "renders direct share menu items when enabled with permission" do
+  it "allows teachers to copy a quiz without offering to send it to a user" do
     course_with_teacher(active_all: true)
     view_context
     assign(:quiz, @course.quizzes.create!)
     render "quizzes/quizzes/show"
     doc = Nokogiri::HTML5(response)
-    expect(doc.css(".direct-share-send-to-menu-item")).not_to be_empty
+    expect(doc.css(".direct-share-copy-to-menu-item")).not_to be_empty
+    expect(doc.css(".direct-share-send-to-menu-item")).to be_empty
   end
 
   it "renders student partial for students" do

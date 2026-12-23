@@ -18,7 +18,7 @@
 
 import {extend} from '@canvas/backbone/utils'
 import Backbone from '@canvas/backbone'
-import {intersection, isEmpty, has} from 'es-toolkit/compat'
+import {intersection} from 'es-toolkit/compat'
 import DefaultUrlMixin from '@canvas/backbone/DefaultUrlMixin'
 import AssignmentCollection from '../collections/AssignmentCollection'
 
@@ -124,19 +124,6 @@ AssignmentGroup.prototype.hasFrozenAssignments = function () {
 
 AssignmentGroup.prototype.anyAssignmentInClosedGradingPeriod = function () {
   return this.get('any_assignment_in_closed_grading_period')
-}
-
-AssignmentGroup.prototype.hasSisSourceId = function () {
-  return !isEmpty(this.get('sis_source_id'))
-}
-
-AssignmentGroup.prototype.syncedWithSisCategory = function () {
-  // Only the syncedWithSisCategory flag check should be kept, once
-  // all customers have migrated to the new integration_data format
-  return (
-    has(this.get('integration_data'), 'sistemic.categoryMapping') ||
-    has(this.get('integration_data'), 'syncedWithSisCategory')
-  )
 }
 
 export default AssignmentGroup

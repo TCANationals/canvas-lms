@@ -32,8 +32,6 @@ const assignmentRubricHtml = `
       <a href='#' class='btn add_rubric_link'>Add Rubric</a>
     </div>
     <script>
-      window.ENV = window.ENV || {};
-      window.ENV.ROOT_OUTCOME_GROUP = {};
       var event = document.createEvent('Event');
       event.initEvent('rubricEditDataReady', true, true);
       document.dispatchEvent(event)

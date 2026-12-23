@@ -52,9 +52,6 @@ export default function useTabState(defaultTab, tabs = []) {
     () => getTabFromHash(hash, tabs) || defaultTab || tabs[0]?.id,
     [defaultTab, hash, tabs],
   )
-  // This ref is used to pass the current tab to the planner's getActiveApp()
-  // function-- we can't use currentTab directly because that gets stuck in
-  // a stale closure within the effect where it is referenced.
   const activeTab = useRef()
   const [currentTab, setCurrentTab] = useState(findCurrentTab)
 

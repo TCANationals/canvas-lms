@@ -18,7 +18,7 @@
 
 import React, {FormEvent, useState} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import doFetchApi from '@canvas/do-fetch-api-effect'
 import {Modal} from '@instructure/ui-modal'
 import {Button, CloseButton} from '@instructure/ui-buttons'
@@ -42,7 +42,7 @@ interface CreateRateLimitModalProps {
 }
 
 const CreateRateLimitModal: React.FC<CreateRateLimitModalProps> = ({open, onClose, onSuccess}) => {
-  const [identifierType, setIdentifierType] = useState('product')
+  const [identifierType, setIdentifierType] = useState('token')
   const [identifierValue, setIdentifierValue] = useState('')
   const [rateLimit, setRateLimit] = useState<string>('')
   const [outflowRate, setOutflowRate] = useState<string>('')
@@ -113,7 +113,7 @@ const CreateRateLimitModal: React.FC<CreateRateLimitModalProps> = ({open, onClos
         onSuccess(result.json)
 
         // Reset form
-        setIdentifierType('product')
+        setIdentifierType('token')
         setIdentifierValue('')
         setRateLimit('')
         setOutflowRate('')
@@ -156,7 +156,7 @@ const CreateRateLimitModal: React.FC<CreateRateLimitModalProps> = ({open, onClos
 
   const handleClose = () => {
     if (!submitting) {
-      setIdentifierType('product')
+      setIdentifierType('token')
       setIdentifierValue('')
       setRateLimit('')
       setOutflowRate('')
@@ -218,17 +218,11 @@ const CreateRateLimitModal: React.FC<CreateRateLimitModalProps> = ({open, onClos
               onChange={(_, {value}) => setIdentifierType(value as string)}
               isRequired
             >
-              <SimpleSelect.Option id="product" value="product">
-                {I18n.t('Product ID')}
-              </SimpleSelect.Option>
               <SimpleSelect.Option id="client_id" value="client_id">
                 {I18n.t('Client ID')}
               </SimpleSelect.Option>
               <SimpleSelect.Option id="custom" value="custom">
                 {I18n.t('Custom')}
-              </SimpleSelect.Option>
-              <SimpleSelect.Option id="lti_advantage" value="lti_advantage">
-                {I18n.t('LTI Advantage')}
               </SimpleSelect.Option>
               <SimpleSelect.Option id="service_user_key" value="service_user_key">
                 {I18n.t('Service User Key')}

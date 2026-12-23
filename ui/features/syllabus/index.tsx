@@ -23,54 +23,27 @@ import $ from 'jquery'
 import {map} from 'es-toolkit/compat'
 import SyllabusBehaviors from '@canvas/syllabus/backbone/behaviors/SyllabusBehaviors'
 import SyllabusCollection from './backbone/collections/SyllabusCollection'
-import SyllabusCalendarEventsCollection from './backbone/collections/SyllabusCalendarEventsCollection'
-import SyllabusAppointmentGroupsCollection from './backbone/collections/SyllabusAppointmentGroupsCollection'
-import SyllabusPlannerCollection from './backbone/collections/SyllabusPlannerCollection'
+import SyllabusAssignmentsCollection from './backbone/collections/SyllabusAssignmentsCollection'
 import SyllabusView from './backbone/views/SyllabusView'
 import type {SyllabusCollectionLike} from './backbone/types'
-import {attachImmersiveReaderButton} from './util/utils'
 import ready from '@instructure/ready'
 import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
 
 const I18n = createI18nScope('syllabus')
 
-type SyllabusCollectionSet =
-  | SyllabusAppointmentGroupsCollection
-  | SyllabusCalendarEventsCollection
-  | SyllabusPlannerCollection
 
 ready(() => {
-  const immersive_reader_mount_point = () => document.getElementById('immersive_reader_mount_point')
-  const immersive_reader_mobile_mount_point = () =>
-    document.getElementById('immersive_reader_mobile_mount_point')
   const showCourseSummary = !!document.getElementById('syllabusContainer')
+  const canRead = 'CAN_READ' in ENV && ENV.CAN_READ === true
 
-  let collections: SyllabusCollectionSet[] = []
+  const collections: SyllabusAssignmentsCollection[] = []
   let deferreds: JQuery.Deferred<void>[] = []
 
-  // If we're in a paced course, we're not showing the assignments
-  // so skip retrieving them.
-  // Also, ensure 'Show Course Summary' is checked otherwise don't bother.
-  if (!(ENV.IN_PACED_COURSE && !ENV.current_user_is_student) && showCourseSummary) {
-    // Setup the collections
-    collections = [
-      new SyllabusCalendarEventsCollection([ENV.context_asset_string], 'event'),
-      new SyllabusCalendarEventsCollection([ENV.context_asset_string], 'assignment'),
-      new SyllabusCalendarEventsCollection([ENV.context_asset_string], 'sub_assignment'),
-    ]
-
-    // Don't show appointment groups for non-logged in users
-    if (ENV.current_user_id) {
-      collections.push(
-        new SyllabusAppointmentGroupsCollection([ENV.context_asset_string], 'reservable'),
-      )
-      collections.push(
-        new SyllabusAppointmentGroupsCollection([ENV.context_asset_string], 'manageable'),
-      )
+  if (showCourseSummary) {
+    if (canRead) {
+      collections.push(new SyllabusAssignmentsCollection(ENV.context_asset_string.split('_')[1]))
     }
-
-    collections.push(new SyllabusPlannerCollection([ENV.context_asset_string]))
 
     // Perform a fetch on each collection
     //   The fetch continues fetching until no next link is returned
@@ -101,46 +74,26 @@ ready(() => {
     })
   }
 
-  // Attach the immersive reader button if enabled
-  const activeMountPoints = [
-    immersive_reader_mount_point(),
-    immersive_reader_mobile_mount_point(),
-  ].filter((node): node is HTMLElement => node instanceof HTMLElement)
-
-  if (activeMountPoints.length > 0) {
-    attachImmersiveReaderButton(activeMountPoints)
-  }
-
   // Finish early if we don't need show summary content
   if (!showCourseSummary) {
     SyllabusBehaviors.bindToEditSyllabus(false)
     return
   }
 
-  let view: SyllabusView | undefined
-  if (ENV.IN_PACED_COURSE && !ENV.current_user_is_student) {
-    renderCoursePacingNotice()
-  } else {
-    // Create the aggregation collection and view
-    const acollection = new SyllabusCollection(collections as unknown as SyllabusCollectionLike[])
-    view = new SyllabusView({
-      el: '#syllabusTableBody',
-      collection: acollection,
-      // @ts-expect-error TS2339 (typescriptify) - page-specific ENV property.
-      can_read: ENV.CAN_READ,
-      is_valid_user: !!ENV.current_user_id,
-    })
-  }
+  const view = new SyllabusView({
+    el: '#syllabusTableBody',
+    collection: new SyllabusCollection(collections as unknown as SyllabusCollectionLike[]),
+    can_read: canRead,
+    is_valid_user: !!ENV.current_user_id,
+  })
 
   // When all of the fetches have completed, render the view and bind behaviors
-  if (view) {
-    $.when(...deferreds)
-      .then(() => {
-        view?.render()
-        SyllabusBehaviors.bindToSyllabus()
-      })
-      .fail(() => {})
-  }
+  $.when(...deferreds)
+    .then(() => {
+      view.render()
+      SyllabusBehaviors.bindToSyllabus()
+    })
+    .fail(() => {})
 
   // Add the loading indicator now that the collections are fetching
   const node = document.querySelector('#loading_indicator')
@@ -158,10 +111,7 @@ ready(() => {
     })
   }
 
-  // Binding to the mini calendar must take place after sidebar initializes,
-  // so this must be done on dom ready
   SyllabusBehaviors.bindToEditSyllabus(true)
-  SyllabusBehaviors.bindToMiniCalendar()
 
   const syllabusRevisionsBtn = document.getElementById('syllabus_revisions_btn')
   if (syllabusRevisionsBtn instanceof HTMLButtonElement) {
@@ -176,20 +126,3 @@ ready(() => {
     }
   }
 })
-
-function renderCoursePacingNotice() {
-  const contextInfo = ENV.context_asset_string.split('_')
-  const courseId = contextInfo[0] === 'course' ? contextInfo[1] : undefined
-  const mountPoint = document.getElementById('syllabusContainer')
-  if (mountPoint) {
-    // replace the table with the notice
-    import(/* webpackChunkName: "[request]" */ '@canvas/due-dates/react/CoursePacingNotice')
-      .then(CoursePacingNoticeModule => {
-        const renderNotice = CoursePacingNoticeModule.renderCoursePacingNotice
-        renderNotice(mountPoint, courseId)
-      })
-      .catch(ex => {
-        console.error('Falied loading CoursePacingNotice', ex)
-      })
-  }
-}

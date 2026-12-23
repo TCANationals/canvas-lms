@@ -42,11 +42,8 @@ export default (ProgressionModuleView = (function () {
         ModuleItem: 'icon-module',
         File: 'icon-paperclip',
         Page: 'icon-document',
-        Discussion: 'icon-discussion',
         Assignment: 'icon-assignment',
         Quiz: 'icon-quiz',
-        ExternalTool: 'icon-link',
-        'Lti::MessageHandler': 'icon-link',
       }
     }
 

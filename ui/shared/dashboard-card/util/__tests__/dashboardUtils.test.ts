@@ -26,10 +26,10 @@ import {
 import type {ActivityStreamSummary, Card} from '../../types'
 import {CourseDashboardCard as CourseDashboardCardType} from '../../graphql/CourseDashboardCard'
 import {ActivityStreamSummary as ActivityStreamSummaryType} from '../../graphql/ActivityStream'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashAlert: vi.fn(() => vi.fn(() => {})),
@@ -167,7 +167,6 @@ describe('mapDashboardResponseToCard', () => {
         isFavorited: mockedDashCard.isFavorited,
         enrollmentType: mockedDashCard.enrollmentType,
         enrollmentState: mockedDashCard.enrollmentState,
-        observee: mockedDashCard.observee,
         position: mockedDashCard.position,
         published: mockedDashCard.published,
         canChangeCoursePublishState: mockedDashCard.canChangeCoursePublishState,
@@ -176,7 +175,6 @@ describe('mapDashboardResponseToCard', () => {
         frontPageTitle: mockedDashCard.frontPageTitle,
         isK5Subject: mockedDashCard.isK5Subject,
         isHomeroom: mockedDashCard.isHomeroom,
-        canReadAnnouncements: mockedDashCard.canReadAnnouncements,
         canManage: mockedDashCard.canManage,
         longName: mockedDashCard.longName,
       },

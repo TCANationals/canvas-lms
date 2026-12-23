@@ -125,38 +125,6 @@ shared_examples_for "learning object with due dates" do
       end
     end
 
-    context "as an observer with students" do
-      before do
-        course_with_student({ course:, active_all: true })
-        course_with_observer({ course:, active_all: true })
-        course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-      end
-
-      it "only returns active overrides for a single student" do
-        override.delete
-        expect(overridable.all_dates_visible_to(@observer).size).to eq 1
-      end
-
-      it "returns all active overrides for 2+ students" do
-        student2 = student_in_section(@section2, { active_all: true })
-        course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: student2.id })
-        override.delete
-        expect(overridable.all_dates_visible_to(@observer).size).to eq 2
-      end
-    end
-
-    context "as an observer without students" do
-      before do
-        course_with_observer({ course:, active_all: true })
-        course.enroll_user(@observer, "ObserverEnrollment")
-        override.delete
-      end
-
-      it "returns a date with DA" do
-        expect(overridable.all_dates_visible_to(@observer).size).to eq 1
-      end
-    end
-
     it "returns each override represented using its as_hash method" do
       all_dates = overridable.all_dates_visible_to(@user)
       overridable.active_assignment_overrides.map(&:as_hash).each do |o|
@@ -240,15 +208,6 @@ shared_examples_for "learning object with due dates" do
         expect(dates_hash[0][:base]).to be true
       end
 
-      it "does not error for mastery path assignment" do
-        override.destroy!
-        empty_course = Course.create!(name: "empty course")
-        mastery_paths_assignment = Assignment.create!(course: empty_course, only_visible_to_overrides: true)
-        mastery_paths_assignment.assignment_overrides.create!(set_type: "Noop", title: "Mastery Paths")
-        dates_hash = mastery_paths_assignment.dates_hash_visible_to(@admin)
-        expect(dates_hash.size).to eq 1
-        expect(dates_hash[0][:title]).to eq "Mastery Paths"
-      end
     end
 
     context "with module overrides" do
@@ -354,23 +313,6 @@ shared_examples_for "learning object with due dates" do
       expect(a.due_date_hash[:unlock_at]).to eq due
       expect(a.due_date_hash[:all_day]).to be false
       expect(a.due_date_hash[:all_day_date]).to be_nil
-    end
-  end
-
-  describe "observed_student_due_dates" do
-    it "returns a list of overridden due date hashes" do
-      a = assignment_model(course: @course)
-      u = User.new
-      student1, student2 = [double, double]
-
-      { student1 => "1", student2 => "2" }.each do |student, value|
-        expect(a).to receive(:all_dates_visible_to).with(student).and_return({ student: value })
-      end
-
-      expect(ObserverEnrollment).to receive(:observed_students).and_return({ student1 => [], student2 => [] })
-
-      override_hashes = a.observed_student_due_dates(u)
-      expect(override_hashes).to match_array [{ student: "1" }, { student: "2" }]
     end
   end
 
@@ -846,13 +788,6 @@ describe WikiPage do
   it_behaves_like "all learning objects"
 end
 
-describe DiscussionTopic do
-  let(:overridable_type) { :discussion_topic }
-  let(:overridable) { discussion_topic_model(lock_at: 5.days.ago) }
-
-  it_behaves_like "all learning objects"
-end
-
 describe "preload_override_data_for_objects" do
   before :once do
     @course = course_factory(active_all: true)
@@ -862,13 +797,11 @@ describe "preload_override_data_for_objects" do
     @assignment2 = assignment_model(course: @course)
     @quiz1 = assignment_quiz([], course: @course)
     @quiz2 = assignment_quiz([], course: @course)
-    @discussion1 = discussion_topic_model(context: @course)
-    @discussion2 = discussion_topic_model(context: @course)
     @page1 = wiki_page_model(course: @course)
     @page2 = wiki_page_model(course: @course)
   end
 
-  let(:all_objects) { [@assignment1, @assignment2, @quiz1, @quiz2, @discussion1, @discussion2, @page1, @page2] }
+  let(:all_objects) { [@assignment1, @assignment2, @quiz1, @quiz2, @page1, @page2] }
 
   describe "preload_overrides" do
     it "sets preloaded_overrides to nil by default" do
@@ -880,11 +813,10 @@ describe "preload_override_data_for_objects" do
     it "preloads the preloaded_overrides attribute correctly" do
       ao1 = @assignment1.assignment_overrides.create!(set: @course.default_section)
       ao2 = @quiz2.assignment_overrides.create!(set: @course)
-      ao3 = @discussion1.assignment_overrides.create!
       ao4 = @page2.assignment_overrides.create!(set: @course)
       ao5 = @assignment1.assignment_overrides.create!
       DatesOverridable.preload_overrides(all_objects)
-      expect(all_objects.map(&:preloaded_overrides)).to eq [[ao1, ao5], [], [], [ao2], [ao3], [], [], [ao4]]
+      expect(all_objects.map(&:preloaded_overrides)).to eq [[ao1, ao5], [], [], [ao2], [], [ao4]]
     end
 
     it "includes deleted overrides" do
@@ -896,11 +828,11 @@ describe "preload_override_data_for_objects" do
 
   describe "course_overrides?" do
     it "returns true only for objects with course overrides" do
-      [@assignment1, @quiz2, @discussion1, @page2].each do |lo|
+      [@assignment1, @quiz2, @page2].each do |lo|
         lo.assignment_overrides.create!(set: @course)
       end
       DatesOverridable.preload_overrides(all_objects)
-      expect(all_objects.map(&:course_overrides?)).to eq [true, false, false, true, true, false, false, true]
+      expect(all_objects.map(&:course_overrides?)).to eq [true, false, false, true, false, true]
     end
 
     it "ignores deleted overrides" do
@@ -932,10 +864,9 @@ describe "preload_override_data_for_objects" do
       @assignment1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
       @assignment1.context_module_tags.create!(context_module: @module2, context: @course, tag_type: "context_module")
       @quiz1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      @discussion2.context_module_tags.create!(context_module: @module2, context: @course, tag_type: "context_module")
 
       DatesOverridable.preload_module_ids(all_objects)
-      expected_values = [[@module1.id, @module2.id], [], [@module1.id], [], [], [@module2.id], [], []]
+      expected_values = [[@module1.id, @module2.id], [], [@module1.id], [], [], []]
       expect(all_objects.map(&:preloaded_module_ids)).to eq expected_values
       expect(all_objects.map(&:module_ids)).to eq expected_values
     end
@@ -946,34 +877,6 @@ describe "preload_override_data_for_objects" do
       DatesOverridable.preload_module_ids([@assignment1, @assignment2, @quiz1.assignment])
       expect(@quiz1.assignment.preloaded_module_ids).to eq [@module2.id]
       expect(@quiz1.assignment.module_ids).to eq [@module2.id]
-    end
-
-    it "works for assignments that are part of a discussion" do
-      @discussion1.assignment = @course.assignments.create!(title: "discussion")
-      @discussion1.save!
-      @discussion1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      DatesOverridable.preload_module_ids([@discussion1.assignment])
-      expect(@discussion1.assignment.preloaded_module_ids).to eq [@module1.id]
-      expect(@discussion1.assignment.module_ids).to eq [@module1.id]
-    end
-
-    it "works for assignments that are subassignments of a discussion" do
-      discussion_assignment = @discussion1.assignment = @course.assignments.create!(title: "discussion")
-      discussion_sub_assignment = discussion_assignment.sub_assignments.create!(title: "sub assignment", context: discussion_assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      @discussion1.save!
-      @discussion1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      DatesOverridable.preload_module_ids([discussion_sub_assignment])
-      expect(discussion_sub_assignment.preloaded_module_ids).to eq [@module1.id]
-      expect(discussion_sub_assignment.module_ids).to eq [@module1.id]
-    end
-
-    it "works for assignments that are part of a page" do
-      @page1.assignment = @course.assignments.create!(title: "page")
-      @page1.save!
-      @page1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      DatesOverridable.preload_module_ids([@page1.assignment])
-      expect(@page1.assignment.preloaded_module_ids).to eq [@module1.id]
-      expect(@page1.assignment.module_ids).to eq [@module1.id]
     end
 
     it "ignores deleted ContentTags" do
@@ -996,7 +899,6 @@ describe "preload_override_data_for_objects" do
       @assignment1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
       @assignment1.context_module_tags.create!(context_module: @module2, context: @course, tag_type: "context_module")
       @quiz1.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
-      @discussion2.context_module_tags.create!(context_module: @module2, context: @course, tag_type: "context_module")
       @ao1 = @module1.assignment_overrides.create!
       @ao2 = @module1.assignment_overrides.create!
       @ao3 = @module2.assignment_overrides.create!
@@ -1011,7 +913,7 @@ describe "preload_override_data_for_objects" do
     it "sets the preloaded_module_overrides attribute correctly" do
       DatesOverridable.preload_module_ids(all_objects)
       DatesOverridable.preload_module_overrides(all_objects)
-      expected_values = [[@ao1, @ao2, @ao3], [], [@ao1, @ao2], [], [], [@ao3], [], []]
+      expected_values = [[@ao1, @ao2, @ao3], [], [@ao1, @ao2], [], [], []]
       expect(all_objects.map(&:preloaded_module_overrides)).to eq expected_values
       expect(all_objects.map(&:context_module_overrides)).to eq expected_values
     end
@@ -1054,7 +956,6 @@ describe "preload_override_data_for_objects" do
     it "includes overrides for different types of learning objects" do
       ao1 = @assignment1.assignment_overrides.create!
       ao2 = @quiz1.assignment_overrides.create!
-      ao3 = @discussion1.assignment_overrides.create!
       ao4 = @page1.assignment_overrides.create!
       all_objects.each do |lo|
         lo.context_module_tags.create!(context_module: @module1, context: @course, tag_type: "context_module")
@@ -1069,16 +970,14 @@ describe "preload_override_data_for_objects" do
     end
   end
 
-  describe "#override_aware_due_date_hash with peer reviews" do
+  describe "#override_aware_due_date_hash" do
     let(:course) { course_factory(active_all: true) }
-    let(:teacher) { teacher_in_course(course:, active_all: true).user }
     let(:student) { student_in_course(course:, active_all: true).user }
 
-    context "with regular assignments without peer reviews" do
+    context "with regular assignments" do
       it "does not include unlock_at and lock_at in the hash" do
         assignment = course.assignments.create!(
           title: "Regular Assignment",
-          peer_reviews: false,
           due_at: 2.days.from_now,
           unlock_at: 1.day.from_now,
           lock_at: 3.days.from_now
@@ -1091,451 +990,6 @@ describe "preload_override_data_for_objects" do
         expect(hash).not_to have_key(:lock_at)
       end
     end
-
-    context "with assignments that have peer reviews enabled" do
-      it "includes unlock_at and lock_at in the hash" do
-        assignment = course.assignments.create!(
-          title: "Peer Review Assignment",
-          peer_reviews: true,
-          due_at: 2.days.from_now,
-          unlock_at: 1.day.from_now,
-          lock_at: 3.days.from_now
-        )
-
-        hash = assignment.override_aware_due_date_hash(student, user_is_admin: false)
-
-        expect(hash).to have_key(:due_date)
-        expect(hash).to have_key(:unlock_at)
-        expect(hash).to have_key(:lock_at)
-      end
-
-      it "includes unlock_at and lock_at even when values are nil" do
-        assignment = course.assignments.create!(
-          title: "Peer Review Assignment",
-          peer_reviews: true,
-          due_at: 2.days.from_now
-        )
-
-        hash = assignment.override_aware_due_date_hash(student, user_is_admin: false)
-
-        expect(hash).to have_key(:unlock_at)
-        expect(hash).to have_key(:lock_at)
-        expect(hash[:unlock_at]).to be_nil
-        expect(hash[:lock_at]).to be_nil
-      end
     end
 
-    context "with peer review sub-assignments" do
-      it "includes unlock_at and lock_at in the hash" do
-        course.root_account.enable_feature!(:peer_review_allocation_and_grading)
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: 3.days.from_now,
-          unlock_at: 2.days.from_now,
-          lock_at: 4.days.from_now
-        )
-
-        peer_review_sub = assignment.reload.peer_review_sub_assignment
-        hash = peer_review_sub.override_aware_due_date_hash(student, user_is_admin: false)
-
-        expect(hash).to have_key(:due_date)
-        expect(hash).to have_key(:unlock_at)
-        expect(hash).to have_key(:lock_at)
-      end
-    end
-
-    context "with section overrides" do
-      it "includes unlock_at and lock_at for assignments with peer reviews" do
-        section = course.course_sections.create!(name: "Section A")
-        student_in_section(section, user: student)
-
-        assignment = course.assignments.create!(
-          title: "Peer Review Assignment",
-          peer_reviews: true,
-          due_at: 2.days.from_now
-        )
-
-        override = assignment.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section.id,
-          due_at: 3.days.from_now,
-          unlock_at: 2.days.from_now,
-          lock_at: 4.days.from_now
-        )
-
-        hash = assignment.override_aware_due_date_hash(student, user_is_admin: false)
-
-        expect(hash[:unlock_at]).to eq(override.unlock_at)
-        expect(hash[:lock_at]).to eq(override.lock_at)
-      end
-    end
-  end
-
-  describe "#context_module_tag_info with peer reviews" do
-    let(:course) { course_factory(active_all: true) }
-    let(:teacher) { teacher_in_course(course:, active_all: true).user }
-    let(:student) { student_in_course(course:, active_all: true).user }
-
-    before do
-      course.root_account.enable_feature!(:peer_review_allocation_and_grading)
-    end
-
-    context "with assignments that have peer reviews" do
-      it "includes peer_review hash in tag_info" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true,
-          due_at: 1.day.from_now
-        )
-
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: 2.days.from_now,
-          unlock_at: 1.day.from_now,
-          lock_at: 3.days.from_now
-        )
-
-        assignment.reload
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false
-        )
-
-        expect(tag_info).to have_key(:peer_review)
-        expect(tag_info[:peer_review]).to have_key(:id)
-        expect(tag_info[:peer_review]).to have_key(:points_possible)
-        expect(tag_info[:peer_review]).to have_key(:peer_review_count)
-        expect(tag_info[:peer_review]).to have_key(:due_date)
-      end
-
-      it "includes unlock_at and lock_at in peer_review hash" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true,
-          due_at: 1.day.from_now
-        )
-
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: 2.days.from_now,
-          unlock_at: 1.day.from_now,
-          lock_at: 3.days.from_now
-        )
-
-        assignment.reload
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false
-        )
-
-        expect(tag_info[:peer_review]).to have_key(:unlock_at)
-        expect(tag_info[:peer_review]).to have_key(:lock_at)
-      end
-
-      it "converts due_date to ISO8601 format" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        due_date = Time.zone.parse("2025-12-17 06:59:59")
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: due_date
-        )
-
-        assignment.reload
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false
-        )
-
-        expect(tag_info[:peer_review][:due_date]).to eq("2025-12-17T06:59:59Z")
-      end
-
-      it "converts unlock_at and lock_at to ISO8601 format" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        due_date = Time.zone.parse("2025-12-17 06:59:59")
-        unlock_date = Time.zone.parse("2025-12-16 06:59:59")
-        lock_date = Time.zone.parse("2025-12-18 06:59:59")
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: due_date,
-          unlock_at: unlock_date,
-          lock_at: lock_date
-        )
-
-        assignment.reload
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false
-        )
-
-        expect(tag_info[:peer_review][:unlock_at]).to eq("2025-12-16T06:59:59Z")
-        expect(tag_info[:peer_review][:lock_at]).to eq("2025-12-18T06:59:59Z")
-      end
-
-      it "marks peer review as past_due when not submitted and due date passed" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        past_due_date = 1.day.ago
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: past_due_date,
-          unlock_at: past_due_date - 1.day,
-          lock_at: 1.day.from_now
-        )
-
-        assignment.reload
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false,
-          peer_review_has_submission: false
-        )
-
-        expect(tag_info[:peer_review][:past_due]).to be true
-      end
-
-      it "does not mark as past_due when peer_review_has_submission is true" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        past_due_date = 1.day.ago
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: past_due_date,
-          unlock_at: past_due_date - 1.day,
-          lock_at: 1.day.from_now
-        )
-
-        assignment.reload
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false,
-          peer_review_has_submission: true
-        )
-
-        expect(tag_info[:peer_review][:past_due]).to be_falsey
-      end
-
-      it "does not mark as past_due when peer_review_is_excused is true" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        past_due_date = 1.day.ago
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: past_due_date,
-          unlock_at: past_due_date - 1.day,
-          lock_at: 1.day.from_now
-        )
-
-        assignment.reload
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false,
-          peer_review_has_submission: false,
-          peer_review_is_excused: true
-        )
-
-        expect(tag_info[:peer_review][:past_due]).to be_falsey
-      end
-
-      it "does not include peer_review when feature flag is disabled" do
-        course.root_account.disable_feature!(:peer_review_allocation_and_grading)
-
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false
-        )
-
-        expect(tag_info).not_to have_key(:peer_review)
-      end
-
-      it "does not include peer_review for admin when feature flag is disabled" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: 2.days.from_now
-        )
-
-        assignment.reload
-
-        course.disable_feature!(:peer_review_allocation_and_grading)
-
-        tag_info = assignment.context_module_tag_info(
-          teacher,
-          course,
-          user_is_admin: true,
-          has_submission: false
-        )
-
-        expect(tag_info).not_to have_key(:peer_review)
-      end
-
-      it "does not include peer_review when assignment has no peer reviews" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: false
-        )
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false
-        )
-
-        expect(tag_info).not_to have_key(:peer_review)
-      end
-
-      it "does not include peer_review when no peer_review_sub_assignment exists" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        tag_info = assignment.context_module_tag_info(
-          student,
-          course,
-          user_is_admin: false,
-          has_submission: false
-        )
-
-        expect(tag_info).not_to have_key(:peer_review)
-      end
-
-      it "includes vdd_tooltip for peer reviews with multiple overrides" do
-        assignment = course.assignments.create!(
-          title: "Assignment",
-          peer_reviews: true
-        )
-
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: assignment,
-          points_possible: 5,
-          due_at: 2.days.from_now
-        )
-
-        peer_review_sub = assignment.reload.peer_review_sub_assignment
-        section1 = course.course_sections.create!(name: "Section A")
-        section2 = course.course_sections.create!(name: "Section B")
-
-        parent_override1 = assignment.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section1.id
-        )
-
-        parent_override2 = assignment.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section2.id
-        )
-
-        peer_review_sub.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section1.id,
-          parent_override_id: parent_override1.id,
-          due_at: 2.days.from_now
-        )
-
-        peer_review_sub.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section2.id,
-          parent_override_id: parent_override2.id,
-          due_at: 3.days.from_now
-        )
-
-        tag_info = assignment.context_module_tag_info(
-          teacher,
-          course,
-          user_is_admin: true,
-          has_submission: false
-        )
-
-        expect(tag_info[:peer_review]).to have_key(:vdd_tooltip)
-        expect(tag_info[:peer_review][:vdd_tooltip]).to have_key(:due_dates)
-      end
-    end
-  end
-
-  describe ".preload_overrides with peer reviews" do
-    it "includes PeerReviewSubAssignment objects in preloading" do
-      course = course_factory(active_all: true)
-      course.root_account.enable_feature!(:peer_review_allocation_and_grading)
-
-      assignment = course.assignments.create!(
-        title: "Assignment",
-        peer_reviews: true
-      )
-
-      PeerReview::PeerReviewCreatorService.call(
-        parent_assignment: assignment,
-        points_possible: 5
-      )
-
-      peer_review_sub = assignment.reload.peer_review_sub_assignment
-      learning_objects = [assignment, peer_review_sub]
-
-      expect do
-        DatesOverridable.preload_overrides(learning_objects)
-      end.not_to raise_error
-    end
-  end
 end

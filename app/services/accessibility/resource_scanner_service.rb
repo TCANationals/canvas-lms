@@ -146,10 +146,6 @@ class Accessibility::ResourceScannerService < ApplicationService
       InstStatsd::Statsd.distributed_increment("accessibility.pages_scanned", tags:)
     elsif scan.assignment_id?
       InstStatsd::Statsd.distributed_increment("accessibility.assignments_scanned", tags:)
-    elsif scan.announcement_id?
-      InstStatsd::Statsd.distributed_increment("accessibility.announcements_scanned", tags:)
-    elsif scan.discussion_topic_id?
-      InstStatsd::Statsd.distributed_increment("accessibility.discussion_topics_scanned", tags:)
     end
 
     if scan.failed?
@@ -177,8 +173,6 @@ class Accessibility::ResourceScannerService < ApplicationService
         (@resource.description&.size || 0) > MAX_HTML_SIZE
       when Attachment
         @resource.size > MAX_PDF_SIZE
-      when DiscussionTopic, Announcement
-        (@resource.message&.size || 0) > MAX_HTML_SIZE
       else
         false
       end
@@ -212,7 +206,7 @@ class Accessibility::ResourceScannerService < ApplicationService
       @resource.scannable_workflow_state
     else
       case @resource
-      when WikiPage, DiscussionTopic, Announcement
+      when WikiPage
         @resource.active? ? "published" : "unpublished"
       when Assignment
         @resource.published? ? "published" : "unpublished"
@@ -240,8 +234,6 @@ class Accessibility::ResourceScannerService < ApplicationService
                      check_content_accessibility(@resource.description.to_s)
                    when Attachment
                      check_pdf_accessibility(@resource)
-                   when DiscussionTopic, Announcement
-                     check_content_accessibility(@resource.message.to_s)
                    else
                      resource_name = @resource.respond_to?(:resource_class_name) ? @resource.resource_class_name : @resource.class.name
                      raise ArgumentError, "Unsupported resource type: #{resource_name}"

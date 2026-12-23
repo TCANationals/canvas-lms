@@ -16,11 +16,6 @@
   notifications:
     - name: Account Notification
 
-- category: Added To Conversation
-  notifications:
-    - name: Added To Conversation
-      delay_for: 0
-
 - category: Alert
   notifications:
     - name: Alert
@@ -31,8 +26,6 @@
     - name: Assignment Submitted
       delay_for: 0
     - name: Assignment Resubmitted
-      delay_for: 0
-    - name: Submission Needs Grading
       delay_for: 0
 
 - category: Announcement
@@ -47,52 +40,9 @@
     - name: Announcement Reply
       delay_for: 0
 
-- category: Appointment Availability
-  notifications:
-    - name: Appointment Group Published
-      delay_for: 0
-    - name: Appointment Group Updated
-      delay_for: 0
-
-- category: Appointment Cancelations
-  notifications:
-    - name: Appointment Deleted For User
-      delay_for: 0
-    - name: Appointment Group Deleted
-      delay_for: 0
-
-- category: Appointment Signups
-  notifications:
-    - name: Appointment Reserved For User
-      delay_for: 0
-
-- category: Blueprint
-  notifications:
-    - name: Blueprint Content Added
-      delay_for: 0
-    - name: Blueprint Sync Complete
-      delay_for: 0
-
-- category: Calendar
-  notifications:
-    - name: New Event Created
-      delay_for: 0
-    - name: Event Date Changed
-      delay_for: <%= 15*60 %>
-
 - category: Content Link Error
   notifications:
     - name: Content Link Error
-
-- category: Conversation Created
-  notifications:
-    - name: Conversation Created
-      delay_for: 0
-
-- category: Conversation Message
-  notifications:
-    - name: Conversation Message
-      delay_for: 0
 
 - category: Course Content
   notifications:
@@ -136,8 +86,6 @@
       delay_for: <%= 5*60 %>
     - name: Assignment Created
       delay_for: 0
-    - name: Checkpoints Created
-      delay_for: 0
     - name: Assignment Due Date Override Changed
       delay_for: <%= 2*60 %>
     - name: Upcoming Assignment Alert
@@ -154,12 +102,6 @@
   notifications:
     - name: Assignment Graded
       delay_for: <%= 15*60 %>
-    - name: Submission Graded
-      delay_for: <%= 60*60 %>
-    - name: Submission Grade Changed
-      delay_for: <%= 5*60 %>
-    - name: Submission Posted
-      delay_for: 0
     - name: Submissions Posted
       delay_for: 0
     - name: Quiz Regrade Finished
@@ -172,19 +114,7 @@
 
 - category: Invitation
   notifications:
-    - name: Collaboration Invitation
-      delay_for: 0
-    - name: Web Conference Invitation
-      delay_for: 0
-    - name: New Context Group Membership Invitation
-      delay_for: 0
-    - name: Rubric Assessment Submission Reminder
-      delay_for: 0
-    - name: Rubric Assessment Invitation
-      delay_for: 0
     - name: Rubric Association Created
-      delay_for: 0
-    - name: Peer Review Invitation
       delay_for: 0
 
 - category: Late Grading
@@ -192,15 +122,6 @@
     - name: Assignment Submitted Late
       delay_for: 0
     - name: Group Assignment Submitted Late
-      delay_for: 0
-
-- category: Membership Update
-  notifications:
-    - name: New Context Group Membership
-      delay_for: 0
-    - name: Group Membership Accepted
-      delay_for: 0
-    - name: Group Membership Rejected
       delay_for: 0
 
 - category: Migration
@@ -222,20 +143,9 @@
       delay_for: 0
     - name: New Course
       delay_for: 0
-    - name: Report Generated
-      delay_for: 0
-    - name: Report Generation Failed
-      delay_for: 0
     - name: New User
       delay_for: 0
-    - name: New Student Organized Group
-      delay_for: 0
     - name: Enrollment Accepted
-      delay_for: 0
-
-- category: Recording Ready
-  notifications:
-    - name: Web Conference Recording Ready
       delay_for: 0
 
 - category: Registration
@@ -275,25 +185,7 @@
     - name: Access Token Expiring Soon
       delay_for: 0
 
-- category: Student Appointment Signups
-  notifications:
-    - name: Appointment Canceled By User
-      delay_for: 0
-    - name: Appointment Reserved By User
-      delay_for: 0
-
 - category: Submission Comment
   notifications:
-    - name: Submission Comment
-      delay_for: 0
     - name: Submission Comment For Teacher
-      delay_for: 0
-    - name: Annotation Notification
-      delay_for: 0
-    - name: Annotation Teacher Notification
-      delay_for: 0
-
-- category: Summaries
-  notifications:
-    - name: Summaries
       delay_for: 0

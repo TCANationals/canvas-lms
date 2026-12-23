@@ -67,22 +67,6 @@ describe('Assignment', () => {
       })
     })
 
-    describe('dueDateRequired', () => {
-      it('returns the record dueDateRequired as a getter', () => {
-        const assignment = new Assignment({name: 'foo'})
-        assignment.set('dueDateRequired', true)
-        expect(assignment.dueDateRequired()).toBe(true)
-      })
-
-      it('sets the record dueDateRequired as a setter', () => {
-        const assignment = new Assignment({name: 'foo'})
-        assignment.set('dueDateRequired', null)
-        assignment.dueDateRequired(true)
-        expect(assignment.dueDateRequired()).toBe(true)
-        expect(assignment.get('dueDateRequired')).toBe(true)
-      })
-    })
-
     describe('name', () => {
       it('returns the record name as a getter', () => {
         const assignment = new Assignment({name: 'foo'})
@@ -105,15 +89,6 @@ describe('Assignment', () => {
         assignment.pointsPossible(12)
         expect(assignment.pointsPossible()).toBe(12)
         expect(assignment.get('points_possible')).toBe(12)
-      })
-    })
-
-    describe('secureParams', () => {
-      it('returns secure params if set', () => {
-        const secure_params = 'eyJ0eXAiOiJKV1QiLCJhb.asdf232.asdf2334'
-        const assignment = new Assignment({name: 'foo'})
-        assignment.set('secure_params', secure_params)
-        expect(assignment.secureParams()).toBe(secure_params)
       })
     })
 
@@ -301,7 +276,7 @@ describe('Assignment', () => {
       it('returns false if assignment submission type is not online', () => {
         const assignment = new Assignment({name: 'foo'})
         assignment.set({
-          submission_types: ['external_tool', 'on_paper'],
+          submission_types: ['on_paper'],
         })
         expect(assignment.expectsSubmission()).toBe(false)
       })
@@ -331,7 +306,7 @@ describe('Assignment', () => {
       it('returns false if a submission is not expected', () => {
         const assignment = new Assignment({name: 'foo'})
         assignment.set({
-          submission_types: ['external_tool', 'on_paper', 'attendance'],
+          submission_types: ['none'],
         })
         expect(assignment.allowedToSubmit()).toBe(false)
       })

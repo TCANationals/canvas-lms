@@ -1450,10 +1450,6 @@ ru:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Идентификаторы условия регистрации"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Модерирование ePortfolio"
-      page_title: "Модерирование ePortfolio"
-      title: "Модерирование ePortfolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1860,7 +1856,6 @@ ru:
         enable_alerts: Оповещения
         enable_content_a11y_checker: "Программа проверки доступности контента"
         enable_course_catalog: "Отображает список курсов с возможностью поиска данной корневой учетной записи с включенным флагом \"Включить данный курс в индекс общедоступного курса\"."
-        enable_eportfolios: ePortfolio
         enable_fullstory: "Позволяет выполнять отслеживание с помощью FullStory"
         enable_google_analytics: "Позволяет выполнять отслеживание с помощью Google Analytics"
         enable_inbox_auto_response: "Включить автоответчик Inbox"
@@ -2710,7 +2705,6 @@ ru:
   add_recipient_s_by_42f57d3a: "Добавить получателя(-ей) по"
   add_remove_in_courses_d65aaee3: "добавить / удалить в курсах"
   add_remove_in_courses_fa1c9081: "Добавить / удалить в курсах"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Добавить, удалить или изменить порядок разделов для этого портфолио"
   add_requirement_357585bc: "Добавить требование"
   add_review_2fb1590c: "Добавить отзыв"
   add_role_3dc4d273: "Добавить роль"
@@ -2895,8 +2889,6 @@ ru:
   administration_nickname_f45ea9a3: "Псевдоним администратора:"
   administrative_links_816228e2: "Административные ссылки"
   administrator_f325c186: Администратор
-  administrators_and_author_only_flagged_as_possible_42345cba: "Только администраторы и автор (помечено как «возможный спам»)"
-  administrators_and_author_only_marked_as_spam_184becce: "Только администраторы и автор (помечено как «спам»)"
   admins_3e1dce15: Админы
   admins_add_remove_26811ce5: "Админы - добавить / удалить"
   advanced_36b35b8: Продвинутый
@@ -4027,7 +4019,6 @@ ru:
       Позволяет пользователю просматривать обсуждения курса.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Позволяет пользователю отобразить ссылку «Обсуждения» в навигации по курсу."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Позволяет пользователю отобразить ссылку «Обсуждения» в навигации по курсу. Позволяет пользователю просматривать обсуждения курса."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Позволяет пользователю просматривать страницу модерирования ePortfolio и управлять спам-контентом ePortfolio."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Позволяет пользователю просматривать ссылку на журнал факультета в разделе «Глобальная навигация»."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Позволяет пользователю просматривать главные страницы группы всех групп студентов. Позволяет студентам получать доступ к другим студенческим группам в наборе групп по прямой ссылке."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -4065,12 +4056,9 @@ ru:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Позволяет пользователям получать доступ, взаимодействовать и использовать функцию Ask Your Data в Intelligent Insights."
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Позволяет пользователям получить доступ к функции Ask Your Data в Intelligent Insights."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Позволяет пользователям добавлять понятное описание к результатам для студентов и родителей в Журнале успеваемости учащихся."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Позволяет пользователям добавлять временную регистрацию с указанием даты начала, даты окончания и роли"
   allows_users_to_add_conferences_from_the_calendar_f36c5008: "Разрешает пользователям добавлять конференции из календаря"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Разрешает пользователям добавлять инструменты LTI с типом размещения conference_selection"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Позволяет пользователям архивировать результаты и группы результатов, которые больше не используются."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Позволяет пользователям удалять временную регистрацию"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Позволяет пользователям редактировать существующую регистрацию"
   allows_users_to_edit_conferences_2d3c960c: "Позволяет пользователям редактировать конференции."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Позволяет пользователям активировать опцию «Запуск SpeedGrader с фильтрацией по группам студентов» для курсов на странице настройки курсов. В случае активации и выбора группы студентов в Новом журнале оценок SpeedGrader будет загружать только студентов в выбранную группу."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Позволяет пользователям включать непрерывную транскрипцию для мультимедийных материалов Canvas и запрашивать субтитры для мультимедийных материалов, добавленных в контент RCE."
@@ -5046,13 +5034,6 @@ ru:
   assign_module_to_individuals_or_sections_bd638c03: "Назначить модуль отдельным лицам или разделам."
   assign_reviews_3fb2932a: "Назначить рассмотрение"
   assign_reviews_on_date_7e48ec50: "Назначить рассмотрение на дату"
-  assign_temporary_enrollments_bdaaa58a: "Назначить временные регистрации"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Назначить временные регистрации %{recipient}"
-    other: "Назначить временные регистрации пользователям %{count}"
-    zero: "Назначить временные регистрации %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "Назначить временные регистрации %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Назначить временные регистрации %{recipient}"
   assign_this_assignment_ac3ca379: "Назначить это задание"
   assign_this_module_a4685e57: "Назначить этот модуль"
   assign_this_quiz_e7d789f: "Присвоить этот тест"
@@ -6700,13 +6681,10 @@ ru:
   bolivia_567898d8: Боливия
   bolivia_591_9b8a7a5c: "Боливия (+591)"
   bookmark_bank_46d729be: "Закладка %{bank}"
-  bookmark_id_4dbb3ed3: "ID закладки"
   bookmark_service: 
     default_title: "Без названия"
   bookmark_this_question_bank_dc414a82: "Добавить этот банк вопросов в закладки"
   bookmarking_for_enrollments_index_api_840be156: "Установка закладок для зачислений API указателя"
-  bookmarks_5b5b81c9: Закладки
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Закладки, сохраненные по предмету в Canvas."
   boone_assignment_submission_87d53fc0: "Отправки заданий Boone"
   border_5b08b06d: Граница
   bosnian_6603d3e6: Боснийский
@@ -7562,7 +7540,6 @@ ru:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "Отмена этой попытки приведет к окончательному удалению всей работы, выполненной в этой попытке. Продолжить и удалить вашу работу?"
   cancelled_move_of_item_6fc9a757: "Отмененное перемещение %{item}"
   cannot_access_group_in_concluded_course_90a8db52: "Невозможно получить доступ к группе в завершенном курсе"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Невозможно добавить временное зачисление в завершенный курс"
   cannot_add_role_name_name_already_in_use_a523639c: "Невозможно добавить название роли %{name}: уже используется"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Не удается добавить раздел к не относящемуся к разделу обсуждению"
   cannot_autograde_at_this_time_a146ad9d: "Автоматическая оценка в настоящее время невозможна"
@@ -7595,7 +7572,6 @@ ru:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Невозможно изменить новую дату истечения срока выполнения на дату в закрытом периоде оценки успеваемости"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Невозможно изменить дату истечения срока выполнения на дату в закрытом периоде оценки успеваемости"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Невозможно изменить дату истечения срока выполнения, наступающую в закрытом периоде оценки успеваемости"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Невозможно создать временное зачисление с неактивной ролью"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "не удается создать группу должностей для курса Canvas Career"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "не удается создать группу должностей для выведенного курса"
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "не удается создать группу должностей для курса из периода"
@@ -8594,7 +8570,6 @@ ru:
   collapse_threads_ef7ca000: "Свернуть пути"
   collapse_tutorial_tray_66ee7dc1: "Свернуть лоток справки"
   collapsed_510aa02a: "Все свернуто"
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Сбор ресурсов ePortfolio. Если в ePortfolio много файлов, это может занять некоторое время."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Сбор данных об эффективных улучшениях посредством Canvas"
   colombia_57_c6c75620: "Колумбия (+57)"
   colombia_919c87f9: Колумбия
@@ -9066,7 +9041,6 @@ ru:
   configure_tool_app_3b1bb50b: "Сконфигурировать приложение %{tool}?"
   configure_toolname_app_651371be: "Настроить приложение %{toolName}"
   confirm_6556b3a6: Подтвердить
-  confirm_as_spam_2f8b7105: "Подтвердить как «спам»"
   confirm_changes_fe60b7ff: "Подтвердить изменения"
   confirm_communication_channel_81c48d08: "Подтвердите канал коммуникации"
   confirm_contact_method_29d6fe4b: "Подтвердите метод контакта"
@@ -10795,20 +10769,11 @@ ru:
   count_unsynced_changes_1fc147e5: "%{count} Несинхронизированные изменения"
   count_unsynched_changes_3a1249ba: "%{count} Несинхрониз. изменения"
   count_users_374d6e47: "(%{count} пользователей/пользователя)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "Один пользователь готов к назначению временных зачислений."
-    other: "%{count} пользователей(-я) готовы к назначению временных зачислений"
-    zero: "Ни один пользователь не готов, выберите пользователя из дубликатов ниже."
   count_users_available_e7f67e76: 
     few: "%{count} пользователя(-ей) доступны"
     many: "%{count} пользователя(-ей) доступны"
     one: "1 пользователь доступен"
     other: "%{count} пользователя(-ей) доступны"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    few: "Пользователи %{count} получат временные регистрации от %{user}"
-    many: "Пользователи %{count} получат временные регистрации от %{user}"
-    one: "%{enroll} получит временные регистрации от %{user}"
-    other: "Пользователи %{count} получат временные регистрации от %{user}"
   count_weeks_11fbd2dc: 
     few: "%{count} недели (недель)"
     many: "%{count} недели (недель)"
@@ -12026,16 +11991,12 @@ ru:
   create_a_parent_account_d2234b14: "Создать родительскую учетную запись"
   create_a_student_account_1d21a00: "Создать учетную запись учащегося"
   create_a_teacher_account_212622b9: "Создать учетную запись преподавателя"
-  create_a_temporary_enrollment_167f05f1: "Создать временную регистрацию"
-  create_a_temporary_enrollment_43de562a: "Создать временную регистрацию"
-  create_a_temporary_enrollment_for_name_2c9828f7: "Создать временную регистрацию для %{name}"
   create_account_263ec6: "Создать учетную запись"
   create_ai_experience_940a7936: "Создать опыт использования ИИ"
   create_ai_rubric_93a23236: "Создать рубрику ИИ"
   create_allocation_rules_for_peer_reviews_821e718c: "Создать правила распределения для рецензий коллег"
   create_an_account_b6439234: "создать учетную запись"
   create_an_ba36d171: Создать
-  create_an_eportfolio_1841e34a: "Создать ePortfolio"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Создайте онлайновые контрольные работы и опросы как с оценкой, так и без оценки и осуществляйте их администрирование"
   create_and_edit_line_items_cacad0fa: "Создать и редактировать элементы строки"
   create_and_edit_scores_4177662c: "Создать и редактировать оценки"
@@ -12147,10 +12108,6 @@ ru:
   create_subject_86de5618: "Создать тему"
   create_tag_b0b3d96f: "Создать тег"
   create_teacher_account_a7ea06e7: "Создать учетную запись преподавателя"
-  create_temporary_enrollment_3d4eaa33: "Создать временную регистрацию"
-  create_temporary_enrollment_68eff9e8: "Создать временную регистрацию"
-  create_temporary_enrollment_based_on_name_5291381e: "Создать временную регистрацию на основании %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Создать сопряжение временных регистраций для %{name}"
   create_theme_based_on_40651ed3: "Создать тему на основе"
   create_theme_based_on_name_7b1bd318: "Создать тему на основе %{name}"
   create_update_delete_ab4ba2f4: "создать / обновить / удалить"
@@ -12191,7 +12148,6 @@ ru:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Создание группы еще не обработано в новом потоке заданий. Перейти на старую страницу заданий?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Создание Экспорта отправленных заданий позволит вам скачать архивный файл всех ваших выполенных и отправленных заданий со всех ваших нынешних и прошлых курсов. Файл может быть большим, поэтому скачивание может занять некоторое время. Вы можете покинуть страницу и вернуться позже."
   creating_conference_95b59116: "Создание конференции"
-  creating_eportfolio_1df183f3: "Создание ePortfolio"
   creating_folder_fcac662b: "Создание папки"
   creating_group_17bd69ce: "Создание группы"
   creating_key_8a026e61: "Создание ключа"
@@ -12247,7 +12203,6 @@ ru:
     copy_course: "Копировать курс"
     developer_keys: "Ключи разработчиков"
     discussions: Обсуждения
-    eportfolio_welcome: "Вас приветствует ePortfolio"
     error_reports: "Отчеты об ошибках"
     files: Файлы
     grades: Оценки
@@ -12996,7 +12951,6 @@ ru:
       Удаление выбранного файла обычно выполняется только в том случае, если слушатель размещает неподходящий или конфиденциальный материал.
       
       Данное действие является необратимым. Вы действительно хотите удалить %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Удаление пользователя приведет к удалению всех его ePortfolio. В качестве альтернативы ePortfolio можно индивидуально отметить как «спам» или «безопасное» для изменения режима доступа к ним для просмотра."
   deleting_allocations_4a3b4f82: "Удаление размещений"
   deleting_app_9b50f706: "Удаление приложения"
   deleting_assignment_22d5851d: "удаление задания"
@@ -13913,7 +13867,6 @@ ru:
   displayname_loading_in_progress_2be325fd: "Выполняется загрузка %{displayName}"
   displayname_loading_pending_3aa2723e: "%{displayName} ожидает загрузки"
   displayname_loading_success_8177d735: "Загрузка %{displayName} успешно выполнена"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Отображает кнопку для запуска обучающего агентского приложения в отдельной вкладке."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Отображает ссылку на опрос для Перевода дискуссии и Информации о дискуссии"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Отображает конфетти для учителей, которые запустили средство проверки подлинности ссылок на
@@ -14992,7 +14945,6 @@ ru:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: "Улучшает читаемость текста для пользователей с дислексией"
   enroll_in_a_course_301c4edd: "Включить в курс"
   enroll_in_subject_9c1f1c18: "Зачислить на предмет"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} получит временные регистрации от %{user}"
   enrolled_a6a517cd: Зачислен
   enrolled_as_272da3b9: "Зарегистрирован как"
   enrolled_as_enrollment_type_a008e44a: "Зачислен как: %{enrollment_type}"
@@ -15203,23 +15155,17 @@ ru:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Введите разделы или темы, на которых вы хотите сосредоточить внимание в резюме"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Введите дату, к которой вы хотели бы перейти."
   enter_the_description_91ececc1: "Введите описание"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Введите адрес электронной почты пользователя, которого вы хотите временно зарегистрировать."
   enter_the_email_addresses_of_the_users_you_would_l_17cef6a0: "Введите через запятую адреса электронной почты пользователей, которых вы хотите добавить"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Введите адреса электронной почты пользователей, которых вы хотите временно зарегистрировать."
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Введите адреса электронной почты пользователей, которых вы хотите добавить, разделив их запятыми или разрывами строки"
   enter_the_grade_41d5c97d: "Введите оценку"
   enter_the_high_water_mark_value_optional_2308ae75: "Введите значение высокого водяного знака (опционально)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Введите идентификатор ограничения скорости (например, UTID, ID клиента)."
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Введите идентификатор для входа в систему пользователя, которого вы хотите временно зарегистрировать."
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Введите имена пользователей, которых вы хотите добавить, разделив их запятыми или разрывами строки"
   enter_the_login_ids_of_the_users_you_would_like_to_d39fb0f7: "Введите через запятую имена пользователей, которых вы хотите добавить"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Введите идентификаторы для входа в систему пользователей, которых вы хотите временно зарегистрировать."
   enter_the_name_c86bd140: "Введите имя"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Введите значение скорости вытекания (опционально)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Введите идентификатор SIS пользователя, которого вы хотите временно зарегистрировать."
   enter_the_sis_ids_of_the_users_you_would_like_to_a_1bdce982: "Введите через запятую идентификаторы SIS пользователей, которых вы хотите добавить"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Введите идентификаторы SIS пользователей, которых вы хотите добавить, разделив их запятыми или разрывами строки"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Введите идентификаторы SIS пользователей, которых вы хотите временно зарегистрировать."
   enter_the_title_for_your_ai_experience_36d96509: "Введите название для своего опыта использования ИИ"
   enter_url_e8bb8a33: "Введите URL"
   enter_user_id_e36217a2: "Введите идентификатор пользователя"
@@ -15241,295 +15187,6 @@ ru:
   environment_68aed6d3: Среда
   environment_confirmation_2f5e2438: "Подтверждение среды"
   environment_confirmation_for_featureoption_839839c6: "Подтверждение среды для %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Редактирование завершено"
-      manage_sections: "Управление разделами"
-    confirm_delete_message: "Действительно хотите удалить это сообщение?"
-    confirm_delete_page: "Удалить эту страницу и все ее содержание?"
-    confirm_delete_section: "Удалить этот раздел и все его страницы?"
-    default_description: "Это моя отправка %{assignment} для %{course}."
-    eportfolio_settings: "Настройки ePortfolio"
-    errors: 
-      compiling: "При компиляции eportfolio произошла ошибка.  Повторите попытку через некоторое время."
-      missing_file: "Выберите файл"
-      name_required: "Необходимо указать имя"
-      name_too_long: "Слишком длинное имя"
-      section_name_invalid: "Недопустимое название раздела"
-      section_name_too_long: "Слишком длинное название раздела"
-      upload_failed: "Ошибка загрузки."
-    first_category: "Домашняя страница"
-    first_entry: 
-      content: "Ничего не введено"
-      title: Приветствие
-    links: 
-      manage_pages: "Щелкните для редактирования, перетащите для изменения порядка"
-    titles: 
-      add_submission: "Добавить страницу для отправки"
-      download_eportfolio: "Загрузка ePortfolio"
-      section_list: "Перетащите для упорядочивания, щелкните для редактирования"
-  eportfolio_3c009f9c: Eportfolio
-  eportfolio_categories: 
-    default_name: "Новая страница"
-    errors: 
-      missing_page: "Невозможно найти эту страницу"
-  eportfolio_category: 
-    default_section: "Название раздела"
-  eportfolio_deprecation_notice_be0d441e: "Уведомление об отмене ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Не найдено"
-    notices: 
-      missing_page: "Невозможно найти эту страницу"
-  eportfolio_entry: 
-    atom_author: "Запись ePortfolio"
-    click_through: "Щелкните, чтобы просмотреть содержимое страницы"
-    default_content: "Содержание пока что не добавлено"
-    default_name: "Название страницы"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Модерирование ePortfolio"
-  eportfolio_moderation_feb0ffd3: "Модерирование ePortfolio"
-  eportfolio_moderation_legacy_8aba311: "Модерирование ePortfolio (предыдущая версия)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Отчет Eportfolio"
-  eportfolio_settings_75ba1f9a: "Параметры ePortfolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Загрузка изображения/файла"
-        html: "HTML/встроенное содержимое"
-        rich_text: "Форматированный текст"
-        submission: "Отправка курса"
-    crumb: ePortfolio
-    edit_link_text: "%{edit_icon} Редактировать эту страницу"
-    eportfolio: 
-      entry_count: 
-        few: "*%{count}* страниц(ы)"
-        many: "*%{count}* страниц(ы)"
-        one: "*1* страница"
-        other: "*%{count}* страниц(ы)"
-      updated_at: "последнее обновление %{updated_at}"
-    help_link_text: "%{help_icon} Как...?"
-    manage_pages_link_text: "Организация/управление страницами"
-    manage_sections_link_text: "Организация разделов"
-    notices: 
-      created: "ePortfolio успешно создано"
-      deleted: "ePortfolio успешно удалено"
-      updated: "ePortfolio успешно обновлено"
-      zipping: "Выполняется архивация файла..."
-    page_list: 
-      buttons: 
-        done_editing: "Редактирование завершено"
-      default_page_name: "Название страницы"
-      edit_instructions: "Щелкните название страницы, чтобы изменить его, или щелкните и перетащите для изменения порядка."
-      headers: 
-        page_list: "Страницы для этого раздела"
-      links: 
-        add_page: "Добавить другую страницу"
-      titles: 
-        delete_page: "Удалить эту страницу"
-        manage_pages: "Добавить, удалить или изменить порядок страниц для этого раздела"
-        rename_page: "Переименовать страницу"
-    page_section: 
-      links: 
-        download_attachment: "Щелкните здесь для загрузки *%{attachment}*"
-      rich_text: 
-        default_content: "Ничего не введено"
-      section_types: 
-        attachment: "Загрузка изображения/файла"
-        html: "HTML/встроенное содержимое"
-        rich_text: "Форматированный текст"
-        submission: "Отправка курса"
-      titles: 
-        delete_section: "Удалить этот раздел"
-        move_section: "Перетащите для изменения порядка разделов"
-    page_section_static: 
-      headers: 
-        submission: "Отправка студента для %{assignment}, создана %{created_date}"
-      links: 
-        download_attachment: "Щелкните здесь для загрузки *%{attachment}*"
-        submission_url: "Просмотреть URL-адрес, отправленный для этого задания"
-      not_rendered: "Здесь должна быть отправка, но она не может быть найдена, или тип подписки для экспортирования не поддерживается."
-      rich_text: 
-        default_content: "Ничего не введено"
-    private_portfolio: 
-      content: "Это ePortfolio не является общедоступным. Если вам известен владелец portfolio, вы можете обратиться к нему для получения доступа к portfolio. В противном случае вам не повезло."
-    section_list: 
-      buttons: 
-        done_editing: "Редактирование завершено"
-      default_section_name: "Название раздела"
-      links: 
-        add_section: "Добавить раздел"
-        settings: "Настройки ePortfolio"
-      titles: 
-        manage_sections: "Добавить, удалить или изменить порядок разделов для этого portfolio"
-        rename_section: "Переименовать этот раздел"
-    show: 
-      add_submission: "Для создания новой страницы для этой отправки выберите раздел и введите название для новой страницы."
-      attachment_count: 
-        few: " %{count} вложений"
-        many: " %{count} вложений"
-        one: "1 вложение"
-        other: " %{count} вложений"
-      buttons: 
-        add_comment: "Добавить комментарий"
-        add_page: "Добавить страницу"
-        delete: "Удалить ePortfolio"
-        keep_editing: "Продолжить редактирование"
-        preview: "Предварительный просмотр"
-        save_page: "Сохранить страницу"
-        select_submission: "Выберите отправку"
-        update_eportfolio: "Обновить ePortfolio"
-        upload_file: "Выберите/загрузите файл"
-      current_pages: "Текущие страницы"
-      delete_confirm: 
-        few: "У вас %{count} страницы в данном ePortfolio. Вы уверены, что хотите удалить ePortfolio полностью?"
-        many: "У вас %{count} страниц в данном ePortfolio. Вы уверены, что хотите удалить ePortfolio полностью?"
-        one: "У вас  есть 1 страница в данном ePortfolio. Вы уверены, что хотите удалить ePortfolio полностью?"
-        other: "У вас %{count} страниц в данном ePortfolio. Вы уверены, что хотите удалить ePortfolio полностью?"
-      headers: 
-        add_content: "Добавить содержание"
-        export_progress: "Сбор ресурсов ePortfolio. Если в ePortfolio много файлов, это может занять некоторое время."
-        private_eportfolio: "ePortfolio является частным"
-        public_eportfolio: "ePortfolio является общедоступным"
-        recent_submissions: "Последние отправки"
-        welcome: "Вас приветствует ePortfolio"
-      headings: 
-        page_comments: "Комментарии страницы"
-      labels: 
-        add_comment: "Добавить новый комментарий"
-        allow_comments: "Разрешить комментарии на этой странице"
-        choose_submission: "Выберите отправку задания, чтобы вставить на этой станице"
-        eportfolio_name: "Название ePortfolio"
-        file_select: "Выберите файл для включения в этой страницы"
-        file_upload: "Или загрузите новый файл"
-        html_content: "Скопируйте и вставьте код HTML в поле ниже"
-        loading_submission: "Загрузка отправки"
-        make_public: "Сделать общедоступной"
-        page_name: "Название страницы"
-        section: Раздел
-        show_comments: "Сделать комментарии общедоступными"
-        uploading_file: Загрузка
-      links: 
-        back: "Вернуться к панели Portfolio"
-        choose_submission: "Отправка курса"
-        delete: "Удалить это ePortfolio"
-        download_eportfolio: "Загрузить содержимое этого ePortfolio как ZIP-файл"
-        download_file: "Щелкните здесь для загрузки %{filename}"
-        file_uload: "Загрузка изображения/файла"
-        html_content: "HTML/встроенное содержимое"
-        portfolio: "Перейти к действительному ePortfolio"
-        rich_content: "Форматированный текст"
-        share: "Скопируйте и поделитесь этой ссылкой, чтобы открыть для других доступ к своему личному ePortfolio:"
-        view_original: "Просмотреть исходный файл"
-        wizard: "Мастер по началу работы"
-      login_required: "Для добавления комментариев на этой странице необходимо *войти в систему*."
-      new_section: "Новый раздел"
-      no_comments: "Комментарии отсутствуют"
-      no_files: "Нет загруженных файлов"
-      no_submissions: "Отправки не найдены"
-      private_comments: "Сейчас только вы можете просматривать комментарии на этой странице. Вы можете сделать комментарии общедоступными, *изменив настройки для этой страницы*."
-      private_eportfolio: "Это означает, что люди не смогут найти его или даже просмотреть без разрешения. Вы можете видеть его, потому что это ваше портфолио, но чтобы его видели другие пользователи, необходимо скопировать и предоставить следующую специальную ссылку, чтобы они получили доступ к вашему портфолио:"
-      public_eportfolio: "Это означает, что ваше portfolio могут просматривать все пользователи, которым известен его адрес. Можно сделать portfolio частным, *изменив настройки portfolio*."
-      recent_submissions: "Щелкните отправку, чтобы добавить его на новую страницу в ePortfolio."
-      titles: 
-        already_used: "Эта отправка уже включена в portfolio"
-        feed: "Канал Atom Eportfolio"
-        view_submission: "Просмотреть отправку"
-      welcome: "При первом использовании можно открыть мастер и узнать, с чего лучше начать работу. Можно быстро добавить последние отправки или же приступить к работе с portfolio."
-      write_only_comments: "Комментарии для этой страницы являются частными. Можно добавлять комментарии, но только владелец portfolio может просматривать их."
-    show_me: показать
-    static_page: 
-      created_with_canvas: "Создано с помощью Canvas"
-      headers: 
-        page_comments: "Комментарии страницы"
-      links: 
-        skip_navigation: "Пропустить навигацию"
-      logo: логотип
-    title: "%{portfolio_name} Канал"
-    titles: 
-      feed: "Канал Atom Eportfolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Создать ePortfolio"
-      defaults: 
-        eportfolio_name: "Мое Portfolio"
-      headers: 
-        add_eportfolio: "Создать ePortfolio"
-        eportfolios: ePortfolio
-        my_eportfolios: "Мои ePortfolio"
-        what: "Что такое ePortfolio?"
-      labels: 
-        eportfolio_name: "Название ePortfolio"
-        make_public: "Сделать общедоступным"
-      links: 
-        create: "Создать ePortfolio"
-      page_title: "Мои ePortfolio"
-      what: 
-        details: |-
-            ePortfolio — это место, где вы можете отображать и обсуждать значимые
-            задания и опыт, полученные в ходе вашего
-            обучения. Вы можете использовать ePortfolio для следующего: 
-            
-            * Отображение работ, которыми вы так гордитесь, что хотите показать их не только преподавателю, но и всем остальным
-            * Обсуждение ваших идей и усилий, затраченных на выполнение заданий
-            * Обзор всего, чему вы научились в курсе
-            * Показ ваших работ друзьям, потенциальным работодателям и т.д.
-            
-            ePortfolios могут быть общедоступными, которые могут видеть все пользователи, или частными, которые видны
-            только вам. Эту настройку можно изменить в любое время.
-            
-            Готовы к началу работы?
-        details1: |-
-            ePortfolio — это место, где можно отображать и обсуждать важные
-            задания и опыт, полученный в ходе обучения. ePortfolio можно
-            использовать для следующего: 
-            
-            * Отображение работ, которыми вы так гордитесь, что хотите показать их не только преподавателю, но и всем остальным
-            * Обсуждение ваших идей и усилий, затраченных на выполнение заданий
-            * Обзор всего, чему вы научились в курсе
-            * Показ ваших работ друзьям, потенциальным работодателям и т.д.
-            
-            ePortfolio могут быть общедоступными, которые могут видеть все пользователи, или частными, которые видны
-            только вам. Эту настройку можно изменить в любое время.
-            
-            Готовы к началу работы? Нажмите на кнопку.
-    wizard_box: 
-      finish: 
-        body: "Готовы к началу работы? Можно всегда вернуться к этому мастеру с любой страницы, щелкнув ссылку \"%{help_link_text}\", которая там будет."
-      headers: 
-        finish: "Выполним это"
-        getting_started: "Начало работы"
-        instructions: "Использование ePortfolio"
-        introduction: Введение
-        page_content: "Содержание страницы"
-        pages: "Страницы раздела"
-        sections: "Разделы Portfolio"
-        settings: "Настройки ePortfolio"
-        submissions: "Добавление отправок"
-      introduction: 
-        body: "ePortfolio — это мест для демонстрации вашей работы. Они состоят из разделов и страниц. Список разделов находится в левой части окна (%{showme1}). Каждый раздел может иметь несколько страниц, показанных в правой части окна (%{showme2})."
-      links: 
-        portfolio: "Просмотр Portfolio"
-      page_content: 
-        body1: "Содержание, которое вы видите на странице, видят все посетители. Для редактирования этого содержания щелкните ссылку \"%{edit_link_text}\" (%{showme}), и страница перейдет в режим редактирования."
-        body2: "Теперь вы можете редактировать! При необходимости можно переименовать страницу или изменить опции комментирования (%{showme1}). Можно сохранить, просмотреть или отменить изменения в любое время, нажав кнопку справа (%{showme2})."
-        body3: "Содержание разделено на подразделы, которые имеют пунктирную границу. Можно удалить или изменить содержание подраздела, используя значки %{edit_icon} и %{delete_icon} в верхнем правом углу подраздела."
-        body4: "Для добавления новых подразделов найдите и щелкните тип содержания, которое необходимо добавить в список опций в правой части страницы (%{showme})."
-      pages: 
-        body1: "Разделы содержат несколько страниц. В правой части окна вы можете увидеть список страниц для текущего раздела (%{showme1}). Чтобы упорядочить или отредактировать страницу, нажмите %{manage_pages}."
-        body2: "Вы можете переименовать любой раздел, нажав «Переименовать», переставить разделы, нажав «Переместить в...», или удалить разделы, нажав «Удалить» во всплывающем меню."
-      sections: 
-        body1: "Разделы перечислены в левой части окна (%{showme1}). Каждый раздел может содержать несколько страниц. Чтобы упорядочить или отредактировать раздел, нажмите %{manage_sections}."
-        body2: "Вы можете переименовать любой раздел, нажав «Переименовать», переставить разделы, нажав «Переместить в...», или удалить разделы, нажав «Удалить» во всплывающем меню."
-      settings: 
-        body: "Для изменения настроек ePortfolio щелкните ссылку \"Настройки ePortfolio\" (%{showme}). Можно переименовать portfolio, а также сделать его общедоступным или частным. Частные portfolio видны только пользователям, которым предоставлен доступ."
-      submissions: 
-        body1: "В нижней части страницы можно заметить список последних отправок классов (%{showme}). С этой страницы можно быстро добавить отправки на новые страницы portfolio. Просто щелкните отправку для добавления, и появится простое диалоговое окно."
-        body2: "Отлично! Для завершения добавления подписки необходимо выбрать разделы для добавления и указать название страницы. После нажатия \"Добавить страницу\" вы перейдете на новую страницу для редактирования деталей о ней."
-  eportfolios_f6dc4579: ePortfolio
-  eportfolios_legacy_38b70d54: "ePortfolio (предыдущая версия)"
-  eportfolios_will_be_sunset_fef453e7: "Поддержка ePortfolios будет прекращена"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Экспорт ePub"
   epub_exports_3822c3f8: "Экспорт ePub"
@@ -16326,10 +15983,6 @@ ru:
   failed_to_create_page_76bba4d7: "Не удалось создать страницу"
   failed_to_create_rate_limit_setting_f5edf2ec: "Не удалось создать настройку ограничения скорости"
   failed_to_create_section_94e3dc58: "Не удалось создать раздел"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Не удалось создать временную пару регистрации"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Не удалось создать временную пару регистрации из-за неизвестной ошибки"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Не удалось создать временную регистрацию, повторите попытку позднее"
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "Не удалось создать временную регистрацию, повторите попытку."
   failed_to_create_to_do_item_please_try_again_38b4b19: "Не удалось создать задачу. Повторите попытку."
   failed_to_create_webhook_b766cf5c: "Не удалось создать вебхук."
   failed_to_create_zip_file_1a943d06: "Не удалось создать файл zip"
@@ -16360,8 +16013,6 @@ ru:
   failed_to_delete_role_label_27959de3: "Не удалось удалить роль %{label}"
   failed_to_delete_section_152a9f09: "Не удалось удалить раздел"
   failed_to_delete_selected_pages_26fa87db: "Не удалось удалить выбранные страницы"
-  failed_to_delete_temporary_enrollment_a448a32a: "Не удалось удалить временную регистрацию"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Не удалось удалить временную регистрацию из-за неизвестной ошибки"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "Не удалось удалить выбранный элемент. Попробуйте еще раз."
   failed_to_delete_to_do_64edff49: "Не удалось выполнить удаление"
   failed_to_download_jwks_from_url_7401e843: "Не удалось скачать JWKS из %{url}"
@@ -16386,14 +16037,11 @@ ru:
   failed_to_fetch_matching_products_2c135237: "Не удалось найти подходящие продукты"
   failed_to_fetch_migration_issues_data_a896da98: "Не удалось получить данные о проблемах миграции."
   failed_to_fetch_quizzes_6a469b90: "Не удалось получить тесты"
-  failed_to_fetch_temporary_enrollment_data_9422003: "Не удалось получить данные о временной регистрации"
   failed_to_gather_and_compress_files_7fab00aa: "Не удалось собрать и сжать файлы."
   failed_to_generate_alt_text_a7d0e8ef: "Не удалось сгенерировать текст."
   failed_to_generate_criteria_2cc9e8a7: "Не удалось сгенерировать критерии"
   failed_to_get_image_4129d48c: "Не удалось получить изображение"
   failed_to_get_new_activity_17e7ec7c: "Не удалось получить новую активность"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Не удалось получить временные регистрации для провайдера"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Не удалось получить временные регистрации для получателя"
   failed_to_ignore_assignment_46565fa3: "Не удалось игнорировать задание"
   failed_to_import_media_objects_4c1fcb4f: "Не удалось импортировать мультимедийные объекты"
   failed_to_import_some_lti_resource_links_ab124c3f: "Не удалось импортировать некоторые ссылки на ресурсы LTI"
@@ -16435,8 +16083,6 @@ ru:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Не удалось загрузить информацию CSP, попробуйте обновить страницу."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Не удалось загрузить конфигурацию страницы обнаружения. Закройте и повторите попытку."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Не удалось загрузить приложения для обработки документов: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Не удалось загрузить страницы ePortfolio"
-  failed_to_load_eportfolio_sections_45b98e4: "Не удалось загрузить разделы ePortfolio"
   failed_to_load_events_in_important_dates_2195b227: "Не удалось загрузить события в важные даты."
   failed_to_load_external_feeds_7ac8411d: "Не удалось загрузить внешние источники"
   failed_to_load_folder_data_6008cdcc: "Не удалось загрузить данные папки."
@@ -16510,8 +16156,6 @@ ru:
   failed_to_retrieve_folder_information_7eebdc0c: "Не удалось получить информацию о папке"
   failed_to_retrieve_history_67e65267: "Не удалось получить историю"
   failed_to_retrieve_page_list_a425e67e: "Не удалось получить список страниц."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Не удалось получить временную пару регистрации из-за неизвестной ошибки"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Не удалось получить временную пару регистрации"
   failed_to_revert_account_please_try_again_6ef1f42c: "Не удалось вернуть учетную запись. Попробуйте еще раз."
   failed_to_revert_sub_account_please_try_again_5451d2ef: "Не удалось вернуть субучетную запись. Попробуйте еще раз."
   failed_to_save_ai_experience_error_ae7e1de2: "Не удалось сохранить AI Experience: %{error}"
@@ -16568,7 +16212,6 @@ ru:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Не удалось обновить настройки политики отсутствующих отправок."
   failed_to_update_page_23766e21: "Не удалось обновить страницу"
   failed_to_update_permission_33c493f: "Не удалось обновить разрешение"
-  failed_to_update_portfolio_be886af7: "Не удалось обновить портфолио"
   failed_to_update_publication_date_83c5b171: "Не удалось обновить дату публикации"
   failed_to_update_rate_limit_setting_84699fff: "Не удалось обновить настройку ограничения скорости"
   failed_to_update_remediation_status_4f55598f: "Не удалось обновить статус исправления"
@@ -16988,9 +16631,6 @@ ru:
       bookmark_search: "Сделать закладку для поиска: %{service_name}"
   find_8d605019: Найти
   find_a_course_94301b4d: "Найти курс"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Найти получателя Временных Регистраций"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "Найти получателя временных регистраций из %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "Найти получателя временных зачислений из %{name}"
   find_an_existing_grading_scheme_d836ea: "Найти существующую схему оценок"
   find_an_outcome_919328e6: "Найти результат"
   find_and_replace_rce_plugin_23b67e6c: "Плагин поиска и замены RCE"
@@ -17015,8 +16655,6 @@ ru:
       find_outcome: "Поиск результата"
   find_outcome_746cc57e: "Найти результат"
   find_questions_4930b38f: "Поиск вопросов"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "Найти получателя(-ей) временных регистраций от %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Найти получателя(-ей) временных регистраций"
   find_role_7a6fb821: "Найти роль"
   find_rubric_98ba2ce: "Поиск рубрики"
   find_training_resources_and_more_help_f148612c: "Найти учебные средства и дополнительную помощь"
@@ -17066,9 +16704,7 @@ ru:
       , при декодировании параметров SAML-запроса прокси-потоком. Без этого исправления знаки плюса
       в данных, закодированных в base64, интерпретируются как пробелы, что приводит к ошибкам SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Фиксирует отсутствующее средство применения политики для вставки записей в Историю журнала оценок для каждой отправки, отмеченной как отсутствующая."
-  flagged_as_possible_spam_ebbc4683: "Помечено как «возможный спам»"
   flags_ce30e8e3: Флаги
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Отмечает новый контент ePortfolio, содержащий ключевые слова, как возможный спам, и позволяет администраторам подтверждать отмеченные ePortfolio или отмечать их как безопасные."
   flags_tab_updates_c4c209f1: "Обновления вкладки фагов"
   flash_6afbf65a: Flash
   flash_ab3ad95e: flash
@@ -21516,7 +21152,6 @@ ru:
   learner_passport_prototype_1c3446b3: "Прототип паспорта учащегося"
   learner_passport_prototype_r2_98517178: "Прототип паспорта учащегося R2"
   learner_preview_562438f0: "Предпросмотр учащегося"
-  learning_agent_button_5b3f09c8: "Кнопка обучающего агентского приложения"
   learning_analytics_beta_view_46deb4c8: "Learning Analytics (бета-версия) - просмотр"
   learning_design_7a7cac04: "Структура учебного процесса"
   learning_design_7dd0a932: "Структура учебного процесса"
@@ -21836,7 +21471,6 @@ ru:
   list_of_observers_for_student_name_807daf97: "Список наблюдателей для %{student_name}"
   list_of_pages_9ff8fb4c: "Список страниц"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Список псевдонимов для получения отчета"
-  list_of_sections_for_eportfolio_32b7de2e: "Список разделов для %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Список студентов и наблюдателей"
   list_of_the_currently_attainable_trophies_959b2518: "Список текущих достижимых наград"
   list_structure_c06aa051: "Структура списка"
@@ -21954,8 +21588,6 @@ ru:
   loading_document_processing_apps_9baa554e: "Выполняется загрузка приложений для обработки документов..."
   loading_enrollment_form_2af5d9d3: "Загрузка формы регистрации"
   loading_enrollments_4fe0d951: "Загрузка регистраций"
-  loading_eportfolio_pages_2d306be2: "Загрузка страниц ePortfolio"
-  loading_eportfolio_sections_a273b6c0: "Загрузка разделов ePortfolio"
   loading_external_tool_d839042c: "Загрузка внешнего инструмента"
   loading_f99d93d4: "... загрузка"
   loading_feature_options_82e07ee4: "Выполняется загрузка параметров функции"
@@ -22518,8 +22150,6 @@ ru:
   manage_lti_8fcdc6ba: "Управление LTI"
   manage_module_name_dfe16816: "Управлять %{module_name}"
   manage_name_7f55f792: "Управлять %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "Управлять провайдерами %{name} временной регистрации"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "Управлять получателями %{name} временной регистрации"
   manage_options_for_name_83278ad0: "Управление опциями для %{name}"
   manage_pages_4d2adeb6: "Управление страницами"
   manage_profile_pictures_40c958ce: "Управление изображениями профиля"
@@ -22536,9 +22166,6 @@ ru:
   manage_subject_coursecontext_2328e1ff: "Управление темой: %{courseContext}"
   manage_subject_f9835769: "Управление темой"
   manage_tags_51a9d0fd: "Управление тегами"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Управление поставщиками временных регистраций для %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Управление получателями временных регистраций для %{name}"
-  manage_temporary_enrollments_4c4f21ef: "Управление временной регистрацией"
   manage_update_23de23a1: "Управлять обновлением"
   manage_update_for_toolname_f8e3b2fb: "Управлять обновлением для %{toolName}"
   manage_usage_rights_c5a8c216: "Управление правами на использование"
@@ -22580,8 +22207,6 @@ ru:
   mark_as_public_3657dec: "Пометить как общедоступный"
   mark_as_read_47ec83dd: "Отметить как прочитанное"
   mark_as_read_e7de2ce3: "Отметить как прочитанное"
-  mark_as_safe_c01fea35: "Помечено как «безопасное»"
-  mark_as_spam_9c613d87: "Пометить как «спам»"
   mark_as_unread_4a413c41: "Отметить как непрочитанное"
   mark_as_unread_4ded3977: "Отметить как непрочитанное"
   mark_done_9d81bcd9: "Отметить как выполненное"
@@ -22594,10 +22219,6 @@ ru:
   mark_title_as_incomplete_71140b5e: "Отметить %{title} как невыполненные"
   mark_title_as_read_5e567e94: "Отметить %{title} как прочитанное"
   mark_title_as_unread_6cad1599: "Отметить %{title} как непрочитанное"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Помечено как «безопасное»': администратор проверил это ePortfolio и пометил его как безопасное. Доступно для просмотра его изначальной целевой аудитории."
-  marked_as_safe_f7f953df: "Помечено как «безопасное»"
-  marked_as_spam_ab87846d: "Помечено как «спам»"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Помечено как «спам»': администратор проверил это ePortfolio и пометил его как спам. Доступно для просмотра только для автора и администраторов."
   marked_done_8f61ebb8: "отмечено как выполненное"
   marked_done_9fd646f: "Отмечено как выполненное"
   marked_incomplete_1bfc7235: "Отмечены как незавершенные"
@@ -25621,7 +25242,6 @@ ru:
   name_is_currently_status_9065c996: "*имя* в данный момент **статус**."
   name_is_locked_click_to_unlock_7aad9928: "%{name} заблокировано. Нажмите, чтобы разблокировать"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} заблокировано. Нажмите, чтобы разблокировать."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} готов к назначению временных зачислений."
   name_is_required_4341f774: "Необходимо указать имя"
   name_is_required_ba379522: "Необходимо указать имя"
   name_is_required_cec146b: "Необходимо указать имя."
@@ -25656,8 +25276,6 @@ ru:
   name_removed_1db8aca8: "%{name} удалено"
   name_reply_to_topic_65235b4a: "%{name} (Ответ по теме)"
   name_required_replies_cc3fc744: "%{name} (Требуемые ответы)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "Провайдеры %{name} временной регистрации"
-  name_s_temporary_enrollment_recipients_2af382a9: "Реципиенты %{name} временной регистрации"
   name_selected_843590e9: "%{name} выбрано"
   name_successfully_moved_to_foldername_90eec95f: "%{name} успешно перемещен в %{folderName}."
   name_template_8bfc30ec: "Шаблон %{name}"
@@ -25715,8 +25333,6 @@ ru:
   needs_grading_9143d47c: "Требует оценки"
   needs_review_39ceb97a: "Требуется обзор"
   needs_review_3e62bc4c: "Требуется проверка"
-  needs_review_flagged_as_possible_spam_233657fb: "Необходима проверка: отмечено как «возможный спам»"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Необходима проверка: отмечено как «возможный спам»': системы Instructure квалифицировали это ePortfolio как возможный спам, оно нуждается в проверке со стороны администратора. Доступно для просмотра только для автора и администраторов."
   negative_points_fda45730: "Отрицательные баллы"
   nepali_911f1072: Непальский
   netherlands_14ca4f6d: Нидерланды
@@ -26222,7 +25838,6 @@ ru:
   no_teacher_interaction_de8d91bc: "Нет взаимодействия учителя"
   no_template_accounts_in_this_region_5e84955d: "Нет шаблонных учетных записей для этого региона"
   no_template_selected_f59e797: "Шаблон не выбран"
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "Нет временной регистрации, нажмите для ее создания"
   no_terms_eab5ee7b: "Нет сроков"
   no_text_8ecc1274: "Нет текста"
   no_time_limit_for_long_running_conferences_d49fdfad: "Нет ограничения времени (для длительных конференций)"
@@ -27080,8 +26695,6 @@ ru:
   only_csv_files_are_supported_e1ad5270: "Поддерживаются только файлы CSV."
   only_graders_can_like_fe2a2f09: "Только оценивающие могут ставить лайки"
   only_impact_if_enrollments_selected_676f3bf8: "(имеет значение только в том случае, если выбраны зачисления)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Показывать только ePortfolio пользователей без регистрации"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Показывать только удаленные ePortfolios"
   only_most_recent_grading_period_shown_f1ad6458: "*Показан только самый последний академический период."
   only_needed_if_enrollments_selected_ee620ce3: "Требуется только в том случае, если выбраны зачисления"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "только ObserverEnrollments может иметь associated_user_id"
@@ -27102,7 +26715,6 @@ ru:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Только «tid+oid», «sub» или «oid» поддерживаются для участника «microsoft»"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Только артефакты без оценок, срок которых истек"
   only_us_mobile_numbers_are_supported_7ce4295d: "Поддерживаются только мобильные номера США."
-  only_users_with_no_enrollments_c636e6f9: "Только пользователи без регистрации"
   ontime_on_time_late_late_missing_missing_145e9e5d: "%{onTime} вовремя, %{late} с опозданием, %{missing} отсутствует"
   oops_something_went_wrong_importing_name_d382cac1: "Ой! Возникла проблема при импортировании «%{name}»"
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Ой! Что-то пошло не так с клонированием согласований \"%{originalAssignmentName}\""
@@ -27607,11 +27219,6 @@ ru:
   package_export_from_d6e2b073: "Экспорт пакета из"
   page_50c4823d: Страница
   page_bulk_deleting_74860a80: "Удаление нескольких страниц"
-  page_comment: 
-    default_user_name: Анонимно
-  page_comments: 
-    errors: 
-      create_failed: "Ошибка создания критерия"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Содержимое страницы передается в модель для создания учебных материалов."
   page_duration_7b562e65: "Длительность страницы"
   page_editor_9023aaa1: "Редактор страниц"
@@ -28040,9 +27647,6 @@ ru:
     send_messages: "Отправка сообщений членам индивидуального курса"
     send_messages_all: "Отправить сообщения всему классу"
     share_banks_with_subaccounts: "Поделиться банками вопросов с дополнительными учетными записями"
-    temporary_enrollments_add: "Добавить временные регистрации"
-    temporary_enrollments_delete: "Удалить временные регистрации"
-    temporary_enrollments_edit: "Редактировать временные регистрации"
     undelete_courses: "Не удаленные курсы"
     unified_tool_id_bulk_load: "Unified Tool ID Bulk Load (конечная точка пользователя сервиса)"
     users_facilitators: "Пользователи - Кураторы"
@@ -28950,32 +28554,11 @@ ru:
   poland_48_e77cc14d: "Польша (+48)"
   poland_b43b9d20: Польша
   polish_4cf2ecaf: Польский
-  poll_sessions_516c4c26: "Сеансы опроса"
-  pollchoices_f1cd038c: "Параметры выбора опросов"
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Необходимо указать курс."
-      validations: 
-        section_belongs_to_course: "Этот раздел курса не относится к существующему курсу."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Этот вариант ответа в голосовании не относится к существующему голосованию."
-        poll_is_published: "Данная сессия голосования закрыта для отправок."
-        user_and_poll_session_uniqueness: "можно отправлять лишь по одному варианту ответа на каждую сессию голосования."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "можно отправлять лишь по одному варианту ответа на каждую сессию голосования."
-  polls_d8096fb7: Опросы
-  pollsubmissions_ce0ef4d: "Предоставления опросов"
   poor_1150a0f8: Плохой
   poor_score_715306e2: "Плохой балл"
   pop_up_message_content_60c9e87c: "Содержимое всплывающего сообщения"
   popover_dialog_example_f949d4ac: "Пример всплывающего диалогового окна"
   port_75f69d1: Порт
-  portfolio_name_f0750b27: "Имя портфолио"
   portuguese_9c212cf4: Португальский
   portuguese_brazil_6bbcfe6e: "Португальский (Бразилия)"
   portuguese_portugal_36d33e6c: "Португальский (Португалия)"
@@ -29586,7 +29169,6 @@ ru:
   provider_attribute_b1cad655: "Атрибут провайдера"
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "Провайдер применяет MFA *При входе в систему через этого провайдера Canvas в явной форме пропускает принудительное прохождение MFA. Должно использоваться только в том случае, если провайдер уже гарантировал MFA до SSO в Canvas.*"
   provider_icon_5064fa6e: "Иконка провайдера"
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "Поставщик временной регистрации, нажмите для редактирования"
   provides_a_button_which_navigates_straight_to_the__5891d96a: "Предоставляет кнопку для перехода к окну «Скомпоновать» в «кебаб»-меню для элементов «Новые контрольные тесты» на странице «Модули»."
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "Предоставляет кнопку для перехода к окну «Скомпоновать» в «кебаб»-меню для элементов «Новые контрольные тесты» на странице «Модули», странице «Задания», странице «Контрольные тесты»."
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "Предоставляет возможность установки флажка на ключе разработчика для поддержки включения параметров по запросам API"
@@ -31680,7 +31262,6 @@ ru:
       other: " %{count} секции(й)"
   recipient_is_required_b827adc4: "Необходимо указать получателя"
   recipient_name_93fa7115: "Имя получателя"
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "Реципиент временной регистрации, нажмите для редактирования"
   recipients_a69b5e55: "Получатели:"
   recipients_restricted_by_role_22c4c843: "Получатели ограничены ролью"
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "Получатели: Студенты, не присоединившиеся к группе"
@@ -32547,9 +32128,6 @@ ru:
       manage_site_settings: "Управление настройками сайтов и подключаемых модулей"
       manage_storage_quotas: "Управление квотами хранилища"
       manage_students: "Добавление/удаление студентов для курса"
-      manage_temp_enroll_add: "Добавить временные регистрации"
-      manage_temp_enroll_delete: "Удалить временные регистрации"
-      manage_temp_enroll_edit: "Редактировать временные регистрации"
       manage_user_logins: "Изменение сведений учетных записей для пользователей"
       manage_user_notes: "Управление записями журнала преподавателей"
       manage_user_observers: "Управлять наблюдателями для пользователей"
@@ -32569,9 +32147,6 @@ ru:
       send_messages_all: "Отправить сообщения всему классу"
       share_banks_with_subaccounts: "Поделиться банками вопросов с дополнительными учетными записями"
       suspend_accounts: "Временно отключить учетные записи"
-      temporary_enrollments_add: "Добавить временные регистрации"
-      temporary_enrollments_delete: "Удалить временные регистрации"
-      temporary_enrollments_edit: "Редактировать временные регистрации"
       undelete_courses: "Не удаленные курсы"
       view_all_grades: "Просмотр всех оценок"
       view_analytics: "Аналитика - просмотреть страницы"
@@ -34910,7 +34485,6 @@ ru:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Указывает флажок, который дополнительно позволяет администратору учетных записей публиковать курсы
       автоматически после присоединения и синхронизации с шаблонным курсом
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Показывать уведомление об устаревании на страницах ePortfolio пользователям в учетных записях, где включена функция ePortfolio."
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Показать список недавно посещенных страниц в глобальной навигации Canvas"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Показывать уведомления средства проверки доступности во время редактирования."
   show_account_calendar_for_name_c79359a0: "Показать календарь учетной записи для %{name}"
@@ -35018,8 +34592,6 @@ ru:
   show_only_disabled_calendars_cb8e2bdc: "Показать только деактивированные календари"
   show_only_enabled_calendars_8caef0df: "Показать только активированные календари"
   show_only_public_courses_517ad255: "Показать только публичные курсы"
-  show_only_temporary_enrollment_providers_f25e70b9: "Показывать только поставщиков временных регистраций"
-  show_only_temporary_enrollment_recipients_620b3174: "Показывать только получателей временных регистраций"
   show_originality_report_to_students_be22f5ee: "Показать отчет подлинности студентам"
   show_outcome_distribution_a2c0d80: "Показать распределение результатов"
   show_outcome_information_db2c0c3f: "Показать информацию о результатах"
@@ -36667,7 +36239,6 @@ ru:
     course_paces: "Планирование прохождения курса"
     course_settings: "Настройки курса"
     discussions: Обсуждения
-    eportfolios: ePortfolio
     files: Файлы
     grades: Оценки
     groups: Группы
@@ -36790,25 +36361,7 @@ ru:
   template_name_fba74b9c: "Имя шаблона"
   template_quick_look_734f92bc: "Шаблон: Быстрый просмотр"
   templates_4ca13d07: Шаблоны
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Временно зарегистрировать пользователя на курсе. Эта временная регистрация сопрягается с другой регистрацией в рамках курса."
-  temporarily_enroll_name_8acb66ce: "Временно зарегистрировать %{name}"
   temporary_9c54e959: "Временно:"
-  temporary_active_94fbe167: "временный - активный"
-  temporary_completed_983c2f4b: "временный - завершено"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Временная регистрация %{enrollmentType} для %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Ссылки на варианты временной регистрации"
-  temporary_enrollment_pairings_56f35f5c: "Сопряжения временных регистраций"
-  temporary_enrollment_status_5df96f90: "Временный статус зачисления"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Временная регистрация была успешно создана."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "Временная регистрация была успешно обновлена."
-  temporary_enrollments_add_373181b7: "Временные регистрации - добавить"
-  temporary_enrollments_delete_52ffaae4: "Временные регистрации - удалить"
-  temporary_enrollments_edit_67c01325: "Временные регистрации - редактировать"
-  temporary_enrollments_f0937c5a: "Временные регистрации"
-  temporary_enrollments_were_successfully_created_7e0f3178: "Временные регистрации были успешно созданы."
-  temporary_future_170e2ced: "временный - будущий"
-  temporary_inactive_3ff93d03: "временный - неактивный"
-  temporary_rolename_c67d0df4: "Временно: %{roleName}"
   tenant_d2a41f78: Арендатор
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Клиент отсутствует или синхронизация отключена. Проверьте параметры интеграции синхронизации Microsoft Sync для курса и учетной записи."
   tenant_name_e174f404: "Имя клиента"
@@ -37228,7 +36781,6 @@ ru:
   the_entry_was_successfully_marked_as_read_2b1f714: "Запись успешно отмечена как прочитанная."
   the_entry_was_successfully_marked_as_unread_177d264: "Запись успешно отмечена как непрочитанная."
   the_entry_was_successfully_updated_e6eb3b86: "Запись успешно обновлена."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Функция ePortfolios запланирована для исключения. Мы рекомендуем экспортировать или перенести весь важный контент. Следите за выходящими уведомлениями по обновлениям, чтобы быть в курсе о сроках и альтернативах."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Ошибка трассировки стека, если таковой имеется"
   the_event_was_successfully_created_31326d98: "Событие было успешно создано"
   the_event_was_successfully_updated_45944cd7: "Событие было успешно обновлено"
@@ -37501,7 +37053,6 @@ ru:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "При синхронизации произошла ошибка, она не была завершена"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "Настройка Sync to SIS не может быть активирована для задания \"%{assignment_name}\" без срока сдачи."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Невозможно создать команду, так как у группы Microsoft нет владельцев. Это может быть перемежающаяся ошибка: повторите попытку синхронизации, и если проблема не устраняется, обратитесь в службу поддержки."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "Временно зарегистрированный пользователь может просматривать и участвовать в курсе только в период между датами начала и окончания курса, которые были выбраны при его временной регистрации."
   the_term_for_export_data_5aad7a0a: "Семестр для данных экспорта"
   the_term_for_grade_export_data_d55a6be7: "Семестр для данных экспорта оценки"
   the_term_has_ended_for_this_course_f0ab367: "Закончился срок для этого курса"
@@ -37531,7 +37082,6 @@ ru:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "Гиперссылка, которую достаточно привилегированный пользователь может использовать для маскировки под отчетного пользователя, расположена на той же странице, чтобы попытаться воспроизвести проблему"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "Адрес страницы, на которой был пользователь, когда он сообщил об ошибке"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "Отправка URL отсутствует или недействительна."
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: "Расположенный ниже пользователь готов к назначению временных регистраций."
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "Пользователь может сразу же повторно пройти аутентификацию, чтобы снова получить доступ к Canvas, если у него есть действительные учетные данные. Это действие невозможно отменить. Все интеграции должны быть повторно авторизованы пользователем индивидуально для восстановления доступа. "
   the_user_found_matches_the_provider_please_search__60e29949: "Найденный пользователь совпадает с поставщиком. Выполните поиск нового пользователя-получателя."
   the_user_found_matches_the_provider_please_search__7a2c46b8: "Найденный пользователь совпадает с поставщиком. Выполните поиск другого пользователя."
@@ -37669,7 +37219,6 @@ ru:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Произошла ошибка при проверке статуса опубликования плана."
   there_was_an_error_creating_a_new_filter_e93bb765: "Возникла ошибка при создании нового фильтра."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Возникла ошибка при создании папки. Попробуйте еще раз."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Возникла ошибка при создании вашего ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "Ошибка при удалении \"%{appName}\""
   there_was_an_error_deleting_name_aa3050e5: "Возникла ошибка при удалении \"%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Возникла ошибка при удалении исключения. Если ошибка не устраняется, обратитесь в службу поддержки."
@@ -37963,10 +37512,6 @@ ru:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Этот показатель результата работает только для тегов дифференциации"
   this_endpoint_requires_a_post_request_7007a8dd: "Для этой конечной точки требуется POST-запрос"
   this_environment_is_currently_being_updated_with_a_235f1875: "В настоящее время эта среда обновляется до копии последних рабочих данных. Зайдите позже."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Это ePortfolio было помечено как «возможный спам». До тех пор, пока оно не будет проверено администратором, оно будет доступно для просмотра только вам. При наличии вопросов обращайтесь к администратору."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Это ePortfolio было идентифицировано как «возможный спам». В настоящее время оно доступно для просмотра только для администраторов и автора. Если вы уверены, в том, что данный контент не является спамом, вы можете пометить его как «безопасное». Либо вы можете подтвердить, что это спам."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Это ePortfolio было идентифицировано как «спам», доступ к его просмотру имеется только у вас. При наличии вопросов обращайтесь к администратору."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Это ePortfolio было идентифицировано как « спам». В настоящее время оно доступно для просмотра только для администраторов и автора. Если вы уверены, в том, что данный контент не является спамом, вы можете пометить его как «безопасное»."
   this_event_b437db90: "Это событие"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Это исключение наследует доступность родителя и не имеет эффекта."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Эта функция добавляет даты начала, окончания и закрытия периодов обучения в фильтр периодов оценивания."
@@ -38336,7 +37881,6 @@ ru:
   this_report_gives_information_about_api_requests_t_6d59d572: "В этом отчете представлена информация об API-запросах, которые не имеют заголовка User-Agent. В настоящее время эти запросы заблокированы в бета-версии, а в тестовой и производственной версиях они будут принудительно заблокированы в ближайшее время — см. точные даты в *журнале изменений API*."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "В этом отчете содержится подробный запрос на обслуживание (DSR), касающийся Canvas LMS. Цель данного документа — предоставить полный обзор запроса, чтобы все соответствующие заинтересованные стороны имели четкое представление об артефактах и сфере охвата отчета."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "В этом отчете представлен список всех ключей разработчика, доступных для учреждения. Эти ключи могут быть установлены непосредственно в корневой учетной записи, из которой запускается отчет, или могут быть унаследованы из родительских корневых учетных записей. Ключи разработчика могут быть либо API-, либо LTI-ключами."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "В этом отчете предоставлены все активные ePortfolio для текущего учебного заведения. Также можно выбрать «Показывать только ePortfolio пользователей без регистрации», чтобы в результатах ePortfolio отображались только пользователи без регистрации. Также вы можете запустить отчет с опцией «Включить удаленные объекты», чтобы показать только удаленные ePortfolio."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Этот отчет обеспечивает прозрачность доступа сотрудников Instructure к учетной записи. Предоставление доступа позволяет сотруднику Instructure получить доступ к учетной записи на ограниченный срок (например, при поддержке учетной записи или реагировании на инцидент). Если срок действия разрешения истекает, сотрудники должны продлить его, прежде чем получить доступ к учетной записи посредством пользовательского интерфейса или API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "В этом отчете представлены результаты обучения, существующие в этой учетной записи. Результирующий файл csv будет иметь один столбец на результат, и в нем будут отображаться данные всех ассоциированных атрибутов для каждого результата."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -38444,7 +37988,6 @@ ru:
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: "Этот пользователь еще не принял ваше приглашение на курс"
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: "Этот пользователь на данный момент не может получить доступ к курсу"
   this_user_is_currently_not_able_to_access_the_cour_b17d5df1: "\"Этот пользователь на данный момент не может получить доступ к курсу\""
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: "Этот пользователь готов к назначению временных зачислений."
   this_user_performed_actions_while_anonymous_was_of_2f3c1de1: "Этот пользователь совершил действия, когда анонимность была отключена"
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "Последняя активность этого пользователя в курсе была %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: "Данные просмотров страниц этого пользователя недоступны для экспорта."
@@ -40292,7 +39835,6 @@ ru:
   update_rating_6d29c2ef: "Обновить оценку"
   update_report_7623967f: "Обновить отчет"
   update_settings_9b422d0f: "Обновить настройки"
-  update_settings_for_portfolioname_1e2d7e97: "Обновить настройки для %{portfolioName}"
   update_summary_d6b180ff: "Сводка обновлений"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Обновить кнопку запуска типа сдаваемой работы"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -40340,7 +39882,6 @@ ru:
   updating_app_9d772fe4: "Обновление приложения"
   updating_avatar_5c194b5c: "Выполняется обновление аватара"
   updating_discussion_failed_aadb2d35: "Не удалось обновить обсуждение"
-  updating_eportfolio_settings_e0bf211f: "Обновить настройки Eportfolio"
   updating_page_a12b22e9: "Обновление страницы"
   updating_password_82362751: "Обновление пароля ..."
   updating_publication_date_62cc1622: "Обновление даты публикации"
@@ -40864,7 +40405,6 @@ ru:
   username_could_not_be_found_6c3e8383: "Невозможно найти имя пользователя"
   username_is_required_b2706c6b: "Требуется имя пользователя."
   username_must_be_max_characters_or_fewer_60fb777f: "Имя пользователя должно содержать %{max} символа(-ов) или меньше."
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "%{userName} временная регистрация %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}* успешно сохранена!"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}* успешно сохранена! Они должны получить подтверждение по электронной почте в ближайшее время."
   users: 
@@ -41166,7 +40706,6 @@ ru:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Теперь пользователи могут устанавливать дату завершения курса по умолчанию в минутах."
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Пользователи по-прежнему могут переупорядочивать и скрывать пользовательские ссылки без этого разрешения."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Пользователи по-прежнему могут переупорядочивать пользовательские ссылки без этого разрешения."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Пользователи могут временно регистрировать другого пользователя в курсе. Назначенный пользователь удаляется из курса по истечении срока регистрации."
   users_create_dsr_export_9b00fc85: "Пользователи – создать экспорт DSR"
   users_d1b60cb0: Пользователи
   users_designers_22195c6f: "Пользователи - Дизайнеры"
@@ -41188,7 +40727,6 @@ ru:
   users_successfully_added_to_the_course_fc06253: "Пользователи успешно добавлены в курс."
   users_tas_27117894: "Пользователи - TA"
   users_teachers_a5d5d1af: "Пользователи - Преподаватели"
-  users_temporary_enrollments_88c4b8da: "Пользователи - Временные регистрации"
   users_view_list_861c7a3f: "Пользователи - просмотреть список"
   users_view_login_ids_a2e6a85: "Пользователи - просмотреть идентификаторы входа"
   users_view_primary_email_address_14f4978f: "Пользователи - просмотреть основной адрес электронной почты"

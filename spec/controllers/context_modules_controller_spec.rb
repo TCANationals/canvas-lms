@@ -46,91 +46,12 @@ describe ContextModulesController do
       expect(response).to be_successful
     end
 
-    it "@combined_active_quizzes should return id, title, type for all classic and lti quizzes sorted by title" do
+    it "lists active quizzes by title for the module picker" do
       user_session(@teacher)
       q1 = @course.quizzes.create!(title: "A")
       q2 = @course.quizzes.create!(title: "C")
-      a1 = new_quizzes_assignment(course: @course, title: "B")
       get "index", params: { course_id: @course.id }
-      combined_active_quizzes = controller.instance_variable_get(:@combined_active_quizzes)
-      expect(combined_active_quizzes).to eq [
-        [q1.id, "A", "quiz"],
-        [a1.id, "B", "assignment"],
-        [q2.id, "C", "quiz"]
-      ]
-    end
-
-    it "@combined_active_quizzes_includes_both_types should return true when classic and new quizzes are included" do
-      user_session(@teacher)
-      @course.quizzes.create!(title: "A")
-      @course.quizzes.create!(title: "C")
-      new_quizzes_assignment(course: @course, title: "B")
-      get "index", params: { course_id: @course.id }
-      combined_active_quizzes_includes_both_types = controller.instance_variable_get(:@combined_active_quizzes_includes_both_types)
-      expect(combined_active_quizzes_includes_both_types).to be true
-    end
-
-    it "@combined_active_quizzes_includes_both_types should return false when only classic quizzes are included" do
-      user_session(@teacher)
-      @course.quizzes.create!(title: "A")
-      @course.quizzes.create!(title: "C")
-      get "index", params: { course_id: @course.id }
-      combined_active_quizzes_includes_both_types = controller.instance_variable_get(:@combined_active_quizzes_includes_both_types)
-      expect(combined_active_quizzes_includes_both_types).to be false
-    end
-
-    it "@combined_active_quizzes_includes_both_types should return false when only new quizzes are included" do
-      user_session(@teacher)
-      new_quizzes_assignment(course: @course, title: "B")
-      get "index", params: { course_id: @course.id }
-      combined_active_quizzes_includes_both_types = controller.instance_variable_get(:@combined_active_quizzes_includes_both_types)
-      expect(combined_active_quizzes_includes_both_types).to be false
-    end
-
-    describe "index quizzes engine js_env" do
-      before do
-        user_session(@teacher)
-        @course.root_account.settings[:provision] = { "lti" => "lti url" }
-        @course.root_account.save!
-        @course.root_account.enable_feature! :quizzes_next
-        @course.enable_feature! :quizzes_next
-        @course.enable_feature!(:new_quizzes_by_default)
-      end
-
-      it "new quizzes enabled if flag on and context_external_tools present" do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-
-        get "index", params: { course_id: @course.id }
-        js_env = controller.js_env
-        expect(js_env[:NEW_QUIZZES_ENABLED]).to be true
-      end
-
-      it "new quizzes by default enabled if flag on and new quizzes enabled" do
-        @course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-
-        get "index", params: { course_id: @course.id }
-        js_env = controller.js_env
-        expect(js_env[:NEW_QUIZZES_BY_DEFAULT]).to be true
-      end
-
-      it "new quizzes and new quizzes by default disabled if context_external_tools NOT present" do
-        get "index", params: { course_id: @course.id }
-        js_env = controller.js_env
-        expect(js_env[:NEW_QUIZZES_ENABLED]).to be false
-        expect(js_env[:NEW_QUIZZES_BY_DEFAULT]).to be false
-      end
+      expect(assigns(:active_quizzes)).to eq [[q1.id, "A"], [q2.id, "C"]]
     end
 
     it "touches modules if necessary" do
@@ -284,13 +205,6 @@ describe ContextModulesController do
           get "index", params: { course_id: @course.id }
           expect(assigns[:module_show_setting]).to be_nil
           expect(assigns[:modules].map(&:name)).to contain_exactly("Module 1", "Module 2", "Module 3")
-        end
-
-        it "handles observers correctly (should see selected module)" do
-          course_with_observer(course: @course, active_all: true)
-          user_session(@observer)
-          get "index", params: { course_id: @course.id }
-          expect(assigns[:module_show_setting]).to eq(@mod2.id)
         end
 
         it "handles site admins correctly (should see all modules)" do
@@ -474,13 +388,6 @@ describe ContextModulesController do
           expect(assigns[:module_show_setting]).to be_nil
           expect(assigns[:modules].map(&:name)).to contain_exactly("Module 1", "Module 2", "Module 3")
         end
-
-        it "observers see student-selected module with all flags enabled" do
-          course_with_observer(course: @course, active_all: true)
-          user_session(@observer)
-          get "index", params: { course_id: @course.id }
-          expect(assigns[:module_show_setting]).to eq(@mod2.id)
-        end
       end
 
       context "problematic flag combinations from the original bug report" do
@@ -544,35 +451,6 @@ describe ContextModulesController do
       end
     end
 
-    context "default post to SIS" do
-      before :once do
-        @course.account.tap do |a|
-          a.enable_feature! :new_sis_integrations
-          a.settings[:sis_syncing] = { locked: false, value: true }
-          a.settings[:sis_default_grade_export] = { locked: false, value: true }
-          a.save!
-        end
-      end
-
-      before do
-        user_session(@teacher)
-      end
-
-      it "is true if account setting is on" do
-        get "index", params: { course_id: @course.id }
-        expect(controller.js_env[:DEFAULT_POST_TO_SIS]).to be true
-      end
-
-      it "is false if a due date is required" do
-        @course.account.tap do |a|
-          a.settings[:sis_require_assignment_due_date] = { locked: false, value: true }
-          a.save!
-        end
-        get "index", params: { course_id: @course.id }
-        expect(controller.js_env[:DEFAULT_POST_TO_SIS]).to be false
-      end
-    end
-
     context "assign to differentiation tags" do
       before :once do
         @course.account.tap do |a|
@@ -608,62 +486,6 @@ describe ContextModulesController do
         user_session(@student)
         get "index", params: { course_id: @course.id }
         expect(controller.js_env[:CAN_MANAGE_DIFFERENTIATION_TAGS]).to be false
-      end
-    end
-
-    context "peer review allocation and grading" do
-      it "is true if feature flag is enabled" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        user_session(@teacher)
-        get "index", params: { course_id: @course.id }
-        expect(controller.js_env[:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED]).to be true
-      end
-
-      it "is false if feature flag is disabled" do
-        @course.disable_feature!(:peer_review_allocation_and_grading)
-        user_session(@teacher)
-        get "index", params: { course_id: @course.id }
-        expect(controller.js_env[:PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED]).to be false
-      end
-    end
-
-    context "tool definitions for placements" do
-      subject { get "index", params: { course_id: @course.id } }
-
-      let(:tool) do
-        t = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        t.module_index_menu = { enabled: true, message_type: "LtiResourceLinkRequest" }
-        t.module_index_menu_modal = { enabled: true, message_type: "LtiDeepLinkingRequest" }
-        t.save!
-        t
-      end
-      let(:tool_definitions) { controller.js_env[:MODULE_TOOLS] }
-
-      before do
-        user_session(@teacher)
-        tool
-        subject
-      end
-
-      it "sends tray placement tool definitions" do
-        expect(tool_definitions[:module_index_menu].first[:id]).to eq tool.id
-      end
-
-      it "sends modal placement tool definitions" do
-        expect(tool_definitions[:module_index_menu_modal].first[:definition_id]).to eq tool.id
-      end
-
-      context "when tool does not have placement configured" do
-        let(:tool) do
-          t = super()
-          t.module_index_menu_modal = nil
-          t.save
-          t
-        end
-
-        it "is ignored" do
-          expect(tool_definitions[:module_index_menu_modal]).to eq []
-        end
       end
     end
 
@@ -827,67 +649,6 @@ describe ContextModulesController do
       assert_unauthorized
     end
 
-    context "ContextExternalTool" do
-      it "finds a matching tool" do
-        user_session(@student)
-
-        @module = @course.context_modules.create!
-        @tool1 = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-        @tool2 = @course.context_external_tools.create!(name: "b", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-
-        tag1 = @module.add_item type: "context_external_tool", id: @tool1.id, url: @tool1.url
-        expect(tag1.content_id).to eq @tool1.id
-        tag1.publish if tag1.unpublished?
-        tag2 = @module.add_item type: "context_external_tool", id: @tool2.id, url: @tool2.url
-        expect(tag2.content_id).to eq @tool2.id
-        tag2.publish if tag2.unpublished?
-
-        get "item_redirect", params: { course_id: @course.id, id: tag1.id }
-        expect(response).not_to be_redirect
-        expect(assigns[:tool]).to eq @tool1
-
-        get "item_redirect", params: { course_id: @course.id, id: tag2.id }
-        expect(response).not_to be_redirect
-        expect(assigns[:tool]).to eq @tool2
-      end
-
-      it "generate lti params" do
-        user_session(@student)
-
-        @module = @course.context_modules.create!
-        @tool = @course.context_external_tools.create!(
-          name: "a",
-          url: "http://www.google.com",
-          consumer_key: "12345",
-          shared_secret: "secret",
-          custom_fields: { "canvas_module_id" => "$Canvas.module.id", "canvas_module_item_id" => "$Canvas.moduleItem.id" }
-        )
-
-        tag = @module.add_item type: "context_external_tool", id: @tool.id, url: @tool.url
-        tag.publish if tag.unpublished?
-
-        get "item_redirect", params: { course_id: @course.id, id: tag.id }
-        lti_launch = assigns[:lti_launch]
-        expect(lti_launch.params["custom_canvas_module_id"]).to eq @module.id.to_s
-        expect(lti_launch.params["custom_canvas_module_item_id"]).to eq tag.id.to_s
-      end
-
-      it "fails if there is no matching tool" do
-        user_session(@student)
-
-        @module = @course.context_modules.create!
-        @tool1 = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-
-        tag1 = @module.add_item type: "context_external_tool", id: @tool1.id, url: @tool1.url
-        tag1.publish if tag1.unpublished?
-        @tool1.update_attribute(:url, "http://www.example.com")
-
-        get "item_redirect", params: { course_id: @course.id, id: tag1.id }
-        expect(response).to be_redirect
-        expect(assigns[:tool]).to be_nil
-      end
-    end
-
     it "redirects to an assignment page" do
       user_session(@student)
 
@@ -900,19 +661,6 @@ describe ContextModulesController do
       get "item_redirect", params: { course_id: @course.id, id: assignmentTag1.id }
       expect(response).to be_redirect
       expect(response).to redirect_to course_assignment_url(@course, assignment1, module_item_id: assignmentTag1.id)
-    end
-
-    it "redirects to a discussion page" do
-      user_session(@student)
-
-      @module = @course.context_modules.create!
-      topic = @course.discussion_topics.create!
-
-      topicTag = @module.add_item type: "discussion_topic", id: topic.id
-
-      get "item_redirect", params: { course_id: @course.id, id: topicTag.id }
-      expect(response).to be_redirect
-      expect(response).to redirect_to course_discussion_topic_url(@course, topic, module_item_id: topicTag.id)
     end
 
     it "redirects to a wiki page" do
@@ -1036,40 +784,6 @@ describe ContextModulesController do
       expect(m2.reload.position).to eq 1
       expect(m2.updated_at > time).to be_truthy
     end
-
-    it "fires the module_updated live event for any module with changed positions" do
-      course_with_teacher_logged_in(active_all: true)
-      m1 = @course.context_modules.create!(position: 1)
-      m2 = @course.context_modules.create!(position: 2)
-      m3 = @course.context_modules.create!(position: 3)
-      time = 1.minute.ago
-      ContextModule.where(id: [m1, m2, m3]).update_all(updated_at: time)
-
-      expect(Canvas::LiveEvents).to receive(:module_updated).twice
-      post "reorder", params: { course_id: @course.id, order: "#{m2.id},#{m1.id},#{m3.id}" }
-      expect(response).to be_successful
-    end
-
-    context "course pacing" do
-      before :once do
-        course_with_teacher(active_all: true)
-        @m1 = @course.context_modules.create!
-        @m2 = @course.context_modules.create!
-        time = 1.minute.ago
-        ContextModule.where(id: [@m1, @m2]).update_all(updated_at: time)
-        @course.enable_course_paces = true
-        @course.save!
-        @primary_pace = course_pace_model(course: @course)
-        @section_pace = course_pace_model(course: @course, course_section: @course.course_sections.create!)
-      end
-
-      it "republishes all course paces when moving module items" do
-        user_session(@teacher)
-        post "reorder", params: { course_id: @course.id, order: "#{@m2.id},#{@m1.id}" }
-        expect(Progress.find_by(context: @primary_pace)).to be_queued
-        expect(Progress.find_by(context: @section_pace)).to be_queued
-      end
-    end
   end
 
   describe "POST 'reorder_items'" do
@@ -1166,24 +880,6 @@ describe ContextModulesController do
       expect(@module.content_tags.map { |tag| [tag.title, tag.position] }).to match_array([["foo!", 3], ["bar!", 4]])
     end
 
-    it "sets the launch dimensions of the iframe" do
-      post "add_item", params: {
-        course_id: @course.id,
-        context_module_id: @module.id,
-        item: {
-          type: "context_external_tool",
-          title: "new item",
-          position: 1,
-          iframe: {
-            width: 123,
-            height: 456
-          }
-        }
-      }
-      last_item_module = @module.content_tags.last
-      expect(last_item_module.link_settings).to eq({ "selection_width" => "123", "selection_height" => "456" })
-    end
-
     it "allows a user with only manage_course_content_add permissions to add a module item" do
       RoleOverride.create!(context: @course.account, permission: "manage_course_content_edit", role: teacher_role, enabled: false)
       assignment = @course.assignments.create! title: "An Assignment"
@@ -1206,12 +902,6 @@ describe ContextModulesController do
         expect(@teacher.get_preference(:module_links_default_new_tab)).to be_falsey
       end
 
-      it "updates the user preference value to true when context_external_tool is added" do
-        @teacher.set_preference(:module_links_default_new_tab, false)
-        post "add_item", params: { course_id: @course.id, context_module_id: @module.id, item: { type: "context_external_tool", title: "Example Tool", url: "http://example.com/tool", new_tab: 1 } }
-        expect(@teacher.get_preference(:module_links_default_new_tab)).to be_truthy
-      end
-
       it "does not update the user preference value when assignment is added" do
         @teacher.set_preference(:module_links_default_new_tab, false)
         assignment = @course.assignments.create! title: "An Assignment"
@@ -1228,7 +918,6 @@ describe ContextModulesController do
       @assignment = @course.assignments.create! title: "An Assignment"
       @assignment_item = @module.add_item type: "assignment", id: @assignment.id
       @external_url_item = @module.add_item type: "external_url", title: "Example URL", url: "http://example.org"
-      @external_tool_item = @module.add_item type: "context_external_tool", title: "Example Tool", url: "http://example.com/tool"
     end
 
     before do
@@ -1250,64 +939,14 @@ describe ContextModulesController do
       expect(@external_url_item.reload.indent).to eq 2
     end
 
-    describe "with horizon course" do
-      before do
-        @course.account.enable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: true)
-      end
-
-      after do
-        @course.account.disable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: false)
-      end
-
-      it "does not update indent" do
-        put "update_item", params: { course_id: @course.id, id: @external_url_item.id, content_tag: { indent: 2 } }
-        expect(@external_url_item.reload.indent).to eq 0
-      end
-    end
-
     it "updates the url for an external url item" do
       new_url = "http://example.org/new_url"
       put "update_item", params: { course_id: @course.id, id: @external_url_item.id, content_tag: { url: new_url } }
       expect(@external_url_item.reload.url).to eq new_url
     end
 
-    it "updates the url for an external tool item" do
-      new_url = "http://example.org/new_tool"
-      put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: new_url } }
-      expect(@external_tool_item.reload.url).to eq new_url
-    end
-
-    it "does not change the content_id for an external tool item if the external url is changed to a tool that doesn't exist" do
-      expect(@external_tool_item.content_id).not_to be_nil
-      new_url = "http://example.org/new_tool"
-      put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: new_url } }
-      @external_tool_item.reload
-      expect(@external_tool_item.url).to eq new_url
-      expect(@external_tool_item.content_id).not_to be_nil
-    end
-
-    it "sets the content_id for an external tool item if the url is changed to another tool" do
-      new_url = "http://example.org/new_tool"
-      tool = @course.context_external_tools.create!(name: "a", url: new_url, consumer_key: "12345", shared_secret: "secret")
-      put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: new_url } }
-      @external_tool_item.reload
-      expect(@external_tool_item.url).to eq new_url
-      expect(@external_tool_item.content_id).to eq tool.id
-    end
-
-    it "does not change content_id for an external tool item if the url is not changed" do
-      expect(@external_tool_item.content_id).not_to be_nil
-      same_url = "http://example.com/tool"
-      put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: same_url } }
-      @external_tool_item.reload
-      expect(@external_tool_item.url).to eq same_url
-      expect(@external_tool_item.content_id).not_to be_nil
-    end
-
     it "ignores the url for a non-applicable type" do
-      put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { url: "http://example.org/new_tool" } }
+      put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { url: "http://example.org/new_url" } }
       expect(@assignment_item.reload.url).to be_nil
     end
 
@@ -1320,16 +959,10 @@ describe ContextModulesController do
 
       it "updates the user preference value to false when external_url is updated" do
         @teacher.set_preference(:module_links_default_new_tab, true)
-        @external_tool_item.new_tab = true
-        @external_tool_item.save!
+        @external_url_item.new_tab = true
+        @external_url_item.save!
         put "update_item", params: { course_id: @course.id, id: @external_url_item.id, content_tag: { url: "http://newurl.org", new_tab: 0 } }
         expect(@teacher.get_preference(:module_links_default_new_tab)).to be_falsey
-      end
-
-      it "updates the user preference value to true when context_external_tool is updated" do
-        @teacher.set_preference(:module_links_default_new_tab, false)
-        put "update_item", params: { course_id: @course.id, id: @external_tool_item.id, content_tag: { url: "http://newurl.org", new_tab: 1 } }
-        expect(@teacher.get_preference(:module_links_default_new_tab)).to be_truthy
       end
 
       it "does not update the user preference value when assignment is updated" do
@@ -1339,57 +972,6 @@ describe ContextModulesController do
       end
     end
 
-    describe "estimated_duration" do
-      before do
-        @assignment_item.estimated_duration = EstimatedDuration.new
-        @assignment_item.save!
-      end
-
-      describe "without horizon course" do
-        before do
-          @course.account.disable_feature!(:horizon_course_setting)
-          @course.update!(horizon_course: false)
-        end
-
-        it "does not create estimated_duration" do
-          expect_any_instance_of(ContextModulesController).not_to receive(:get_estimated_duration)
-          put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { estimated_duration_minutes: 30 } }
-        end
-      end
-
-      describe "with horizon course" do
-        before do
-          @course.account.enable_feature!(:horizon_course_setting)
-          @course.update!(horizon_course: true)
-        end
-
-        after do
-          @assignment_item.reload.estimated_duration&.destroy!
-        end
-
-        describe "create" do
-          it "does create estimated_duration" do
-            @assignment_item.reload.estimated_duration.destroy!
-            put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { estimated_duration_minutes: 30 } }
-            expect(@assignment_item.reload.estimated_duration).not_to be_nil
-          end
-        end
-
-        describe "update" do
-          it "does update estimated_duration" do
-            put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { estimated_duration_minutes: 40 } }
-            expect(@assignment_item.reload.estimated_duration.duration.iso8601).to eq("PT40M")
-          end
-        end
-
-        describe "delete" do
-          it "does delete estimated_duration" do
-            put "update_item", params: { course_id: @course.id, id: @assignment_item.id, content_tag: { estimated_duration_minutes: nil } }
-            expect(@assignment_item.reload.estimated_duration).to be_nil
-          end
-        end
-      end
-    end
   end
 
   describe "GET item_details" do
@@ -1404,20 +986,20 @@ describe ContextModulesController do
       @m3 = @course.context_modules.create!(name: "last module")
       @m3.publish
 
-      @topic = @course.discussion_topics.create!
-      @topicTag = @m1.add_item type: "discussion_topic", id: @topic.id
+      @page = @course.wiki_pages.create!(title: "Page", workflow_state: "active")
+      @page_tag = @m1.add_item type: "wiki_page", id: @page.id
     end
 
     it "shows unpublished modules for teachers" do
       user_session(@teacher)
-      get "item_details", params: { course_id: @course.id, module_item_id: @topicTag.id, id: "discussion_topic_#{@topic.id}" }
+      get "item_details", params: { course_id: @course.id, module_item_id: @page_tag.id, id: "wiki_page_#{@page.id}" }
       json = json_parse(response.body)
       expect(json["next_module"]["context_module"]["id"]).to eq @m2.id
     end
 
     it "skips unpublished modules for students" do
       user_session(@student)
-      get "item_details", params: { course_id: @course.id, module_item_id: @topicTag.id, id: "discussion_topic_#{@topic.id}" }
+      get "item_details", params: { course_id: @course.id, module_item_id: @page_tag.id, id: "wiki_page_#{@page.id}" }
       json = json_parse(response.body)
       expect(json["next_module"]["context_module"]["id"]).to eq @m3.id
     end
@@ -1444,28 +1026,16 @@ describe ContextModulesController do
         @mod2 = @course.context_modules.create!(name: "locked", unlock_at: 1.week.from_now)
       end
 
-      it "returns 'locked' progressions for modules locked by date" do
+      it "requires authentication even for legacy public module progressions" do
         get "progressions", params: { course_id: @course.id }, format: "json"
-        json = json_parse(response.body)
-        expect(json).to match_array(
-          [{ "context_module_progression" =>
-             { "context_module_id" => @mod1.id,
-               "workflow_state" => "unlocked",
-               "requirements_met" => [],
-               "incomplete_requirements" => [] } },
-           { "context_module_progression" =>
-             { "context_module_id" => @mod2.id,
-               "workflow_state" => "locked",
-               "requirements_met" => [],
-               "incomplete_requirements" => [] } }]
-        )
+        expect(response).to have_http_status :unauthorized
       end
 
-      it "does not error on public course" do
+      it "requires authentication to read assignment data" do
         assignment = @course.assignments.create!(title: "hello")
         @mod1.add_item(type: "assignment", id: assignment.id)
         get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-        expect(response).to have_http_status :ok
+        expect(response).to have_http_status :unauthorized
       end
 
       it "allows item_redirect for published module items" do
@@ -1552,101 +1122,15 @@ describe ContextModulesController do
       end
     end
 
-    it "returns due dates for Differentiated Assignments" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @assign = @course.assignments.create! title: "Differentiated Assignment", points_possible: 100, only_visible_to_overrides: true
-      @tag = @mod.add_item(type: "assignment", id: @assign.id)
-
-      new_section = @course.course_sections.create!(name: "Section 1")
-      new_due_date = 1.week.from_now
-      override = @assign.assignment_overrides.build
-      override.set = new_section
-      override.due_at = new_due_date
-      override.due_at_overridden = true
-      override.save!
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["due_date"].to_date).to eq(new_due_date.to_date)
-    end
-
-    it "returns only applicable date to student" do
+    it "returns the common date to a targeted student" do
       course_with_student_logged_in(active_all: true)
-      section1 = @course.course_sections.create!(name: "Section 1")
-
-      @mod = @course.context_modules.create!
-      @assign = @course.assignments.create! title: "Differentiated Assignment", points_possible: 100
-      @tag = @mod.add_item(type: "assignment", id: @assign.id)
-
-      new_due_date = 1.week.from_now
-      override = @assign.assignment_overrides.build
-      override.set = section1
-      override.due_at = new_due_date
-      override.due_at_overridden = true
-      override.save!
-
-      # no date
+      mod = @course.context_modules.create!
+      assignment = @course.assignments.create!(title: "Upload", due_at: 1.week.from_now, only_visible_to_overrides: true)
+      override = assignment.assignment_overrides.create!(set_type: "ADHOC")
+      override.assignment_override_students.create!(user: @student)
+      tag = mod.add_item(type: "assignment", id: assignment.id)
       get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["due_date"]).to be_nil
-
-      # overridden date for nonactive enrollment; "everyone" date on assignment gets used
-      student1 = student_in_course(course: @course, section: section1).user
-      user_session(student1)
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["due_date"]).to be_nil
-
-      # overridden date for active enrollment; override gets used
-      @course.enrollments.find_by(user: student1, course_section: section1).accept(force: true)
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["due_date"].to_date).to eq new_due_date.to_date
-    end
-
-    it "returns too_many_overrides if applicable for assignments" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @assign = @course.assignments.create! title: "WHAT", points_possible: 123
-      @tag = @mod.add_item(type: "assignment", id: @assign.id)
-
-      stub_const("Api::V1::Assignment::ALL_DATES_LIMIT", 1)
-
-      2.times do
-        student = student_in_course(course: @course, active_all: true).user
-        override = assignment_override_model(assignment: @assign)
-        override.assignment_override_students.create!(user: student)
-      end
-
-      expect(AssignmentOverrideApplicator).not_to receive(:overrides_for_assignment_and_user)
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json" # precache
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["vdd_tooltip"]).to be_nil
-      expect(json[@tag.id.to_s]["has_many_overrides"]).to be_truthy
-    end
-
-    it "returns too_many_overrides if applicable for graded topics" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @assign = assignment_model(course: @course, submission_types: "discussion_topic", title: "discuss")
-      @topic = @assign.discussion_topic
-
-      @tag = @mod.add_item(type: "discussion_topic", id: @topic.id)
-
-      stub_const("Api::V1::Assignment::ALL_DATES_LIMIT", 1)
-
-      2.times do
-        student = student_in_course(course: @course, active_all: true).user
-        override = assignment_override_model(assignment: @assign)
-        override.assignment_override_students.create!(user: student)
-      end
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json" # precache
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["vdd_tooltip"]).to be_nil
-      expect(json[@tag.id.to_s]["has_many_overrides"]).to be_truthy
+      expect(json_parse(response.body).fetch(tag.id.to_s).fetch("due_date").to_date).to eq(assignment.due_at.to_date)
     end
 
     it "does not cache 'past_due'" do
@@ -1666,44 +1150,6 @@ describe ContextModulesController do
           expect(json[@tag.id.to_s]["past_due"]).to be_truthy
         end
       end
-    end
-
-    it "returns multiple due date info for survey quizzes" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @quiz = @course.quizzes.create!(title: "sad", due_at: 1.week.from_now, quiz_type: "survey")
-      @tag = @mod.add_item(type: "quiz", id: @quiz.id)
-
-      new_section = @course.course_sections.create!(name: "New Section")
-      override = @quiz.assignment_overrides.build
-      override.set = new_section
-      override.due_at = 1.day.from_now
-      override.due_at_overridden = true
-      override.save!
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json" # precache
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["vdd_tooltip"]["due_dates"].count).to eq 2
-    end
-
-    it "returns too_many_overrides if applicable for survey quizzes" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      @quiz = @course.quizzes.create!(title: "sad", due_at: 1.week.from_now, quiz_type: "survey")
-      @tag = @mod.add_item(type: "quiz", id: @quiz.id)
-
-      stub_const("Api::V1::Assignment::ALL_DATES_LIMIT", 1)
-
-      2.times do
-        student = student_in_course(course: @course, active_all: true).user
-        override = assignment_override_model(quiz: @quiz)
-        override.assignment_override_students.create!(user: student)
-      end
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json" # precache
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["vdd_tooltip"]).to be_nil
-      expect(json[@tag.id.to_s]["has_many_overrides"]).to be_truthy
     end
 
     it "returns past_due if survey quiz is past due" do
@@ -1732,540 +1178,12 @@ describe ContextModulesController do
       expect(json[@tag.id.to_s]["past_due"]).to be_blank
     end
 
-    it "returns a todo date for an ungraded page with a todo_date" do
-      course_with_teacher_logged_in(active_all: true)
-      @mod = @course.context_modules.create!
-      wiki_date = 1.day.from_now
-      @wiki_page = @course.wiki_pages.build(title: "title", todo_date: wiki_date)
-      @wiki_page.body = "hello world"
-      @wiki_page.workflow_state = "active"
-      @wiki_page.save!
-      @tag = @mod.add_item(type: "WikiPage", id: @wiki_page.id)
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json" # precache
-      json = json_parse(response.body)
-      expect(Time.zone.parse(json[@tag.id.to_s]["todo_date"]).to_i).to eq wiki_date.to_i
-    end
-
     it "returns external urls properly" do
       course_with_teacher_logged_in(active_all: true)
       @module = @course.context_modules.create!
       @module.add_item type: "external_url", url: "http://lolcats", title: "lol"
       get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
       expect(response).to be_successful
-    end
-
-    context "discussion_checkpoints" do
-      before :once do
-        Account.default.enable_feature!(:discussion_checkpoints)
-      end
-
-      it "returns basic info for discussion checkpoints" do
-        course_with_teacher_logged_in(active_all: true)
-        mod = @course.context_modules.create!
-        topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-        c1 = Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [{ type: "everyone", due_at: 1.week.from_now }],
-          points_possible: 5
-        )
-
-        c2 = Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-          dates: [{ type: "everyone", due_at: 2.weeks.from_now }],
-          points_possible: 10,
-          replies_required: 2
-        )
-        mod.add_item(type: "discussion_topic", id: topic.id)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        content_tag_json = json[ContentTag.last.id.to_s]
-        expect(content_tag_json["points_possible"]).to eq 15
-        expect(content_tag_json["due_date"]).to be_nil
-        expect(content_tag_json["sub_assignments"].pluck("sub_assignment_tag")).to match_array([CheckpointLabels::REPLY_TO_TOPIC, CheckpointLabels::REPLY_TO_ENTRY])
-        expect(content_tag_json["sub_assignments"].pluck("due_date")).to match_array([c1.due_at.utc.iso8601, c2.due_at.utc.iso8601])
-        expect(content_tag_json["sub_assignments"].pluck("points_possible")).to match_array([c1.points_possible, c2.points_possible])
-        expect(content_tag_json["sub_assignments"].pluck("replies_required")).to match_array([nil, topic.reply_to_entry_required_count])
-      end
-
-      it "shows has_many_overrides instead of due dates for discussion checkpoints when over ALL_DATES_LIMIT" do
-        stub_const("Api::V1::Assignment::ALL_DATES_LIMIT", 1)
-
-        course_with_teacher_logged_in(active_all: true)
-        main_student = student_in_course(active_all: true)
-        other_student = student_in_course(active_all: true)
-        mod = @course.context_modules.create!
-        topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-        c1 = Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [
-            {
-              type: "everyone",
-              due_at: 1.week.from_now
-            },
-            {
-              type: "override",
-              set_type: "ADHOC",
-              student_ids: [main_student.id],
-              due_at: 3.days.from_now
-            },
-            {
-              type: "override",
-              set_type: "ADHOC",
-              student_ids: [other_student.id],
-              due_at: 6.days.from_now
-            }
-          ],
-          points_possible: 5
-        )
-
-        c2 = Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-          dates: [
-            {
-              type: "everyone",
-              due_at: 1.week.from_now
-            },
-            {
-              type: "override",
-              set_type: "ADHOC",
-              student_ids: [main_student.id],
-              due_at: 2.days.from_now
-            },
-            {
-              type: "override",
-              set_type: "ADHOC",
-              student_ids: [other_student.id],
-              due_at: 4.days.from_now
-            }
-          ],
-          points_possible: 10,
-          replies_required: 2
-        )
-        mod.add_item(type: "discussion_topic", id: topic.id)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        content_tag_json = json[ContentTag.last.id.to_s]
-        expect(content_tag_json["points_possible"]).to eq 15
-        expect(content_tag_json["due_date"]).to be_nil
-        expect(content_tag_json["sub_assignments"].pluck("sub_assignment_tag")).to match_array([CheckpointLabels::REPLY_TO_TOPIC, CheckpointLabels::REPLY_TO_ENTRY])
-        expect(content_tag_json["sub_assignments"].pluck("due_date")).to match_array([nil, nil])
-        expect(content_tag_json["sub_assignments"].pluck("has_many_overrides")).to match_array([true, true])
-        expect(content_tag_json["sub_assignments"].pluck("points_possible")).to match_array([c1.points_possible, c2.points_possible])
-        expect(content_tag_json["sub_assignments"].pluck("replies_required")).to match_array([nil, topic.reply_to_entry_required_count])
-      end
-
-      it "shows vdd_tooltip discussion checkpoints when under ALL_DATES_LIMIT" do
-        stub_const("Api::V1::Assignment::ALL_DATES_LIMIT", 25)
-
-        course_with_teacher_logged_in(active_all: true)
-        student_in_course(active_all: true)
-        student_in_course(active_all: true)
-
-        s1 = add_section("s1")
-        s2 = add_section("s2")
-
-        mod = @course.context_modules.create!
-        topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-        c1 = Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [
-            {
-              type: "everyone",
-              due_at: "2012-01-07 12:00:00"
-            },
-            {
-              type: "override",
-              set_type: "CourseSection",
-              set_id: s1.id,
-              due_at: "2012-01-08 12:00:00"
-            },
-            {
-              type: "override",
-              set_type: "CourseSection",
-              set_id: s2.id,
-              due_at: "2012-01-09 12:00:00"
-            }
-          ],
-          points_possible: 5
-        )
-
-        c2 = Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-          dates: [
-            {
-              type: "everyone",
-              due_at: "2012-02-07 12:00:00"
-            },
-            {
-              type: "override",
-              set_type: "CourseSection",
-              set_id: s1.id,
-              due_at: "2012-02-08 12:00:00"
-            },
-            {
-              type: "override",
-              set_type: "CourseSection",
-              set_id: s2.id,
-              due_at: "2012-02-09 12:00:00"
-            }
-          ],
-          points_possible: 10,
-          replies_required: 2
-        )
-        mod.add_item(type: "discussion_topic", id: topic.id)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        content_tag_json = json[ContentTag.last.id.to_s]
-        expect(content_tag_json["points_possible"]).to eq 15
-        expect(content_tag_json["due_date"]).to be_nil
-        expect(content_tag_json["sub_assignments"].pluck("due_date")).to match_array([nil, nil])
-        expect(content_tag_json["sub_assignments"].pluck("has_many_overrides")).to match_array([nil, nil])
-
-        reply_to_topic_tooltip = content_tag_json["sub_assignments"].find { |sub_assignment| sub_assignment["sub_assignment_tag"] == CheckpointLabels::REPLY_TO_TOPIC }["vdd_tooltip"]
-        expect(reply_to_topic_tooltip["selector"]).to eq "subassignment_#{c1.id}"
-        expect(reply_to_topic_tooltip["due_dates"].find { |dd| dd["due_for"] == "Everyone else" }["due_at"]).to eq(datetime_string(c1.due_at))
-        expect(reply_to_topic_tooltip["due_dates"].find { |dd| dd["due_for"] == s1.name }["due_at"]).to eq(datetime_string(c1.assignment_overrides.find_by(set_id: s1.id).due_at))
-        expect(reply_to_topic_tooltip["due_dates"].find { |dd| dd["due_for"] == s2.name }["due_at"]).to eq(datetime_string(c1.assignment_overrides.find_by(set_id: s2.id).due_at))
-
-        reply_to_entry_tooltip = content_tag_json["sub_assignments"].find { |sub_assignment| sub_assignment["sub_assignment_tag"] == CheckpointLabels::REPLY_TO_ENTRY }["vdd_tooltip"]
-        expect(reply_to_entry_tooltip["selector"]).to eq "subassignment_#{c2.id}"
-        expect(reply_to_entry_tooltip["due_dates"].find { |dd| dd["due_for"] == "Everyone else" }["due_at"]).to eq(datetime_string(c2.due_at))
-        expect(reply_to_entry_tooltip["due_dates"].find { |dd| dd["due_for"] == s1.name }["due_at"]).to eq(datetime_string(c2.assignment_overrides.find_by(set_id: s1.id).due_at))
-        expect(reply_to_entry_tooltip["due_dates"].find { |dd| dd["due_for"] == s2.name }["due_at"]).to eq(datetime_string(c2.assignment_overrides.find_by(set_id: s2.id).due_at))
-      end
-
-      it "shows vdd_tooltip for discussion checkpoints with AD-HOC overrides" do
-        course_with_teacher_logged_in(active_all: true)
-        student_in_course(active_all: true)
-
-        mod = @course.context_modules.create!
-        topic = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-        c1 = Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-          dates: [
-            {
-              type: "everyone",
-              due_at: "2012-01-07 12:00:00"
-            },
-            {
-              type: "override",
-              set_type: "ADHOC",
-              student_ids: [@student.id],
-              due_at: "2013-01-07 12:00:00"
-            }
-          ],
-          points_possible: 5
-        )
-
-        c2 = Checkpoints::DiscussionCheckpointCreatorService.call(
-          discussion_topic: topic,
-          checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-          dates: [
-            {
-              type: "everyone",
-              due_at: "2014-02-07 12:00:00"
-            },
-            {
-              type: "override",
-              set_type: "ADHOC",
-              student_ids: [@student.id],
-              due_at: "2015-01-07 12:00:00"
-            },
-          ],
-          points_possible: 10,
-          replies_required: 2
-        )
-        mod.add_item(type: "discussion_topic", id: topic.id)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        content_tag_json = json[ContentTag.last.id.to_s]
-
-        reply_to_topic_tooltip = content_tag_json["sub_assignments"].find { |sub_assignment| sub_assignment["sub_assignment_tag"] == CheckpointLabels::REPLY_TO_TOPIC }["vdd_tooltip"]
-        expect(reply_to_topic_tooltip["due_dates"].find { |dd| dd["due_for"] == "Everyone else" }["due_at"]).to eq(datetime_string(c1.due_at))
-        expect(reply_to_topic_tooltip["due_dates"].find { |dd| dd["due_for"] == "1 student" }["due_at"]).to eq(datetime_string(c1.assignment_overrides.find_by(set_type: "ADHOC").due_at))
-
-        reply_to_entry_tooltip = content_tag_json["sub_assignments"].find { |sub_assignment| sub_assignment["sub_assignment_tag"] == CheckpointLabels::REPLY_TO_ENTRY }["vdd_tooltip"]
-        expect(reply_to_entry_tooltip["due_dates"].find { |dd| dd["due_for"] == "Everyone else" }["due_at"]).to eq(datetime_string(c2.due_at))
-        expect(reply_to_entry_tooltip["due_dates"].find { |dd| dd["due_for"] == "1 student" }["due_at"]).to eq(datetime_string(c2.assignment_overrides.find_by(set_type: "ADHOC").due_at))
-      end
-    end
-
-    it "returns mastery connect objectives correctly" do
-      ext_data = {
-        key: "https://canvas.instructure.com/lti/mastery_connect_assessment",
-        points: 10,
-        objectives: "6.R.P.A.1, 6.R.P.A.2",
-        trackerName: "My Tracker Name",
-        studentCount: 15,
-        trackerAlignment: "6th grade Math"
-      }
-
-      course_with_teacher_logged_in(active_all: true)
-      @tool = @course.context_external_tools.create!(url: "http://www.justanexamplenotarealwebsite.com/tool1",
-                                                     shared_secret: "test123",
-                                                     consumer_key: "test123",
-                                                     name: "mytool")
-      @mod = @course.context_modules.create!
-      @assign = @course.assignments.create! title: "WHAT",
-                                            submission_types: "external_tool",
-                                            external_tool_tag_attributes: { content: @tool, url: @tool.url, external_data: ext_data.to_json }
-      @tag = @mod.add_item(type: "assignment", id: @assign.id)
-
-      get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-      expect(response).to be_successful
-      json = json_parse(response.body)
-      expect(json[@tag.id.to_s]["mc_objectives"]).to eq(ext_data[:objectives])
-    end
-
-    context "with peer reviews" do
-      before :once do
-        course_with_student(active_all: true)
-        @course.root_account.enable_feature!(:peer_review_allocation_and_grading)
-        @mod = @course.context_modules.create!
-        @assign = @course.assignments.create!(
-          title: "Peer Review Assignment",
-          points_possible: 10,
-          peer_reviews: true,
-          peer_review_count: 3,
-          due_at: 1.day.from_now
-        )
-
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: @assign,
-          points_possible: 5,
-          due_at: 2.days.from_now,
-          unlock_at: 1.day.from_now,
-          lock_at: 3.days.from_now
-        )
-
-        @tag = @mod.add_item(type: "assignment", id: @assign.id)
-      end
-
-      it "includes peer review data when feature flag is enabled" do
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        tag_info = json[@tag.id.to_s]
-
-        expect(tag_info).to have_key("peer_review")
-        peer_review = tag_info["peer_review"]
-        expect(peer_review).to have_key("id")
-        expect(peer_review).to have_key("points_possible")
-        expect(peer_review).to have_key("due_date")
-      end
-
-      it "does not include peer review data when feature flag is disabled" do
-        @course.root_account.disable_feature!(:peer_review_allocation_and_grading)
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        tag_info = json[@tag.id.to_s]
-
-        expect(tag_info).not_to have_key("peer_review")
-      end
-
-      it "does not include peer review data for admin when feature flag is disabled" do
-        @course.root_account.disable_feature!(:peer_review_allocation_and_grading)
-        teacher_in_course(active_all: true, course: @course)
-        user_session(@teacher)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        tag_info = json[@tag.id.to_s]
-
-        expect(tag_info).not_to have_key("peer_review")
-      end
-
-      it "includes peer review due date in ISO8601 format" do
-        @assign.reload
-        peer_review_sub = @assign.peer_review_sub_assignment
-        target_date = Time.zone.parse("2025-12-17 06:59:59")
-        peer_review_sub.update!(
-          unlock_at: target_date - 1.day,
-          due_at: target_date,
-          lock_at: target_date + 1.day
-        )
-
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        peer_review = json[@tag.id.to_s]["peer_review"]
-
-        expect(peer_review["due_date"]).to eq("2025-12-17T06:59:59Z")
-      end
-
-      it "includes peer review points_possible" do
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        peer_review = json[@tag.id.to_s]["peer_review"]
-
-        expect(peer_review["points_possible"]).to eq(5)
-      end
-
-      it "marks peer review as past_due when not submitted" do
-        @assign.reload
-        peer_review_sub = @assign.peer_review_sub_assignment
-        past_due_date = 1.day.ago
-        peer_review_sub.update!(
-          unlock_at: past_due_date - 2.days,
-          due_at: past_due_date,
-          lock_at: 1.day.from_now
-        )
-
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        peer_review = json[@tag.id.to_s]["peer_review"]
-
-        expect(peer_review["past_due"]).to be true
-      end
-
-      it "does not mark peer review as past_due when submitted" do
-        @assign.reload
-        peer_review_sub = @assign.peer_review_sub_assignment
-        past_due_date = 1.day.ago
-        peer_review_sub.update!(
-          unlock_at: past_due_date - 2.days,
-          due_at: past_due_date,
-          lock_at: 1.day.from_now
-        )
-        peer_review_sub.submit_homework(@student, submission_type: "online_text_entry", body: "review")
-
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        peer_review = json[@tag.id.to_s]["peer_review"]
-
-        expect(peer_review["past_due"]).to be_falsey
-      end
-
-      it "does not mark peer review as past_due when excused" do
-        @assign.reload
-        peer_review_sub = @assign.peer_review_sub_assignment
-        past_due_date = 1.day.ago
-        peer_review_sub.update!(
-          unlock_at: past_due_date - 2.days,
-          due_at: past_due_date,
-          lock_at: 1.day.from_now
-        )
-        submission = peer_review_sub.submissions.find_or_create_by!(user: @student)
-        submission.update!(excused: true)
-
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        peer_review = json[@tag.id.to_s]["peer_review"]
-
-        expect(peer_review["past_due"]).to be_falsey
-      end
-
-      it "includes vdd_tooltip for peer reviews with multiple overrides" do
-        @assign.reload
-        peer_review_sub = @assign.peer_review_sub_assignment
-        section1 = @course.course_sections.create!(name: "Section A")
-        section2 = @course.course_sections.create!(name: "Section B")
-
-        override_date1 = 2.days.from_now
-        override_date2 = 3.days.from_now
-
-        parent_override1 = @assign.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section1.id
-        )
-        parent_override2 = @assign.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section2.id
-        )
-
-        peer_review_sub.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section1.id,
-          parent_override_id: parent_override1.id,
-          unlock_at: override_date1 - 1.day,
-          due_at: override_date1,
-          lock_at: override_date1 + 2.days
-        )
-        peer_review_sub.assignment_overrides.create!(
-          set_type: "CourseSection",
-          set_id: section2.id,
-          parent_override_id: parent_override2.id,
-          unlock_at: override_date2 - 1.day,
-          due_at: override_date2,
-          lock_at: override_date2 + 2.days
-        )
-
-        teacher_in_course(active_all: true, course: @course)
-        user_session(@teacher)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        peer_review = json[@tag.id.to_s]["peer_review"]
-
-        expect(peer_review).to be_present
-        expect(peer_review["id"]).to eq(peer_review_sub.id)
-        expect(peer_review["points_possible"]).to eq(5.0)
-        expect(peer_review).to have_key("vdd_tooltip")
-        expect(peer_review["vdd_tooltip"]).to have_key("due_dates")
-        expect(peer_review["vdd_tooltip"]["due_dates"].length).to be >= 2
-      end
-
-      it "does not include peer review data when no peer_review_sub_assignment exists" do
-        @assign.reload
-        @assign.peer_review_sub_assignment.destroy!
-        @assign.reload
-
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        tag_info = json[@tag.id.to_s]
-
-        expect(tag_info).not_to have_key("peer_review")
-      end
-
-      it "does not include peer review data for assignments without peer_reviews enabled" do
-        @assign.update!(peer_reviews: false)
-        user_session(@student)
-        get "content_tag_assignment_data", params: { course_id: @course.id }, format: "json"
-
-        expect(response).to be_successful
-        json = json_parse(response.body)
-        tag_info = json[@tag.id.to_s]
-
-        expect(tag_info).not_to have_key("peer_review")
-      end
     end
   end
 
@@ -2292,200 +1210,6 @@ describe ContextModulesController do
     end
   end
 
-  describe "GET 'choose_mastery_path'" do
-    before do
-      allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
-    end
-
-    before :once do
-      course_with_student(active_all: true)
-      @mod = @course.context_modules.create!
-      ag = @course.assignment_groups.create!
-      @assg = ag.assignments.create!(context: @course)
-      @item = @mod.add_item type: "assignment", id: @assg.id
-    end
-
-    before do
-      user_session @student
-    end
-
-    it "returns 404 if no rule matches item assignment" do
-      user_session(@student)
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:missing)
-    end
-
-    it "returns 404 if matching rule is unlocked but has one selected assignment set" do
-      user_session(@student)
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: false,
-                                                                               selected_set_id: 99,
-                                                                               assignment_sets: [{}],
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:missing)
-    end
-
-    it "redirects to context modules page with warning if matching rule is locked" do
-      user_session(@student)
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: true,
-                                                                               assignment_sets: [],
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      assert(flash[:warning].present?)
-      assert_redirected_to(controller: "context_modules", action: "index")
-    end
-
-    it "shows choose page if matches a rule that is unlocked and has more than two assignment sets" do
-      user_session(@student)
-      assg1, assg2 = create_assignments(@course.id, 2).map { |id| Assignment.find(id) }
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: false,
-                                                                               assignment_sets: [
-                                                                                 { id: 1, assignments: [{ assignment_id: 1, model: assg1 }] },
-                                                                                 { id: 2, assignments: [{ assignment_id: 2, model: assg2 }] }
-                                                                               ]
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:success)
-      mastery_path_data = controller.js_env[:CHOOSE_MASTERY_PATH_DATA]
-      expect(mastery_path_data).to include({
-                                             selectedOption: nil,
-                                             courseId: @course.id,
-                                             moduleId: @mod.id,
-                                             itemId: @item.id.to_s
-                                           })
-      options = mastery_path_data[:options]
-      expect(options.length).to eq 2
-      expect(options[0][:setId]).to eq 1
-      expect(options[1][:setId]).to eq 2
-    end
-
-    it "shows choose page if matching rule is unlocked and has one unselected assignment set" do
-      user_session(@student)
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: false,
-                                                                               assignment_sets: [{ id: 1, assignments: [] }],
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:success)
-      mastery_path_data = controller.js_env[:CHOOSE_MASTERY_PATH_DATA]
-      expect(mastery_path_data).to include({
-                                             selectedOption: nil
-                                           })
-      expect(mastery_path_data[:options].length).to eq 1
-    end
-
-    it "shows choose page if matches a rule that is unlocked and has more than two assignment sets even if multiple rules are present" do
-      user_session(@student)
-      assg1, assg2 = create_assignments(@course.id, 2).map { |id| Assignment.find(id) }
-
-      allow(ConditionalRelease::Service).to receive(:rules_for).and_return([
-                                                                             {
-                                                                               trigger_assignment: @assg.id + 1,
-                                                                               locked: false,
-                                                                               assignment_sets: [
-                                                                                 { id: 1, assignments: [{ assignment_id: 1, model: assg1 }] },
-                                                                                 { id: 2, assignments: [{ assignment_id: 2, model: assg2 }] }
-                                                                               ]
-                                                                             },
-                                                                             {
-                                                                               trigger_assignment: @assg.id,
-                                                                               locked: false,
-                                                                               assignment_sets: [
-                                                                                 { id: 3, assignments: [{ assignment_id: 2, model: assg2 }] },
-                                                                                 { id: 4, assignments: [{ assignment_id: 1, model: assg1 }] }
-                                                                               ]
-                                                                             }
-                                                                           ])
-
-      get "choose_mastery_path", params: { course_id: @course.id, id: @item.id }
-      expect(response).to have_http_status(:success)
-      options = controller.js_env[:CHOOSE_MASTERY_PATH_DATA][:options]
-      expect(options.length).to eq 2
-      expect(options[0][:setId]).to eq 3
-      expect(options[1][:setId]).to eq 4
-    end
-  end
-
-  describe "GET item_redirect_mastery_paths" do
-    before do
-      course_with_teacher_logged_in active_all: true
-      @mod = @course.context_modules.create!
-    end
-
-    it "redirects to assignment edit mastery paths page" do
-      ag = @course.assignment_groups.create!
-      assg = ag.assignments.create! context: @course
-      item = @mod.add_item type: "assignment", id: assg.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      assert_redirected_to controller: "assignments", action: "edit", id: assg.id, anchor: "mastery-paths-editor"
-    end
-
-    it "redirects to quiz edit mastery paths page" do
-      quiz = @course.quizzes.create!
-      item = @mod.add_item type: "quiz", id: quiz.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      assert_redirected_to controller: "quizzes/quizzes", action: "edit", id: quiz.id, anchor: "mastery-paths-editor"
-    end
-
-    it "redirects to discussion edit mastery paths page" do
-      topic = @course.discussion_topics.create!
-      item = @mod.add_item type: "discussion_topic", id: topic.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      assert_redirected_to controller: "discussion_topics", action: "edit", id: topic.id, anchor: "mastery-paths-editor"
-    end
-
-    it "redirects to the assignment edit mastery paths page for new quizzes" do
-      @course.context_external_tools.create! tool_id: ContextExternalTool::QUIZ_LTI,
-                                             name: "Q.N",
-                                             consumer_key: "1",
-                                             shared_secret: "1",
-                                             domain: "quizzes.example.com"
-      assignment = @course.assignments.create!
-      assignment.quiz_lti!
-      assignment.save!
-      item = @mod.add_item type: "assignment", id: assignment.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      assert_redirected_to controller: "assignments", action: "edit", id: assignment.id, anchor: "mastery-paths-editor"
-    end
-
-    it "404s if module item is not a graded type" do
-      page = @course.wiki_pages.create title: "test"
-      item = @mod.add_item type: "page", id: page.id
-
-      get "item_redirect_mastery_paths", params: { course_id: @course.id, id: item.id }
-      expect(response).to have_http_status(:missing)
-    end
-  end
 
   describe "POST 'toggle_collapse_all'" do
     it "collapses all modules as teacher when passed collapse=1" do

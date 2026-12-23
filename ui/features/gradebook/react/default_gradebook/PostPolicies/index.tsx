@@ -21,7 +21,7 @@
 import * as tz from '@instructure/moment-utils'
 import React from 'react'
 import {legacyRender, legacyUnmountComponentAtNode} from '@canvas/react'
-import {getAssignmentColumnId, postPolicyChangeable} from '../Gradebook.utils'
+import {getAssignmentColumnId} from '../Gradebook.utils'
 import AsyncComponents from '../AsyncComponents'
 import type Gradebook from '../Gradebook'
 
@@ -79,10 +79,6 @@ export default class PostPolicies {
       }
     })
 
-    if (assignment.anonymous_grading) {
-      assignment.anonymize_students = !postedAt
-    }
-
     this._gradebook.handleSubmissionPostedChange(assignment)
   }
 
@@ -112,10 +108,7 @@ export default class PostPolicies {
 
     tray.show({
       assignment: {
-        anonymousGrading: assignment.anonymous_grading,
-        gradesPublished: assignment.grades_published,
         id,
-        moderatedGrading: assignment.moderated_grading,
         name,
         postManually: assignment.post_manually,
       },
@@ -126,7 +119,7 @@ export default class PostPolicies {
 
   async showHideAssignmentGradesTray({assignmentId, onExited}) {
     const assignment = this._gradebook.getAssignment(assignmentId)
-    const {anonymous_grading, grades_published, id, name} = assignment
+    const {id, name} = assignment
     const sections = this._gradebook.getSections()
     const studentsWithVisibility = Object.values(
       this._gradebook.studentsThatCanSeeAssignment(assignment.id),
@@ -144,8 +137,6 @@ export default class PostPolicies {
 
     tray.show({
       assignment: {
-        anonymousGrading: anonymous_grading,
-        gradesPublished: grades_published,
         id,
         name,
       },
@@ -158,7 +149,7 @@ export default class PostPolicies {
 
   async showPostAssignmentGradesTray({assignmentId, onExited = () => {}}) {
     const assignment = this._gradebook.getAssignment(assignmentId)
-    const {anonymous_grading, grades_published, id, name} = assignment
+    const {id, name} = assignment
     const sections = this._gradebook.getSections()
     const studentsWithVisibility = Object.values(
       this._gradebook.studentsThatCanSeeAssignment(assignment.id),
@@ -176,8 +167,6 @@ export default class PostPolicies {
 
     tray.show({
       assignment: {
-        anonymousGrading: anonymous_grading,
-        gradesPublished: grades_published,
         id,
         name,
       },
@@ -209,7 +198,7 @@ export default class PostPolicies {
 
   setAssignmentPostPolicies(postManually: boolean) {
     for (const assignment of Object.values(this._gradebook.assignments)) {
-      if (postPolicyChangeable(assignment)) {
+      if (assignment) {
         assignment.post_manually = postManually
       }
     }

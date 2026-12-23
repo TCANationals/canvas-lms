@@ -78,18 +78,6 @@ describe "quizzes" do
       expect(f("#quiz_details")).to be_displayed
     end
 
-    it "opens and close the send to dialog" do
-      @context = @course
-      quiz_model
-      get "/courses/#{@course.id}/quizzes/#{@quiz.id}"
-      f(".al-trigger").click
-      f(".direct-share-send-to-menu-item").click
-      expect(fj("h2:contains(Send To...)")).to be_displayed
-      fj("button:contains(Cancel)").click
-      expect(f("body")).not_to contain_jqcss("h2:contains(Send To...)")
-      check_element_has_focus(f(".al-trigger"))
-    end
-
     it "opens and close the copy to tray" do
       @context = @course
       quiz_model
@@ -334,32 +322,11 @@ describe "quizzes" do
       expect(f("#content")).not_to contain_css("#take_quiz_link")
     end
 
-    context "in a paced course" do
-      before do
-        @course_paces_enabled = @course.enable_course_paces?
-        @course.enable_course_paces = true
-        @course.save!
-      end
-
-      after do
-        @course.enable_course_paces = @course_pacing_enabled
-        @course.save!
-      end
-
-      it "shows the course pacing notice" do
-        create_quiz_with_due_date
-        add_quiz_to_module
-        get "/courses/#{@course.id}/quizzes/#{@quiz.id}"
-        expect(f("[data-testid='CoursePacingNotice']")).to be_displayed
-        expect(f("#content")).not_to contain_css("table.assignment_dates")
-      end
-
-      it "does not show course pacing notice if quiz is not a module item" do
-        create_quiz_with_due_date
-        get "/courses/#{@course.id}/quizzes/#{@quiz.id}"
-        expect(f("#content")).not_to contain_css("[data-testid='CoursePacingNotice']")
-        expect(f("table.assignment_dates")).to be_displayed
-      end
+    it "shows the assignment dates when the quiz is a module item" do
+      create_quiz_with_due_date
+      add_quiz_to_module
+      get "/courses/#{@course.id}/quizzes/#{@quiz.id}"
+      expect(f("table.assignment_dates")).to be_displayed
     end
   end
 end

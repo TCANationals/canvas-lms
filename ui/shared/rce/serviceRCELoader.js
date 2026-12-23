@@ -22,7 +22,7 @@ import editorOptions from './editorOptions'
 import polyfill from './polyfill'
 import getRCSProps from './getRCSProps'
 import shouldUseFeature, {Feature} from './shouldUseFeature'
-import {getTypography} from '@instructure/platform-instui-bindings'
+import {getTypography} from '@canvas/instui-bindings'
 
 window.INST = window.INST || {}
 
@@ -136,7 +136,6 @@ const RCELoader = {
    */
   // @ts-expect-error - JS file with object method syntax not recognized by TS
   createRCEProps(textarea, tinyMCEInitOptions) {
-    const width = textarea.offsetWidth
     const height = textarea.offsetHeight || 400
 
     if (height) {
@@ -158,7 +157,7 @@ const RCELoader = {
 
     return {
       defaultContent: textarea.value || tinyMCEInitOptions.defaultContent,
-      editorOptions: editorOptions.bind(null, width, textarea.id, tinyMCEInitOptions, null),
+      editorOptions: () => editorOptions(tinyMCEInitOptions),
       language: ENV.LOCALE,
       mirroredAttrs: this._attrsToMirror(textarea),
       onFocus: tinyMCEInitOptions.onFocus,
@@ -167,7 +166,6 @@ const RCELoader = {
       textareaId: textarea.id,
       trayProps: getRCSProps(),
       liveRegion: () => document.getElementById('flash_screenreader_holder'),
-      ltiTools: window.INST?.editorButtons,
       autosave: tinyMCEInitOptions.autosave || autosave,
       instRecordDisabled: ENV.RICH_CONTENT_INST_RECORD_TAB_DISABLED,
       maxInitRenderedRCEs: tinyMCEInitOptions.maxInitRenderedRCEs,
@@ -183,16 +181,9 @@ const RCELoader = {
       flashAlertTimeout: ENV?.flashAlertTimeout || 10000,
       timezone: ENV?.TIMEZONE,
       userCacheKey: ENV?.user_cache_key,
-      canvasOrigin: ENV?.DEEP_LINKING_POST_MESSAGE_ORIGIN || window.location?.origin || '',
+      canvasOrigin: window.location?.origin || '',
       resourceType: tinyMCEInitOptions.resourceType,
       resourceId: tinyMCEInitOptions.resourceId,
-      externalToolsConfig: {
-        ltiIframeAllowances: window.ENV?.LTI_LAUNCH_FRAME_ALLOWANCES,
-        isA2StudentView: window.ENV?.a2_student_view,
-        maxMruTools: window.ENV?.MAX_MRU_LTI_TOOLS,
-        resourceSelectionUrlOverride:
-          $('#context_external_tool_resource_selection_url').attr('href') || null,
-      },
     }
   },
 }

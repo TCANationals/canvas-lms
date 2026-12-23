@@ -20,7 +20,7 @@ import {screen, waitFor} from '@testing-library/react'
 import userEvent, {UserEvent} from '@testing-library/user-event'
 import {FAKE_FILES, FAKE_FOLDERS, FAKE_FOLDERS_AND_FILES} from '../../../../fixtures/fakeData'
 import {renderComponent, defaultProps} from './testUtils'
-import {showFlashSuccess, showFlashError} from '@instructure/platform-alerts'
+import {showFlashSuccess, showFlashError} from '@canvas/alerts'
 import {getUniqueId} from '../../../../utils/fileFolderUtils'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import {setupServer} from 'msw/node'
@@ -33,8 +33,8 @@ const selectionHandlers = (handlers: any = {}) => {
   }
 }
 
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashSuccess: vi.fn(),
@@ -404,27 +404,6 @@ describe('FileFolderTable', () => {
     })
   })
 
-  describe('FileFolderTable - blueprint behavior', () => {
-    it('renders the BP column', async () => {
-      ENV.BLUEPRINT_COURSES_DATA = {
-        isMasterCourse: true,
-        isChildCourse: false,
-        accountId: '1',
-        course: {id: '1', name: 'course', enrollment_term_id: '1'},
-        masterCourse: {id: '1', name: 'course', enrollment_term_id: '1'},
-      }
-      renderComponent()
-
-      expect(screen.queryByText('Blueprint')).toBeInTheDocument()
-    })
-
-    it('does not render the BP column', async () => {
-      ENV.BLUEPRINT_COURSES_DATA = undefined
-      renderComponent()
-
-      expect(screen.queryByText('Blueprint')).not.toBeInTheDocument()
-    })
-  })
 
   describe('FileFolderTable - delete behavior', () => {
     it.skip('opens delete modal when delete button is clicked', async () => {

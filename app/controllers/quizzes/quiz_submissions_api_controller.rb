@@ -149,7 +149,6 @@ class Quizzes::QuizSubmissionsApiController < ApplicationController
   before_action :require_overridden_quiz, except: [:index]
   before_action :require_quiz_submission, except: %i[index submission create]
   before_action :prepare_service, only: %i[create update complete]
-  before_action :validate_ldb_status!, only: [:create, :complete]
 
   # @API Get all quiz submissions.
   #
@@ -336,9 +335,6 @@ class Quizzes::QuizSubmissionsApiController < ApplicationController
   #    "quiz_submissions": [QuizSubmission]
   #  }
   #
-  # @!appendix Manual Scoring
-  #
-  #   {include:file:doc/examples/quiz_submission_manual_scoring.md}
   def update
     resource_params = params[:quiz_submissions]
 
@@ -390,9 +386,6 @@ class Quizzes::QuizSubmissionsApiController < ApplicationController
   def complete
     @service.complete @quiz_submission, params[:attempt]
 
-    # TODO: should this go in the service instead?
-    Canvas::LiveEvents.quiz_submitted(@quiz_submission)
-
     serialize_and_render @quiz_submission
   end
 
@@ -441,15 +434,5 @@ class Quizzes::QuizSubmissionsApiController < ApplicationController
       Array(params[:include]),
       params
     )
-  end
-
-  def validate_ldb_status!(quiz = @quiz)
-    if quiz.require_lockdown_browser? && !ldb_plugin.authorized?(self)
-      reject! "this quiz requires the lockdown browser", :forbidden
-    end
-  end
-
-  def ldb_plugin
-    Canvas::LockdownBrowser.plugin.base
   end
 end

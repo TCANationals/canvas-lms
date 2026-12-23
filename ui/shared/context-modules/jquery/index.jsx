@@ -21,11 +21,8 @@ import ModuleDuplicationSpinner from '../react/ModuleDuplicationSpinner'
 import React from 'react'
 import {render, rerender} from '@canvas/react'
 import {reorderElements, renderTray} from '@canvas/move-item-tray'
-import LockIconView from '@canvas/lock-icon'
-import MasterCourseModuleLock from '../backbone/models/MasterCourseModuleLock'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import Helper from './context_modules_helper'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import ContextModulesView from '../backbone/views/context_modules' /* handles the publish/unpublish state */
 import RelockModulesDialog from '@canvas/relock-modules-dialog'
 import vddTooltip from '@canvas/due-dates/react/vddTooltip'
@@ -34,9 +31,8 @@ import Publishable from '../backbone/models/Publishable'
 import PublishButtonView from '@canvas/publish-button-view'
 // eslint-disable-next-line import/no-named-as-default
 import htmlEscape from '@instructure/html-escape'
-import {get} from 'es-toolkit/compat'
 import axios from '@canvas/axios'
-import {showFlashError, showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashError, showFlashAlert} from '@canvas/alerts'
 import '@canvas/jquery/jquery.ajaxJSON'
 import {dateString, datetimeString} from '@canvas/datetime/date-functions'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
@@ -52,10 +48,6 @@ import '@instructure/date-js' /* Date.parse */
 import 'jqueryui/sortable'
 import '@canvas/rails-flash-notifications'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
-import ExternalAppsMenuTray from '@canvas/external-apps/react/components/ExternalAppsMenuTray'
-import {PeerReviewInfo} from '@canvas/assignments/react/PeerReviewInfo'
-import {captureException} from '@sentry/browser'
 import {
   initPublishButton,
   onContainerOverlapped,
@@ -68,7 +60,6 @@ import {
   setExpandAllButtonHandler,
   setExpandAllButtonVisible,
   updateProgressionState,
-  openExternalTool,
 } from './utils'
 import ContextModulesPublishMenu from '../react/ContextModulesPublishMenu'
 import {renderContextModulesPublishIcon} from '../utils/publishOneModuleHelper'
@@ -103,8 +94,6 @@ import {fetchItemTitles} from '../utils/fetchItemTitles'
 if (!('INST' in window)) window.INST = {}
 
 const I18n = createI18nScope('context_modulespublic')
-
-const peerReviewRoots = new Map()
 
 // TODO: AMD don't export global, use as module
 /* global modules */
@@ -180,75 +169,6 @@ window.modules = (function () {
         },
         _data => {
           $('#context_modules').loadingImage('remove')
-        },
-      )
-    },
-
-    updateEstimatedDurations(moduleId) {
-      if (!ENV.horizon_course) {
-        return
-      }
-      return $.ajaxJSON(
-        ENV.CONTEXT_MODULE_ESTIMATED_DURATION_INFO_URL,
-        'GET',
-        {context_module_id: moduleId},
-        data => {
-          $(() => {
-            $.each(data, (module_id, durations_by_id) => {
-              let estimatedDurationSum = 0
-              let $context_module_item
-
-              $.each(durations_by_id, (id, info) => {
-                $context_module_item = $('#context_module_item_' + id)
-                const data = {
-                  estimated_duration_minutes: info.estimated_duration_minutes,
-                  can_set_estimated_duration: info.can_set_estimated_duration,
-                  estimated_duration_display: '',
-                }
-                if (
-                  info.estimated_duration_minutes != null &&
-                  info.estimated_duration_minutes > 0
-                ) {
-                  estimatedDurationSum += info.estimated_duration_minutes
-                  $context_module_item.find('.ig-row').removeClass('no-estimated-duration')
-                  data.estimated_duration_display = I18n.t('%{minutes} Mins', {
-                    minutes: info.estimated_duration_minutes,
-                  })
-                } else {
-                  $context_module_item.find('.ig-row').addClass('no-estimated-duration')
-                }
-                $context_module_item.fillTemplateData({
-                  data,
-                  htmlValues: [
-                    'estimated_duration_display',
-                    'estimated_duration_minutes',
-                    'can_set_estimated_duration',
-                  ],
-                })
-              })
-
-              const $moduleHeader = $('#context_module_' + module_id).find('.ig-header')
-              const headerData = {
-                estimated_duration_header_title: '',
-                estimated_duration_header_minutes: '',
-              }
-
-              if (estimatedDurationSum > 0) {
-                headerData.estimated_duration_header_title = I18n.t('Time to Complete:')
-                headerData.estimated_duration_header_minutes = I18n.t('%{minutes} Mins', {
-                  minutes: estimatedDurationSum,
-                })
-              }
-
-              $moduleHeader.fillTemplateData({
-                data: headerData,
-                htmlValues: [
-                  'estimated_duration_header_title',
-                  'estimated_duration_header_minutes',
-                ],
-              })
-            })
-          })
         },
       )
     },
@@ -430,20 +350,13 @@ window.modules = (function () {
             $.each(data, (id, info) => {
               const $context_module_item = $('#context_module_item_' + id)
               const data = {}
-              if (info.sub_assignments) {
-                updateSubAssignmentData($context_module_item, info.sub_assignments)
-              }
               if (info.points_possible != null) {
                 data.points_possible_display = I18n.t('points_possible_short', '%{points} pts', {
                   points: I18n.n(info.points_possible),
                 })
               }
-              if (ENV.IN_PACED_COURSE && !ENV.IS_STUDENT) {
-                $context_module_item.find('.due_date_display').remove()
-              } else if (info.todo_date != null && info.points_possible == null) {
-                data.due_date_display = dateString(info.todo_date)
-              } else if (info.due_date != null) {
-                if (info.past_due != null) {
+              if (info.todo_date != null && info.points_possible == null) {
+              if (info.due_date != null) {
                   $context_module_item.data('past_due', true)
                 }
                 data.due_date_display = dateString(info.due_date)
@@ -480,20 +393,6 @@ window.modules = (function () {
               }
 
               $context_module_item.addClass('rendered')
-
-              if (!ENV.IS_STUDENT) {
-                const moduleType = $context_module_item.find('.lock-icon').attr('data-module-type')
-                if (moduleType === 'assignment') {
-                  const contextModuleId = $context_module_item
-                    .closest('.context_module')
-                    .attr('id')
-                    ?.replace('context_module_', '')
-                  const contentId = $context_module_item.find('.lock-icon').attr('data-content-id')
-                  if (contextModuleId && contentId) {
-                    renderPeerReviewInfo(contentId, contextModuleId, info)
-                  }
-                }
-              }
             })
 
             vddTooltip()
@@ -508,45 +407,6 @@ window.modules = (function () {
           }
         },
       )
-    },
-
-    async loadMasterCourseData(tag_id, moduleId) {
-      if (ENV.MASTER_COURSE_SETTINGS) {
-        const params = {tag_id, context_module_id: moduleId}
-        // Grab the stuff for master courses if needed
-        return $.ajaxJSON(
-          ENV.MASTER_COURSE_SETTINGS.MASTER_COURSE_DATA_URL,
-          'GET',
-          params,
-          data => {
-            if (data.tag_restrictions) {
-              Object.entries(data.tag_restrictions).forEach(([id, restriction]) => {
-                const item = document.querySelector(
-                  `#context_module_item_${id}:not(.master_course_content)`,
-                )
-                if (item) {
-                  item.classList.add('master_course_content')
-                  if (Object.keys(restriction).some(r => restriction[r])) {
-                    item.setAttribute(
-                      'data-master_course_restrictions',
-                      JSON.stringify(restriction),
-                    )
-                  }
-
-                  if (
-                    !(
-                      ENV.MASTER_COURSE_SETTINGS.IS_CHILD_COURSE &&
-                      ENV.HIDE_BLUEPRINT_LOCK_ICON_FOR_CHILDREN
-                    )
-                  ) {
-                    this.initMasterCourseLockButton(item, restriction)
-                  }
-                }
-              })
-            }
-          },
-        )
-      }
     },
 
     itemClass(content_tag) {
@@ -594,7 +454,6 @@ window.modules = (function () {
         }
       } else {
         $item = $('#context_module_item_blank').clone(true).removeAttr('id')
-        modules.evaluateItemCyoe($item, data)
       }
       const speedGraderId = `${data.type}-${data.content_id}`
       const $speedGrader = $item.find('#speed-grader-container-blank')
@@ -603,17 +462,15 @@ window.modules = (function () {
       const isPublished = data.published
       const isAssignmentOrQuiz =
         data.content_type === 'Assignment' || data.content_type === 'Quizzes::Quiz'
-      const isPublishedGradedDiscussion =
-        isPublished && data.graded === '1' && data.content_type === 'DiscussionTopic'
 
       const $speedGraderLinkContainer = $item.find('.speed-grader-link-container')
 
-      if ((isPublished && isAssignmentOrQuiz) || isPublishedGradedDiscussion) {
+      if ((isPublished && isAssignmentOrQuiz)) {
         $speedGraderLinkContainer.removeClass('hidden')
       }
 
       $item.addClass(data.type + '_' + data.id)
-      $item.addClass(data.quiz_lti ? 'lti-quiz' : data.type)
+      $item.addClass(data.type)
       if (data.is_duplicate_able) {
         $item.addClass('dupeable')
       }
@@ -624,12 +481,6 @@ window.modules = (function () {
         id: 'context_module_item_' + data.id,
         hrefValues: ['id', 'context_module_id', 'content_id', 'content_type', 'assignment_id'],
       })
-
-      const $peerReviewContainer = $item.find('.peer-review-info-container')
-      if ($peerReviewContainer.length && data.content_id && data.context_module_id) {
-        const newId = `module_teacher_peer_review_info_${data.content_id}_${data.context_module_id}`
-        $peerReviewContainer.attr('id', newId)
-      }
 
       for (let idx = 0; idx < 10; idx++) {
         $item.removeClass('indent_' + idx)
@@ -650,15 +501,11 @@ window.modules = (function () {
           $dataSpan.attr('data-item-name', data.title)
           $dataSpan.attr(
             'data-item-type',
-            data.quiz_lti ? 'lti-quiz' : data.content_type == 'Quizzes::Quiz' ? 'quiz' : data.type,
+            data.content_type == 'Quizzes::Quiz' ? 'quiz' : data.type,
           )
           $dataSpan.attr('data-item-context-id', data.context_id)
           $dataSpan.attr('data-item-content-id', data.content_id)
           $dataSpan.attr('data-item-has-assignment', data.assignment_id ? 'true' : 'false')
-          $dataSpan.attr(
-            'data-item-has-assignment-checkpoint',
-            data.is_checkpointed ? 'true' : 'false',
-          )
         }
       }
 
@@ -699,17 +546,9 @@ window.modules = (function () {
           () => modules.updateProgressions(modules.afterUpdateProgressions, moduleId),
           moduleId,
         )
-        let lmcdPromise = Promise.resolve()
-        if ($('#context_modules').hasClass('editable')) {
-          lmcdPromise = modules.loadMasterCourseData(undefined, moduleId)
-        }
 
-        let uedPromise = Promise.resolve()
-        if (ENV.horizon_course) {
-          uedPromise = modules.updateEstimatedDurations(moduleId)
-        }
         addShowAllOrLess(moduleId)
-        return Promise.all([uadPromise, lmcdPromise, uedPromise])
+        return uadPromise
       }
 
       if (moduleIds.length > 0) {
@@ -731,61 +570,6 @@ window.modules = (function () {
               politness: 'assertive',
             })
           })
-      }
-    },
-
-    evaluateItemCyoe($item, data) {
-      if (!CyoeHelper.isEnabled()) return
-      $item = $($item)
-      const $itemData = $item.find('.publish-icon')
-      const $admin = $item.find('.ig-admin')
-
-      data = data || {
-        id: $itemData.attr('data-module-item-id'),
-        title: $itemData.attr('data-module-item-name'),
-        assignment_id: $itemData.attr('data-assignment-id'),
-        is_cyoe_able: $itemData.attr('data-is-cyoeable') === 'true',
-      }
-
-      const cyoe = CyoeHelper.getItemData(data.assignment_id, data.is_cyoe_able)
-
-      if (cyoe.isReleased) {
-        const fullText = I18n.t('Released by Mastery Path: %{path}', {path: cyoe.releasedLabel})
-        const $pathIcon = $(
-          '<span class="pill mastery-path-icon" aria-hidden="true" data-tooltip><i class="icon-mastery-paths" /></span>',
-        )
-          .attr('title', fullText)
-          .append(htmlEscape(cyoe.releasedLabel))
-        const $srPath = $('<span class="screenreader-only">').append(htmlEscape(fullText))
-        $admin.prepend($srPath)
-        $admin.prepend($pathIcon)
-      }
-
-      if (cyoe.isCyoeAble) {
-        const $mpLink = $('<a class="mastery_paths_link" />')
-          .attr(
-            'href',
-            ENV.CONTEXT_URL_ROOT +
-              '/modules/items/' +
-              data.id +
-              '/edit_mastery_paths?return_to=' +
-              encodeURIComponent(window.location.pathname),
-          )
-          .attr('title', I18n.t('Edit Mastery Paths for %{title}', {title: data.title}))
-          .text(I18n.t('Mastery Paths'))
-
-        if (cyoe.isTrigger) {
-          $admin.prepend($mpLink.clone())
-        }
-
-        $admin
-          .find('.delete_link')
-          .parent()
-          .before(
-            $('<li role="presentation" />').append(
-              $mpLink.prepend('<i class="icon-mastery-path" /> '),
-            ),
-          )
       }
     },
 
@@ -869,41 +653,6 @@ window.modules = (function () {
         ui.item.data('original-parent', ui.item.parents('.context_module'))
       },
     },
-    async initMasterCourseLockButton(item, tagRestriction) {
-      // add the lock button|icon
-      const lockCell = item.querySelector('.lock-icon')
-      const data = lockCell ? $($(lockCell)).data() : {}
-
-      const moduleItemId = data.moduleItemId
-
-      const isMasterCourseMasterContent = !!(
-        moduleItemId && ENV.MASTER_COURSE_SETTINGS.IS_MASTER_COURSE
-      )
-      const isMasterCourseChildContent = !!(
-        moduleItemId && ENV.MASTER_COURSE_SETTINGS.IS_CHILD_COURSE
-      )
-      const restricted = !!(
-        moduleItemId && Object.keys(tagRestriction).some(r => tagRestriction[r])
-      )
-
-      const model = new MasterCourseModuleLock({
-        is_master_course_master_content: isMasterCourseMasterContent,
-        is_master_course_child_content: isMasterCourseChildContent,
-        restricted_by_master_course: restricted,
-      })
-
-      const viewOptions = {
-        model,
-        el: lockCell,
-        course_id: ENV.COURSE_ID,
-        content_type: data.moduleType,
-        content_id: data.contentId,
-      }
-
-      const view = new LockIconView(viewOptions)
-      view.render()
-    },
-
     afterUpdateProgressions() {
       if (window.location.hash && !window.location.hash.startsWith('#!')) {
         try {
@@ -1265,7 +1014,6 @@ modules.initModuleManagement = async function (duplicate) {
             await modules.lazyLoadItems([parseInt(newModuleId, 10)])
           } else {
             modules.updateAssignmentData()
-            modules.updateEstimatedDurations()
           }
           // Unbind event handlers with 'off' because they will get re-bound in initModuleManagement
           // and we don't want them to be called twice on click.
@@ -1320,7 +1068,6 @@ modules.initModuleManagement = async function (duplicate) {
             : $addModuleButton
           removeEmptyModuleUI($(this)[0])
           $(this).slideUp(function () {
-            cleanupPeerReviewComponentsForModule(this)
             $(this).remove()
             modules.updateTaggedItems()
             $toFocus.focus()
@@ -1362,7 +1109,6 @@ modules.initModuleManagement = async function (duplicate) {
           $item.removeClass((_, cls) => (cls.match(/indent_\d+/g) || []).join(' '))
           $item.addClass('indent_' + data.content_tag.indent)
           modules.updateAssignmentData()
-          modules.updateEstimatedDurations()
         },
         _data => {},
       ).done(() => {
@@ -1387,31 +1133,15 @@ modules.initModuleManagement = async function (duplicate) {
         'url',
         'indent',
         'new_tab',
-        'estimated_duration_minutes',
-        'can_set_estimated_duration',
       ],
     })
     data.title = $item.find('.title').attr('title')
     data.indent = modules.currentIndent($item)
     $('#edit_item_form')
       .find('.external')
-      .showIf($item.hasClass('external_url') || $item.hasClass('context_external_tool'))
+      .showIf($item.hasClass('external_url'))
     $('#edit_item_form').attr('action', $(this).attr('href'))
     $('#edit_item_form').fillFormData(data, {object_name: 'content_tag'})
-
-    const $titleInput = $('#edit_item_form #content_tag_title')
-    const restrictions = $item.data().master_course_restrictions
-    const isDisabled =
-      !get(ENV, 'MASTER_COURSE_SETTINGS.IS_MASTER_COURSE') && !!get(restrictions, 'content')
-    $titleInput.prop('disabled', isDisabled)
-
-    if (ENV.horizon_course) {
-      if (data.can_set_estimated_duration === 'false') {
-        $('#estimated_duration_edit').css({display: 'none'})
-      } else {
-        $('#estimated_duration_edit').css({display: 'table-row'})
-      }
-    }
 
     $('#edit_item_form')
       .dialog({
@@ -1450,14 +1180,10 @@ modules.initModuleManagement = async function (duplicate) {
       const $module = $('#context_module_' + data.content_tag.context_module_id)
       modules.addItemToModule($module, data.content_tag)
       $module.find('.context_module_items.ui-sortable').sortable('refresh')
-      if (
-        data.content_tag.content_id != 0 &&
-        data.content_tag.content_type != 'ContextExternalTool'
-      ) {
+      if (data.content_tag.content_id != 0) {
         modules.updateAllItemInstances(data.content_tag)
       }
       modules.updateAssignmentData()
-      modules.updateEstimatedDurations()
       $(this).dialog('close')
     },
     error(data) {
@@ -1498,10 +1224,8 @@ modules.initModuleManagement = async function (duplicate) {
         success(data) {
           delete ENV.MODULE_FILE_DETAILS[data.content_tag.id]
           $(this).slideUp(function () {
-            cleanupPeerReviewComponentsForItem(this)
             $(this).remove()
             modules.updateTaggedItems()
-            modules.updateEstimatedDurations()
             $placeToFocus.focus()
             refreshDuplicateLinkStatus($currentModule)
 
@@ -1764,7 +1488,6 @@ modules.initModuleManagement = async function (duplicate) {
             maybeExpandAndLoadAll(id, true)
             modules.addContentTagToEnv(data.content_tag)
           } else {
-            if ($item?.[0]) cleanupPeerReviewComponentsForItem($item[0])
             $item?.remove()
             data.content_tag.type = item_data['item[type]']
             $item = modules.addItemToModule($module, data.content_tag)
@@ -1775,13 +1498,6 @@ modules.initModuleManagement = async function (duplicate) {
             initNewItemMoveHandler($item)
             modules.updateAssignmentData()
             modules.updateEstimatedDurations()
-
-            $item
-              .find('.lock-icon')
-              .attr('data-module-type', data.content_tag.type)
-              .attr('data-content-id', data.content_tag.content_id)
-              .attr('data-module-item-id', data.content_tag.id)
-            modules.loadMasterCourseData(data.content_tag.id)
           }
         }),
         {
@@ -1818,13 +1534,6 @@ modules.initModuleManagement = async function (duplicate) {
 
           modules.updateAssignmentData()
           modules.updateEstimatedDurations()
-
-          $item
-            .find('.lock-icon')
-            .attr('data-module-type', data.content_tag.type)
-            .attr('data-content-id', data.content_tag.content_id)
-            .attr('data-module-item-id', data.content_tag.id)
-          modules.loadMasterCourseData(data.content_tag.id)
 
           $module.find('.context_module_items.ui-sortable').sortable('disable')
           data.new_positions.forEach(({content_tag}) => {
@@ -1951,20 +1660,14 @@ modules.initModuleManagement = async function (duplicate) {
   function initNewItemDirectShare($item, data) {
     const $copyToMenuItem = $item.find('.module_item_copy_to')
     if ($copyToMenuItem.length === 0) return // feature not enabled, probably
-    const $sendToMenuItem = $item.find('.module_item_send_to')
     const content_id = data.content_id
     const content_type = data.type.replace(/^wiki_/, '')
     const select_class = content_type === 'quiz' ? 'quizzes' : `${content_type}s`
-    if (['assignment', 'discussion_topic', 'page', 'quiz'].includes(content_type)) {
-      // make the direct share menu items work!
+    if (['assignment', 'page', 'quiz'].includes(content_type)) {
       $copyToMenuItem.data('select-class', select_class)
       $copyToMenuItem.data('select-id', content_id)
-      $sendToMenuItem.data('content-type', content_type)
-      $sendToMenuItem.data('content-id', content_id)
     } else {
-      // not direct shareable; remove the menu items
       $copyToMenuItem.closest('li').remove()
-      $sendToMenuItem.closest('li').remove()
     }
   }
 
@@ -2080,147 +1783,6 @@ function moduleContentIsHidden(contentEl) {
   )
 }
 
-function convertVddToAllDates(vddTooltip) {
-  if (!vddTooltip || !vddTooltip.due_dates) return []
-  return vddTooltip.due_dates.map(date => ({
-    dueFor: date.due_for,
-    dueAt: date.due_at,
-    unlockAt: date.unlock_at,
-    lockAt: date.lock_at,
-  }))
-}
-
-function unmountPeerReviewInfo(mountPointId) {
-  const root = peerReviewRoots.get(mountPointId)
-  if (root) {
-    root.unmount()
-    peerReviewRoots.delete(mountPointId)
-  }
-}
-
-function cleanupPeerReviewComponentsForItem(itemElement) {
-  const peerReviewContainer = itemElement.querySelector('.peer-review-info-container')
-  if (peerReviewContainer) {
-    const mountPointId = peerReviewContainer.id
-    if (mountPointId) {
-      unmountPeerReviewInfo(mountPointId)
-    }
-  }
-}
-
-function cleanupPeerReviewComponentsForModule(moduleElement) {
-  const items = moduleElement.querySelectorAll('.context_module_item')
-  items.forEach(item => cleanupPeerReviewComponentsForItem(item))
-}
-
-function renderPeerReviewInfo(contentId, contextModuleId, assignmentInfo) {
-  const mountPointId = `module_teacher_peer_review_info_${contentId}_${contextModuleId}`
-  const mountPoint = document.getElementById(mountPointId)
-
-  if (!mountPoint) {
-    return
-  }
-
-  if (!assignmentInfo.peer_review) {
-    mountPoint.remove()
-    return
-  }
-
-  const moduleItem = mountPoint.closest('.context_module_item')
-  if (moduleItem) {
-    const dueDateDisplay = moduleItem.querySelector('.due_date_display')
-    const pointsDisplay = moduleItem.querySelector('.points_possible_display')
-    if (dueDateDisplay) dueDateDisplay.style.display = 'none'
-    if (pointsDisplay) pointsDisplay.style.display = 'none'
-  }
-
-  mountPoint.style.display = ''
-  unmountPeerReviewInfo(mountPointId)
-
-  const peerReviewSubAssignment = assignmentInfo.peer_review
-  const assignmentAllDates =
-    assignmentInfo.all_dates || convertVddToAllDates(assignmentInfo.vdd_tooltip)
-  const peerReviewAllDates =
-    peerReviewSubAssignment.all_dates || convertVddToAllDates(peerReviewSubAssignment.vdd_tooltip)
-
-  const assignmentData = {
-    id: contentId,
-    name: assignmentInfo.name || '',
-    due_at: assignmentInfo.due_date,
-    unlock_at: null,
-    lock_at: null,
-    points_possible: assignmentInfo.points_possible,
-    all_dates: assignmentAllDates,
-    peer_reviews: true,
-    peer_review_count: peerReviewSubAssignment.peer_review_count || 0,
-    peer_review_sub_assignment: {
-      id: peerReviewSubAssignment.id,
-      points_possible: peerReviewSubAssignment.points_possible,
-      due_at: peerReviewSubAssignment.due_date,
-      unlock_at: null,
-      lock_at: null,
-      all_dates: peerReviewAllDates,
-    },
-    html_url: peerReviewSubAssignment.parent_assignment_html_url || assignmentInfo.html_url || '#',
-    availability_status: null,
-  }
-
-  try {
-    const root = render(
-      React.createElement(PeerReviewInfo, {
-        assignment: assignmentData,
-        showDueDateLabel: false,
-        useDateOnly: true,
-        showAvailability: false,
-      }),
-      mountPoint,
-    )
-    peerReviewRoots.set(mountPointId, root)
-  } catch (error) {
-    const errorMessage = I18n.t('Peer review info mount point element not found')
-    captureException(new Error(errorMessage), error)
-  }
-}
-
-function updateSubAssignmentData(contextModuleItem, subAssignments) {
-  subAssignments.forEach(subAssignment => {
-    const replyToTopicElement = contextModuleItem.find('.reply_to_topic_display')
-    if (!replyToTopicElement.length && !ENV.IS_STUDENT) {
-      // prepending reply to topic last so that it is listed first
-      contextModuleItem
-        .find('.ig-details')
-        .prepend('<div class="ig-details__item reply_to_entry_display"></div>')
-      contextModuleItem
-        .find('.ig-details')
-        .prepend('<div class="ig-details__item reply_to_topic_display"></div>')
-    }
-    const title =
-      subAssignment.sub_assignment_tag === 'reply_to_topic'
-        ? I18n.t('Reply to Topic')
-        : I18n.t('Required Replies (%{required_replies})', {
-            required_replies: subAssignment.replies_required,
-          })
-    let dueDate = ''
-    if (!(ENV.IN_PACED_COURSE && !ENV.IS_STUDENT)) {
-      if (subAssignment.has_many_overrides != null) {
-        dueDate = I18n.t('Multiple Due Dates')
-      } else if (subAssignment.vdd_tooltip != null) {
-        subAssignment.vdd_tooltip.link_href = contextModuleItem.find('a.title').attr('href')
-        dueDate = vddTooltipView(subAssignment.vdd_tooltip)
-      } else if (subAssignment.due_date) {
-        dueDate = dateString(subAssignment.due_date)
-      } else {
-        dueDate = I18n.t('No Due Date')
-      }
-      contextModuleItem
-        .find(`.${subAssignment.sub_assignment_tag}_display`)
-        .html(`<b>${title}:</b> ${dueDate}`)
-    } else {
-      contextModuleItem.find(`.${subAssignment.sub_assignment_tag}_display`).html(`<b>${title}</b>`)
-    }
-  })
-}
-
 // need the assignment data to check past due state
 if (!ENV.FEATURE_MODULES_PERF || ENV.IS_STUDENT) {
   modules.updateAssignmentData(() => {
@@ -2275,7 +1837,6 @@ function initNewItemMoveHandler($item) {
           reorderElements(order, $container[0], id => `#context_module_item_${id}`)
           $container.sortable('enable').sortable('refresh')
         } else {
-          cleanupPeerReviewComponentsForItem(item)
           item.remove()
         }
         if (ENV.FEATURE_MODULES_PERF) {
@@ -2297,10 +1858,6 @@ function initContextModuleItems(moduleId) {
   if (ENV.IS_STUDENT) {
     $module.find('.context_module_item .ig-row').addClass('student-view')
   }
-
-  $module.find('.context_module_item').each((_i, $item) => {
-    modules.evaluateItemCyoe($item)
-  })
 
   $module.find('.publish-icon').each((_index, el) => {
     const $el = $(el)
@@ -2353,11 +1910,6 @@ function parseModuleItemElement(element) {
 
 function handleRemoveDueDateInput(itemProps) {
   switch (itemProps.moduleItemType) {
-    case 'discussion':
-    case 'discussion_topic':
-      if (itemProps.moduleItemHasAssignment === 'true') {
-        return false
-      } else return true
     case 'page':
     case 'wiki_page':
       return true
@@ -2388,7 +1940,6 @@ function renderItemAssignToTray(open, returnFocusTo, itemProps) {
       locale={ENV.LOCALE || 'en'}
       timezone={ENV.TIMEZONE || 'UTC'}
       removeDueDateInput={handleRemoveDueDateInput(itemProps)}
-      isCheckpointed={itemProps.moduleItemHasCheckpoint === 'true'}
     />,
     container,
   )
@@ -2415,49 +1966,6 @@ function renderCopyToTray(open, contentSelection, returnFocusTo) {
   }
 }
 
-function renderSendToTray(open, contentSelection, returnFocusTo) {
-  const mountPoint = document.getElementById('direct-share-mount-point')
-  if (!mountPoint) return
-  const element = (
-    <DirectShareUserModal
-      open={open}
-      sourceCourseId={ENV.COURSE_ID}
-      contentShare={contentSelection}
-      onDismiss={() => {
-        renderSendToTray(false, contentSelection, returnFocusTo)
-        returnFocusTo.focus()
-      }}
-    />
-  )
-  if (!mountPoint.reactRoot) {
-    mountPoint.reactRoot = render(element, mountPoint)
-  } else {
-    rerender(mountPoint.reactRoot, element)
-  }
-}
-
-function renderExternalAppsTray(open, contentSelection, moduleId, returnFocusTo) {
-  const mountPoint = document.getElementById('direct-share-mount-point')
-  if (!mountPoint) return
-  const element = (
-    <ExternalAppsMenuTray
-      open={open}
-      sourceCourseId={ENV.COURSE_ID}
-      contentSelection={contentSelection}
-      moduleId={moduleId}
-      onDismiss={() => {
-        renderExternalAppsTray(false, contentSelection, moduleId, returnFocusTo)
-        returnFocusTo.focus()
-      }}
-    />
-  )
-  if (!mountPoint.reactRoot) {
-    mountPoint.reactRoot = render(element, mountPoint)
-  } else {
-    rerender(mountPoint.reactRoot, element)
-  }
-}
-
 // --------------------------------------------------------
 
 function initContextModules() {
@@ -2467,10 +1975,6 @@ function initContextModules() {
 
   if (ENV.IS_STUDENT) {
     $('.context_module').addClass('student-view')
-  }
-
-  if (ENV.horizon_course) {
-    modules.updateEstimatedDurations()
   }
 
   // I cannot find anywhere that these classname is added to the modules dom
@@ -2773,11 +2277,6 @@ function initContextModules() {
     renderHeaderComponent(shouldExpand) // this looks wrong, but shouldExpand is set before we do the work
   }
 
-  if (!ENV.FEATURES.instui_header) {
-    // menu tools click handler for the old UI
-    $('.menu_tray_tool_link').click(openExternalTool)
-  }
-
   function renderHeaderComponent(anyModuleExpanded) {
     const root = $('#context-modules-header-root')
     if (!root.length) return
@@ -2804,25 +2303,6 @@ function initContextModules() {
     const selection = {modules: [moduleId]}
     const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
     renderCopyToTray(true, selection, returnFocusTo)
-  })
-
-  if (window.ENV.FEATURES?.create_external_apps_side_tray_overrides) {
-    $(document).on('click', '.module_external_apps', event => {
-      event.preventDefault()
-      const $target = $(event.target)
-      const moduleId = $target.closest('.context_module').data('module-id')?.toString()
-      const data = $target.data('externalTools')
-      const returnFocusTo = $(`#context_module_${moduleId} .al-trigger`)[0]
-      renderExternalAppsTray(true, data, moduleId, returnFocusTo)
-    })
-  }
-
-  $(document).on('click', '.module_send_to', event => {
-    event.preventDefault()
-    const moduleId = $(event.target).closest('.context_module').data('module-id').toString()
-    const selection = {content_type: 'module', content_id: moduleId}
-    const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
-    renderSendToTray(true, selection, returnFocusTo)
   })
 
   $(document).on('click', '.assign_module_link, .view_assign_link', async function (event) {
@@ -2854,15 +2334,6 @@ function initContextModules() {
     renderCopyToTray(true, selection, returnFocusTo)
   })
 
-  $(document).on('click', '.module_item_send_to', event => {
-    event.preventDefault()
-    const content_id = $(event.target).data('content-id')
-    const content_type = $(event.target).data('content-type')
-    const selection = {content_id, content_type}
-    const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
-    renderSendToTray(true, selection, returnFocusTo)
-  })
-
   $(document).on('click keyclick', '.module-item-assign-to-link', function (event) {
     event.preventDefault()
     const returnFocusTo = $(event.target).closest('ul').prev('.al-trigger')
@@ -2877,7 +2348,6 @@ function initContextModules() {
     const courseId = $dataSpan.attr('data-item-context-id')
     const moduleItemContentId = $dataSpan.attr('data-item-content-id')
     const moduleItemHasAssignment = $dataSpan.attr('data-item-has-assignment')
-    const moduleItemHasCheckpoint = $dataSpan.attr('data-item-has-assignment-checkpoint')
 
     const itemProps = parseModuleItemElement(
       document.getElementById(`context_module_item_${moduleItemId}`),
@@ -2888,7 +2358,6 @@ function initContextModules() {
       moduleItemType,
       moduleItemContentId,
       moduleItemHasAssignment,
-      moduleItemHasCheckpoint,
       ...itemProps,
     })
   })
@@ -2994,7 +2463,6 @@ $(() => {
       for (const moduleId of allModules) {
         initContextModuleItems(moduleId)
       }
-      modules.loadMasterCourseData()
     }
   }
   initContextModules()

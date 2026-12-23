@@ -159,45 +159,18 @@ describe ContentMigration do
       expect(page_to.body).to include %(src="/media_attachments_iframe/#{att_to.id}?type=video&embedded=true")
     end
 
-    it "copies media tracks from media objects that do not have associated attachments" do
-      mo = @copy_from.media_objects.create!(title: "cat_hugs.mp4", media_id: "m-cat_hugs")
-      mo.attachment.update(filename: "something_else.mp4", content_type: "unknown/unknown", media_entry_id: nil)
-      mo.update(attachment_id: nil)
-      mo.media_tracks.create!(kind: "subtitles", locale: "en", content: "WEBVTT\n00:00.001 --> 00:00.900\n- Hi!\n", attachment_id: nil)
-      page = @copy_from.wiki_pages.create!(title: "watch this y'all", body: %(<iframe data-media-type="video" src="/media_objects_iframe/#{mo.media_id}" data-media-id="#{mo.media_id}"/>))
+    it "copies a private video with its WebVTT caption track" do
+      video = media_object_model(context: @copy_from, media_id: "m-cat_hugs")
+      file = video.attachment
+      caption = "WEBVTT\n00:00.001 --> 00:00.900\n- Hi!\n"
+      file.media_tracks.create!(kind: "subtitles", locale: "en", content: caption, media_object: video, user: @user)
+      page = @copy_from.wiki_pages.create!(title: "Watch", body: %(<iframe data-media-type="video" src="/media_attachments_iframe/#{file.id}"></iframe>), saving_user: @user)
 
-      kaltura_session = instance_double(CanvasKaltura::ClientV3)
-      flavor_asset = {
-        isOriginal: 1,
-        containerFormat: "mp4",
-        fileExt: "mp4",
-        id: "one",
-        size: 15,
-      }
-      allow(CC::CCHelper).to receive_messages(kaltura_admin_session: kaltura_session)
-      allow(kaltura_session).to receive_messages(flavorAssetGetByEntryId: [flavor_asset], flavorAssetGetOriginalAsset: flavor_asset, media_sources: [{
-                                                   isOriginal: "0",
-                                                   fileExt: "mp4",
-                                                   url: "http://example.com/media_path",
-                                                   content_type: "video/mp4"
-                                                 }])
-      allow(CanvasKaltura::ClientV3).to receive_messages(new: kaltura_session)
-      allow(kaltura_session).to receive_messages(media_sources:
-        [{ height: "240",
-           bitrate: "382",
-           isOriginal: "0",
-           width: "336",
-           content_type: "video/mp4",
-           containerFormat: "isom",
-           url: "https://kaltura.example.com/some/url",
-           size: "204",
-           fileExt: "mp4" }])
       run_course_copy
 
-      att_to = @copy_to.attachments.find_by(media_entry_id: "m-cat_hugs")
-      page_to = @copy_to.wiki_pages.find_by(migration_id: mig_id(page))
-      expect(page_to.body).to include %(src="/media_attachments_iframe/#{att_to.id}?embedded=true&amp;type=video")
-      expect(att_to.media_tracks.first.slice(:kind, :locale, :content, :attachment_id)).to match({ kind: "subtitles", locale: "en", content: "WEBVTT\n00:00.001 --> 00:00.900\n- Hi!\n", attachment_id: att_to.id })
+      copied = @copy_to.attachments.find_by!(migration_id: mig_id(file))
+      expect(@copy_to.wiki_pages.find_by!(migration_id: mig_id(page)).body).to include("/media_attachments_iframe/#{copied.id}")
+      expect(copied.media_tracks.sole).to have_attributes(kind: "subtitles", locale: "en", content: caption, attachment_id: copied.id)
     end
 
     it "references existing usage rights on course copy" do

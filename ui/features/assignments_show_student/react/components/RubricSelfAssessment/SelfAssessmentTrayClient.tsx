@@ -17,7 +17,7 @@
  */
 
 import {useMemo} from 'react'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {QueryClientProvider} from '@tanstack/react-query'
 import {SelfAssessmentTray} from './SelfAssessmentTray'
 import {RubricUnderscoreType} from '@canvas/rubrics/react/utils'
@@ -64,9 +64,7 @@ export const SelfAssessmentTrayClient = ({
           ...criterion,
           longDescription: criterion.long_description,
           criterionUseRange: criterion.criterion_use_range,
-          learningOutcomeId: criterion.learning_outcome_id,
           ignoreForScoring: criterion.ignore_for_scoring,
-          masteryPoints: criterion.mastery_points,
           ratings: criterion.ratings.map(rating => {
             return {
               ...rating,

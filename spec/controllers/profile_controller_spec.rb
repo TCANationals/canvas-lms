@@ -308,21 +308,6 @@ describe ProfileController do
       expect(@user.profile.bio).not_to eql "not_allowed"
     end
 
-    it "does not change profile links if not allowed" do
-      account = Account.default
-      account.settings = { users_can_edit_profile: true, users_can_edit_profile_links: false }
-      account.save!
-
-      put "update_profile",
-          params: { link_urls: ["example.com", "foo.com", "", "///////invalid"],
-                    link_titles: ["Example.com", "Foo", "", "invalid"] },
-          format: "json"
-      expect(response).to be_successful
-
-      @user.reload
-      expect(@user.profile.links).to be_empty
-    end
-
     it "does not let you change your short_name information if you are not allowed" do
       account = Account.default
       account.settings = { users_can_edit_name: false, users_can_edit_bio: true, users_can_edit_title: true }
@@ -358,34 +343,6 @@ describe ProfileController do
       expect(@user.profile.bio).to eql old_bio
     end
 
-    it "lets you set visibility on user_services" do
-      @user.user_services.create! service: "diigo", service_user_name: "user", service_user_id: "user", visible: false
-
-      put "update_profile",
-          params: { user_profile: { bio: "..." },
-                    user_services: { diigo: "1" } },
-          format: "json"
-      expect(response).to be_successful
-
-      @user.reload
-      expect(@user.user_services.where(service: "diigo").first.visible?).to be_truthy
-    end
-
-    it "lets you set your profile links" do
-      put "update_profile",
-          params: { user_profile: { bio: "..." },
-                    link_urls: ["example.com", "foo.com", "", "///////invalid"],
-                    link_titles: ["Example.com", "Foo", "", "invalid"] },
-          format: "json"
-      expect(response).to be_successful
-
-      @user.reload
-      expect(@user.profile.links.map { |l| [l.url, l.title] }).to eq [
-        %w[http://example.com Example.com],
-        %w[http://foo.com Foo]
-      ]
-    end
-
     it "lets you remove set pronouns" do
       @user.update(pronouns: "he_him")
       @user.account.settings[:can_add_pronouns] = true
@@ -398,104 +355,14 @@ describe ProfileController do
     end
   end
 
-  describe "content_shares" do
+  describe "settings" do
     before :once do
-      teacher_in_course(active_all: true)
-      student_in_course(active_all: true)
-    end
-
-    it "shows if user has any non-student enrollments" do
-      allow(DynamicSettings).to receive(:find).and_return(DynamicSettings::FallbackProxy.new({ "base_url" => "the_ccv_url" }))
-      user_session(@teacher)
-      get "content_shares", params: { user_id: @teacher.id }
-      expect(response).to render_template("content_shares")
-      expect(assigns.dig(:js_env, :COMMON_CARTRIDGE_VIEWER_URL)).to eq("the_ccv_url")
-    end
-
-    it "shows if the user has an account membership" do
-      user_session(account_admin_user)
-      get "content_shares", params: { user_id: @admin.id }
-      expect(response).to render_template("content_shares")
-    end
-
-    it "404s if user has only student enrollments" do
-      user_session(@student)
-      get "content_shares", params: { user_id: @student.id }
-      expect(response).to be_not_found
-    end
-  end
-
-  describe "GET #qr_mobile_login" do
-    context "mobile_qr_login setting is enabled" do
-      before :once do
-        Account.default.settings[:mobile_qr_login_is_enabled] = true
-        Account.default.save
-      end
-
-      it "renders empty html layout" do
-        user_session(@user)
-        get "qr_mobile_login"
-        expect(response).to render_template "layouts/application"
-        expect(response.body).to eq ""
-      end
-
-      it "redirects to login if no active session" do
-        get "qr_mobile_login"
-        expect(response).to redirect_to "/login"
-      end
-
-      it "404s if IMP is missing" do
-        allow_any_instance_of(ProfileController).to receive(:instructure_misc_plugin_available?).and_return(false)
-        user_session(@user)
-        get "qr_mobile_login"
-        expect(response).to be_not_found
-      end
-    end
-
-    context "mobile_qr_login setting is disabled" do
-      before :once do
-        Account.default.settings[:mobile_qr_login_is_enabled] = false
-        Account.default.save
-      end
-
-      it "404s" do
-        user_session(@user)
-        get "qr_mobile_login"
-        expect(response).to be_not_found
-      end
-    end
-  end
-
-  describe "communication" do
-    before :once do
-      # shouldn't be used, but to make sure it's not equal to any of the other
-      # time zones in play
-      Time.use_zone("UTC") do
-        # time zones of interest
-        @central = ActiveSupport::TimeZone.us_zones.find { |zone| zone.name == "Central Time (US & Canada)" }
-
-        # set up user in central time (different than the specific time zones
-        # referenced in set_send_at)
-        @account = Account.create!(name: "new acct")
-        @user = user_with_pseudonym(account: @account)
-        @user.time_zone = @central.name
-        @user.pseudonym.update_attribute(:account, @account)
-        @user.save
-      end
+      @account = Account.create!(name: "new acct")
+      @user = user_with_pseudonym(account: @account)
     end
 
     before do
       allow(LoadAccount).to receive(:default_domain_root_account).and_return(@account)
-    end
-
-    context "when rendering the full view" do
-      render_views
-
-      it "sets the appropriate page title" do
-        user_session(@user)
-        get "communication"
-        expect(response.body).to include "<title>Notification Settings</title>"
-      end
     end
 
     describe "js_env" do
@@ -532,58 +399,6 @@ describe ProfileController do
         end
       end
 
-      context "can_update_tokens" do
-        it "should be 'true' if the user has permission to update tokens" do
-          user_session(@user)
-          get "settings"
-
-          expect(assigns[:js_env][:PERMISSIONS][:can_update_tokens]).to be true
-        end
-
-        it "should be 'false' if the user does not have permission to update tokens" do
-          @user.account.change_root_account_setting!(:limit_personal_access_tokens, true)
-          user_session(@user)
-          get "settings"
-
-          expect(assigns[:js_env][:PERMISSIONS][:can_update_tokens]).to be false
-        end
-      end
-
-      it "sets discussions_reporting to falsey if discussions_reporting is off" do
-        @account.disable_feature! :discussions_reporting
-        user_session(@user)
-        get "communication"
-        expect(assigns[:js_env][:discussions_reporting]).to be_falsey
-      end
-
-      it "sets discussions_reporting to truthy if discussions_reporting is on" do
-        @account.enable_feature! :discussions_reporting
-        user_session(@user)
-        get "communication"
-        expect(assigns[:js_env][:discussions_reporting]).to be_truthy
-      end
-
-      it "sets the weekly_notification_range" do
-        allow(@user).to receive(:weekly_notification_bucket).and_return(0)
-        user_session(@user)
-        Timecop.freeze(Time.zone.local(2021, 9, 22, 1, 0, 0)) do
-          get "communication"
-
-          expect(assigns[:js_env][:NOTIFICATION_PREFERENCES_OPTIONS][:weekly_notification_range][:weekday]).to eq("Friday")
-          expect(assigns[:js_env][:NOTIFICATION_PREFERENCES_OPTIONS][:weekly_notification_range].keys).to eq(%i[weekday start_time end_time])
-          expect(assigns[:js_env][:NOTIFICATION_PREFERENCES_OPTIONS][:weekly_notification_range][:start_time]).to eq "10pm"
-          expect(assigns[:js_env][:NOTIFICATION_PREFERENCES_OPTIONS][:weekly_notification_range][:end_time]).to eq "12am"
-        end
-      end
-
-      it "sets the daily_notification_time" do
-        user_session(@user)
-        Timecop.freeze(Time.zone.local(2021, 9, 22, 1, 0, 0)) do
-          get "communication"
-
-          expect(assigns[:js_env][:NOTIFICATION_PREFERENCES_OPTIONS][:daily_notification_time]).to eq("6pm")
-        end
-      end
     end
   end
 end

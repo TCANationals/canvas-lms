@@ -39,7 +39,6 @@ const obtainText = ({
   ) {
     return settings.source_course_name
   }
-  // For uncompleted canvas_cartridge_importer, zip_file_importer, common_cartridge_importer, moodle_converter & qti_converter
   return attachment ? attachment.display_name : I18n.t('File not available')
 }
 
@@ -58,7 +57,6 @@ const obtainLink = ({
   ) {
     return settings.source_course_html_url
   }
-  // For uncompleted canvas_cartridge_importer, zip_file_importer, common_cartridge_importer, moodle_converter & qti_converter
   return attachment ? attachment.url : null
 }
 

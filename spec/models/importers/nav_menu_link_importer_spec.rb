@@ -182,67 +182,6 @@ describe Importers::NavMenuLinkImporter do
       expect(NavMenuLink.where(course: @course, migration_id: "pm_error_link")).not_to exist
     end
 
-    context "with master course import" do
-      let(:master_course_migration) do
-        @course.content_migrations.create!(
-          migration_settings: { migration_ids_to_import: { copy: { everything: "1" } } }
-        ).tap { |m| allow(m).to receive(:for_master_course_import?).and_return(true) }
-      end
-
-      it "deletes orphaned master course nav links not present in data" do
-        orphaned_link = NavMenuLink.create!(
-          course: @course,
-          course_nav: true,
-          url: "http://example.com",
-          label: "Orphaned",
-          migration_id: "mastercourse_1_1_orphaned"
-        )
-        kept_link = NavMenuLink.create!(
-          course: @course,
-          course_nav: true,
-          url: "http://example.com",
-          label: "Kept",
-          migration_id: "mastercourse_1_1_kept"
-        )
-        kept_nonmastercourse_link = NavMenuLink.create!(
-          course: @course,
-          course_nav: true,
-          url: "http://example.com",
-          label: "Non-master-course",
-          migration_id: "not-from-mastercourse"
-        )
-
-        data = base_data.merge(
-          "nav_menu_links" => [
-            { "migration_id" => "mastercourse_1_1_kept", "label" => "Kept", "url" => "http://example.com" }
-          ]
-        )
-
-        Importers::NavMenuLinkImporter.process_migration(data, master_course_migration)
-
-        expect(orphaned_link.reload.workflow_state).to eq "deleted"
-        expect(kept_link.reload.workflow_state).to eq "active"
-        expect(kept_nonmastercourse_link.reload.workflow_state).to eq "active"
-      end
-
-      it "does not delete links when course settings were not included in the sync" do
-        existing_link = NavMenuLink.create!(
-          course: @course,
-          course_nav: true,
-          url: "http://example.com",
-          label: "Existing",
-          migration_id: "mastercourse_1_1_existing"
-        )
-
-        # No "course" key in data simulates a blueprint sync where course settings
-        # were not checked — should_process? returns false and links are untouched
-        data = { "nav_menu_links" => [] }
-
-        Importers::NavMenuLinkImporter.process_migration(data, master_course_migration)
-
-        expect(existing_link.reload.workflow_state).to eq "active"
-      end
-    end
 
     it "skips processing if there is an existing links for the migration id and course" do
       existing_link = NavMenuLink.create!(

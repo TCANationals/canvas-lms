@@ -60,7 +60,6 @@ const server = setupServer()
 
 describe('makeSubmissionUpdateRequest', () => {
   let data
-  let isAnonymous
   let courseId
   let submission
 
@@ -70,7 +69,6 @@ describe('makeSubmissionUpdateRequest', () => {
 
   beforeEach(() => {
     data = {latePolicyStatus: 'none'}
-    isAnonymous = false
     courseId = 1
     submission = {
       assignment_id: 2,
@@ -98,30 +96,9 @@ describe('makeSubmissionUpdateRequest', () => {
       }),
     )
 
-    await makeSubmissionUpdateRequest(submission, isAnonymous, courseId, data)
+    await makeSubmissionUpdateRequest(submission, courseId, data)
     const url = new URL(capturedUrl)
     expect(url.pathname).toEqual('/api/v1/courses/1/assignments/2/submissions/3')
-  })
-
-  it('makes a request to the "anonymous" endpoint if the assignment is anonymous', async () => {
-    isAnonymous = true
-    submission.anonymous_id = 'i9Z1a'
-    let capturedUrl
-    server.use(
-      http.put('*/api/v1/courses/1/assignments/2/anonymous_submissions/i9Z1a', ({request}) => {
-        capturedUrl = request.url
-        return new HttpResponse(JSON.stringify({}), {
-          status: 200,
-          headers: {'Content-Type': 'application/json'},
-        })
-      }),
-    )
-
-    await makeSubmissionUpdateRequest(submission, isAnonymous, courseId, data)
-    const url = new URL(capturedUrl)
-    expect(url.pathname).toEqual(
-      `/api/v1/courses/1/assignments/2/anonymous_submissions/${submission.anonymous_id}`,
-    )
   })
 
   it('makes a request with the expected params underscored properly when submission status is "none"', async () => {
@@ -144,7 +121,7 @@ describe('makeSubmissionUpdateRequest', () => {
       }),
     )
 
-    await makeSubmissionUpdateRequest(submission, isAnonymous, courseId, data)
+    await makeSubmissionUpdateRequest(submission, courseId, data)
     expect(capturedBody).toEqual(expectedData)
   })
 
@@ -170,7 +147,7 @@ describe('makeSubmissionUpdateRequest', () => {
       }),
     )
 
-    await makeSubmissionUpdateRequest(submission, isAnonymous, courseId, data)
+    await makeSubmissionUpdateRequest(submission, courseId, data)
     expect(capturedBody).toEqual(expectedData)
   })
 
@@ -197,14 +174,17 @@ describe('makeSubmissionUpdateRequest', () => {
       }),
     )
 
-    await makeSubmissionUpdateRequest(submission, isAnonymous, courseId, data)
+    await makeSubmissionUpdateRequest(submission, courseId, data)
     expect(capturedBody).toEqual(expectedData)
   })
 
   it('makes a request with the expected params underscored properly when submission status is "excused"', async () => {
     data = {excuse: true}
+    submission.grading_revision = 'r1'
 
     const expectedData = {
+      originator: 'speed_grader',
+      grading_revision: 'r1',
       submission: {
         assignment_id: 2,
         excuse: true,
@@ -223,7 +203,7 @@ describe('makeSubmissionUpdateRequest', () => {
       }),
     )
 
-    await makeSubmissionUpdateRequest(submission, isAnonymous, courseId, data)
+    await makeSubmissionUpdateRequest(submission, courseId, data)
     expect(capturedBody).toEqual(expectedData)
   })
 })

@@ -31,9 +31,7 @@ import CommonCartridgeView from './backbone/views/CommonCartridgeView'
 import ConverterViewControl from '@canvas/content-migrations/backbone/views/ConverterViewControl'
 import ZipFilesView from './backbone/views/ZipFilesView'
 import CopyCourseView from './backbone/views/CopyCourseView'
-import MoodleZipView from './backbone/views/MoodleZipView'
 import CanvasExportView from './backbone/views/CanvasExportView'
-import QTIZipView from './backbone/views/QTIZipView'
 import ChooseMigrationFileView from '@canvas/content-migrations/backbone/views/subviews/ChooseMigrationFileView'
 import FolderPickerView from './backbone/views/subviews/FolderPickerView'
 import SelectContentCheckboxView from '@canvas/content-migrations/backbone/views/subviews/SelectContentCheckboxView'
@@ -41,14 +39,8 @@ import QuestionBankView from '@canvas/content-migrations/backbone/views/subviews
 import CourseFindSelectView from './backbone/views/subviews/CourseFindSelectView'
 import DateShiftView from '@canvas/content-migrations/backbone/views/DateShiftView'
 import DaySubView from '@canvas/day-substitution/backbone/views/DaySubstitutionView'
-import ExternalToolContentView from './backbone/views/ExternalToolContentView'
-import ExternalToolLaunchView from './backbone/views/subviews/ExternalToolLaunchView'
-import ExternalContentReturnView from '@canvas/external-tools/backbone/views/ExternalContentReturnView'
-import ExternalTool from '@canvas/external-tools/backbone/models/ExternalTool'
 import OverwriteAssessmentContentView from '@canvas/content-migrations/backbone/views/subviews/OverwriteAssessmentContentView'
-import ImportQuizzesNextView from '@canvas/content-migrations/backbone/views/ImportQuizzesNextView'
 import extensions from '@canvas/bundles/extensions'
-import processMigrationContentItem from './processMigrationContentItem'
 import {subscribe} from 'jquery-tinypubsub'
 
 const I18n = createI18nScope('content_migrations')
@@ -164,40 +156,6 @@ ConverterViewControl.register({
       oldStartDate: ENV.OLD_START_DATE,
       oldEndDate: ENV.OLD_END_DATE,
     }),
-
-    importQuizzesNext: new ImportQuizzesNextView({
-      model: ConverterViewControl.getModel(),
-      quizzesNextEnabled: ENV.QUIZZES_NEXT_ENABLED,
-      migrationDefault: ENV.NEW_QUIZZES_MIGRATION_DEFAULT,
-      disableNQMigrationCheckbox: !ENV.QUIZZES_NEXT_ENABLED || ENV.NEW_QUIZZES_MIGRATION_REQUIRED,
-      unattachedBankMigrationsEnabled: ENV.NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS,
-      questionBank: null,
-    }),
-
-    quizzes_next_enabled: ENV.QUIZZES_NEXT_ENABLED,
-    new_quizzes_migration: ENV.NEW_QUIZZES_MIGRATION,
-  }),
-})
-
-ConverterViewControl.register({
-  key: 'moodle_converter',
-  view: new MoodleZipView({
-    chooseMigrationFile: new ChooseMigrationFileView({
-      model: ConverterViewControl.getModel(),
-      fileSizeLimit: ENV.UPLOAD_LIMIT,
-    }),
-
-    selectContent: new SelectContentCheckboxView({model: ConverterViewControl.getModel()}),
-
-    questionBank: questionBankView,
-
-    dateShift: new DateShiftView({
-      model: ConverterViewControl.getModel(),
-      collection: daySubCollection,
-      daySubstitution: daySubCollectionView,
-      oldStartDate: ENV.OLD_START_DATE,
-      oldEndDate: ENV.OLD_END_DATE,
-    }),
   }),
 })
 
@@ -211,15 +169,6 @@ ConverterViewControl.register({
 
     selectContent: new SelectContentCheckboxView({model: ConverterViewControl.getModel()}),
 
-    importQuizzesNext: new ImportQuizzesNextView({
-      model: ConverterViewControl.getModel(),
-      quizzesNextEnabled: ENV.QUIZZES_NEXT_ENABLED,
-      migrationDefault: ENV.NEW_QUIZZES_MIGRATION_DEFAULT,
-      disableNQMigrationCheckbox: !ENV.QUIZZES_NEXT_ENABLED || ENV.NEW_QUIZZES_MIGRATION_REQUIRED,
-      unattachedBankMigrationsEnabled: ENV.NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS,
-      questionBank: null,
-    }),
-
     dateShift: new DateShiftView({
       model: ConverterViewControl.getModel(),
       collection: daySubCollection,
@@ -227,9 +176,6 @@ ConverterViewControl.register({
       oldStartDate: ENV.OLD_START_DATE,
       oldEndDate: ENV.OLD_END_DATE,
     }),
-
-    quizzes_next_enabled: ENV.QUIZZES_NEXT_ENABLED,
-    new_quizzes_migration: ENV.NEW_QUIZZES_MIGRATION,
   }),
 })
 
@@ -245,15 +191,6 @@ ConverterViewControl.register({
 
     questionBank: questionBankView,
 
-    importQuizzesNext: new ImportQuizzesNextView({
-      model: ConverterViewControl.getModel(),
-      quizzesNextEnabled: ENV.QUIZZES_NEXT_ENABLED,
-      migrationDefault: ENV.NEW_QUIZZES_MIGRATION_DEFAULT,
-      disableNQMigrationCheckbox: !ENV.QUIZZES_NEXT_ENABLED || ENV.NEW_QUIZZES_MIGRATION_REQUIRED,
-      unattachedBankMigrationsEnabled: ENV.NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS,
-      questionBank: questionBankView,
-    }),
-
     overwriteAssessmentContent: new OverwriteAssessmentContentView({
       model: ConverterViewControl.getModel(),
     }),
@@ -265,74 +202,12 @@ ConverterViewControl.register({
       oldStartDate: ENV.OLD_START_DATE,
       oldEndDate: ENV.OLD_END_DATE,
     }),
-
-    quizzes_next_enabled: ENV.QUIZZES_NEXT_ENABLED,
-    quizzes_next_configured_root: ENV.NEW_QUIZZES_IMPORT,
   }),
 })
-
-ConverterViewControl.register({
-  key: 'qti_converter',
-  view: new QTIZipView({
-    chooseMigrationFile: new ChooseMigrationFileView({
-      model: ConverterViewControl.getModel(),
-      fileSizeLimit: ENV.UPLOAD_LIMIT,
-    }),
-
-    questionBank: questionBankView,
-
-    importQuizzesNext: new ImportQuizzesNextView({
-      model: ConverterViewControl.getModel(),
-      quizzesNextEnabled: ENV.QUIZZES_NEXT_ENABLED,
-      migrationDefault: ENV.NEW_QUIZZES_MIGRATION_DEFAULT,
-      disableNQMigrationCheckbox: !ENV.QUIZZES_NEXT_ENABLED || ENV.NEW_QUIZZES_MIGRATION_REQUIRED,
-      unattachedBankMigrationsEnabled: ENV.NEW_QUIZZES_UNATTACHED_BANK_MIGRATIONS,
-      questionBank: questionBankView,
-    }),
-
-    overwriteAssessmentContent: new OverwriteAssessmentContentView({
-      model: ConverterViewControl.getModel(),
-    }),
-    quizzes_next_enabled: ENV.QUIZZES_NEXT_ENABLED,
-    quizzes_next_configured_root: ENV.NEW_QUIZZES_IMPORT,
-  }),
-})
-
-// Listen for deep linking messages
-window.addEventListener('message', processMigrationContentItem)
-
-const registerExternalTool = function (et) {
-  const toolModel = new ExternalTool(et)
-  const returnView = new ExternalContentReturnView({
-    model: toolModel,
-    launchType: 'migration_selection',
-  })
-
-  const launchView = new ExternalToolLaunchView({
-    model: ConverterViewControl.getModel(),
-    contentReturnView: returnView,
-  })
-
-  const selectContentView = new SelectContentCheckboxView({
-    model: ConverterViewControl.getModel(),
-  })
-
-  const contentView = new ExternalToolContentView({
-    selectContent: selectContentView,
-    externalToolLaunch: launchView,
-  })
-
-  return ConverterViewControl.register({
-    key: toolModel.assetString(),
-    view: contentView,
-  })
-}
 
 function __guard__(value, transform) {
   return typeof value !== 'undefined' && value !== null ? transform(value) : undefined
 }
-
-Array.from(ENV.EXTERNAL_TOOLS).forEach(et => registerExternalTool(et))
 
 const loadExtension = extensions['ui/features/content_migrations/setup.js']?.()
 if (loadExtension) {

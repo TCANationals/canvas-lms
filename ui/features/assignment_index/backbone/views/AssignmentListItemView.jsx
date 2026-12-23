@@ -19,21 +19,13 @@ import Assignment from '@canvas/assignments/backbone/models/Assignment'
 import DateAvailable from '@canvas/assignments/react/DateAvailable'
 import DateDue from '@canvas/assignments/react/DateDue'
 import Backbone from '@canvas/backbone'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import {scoreToPercentage} from '@canvas/grading/GradeCalculationHelper'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {ListViewCheckpoints} from '@canvas/list-view-checkpoints/react/ListViewCheckpoints'
-import {PeerReviewInfo} from '@canvas/assignments/react/PeerReviewInfo'
-import {TeacherCheckpointsInfo} from '@canvas/list-view-checkpoints/react/TeacherCheckpointsInfo'
-import LockIconView from '@canvas/lock-icon'
 import * as MoveItem from '@canvas/move-item-tray'
 import PublishIconView from '@canvas/publish-icon-view'
 import '@canvas/rails-flash-notifications'
 import round from '@canvas/round'
-import SisButtonView from '@canvas/sis/backbone/views/SisButtonView'
-import {StudentViewPeerReviews} from '@canvas/student_view_peer_reviews/react/StudentViewPeerReviews'
 import {shimGetterShorthand} from '@canvas/util/legacyCoffeesScriptHelpers'
 import {scoreToGrade} from '@instructure/grading-utils'
 import $ from 'jquery'
@@ -45,7 +37,6 @@ import scoreTemplate from '../../jst/_assignmentListItemScore.handlebars'
 import AssignmentKeyBindingsMixin from '../mixins/AssignmentKeyBindingsMixin'
 import CreateAssignmentView from './CreateAssignmentView'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
-import {captureException} from '@sentry/browser'
 import CreateAssignmentViewAdapter from './CreateAssignmentViewAdapter'
 import {createRoot} from 'react-dom/client'
 import {render, rerender} from '@canvas/react'
@@ -63,15 +54,12 @@ export default (AssignmentListItemView = (function () {
       this.toggleHidden = this.toggleHidden.bind(this)
       this.createModuleToolTip = this.createModuleToolTip.bind(this)
       this.addAssignmentToList = this.addAssignmentToList.bind(this)
-      this.addMigratedQuizToList = this.addMigratedQuizToList.bind(this)
       this.onDuplicate = this.onDuplicate.bind(this)
       this.onDuplicateFailedRetry = this.onDuplicateFailedRetry.bind(this)
-      this.onMigrateFailedRetry = this.onMigrateFailedRetry.bind(this)
       this.onDuplicateOrImportFailedCancel = this.onDuplicateOrImportFailedCancel.bind(this)
       this.renderItemAssignToTray = this.renderItemAssignToTray.bind(this)
       this.onAssign = this.onAssign.bind(this)
       this.onDelete = this.onDelete.bind(this)
-      this.onSendAssignmentTo = this.onSendAssignmentTo.bind(this)
       this.onCopyAssignmentTo = this.onCopyAssignmentTo.bind(this)
       this.onUnlockAssignment = this.onUnlockAssignment.bind(this)
       this.onLockAssignment = this.onLockAssignment.bind(this)
@@ -91,11 +79,6 @@ export default (AssignmentListItemView = (function () {
       this.focusOnGroup = this.focusOnGroup.bind(this)
       this.focusOnGroupByID = this.focusOnGroupByID.bind(this)
       this.focusOnFirstGroup = this.focusOnFirstGroup.bind(this)
-      this.onAlignmentCloneFailedRetry = this.onAlignmentCloneFailedRetry.bind(this)
-      this.updateAssignmentCollectionItem = this.updateAssignmentCollectionItem.bind(this)
-      this.cleanupPeerReviewInfo = this.cleanupPeerReviewInfo.bind(this)
-      this.buildPeerReviewAssignmentData = this.buildPeerReviewAssignmentData.bind(this)
-      this.renderPeerReviewInfo = this.renderPeerReviewInfo.bind(this)
     }
 
     static initClass() {
@@ -106,8 +89,6 @@ export default (AssignmentListItemView = (function () {
       this.prototype.template = template
 
       this.child('publishIconView', '[data-view=publish-icon]')
-      this.child('lockIconView', '[data-view=lock-icon]')
-      this.child('sisButtonView', '[data-view=sis-button]')
 
       this.prototype.els = {
         '.al-trigger': '$settingsButton',
@@ -118,7 +99,6 @@ export default (AssignmentListItemView = (function () {
         'click .delete_assignment': 'onDelete',
         'click .duplicate_assignment': 'onDuplicate',
         'click .assign-to-link': 'onAssign',
-        'click .send_assignment_to': 'onSendAssignmentTo',
         'click .copy_assignment_to': 'onCopyAssignmentTo',
         keydown: 'handleKeys',
         mousedown: 'stopMoveIfProtected',
@@ -126,11 +106,8 @@ export default (AssignmentListItemView = (function () {
         'click .icon-unlock': 'onLockAssignment',
         'click .move_assignment': 'onMove',
         'click .duplicate-failed-retry': 'onDuplicateFailedRetry',
-        'click .migrate-failed-retry': 'onMigrateFailedRetry',
         'click .duplicate-failed-cancel': 'onDuplicateOrImportFailedCancel',
         'click .import-failed-cancel': 'onDuplicateOrImportFailedCancel',
-        'click .alignment-clone-failed-retry': 'onAlignmentCloneFailedRetry',
-        'click .alignment-clone-failed-cancel': 'onDuplicateOrImportFailedCancel',
         'click .edit_assignment': 'renderCreateEditAssignmentModal',
       }
 
@@ -160,7 +137,6 @@ export default (AssignmentListItemView = (function () {
       this.model.on('change:hidden', () => {
         this.toggleHidden()
       })
-      this.model.set('disabledForModeration', !this.canEdit())
 
       if (this.canManage()) {
         this.model.on('change:published', this.updatePublishState)
@@ -175,7 +151,6 @@ export default (AssignmentListItemView = (function () {
           'modules',
           'published',
           'workflow_state',
-          'assessment_requests',
         ]
         const observe = attrs.map(attr => `change:${attr}`).join(' ')
         this.model.on(observe, this.render)
@@ -189,8 +164,6 @@ export default (AssignmentListItemView = (function () {
 
     initializeChildViews() {
       this.publishIconView = false
-      this.lockIconView = false
-      this.sisButtonView = false
       this.editAssignmentView = false
 
       if (this.canManage()) {
@@ -198,37 +171,7 @@ export default (AssignmentListItemView = (function () {
           model: this.model,
           title: this.model.get('name'),
         })
-        this.lockIconView = new LockIconView({
-          model: this.model,
-          unlockedText: I18n.t('%{name} is unlocked. Click to lock.', {
-            name: this.model.get('name'),
-          }),
-          lockedText: I18n.t('%{name} is locked. Click to unlock', {name: this.model.get('name')}),
-          course_id: this.model.get('course_id'),
-          content_id: this.model.get('id'),
-          content_type: 'assignment',
-        })
         this.editAssignmentView = new CreateAssignmentView({model: this.model})
-      }
-
-      this.initializeSisButton()
-    }
-
-    initializeSisButton() {
-      if (
-        this.canManage() &&
-        this.isGraded() &&
-        this.model.postToSISEnabled() &&
-        this.model.published()
-      ) {
-        return (this.sisButtonView = new SisButtonView({
-          model: this.model,
-          sisName: this.model.postToSISName(),
-          dueDateRequired: this.model.dueDateRequiredForAccount(),
-          maxNameLengthRequired: this.model.maxNameLengthRequiredForAccount(),
-        }))
-      } else if (this.sisButtonView) {
-        this.sisButtonView.remove()
       }
     }
 
@@ -333,22 +276,13 @@ export default (AssignmentListItemView = (function () {
           multipleDueDates={data.multipleDueDates}
           allDates={this.model.allDates()}
           singleSectionDueDate={data.singleSectionDueDate}
-          todoDate={data.todo_date}
           linkHref={this.model.htmlUrl()}
         />
       )
-
       if (this._dateDueRoot) {
         rerender(this._dateDueRoot, component)
       } else {
         this._dateDueRoot = render(component, mountPoint)
-      }
-    }
-
-    cleanupPeerReviewInfo() {
-      if (this.peerReviewInfoRoot) {
-        this.peerReviewInfoRoot.unmount()
-        this.peerReviewInfoRoot = null
       }
     }
 
@@ -358,19 +292,14 @@ export default (AssignmentListItemView = (function () {
       if (this.publishIconView) {
         this.publishIconView.remove()
       }
-      if (this.lockIconView) {
-        this.lockIconView.remove()
-      }
       if (this.editAssignmentView) {
         this.editAssignmentView.remove()
       }
       this.cleanupDateDueColumn()
       this.cleanupDateAvailableColumn()
-      this.cleanupPeerReviewInfo()
       this.cleanupModuleToolTip()
 
       super.render(...arguments)
-      this.initializeSisButton()
       $('.ig-details').addClass('rendered')
       // reset the model's view property; it got overwritten by child views
       if (this.model) {
@@ -381,7 +310,6 @@ export default (AssignmentListItemView = (function () {
     remove() {
       this.cleanupDateDueColumn()
       this.cleanupDateAvailableColumn()
-      this.cleanupPeerReviewInfo()
       this.cleanupModuleToolTip()
       return super.remove()
     }
@@ -398,133 +326,8 @@ export default (AssignmentListItemView = (function () {
       this.renderDateDueColumn()
       this.renderDateAvailableColumn()
 
-      const {attributes = {}} = this.model
-      const {assessment_requests: assessmentRequests, checkpoints} = attributes
-
-      if (checkpoints && checkpoints.length && !this.canManage()) {
-        try {
-          const checkpointsElem =
-            this.$el.find(`#assignment_student_checkpoints_${this.model.id}`) ?? []
-          const mountPoint = checkpointsElem[0]
-
-          ReactDOM.render(
-            React.createElement(ListViewCheckpoints, {
-              assignment: attributes,
-            }),
-            mountPoint,
-          )
-        } catch (error) {
-          const errorMessage = I18n.t('Checkpoints mount point element not found')
-
-          console.error(errorMessage, error)
-          captureException(new Error(errorMessage), error)
-        }
-      } else if (checkpoints && checkpoints.length && this.canManage()) {
-        const checkpointsElem = this.$el.find(
-          `#assignment_teacher_checkpoint_info_${this.model.id}`,
-        )
-        const mountPoint = checkpointsElem[0]
-        if (mountPoint) {
-          try {
-            ReactDOM.render(
-              React.createElement(TeacherCheckpointsInfo, {
-                assignment: this.model.attributes,
-              }),
-              mountPoint,
-            )
-          } catch (error) {
-            const errorMessage = I18n.t('Checkpoints mount point element not found')
-            console.error(errorMessage, error)
-            captureException(new Error(errorMessage), error)
-          }
-        }
-      }
-
-      if (this.model.shouldShowPeerReviewInfo && this.model.shouldShowPeerReviewInfo()) {
-        this.renderPeerReviewInfo()
-      }
-
-      if (
-        assessmentRequests &&
-        assessmentRequests.length &&
-        !(ENV.PEER_REVIEW_ALLOCATION_AND_GRADING_ENABLED && this.model.peerReviewSubAssignment())
-      ) {
-        const peerReviewElem =
-          this.$el.find(`#assignment_student_peer_review_${this.model.id}`) ?? []
-        const mountPoint = peerReviewElem[0]
-        if (mountPoint) {
-          ReactDOM.render(
-            React.createElement(StudentViewPeerReviews, {
-              assignment: attributes,
-            }),
-            mountPoint,
-          )
-        }
-      }
-
       if (this.canReadGrades()) {
         return this.updateScore()
-      }
-
-      if (ENV.horizon_course) {
-        this.publishIconView.$el.addClass('disabled')
-      }
-    }
-
-    buildPeerReviewAssignmentData() {
-      const peerReviewSub = this.model.peerReviewSubAssignment()
-      const assignmentDefaultDates = this.model.defaultDates()
-      const assignmentSingleSection = this.model.singleSection()
-
-      const assignmentData = {
-        ...this.model.attributes,
-        defaultDates: assignmentDefaultDates.toJSON(),
-        all_dates: this.model.allDates(),
-        singleSectionAvailability: assignmentSingleSection?.availabilityStatus,
-      }
-
-      if (peerReviewSub) {
-        const peerReviewDefaultDates = this.model.peerReviewDefaultDates()
-        const peerReviewSingleSection = this.model.peerReviewSingleSection()
-
-        assignmentData.peer_review_sub_assignment = {
-          ...peerReviewSub,
-          defaultDates: peerReviewDefaultDates ? peerReviewDefaultDates.toJSON() : null,
-          all_dates: this.model.peerReviewAllDates(),
-          singleSectionAvailability: peerReviewSingleSection?.availabilityStatus,
-        }
-      }
-
-      return assignmentData
-    }
-
-    renderPeerReviewInfo() {
-      const peerReviewInfoElem = this.$el.find(`#assignment_peer_review_info_${this.model.id}`)
-      const mountPoint = peerReviewInfoElem[0]
-
-      if (!mountPoint) return
-
-      const assignmentData = this.buildPeerReviewAssignmentData()
-
-      try {
-        if (!this.peerReviewInfoRoot) {
-          this.peerReviewInfoRoot = render(
-            React.createElement(PeerReviewInfo, {
-              assignment: assignmentData,
-            }),
-            mountPoint,
-          )
-        } else {
-          rerender(
-            this.peerReviewInfoRoot,
-            React.createElement(PeerReviewInfo, {
-              assignment: assignmentData,
-            }),
-          )
-        }
-      } catch (error) {
-        const errorMessage = I18n.t('Peer review info mount point element not found')
-        captureException(new Error(errorMessage), error)
       }
     }
 
@@ -566,41 +369,17 @@ export default (AssignmentListItemView = (function () {
       // this sets initial value, then it keeps up with class toggling behavior on updatePublishState()
       data.initialUnpublishedState = !this.model.get('published')
       data.canEdit = this.canEdit()
-      data.canShowBuildLink = this.canShowBuildLink()
       data.canMove = this.canMove()
       data.canDelete = this.canDelete()
       data.canDuplicate = this.canDuplicate()
       data.canManageAssignTo = this.canManageAssignTo()
-      data.is_locked = this.model.isRestrictedByMasterCourse()
-      data.isCheckpoint = this.model.get('checkpoints') && this.model.get('checkpoints').length > 0
-      data.showAvailability =
-        !this.model.inPacedCourse() &&
-        (this.model.multipleDueDates() || !this.model.defaultDates().available())
-      data.showDueDate =
-        !data.isCheckpoint &&
-        !(this.model.inPacedCourse() && this.canManage()) &&
-        (this.model.multipleDueDates() || this.model.singleSectionDueDate())
-
-      data.cyoe = CyoeHelper.getItemData(
-        data.id,
-        this.isGraded() && (!this.model.isQuiz() || data.is_quiz_assignment),
-      )
-      data.return_to = encodeURIComponent(window.location.pathname)
-
-      data.quizzesRespondusEnabled = this.model.quizzesRespondusEnabled()
+      data.showAvailability = this.model.multipleDueDates() || !this.model.defaultDates().available()
+      data.showDueDate = this.model.multipleDueDates() || this.model.singleSectionDueDate()
 
       data.DIRECT_SHARE_ENABLED = !!ENV.DIRECT_SHARE_ENABLED
       data.canOpenManageOptions = this.canOpenManageOptions()
 
-      data.item_assignment_type = data.is_quiz_assignment
-        ? 'quiz'
-        : data.isQuizLTIAssignment
-          ? 'lti-quiz'
-          : 'assignment'
-
-      if (this.model.shouldShowPeerReviewInfo && this.model.shouldShowPeerReviewInfo()) {
-        data.hasPeerReviewInfo = true
-      }
+      data.item_assignment_type = data.is_quiz_assignment ? 'quiz' : 'assignment'
 
       if (data.canManage) {
         data.spanWidth = 'span3'
@@ -610,34 +389,6 @@ export default (AssignmentListItemView = (function () {
         data.alignTextClass = 'align-right'
       }
 
-      if (this.model.isQuiz()) {
-        data.menu_tools = ENV.quiz_menu_tools || []
-        data.menu_tools.forEach(tool => {
-          return (tool.url = tool.base_url + `&quizzes[]=${this.model.get('quiz_id')}`)
-        })
-      } else if (this.model.isDiscussionTopic()) {
-        data.menu_tools = ENV.discussion_topic_menu_tools || []
-        data.menu_tools.forEach(tool => {
-          return (tool.url =
-            tool.base_url +
-            `&discussion_topics[]=${__guard__(this.model.get('discussion_topic'), x => x.id)}`)
-        })
-        data.item_assignment_type = 'discussion_topic'
-      } else {
-        const isNewQuizzes = this.model.isQuizLTIAssignment()
-        const isShareToCommons = tool => tool.canvas_icon_class === 'icon-commons'
-        const tools = ENV.assignment_menu_tools || []
-
-        if (!isNewQuizzes || ENV.FEATURES.commons_new_quizzes) {
-          data.menu_tools = tools
-        } else {
-          data.menu_tools = tools.filter(tool => !isShareToCommons(tool))
-        }
-
-        data.menu_tools.forEach(tool => {
-          return (tool.url = tool.base_url + `&assignments[]=${this.model.get('id')}`)
-        })
-      }
       if ((modules = this.model.get('modules'))) {
         const moduleName = modules[0]
         const has_modules = modules.length > 0
@@ -671,16 +422,6 @@ export default (AssignmentListItemView = (function () {
       return this.focusOnAssignment(response)
     }
 
-    addMigratedQuizToList(response) {
-      if (!response) {
-        return
-      }
-      const quizzes = response.migrated_assignment
-      if (quizzes) {
-        return this.addAssignmentToList(quizzes[0])
-      }
-    }
-
     onDuplicate(e) {
       if (!this.canDuplicate()) {
         return
@@ -696,42 +437,6 @@ export default (AssignmentListItemView = (function () {
       return this.model
         .duplicate_failed(response => {
           this.addAssignmentToList(response)
-          return this.delete({silent: true})
-        })
-        .always(() => $button.prop('disabled', false))
-    }
-
-    onAlignmentCloneFailedRetry(e) {
-      e.preventDefault()
-      const $button = $(e.target)
-      $button.prop('disabled', true)
-      return this.model
-        .alignment_clone_failed(response => {
-          return this.updateAssignmentCollectionItem(response)
-        })
-        .always(() => $button.prop('disabled', false))
-    }
-
-    updateAssignmentCollectionItem(response) {
-      if (!response) {
-        return
-      }
-      this.model.collection.forEach(a => {
-        if (a.get('id') === response.id) {
-          a.set('workflow_state', response.workflow_state)
-          a.set('duplication_started_at', response.duplication_started_at)
-          a.set('updated_at', response.updated_at)
-        }
-      })
-    }
-
-    onMigrateFailedRetry(e) {
-      e.preventDefault()
-      const $button = $(e.target)
-      $button.prop('disabled', true)
-      return this.model
-        .retry_migration(response => {
-          this.addMigratedQuizToList(response)
           return this.delete({silent: true})
         })
         .always(() => $button.prop('disabled', false))
@@ -777,7 +482,6 @@ export default (AssignmentListItemView = (function () {
           itemType="assignment"
           locale={ENV.LOCALE || 'en'}
           timezone={ENV.TIMEZONE || 'UTC'}
-          isCheckpointed={itemProps.isCheckpoint}
         />,
         mountPoint,
       )
@@ -796,14 +500,12 @@ export default (AssignmentListItemView = (function () {
       const itemContentId = $dataSpan.attr('data-assignment-id')
       const pointsPossible = this.model.get('points_possible')
       const iconType = $dataSpan.attr('data-assignment-type')
-      const isCheckpoint = $dataSpan.attr('data-assignment-has-checkpoint')
       this.renderItemAssignToTray(true, returnFocusTo, {
         courseId,
         itemName,
         itemContentId,
         pointsPossible,
         iconType,
-        isCheckpoint,
       })
     }
 
@@ -824,35 +526,6 @@ export default (AssignmentListItemView = (function () {
         this.delete()
         return this.focusOnGroupByID(id)
       }
-    }
-
-    onSendAssignmentTo(e) {
-      e.preventDefault()
-      const renderModal = open => {
-        const mountPoint = document.getElementById('send-to-mount-point')
-        if (!mountPoint) {
-          return
-        }
-
-        ReactDOM.render(
-          React.createElement(DirectShareUserModal, {
-            open,
-            courseId: ENV.COURSE_ID || ENV.COURSE.id,
-            contentShare: {content_type: 'assignment', content_id: this.model.id},
-            shouldReturnFocus: false,
-            onDismiss: dismissModal,
-          }),
-          mountPoint,
-        )
-      }
-
-      const dismissModal = () => {
-        renderModal(false)
-        // delay necessary because something else is messing with our focus, even with shouldReturnFocus: false
-        return setTimeout(() => this.$settingsButton.focus(), 100)
-      }
-
-      return renderModal(true)
     }
 
     onCopyAssignmentTo(e) {
@@ -909,8 +582,7 @@ export default (AssignmentListItemView = (function () {
     }
 
     canDelete() {
-      const modelResult =
-        (this.userIsAdmin || this.model.canDelete()) && !this.model.isRestrictedByMasterCourse()
+    const modelResult = this.userIsAdmin || this.model.canDelete()
       const userResult = this.hasIndividualPermissions()
         ? !!(ENV.PERMISSIONS.by_assignment_id[this.model.id] != null
             ? ENV.PERMISSIONS.by_assignment_id[this.model.id].delete
@@ -953,21 +625,8 @@ export default (AssignmentListItemView = (function () {
       return ENV.PERMISSIONS.by_assignment_id?.[this.model.id]?.manage_assign_to
     }
 
-    canShowBuildLink() {
-      return !!(ENV.FLAGS && this.model.isQuizLTIAssignment())
-    }
-
     canOpenManageOptions() {
       return this.canManage() || this.canAdd() || this.canDelete() || ENV.DIRECT_SHARE_ENABLED
-    }
-
-    isGraded() {
-      const submission_types = this.model.get('submission_types')
-      return (
-        submission_types &&
-        !submission_types.includes('not_graded') &&
-        !submission_types.includes('wiki_page')
-      )
     }
 
     isTeacher() {
@@ -1156,7 +815,3 @@ export default (AssignmentListItemView = (function () {
   AssignmentListItemView.initClass()
   return AssignmentListItemView
 })())
-
-function __guard__(value, transform) {
-  return typeof value !== 'undefined' && value !== null ? transform(value) : undefined
-}

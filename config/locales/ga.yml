@@ -1062,10 +1062,6 @@ ga:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Idanna Téarma Rollaithe"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Modhnú na r-Phunanna"
-      page_title: "Modhnú na r-Phunanna"
-      title: "Modhnú na r-Phunanna"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1435,7 +1431,6 @@ ga:
         enable_alerts: "Foláirimh (béite)"
         enable_content_a11y_checker: "Seiceálaí Inrochtaineachta Ábhair"
         enable_course_catalog: "Taispeáin liosta cúrsaí inchuardaithe sa chuntas fréimhe seo agus an bhratach \"Cuir an cúrsa seo san innéacs cúrsaí poiblí\" cumasaithe."
-        enable_eportfolios: r-Phunanna
         enable_fullstory: "Ceadaigh rianú le FullStory"
         enable_inbox_auto_response: "Cumasaigh Uath-Fhreagra an Bhosca Isteach"
         enable_inbox_signature_block: "Cumasaigh Bloc Síniú an Bhosca Isteach"
@@ -2155,7 +2150,6 @@ ga:
   add_recipient_ff135ed7: "Cuir Faighteoir leis"
   add_recipient_s_by_42f57d3a: "Cuir faighteoir(í) leis faoi"
   add_remove_in_courses_d65aaee3: "cuir / bain i gcúrsaí"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Cuir leis, bain nó atheagraigh grúpaí don phunann seo"
   add_requirement_357585bc: "Cuir Riachtanas leis"
   add_role_3dc4d273: "Cuir Ról leis"
   add_row_action_a84eadc1: "Cuir gníomh ró leis"
@@ -2298,8 +2292,6 @@ ga:
   administration_nickname_f45ea9a3: "Leasainm Riaracháin:"
   administrative_links_816228e2: "Naisc Riaracháin"
   administrator_f325c186: Riarthóir
-  administrators_and_author_only_flagged_as_possible_42345cba: "Riarthóirí agus údar amháin (bratach curtha leis mar thurscar féideartha)"
-  administrators_and_author_only_marked_as_spam_184becce: "Riarthóirí agus údar amháin (marcáilte mar thurscar)"
   admins_3e1dce15: Riarthóirí
   admins_add_remove_26811ce5: "Riarthóirí - cuir / bain"
   advanced_36b35b8: Casta
@@ -3054,7 +3046,6 @@ ga:
   allows_user_to_view_the_course_statistics_button_i_f44b2c7a: "Ligeann sé seo don úsáideoir féachaint ar an gcnaipe Staitisticí Cúrsa i Socruithe an Chúrsa."
   allows_user_to_view_the_delete_this_course_button_92a4c832: "Ligeann sé seo don úsáideoir féachaint ar an gcnaipe Scrios an Cúrsa seo."
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Ligeann sé seo don úsáideoir féachaint ar nasc na Fóraim i Nascleanúint Cúrsa."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Ligeann sé don úsáideoir féachaint ar an leathanach Modhnóireacht Ríomhphunann agus inneachar turscair ríomhphunann a bhainistiú."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Ligeann sé don úsáideoir féachaint ar an nasc Iris Dáimhe i Nascleanúint Uilíoch."
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: "Ligeann sé don úsáideoir leathanaigh baile na ngrúpaí de gach grúpa mac léinn a fheiceáil."
   allows_user_to_view_the_new_announcement_button_in_4f1a0a2b: "Ligeann sé seo don úsáideoir féachaint ar an gcnaipe Fógraí Nua sa leathanach Baile."
@@ -3081,11 +3072,8 @@ ga:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Ceadaíonn sé d’úsáideoirí rochtain a fháil ar an ngné Iarr ar Do Shonraí de chuid Léargais Chliste, idirghníomhú léi agus í a úsáid."
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Tugann sé seo deis d’úsáideoirí rochtain a fháil ar an ngné Iarr Do Shonraí de chuid Léargais Chliste."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Ligeann sé d’úsáideoirí cur síos cairdiúil a chur leis na torthaí don dearcadh mac léinn agus tuismitheora i Leabhar Marcanna Forlámhas Foghlama na Mac Léinn."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Ligeann sé d'úsáideoirí rollú sealadach a chur leis le dáta tosaigh, dáta deiridh, agus ról"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Ligeann sé d'úsáideoirí uirlisí LTI a chur leis le conference_selection cineál socrúcháin"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Ligeann sé d'úsáideoirí torthaí agus grúpaí torthaí nach bhfuil in úsáid a thuilleadh a chur i gcartlann."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Ligeann sé d'úsáideoirí rollú sealadach a scriosadh"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Ligeann sé d'úsáideoirí rollú sealadach reatha a chur in eagar"
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Ligeann sé d'úsáideoirí an rogha \"Seoladh SpeedGrader arna scagadh de réir Grúpa Mac Léinn\" a chumasú do chúrsaí ar leathanach socruithe an chúrsa. Nuair a bheidh sé gníomhach agus grúpa mac léinn roghnaithe i Leabhar na Marcanna Nua, ní luchtóidh SpeedGrader ach na mic léinn sa ghrúpa roghnaithe."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Ligeann sé seo d’úsáideoirí an trascríbhinn rollta a chumasú do mheáin Canvas agus fotheidil a iarraidh do mheáin a chuirtear le hábhar RCE."
   allows_users_to_import_groups_in_a_course_a8b5c73e: "Ligeann sé d'úsáideoirí grúpaí a iompórtáil i gcúrsa."
@@ -3858,12 +3846,6 @@ ga:
   assign_module_to_individuals_or_sections_bd638c03: "Tabhair modúl do dhaoine aonair nó do rannóga."
   assign_reviews_3fb2932a: "Sann Athbhreithniú"
   assign_reviews_on_date_7e48ec50: "Sann Léirmheasanna ar Dáta"
-  assign_temporary_enrollments_bdaaa58a: "Sann rolluithe sealadacha"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Sann rolluithe sealadacha do %{recipient}"
-    other: "Sann rolluithe sealadacha d’úsáideoirí %{count}"
-    zero: "Sann rolluithe sealadacha do %{recipient}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Sann rolluithe sealadacha do %{recipient}"
   assign_this_assignment_ac3ca379: "Sann an Tasc seo"
   assign_this_module_a4685e57: "Sann an modúl seo"
   assign_this_quiz_e7d789f: "Sann an Quiz seo"
@@ -5038,11 +5020,8 @@ ga:
   bold_34b9d97e: Trom
   bolivia_591_9b8a7a5c: "An Bholaiv (+591)"
   bookmark_bank_46d729be: "Leabharmharc %{bank}"
-  bookmark_id_4dbb3ed3: "Aitheantas Leabharmharc"
   bookmark_service: 
     default_title: "Gan Teideal"
-  bookmarks_5b5b81c9: Leabharmharcanna
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Leabharmharcanna sábháilte ag an ábhar in Canvas."
   boone_assignment_submission_87d53fc0: "Uaslódáil Tasc Boone"
   border_5b08b06d: Teorainn
   bosnian_6603d3e6: Boisnis
@@ -5705,7 +5684,6 @@ ga:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "Má chuirtear an iarracht seo ar ceal, scriosfar go buan aon obair a rinneadh san iarracht seo. Ar mhaith leat dul ar aghaidh agus do chuid oibre a scriosadh?"
   cancelled_move_of_item_6fc9a757: "Cuireadh an bogadh de %{item} ar ceal"
   cannot_access_group_in_concluded_course_90a8db52: "Ní féidir rochtain a fháil ar an ngrúpa sa chúrsa críochnaithe"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Ní féidir rollú sealadach a chur le cúrsa críochnaithe"
   cannot_add_role_name_name_already_in_use_a523639c: "Ní féidir ainm an róil %{name} a chur leis: in úsáid cheana"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Ní féidir alt a chur le fóram nach mbaineann go sonrach leis an rannóg"
   cannot_autograde_at_this_time_a146ad9d: "Ní féidir uathghrádú faoi láthair"
@@ -5736,7 +5714,6 @@ ga:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Ní féidir dáta dlite sáraithe a athrú i dtréimhse mharcála dúnta"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Ní féidir an dáta dlite a athrú go dáta laistigh de thréimhse mharcála dúnta"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Ní féidir an dáta dlite a athrú agus é dlite i dtréimhse mharcála dúnta"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Ní féidir rollú sealadach a chruthú a bhfuil ról neamhghníomhach aige"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "ní féidir grúpa coinne a chruthú le haghaidh cúrsa Canvas Career"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "ní féidir grúpa coinne a chruthú do chúrsa críochnaithe"
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "ní féidir grúpa coinne a chruthú do chúrsa léaslíne"
@@ -6608,7 +6585,6 @@ ga:
   collapse_threads_ef7ca000: "Leacaigh Snáitheanna"
   collapse_tutorial_tray_66ee7dc1: "Leacaigh an tráidire teagaisc"
   collapsed_510aa02a: Leacaigh
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Acmhainní ríomhphunann a bhailiú. Seans go dtógfaidh sé seo tamall má tá go leor comhad agat i do r-Phunann."
   colombia_57_c6c75620: "An Cholóim (+57)"
   color_a363e1b0: Dath
   color_changed_2eeff43f: "Athraíodh an dath"
@@ -7037,7 +7013,6 @@ ga:
   configure_tool_app_3b1bb50b: "Cumraigh %{tool} Aip?"
   configure_toolname_app_651371be: "Cumraigh %{toolName} Aip"
   confirm_6556b3a6: Deimhnigh
-  confirm_as_spam_2f8b7105: "Deimhnigh mar Thurscar"
   confirm_changes_fe60b7ff: "Deimhnigh Athruithe"
   confirm_communication_channel_81c48d08: "Deimhnigh Cainéal Cumarsáide"
   confirm_contact_method_29d6fe4b: "Deimhnigh an modh teagmhála"
@@ -8281,16 +8256,9 @@ ga:
     other: "%{count} (n-)athrú nár sábháladh"
   count_unsynced_changes_1fc147e5: "%{count} Athruithe Neamhshioncronaithe"
   count_users_374d6e47: "(%{count} Úsáideoirí)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "Tá úsáideoir amháin réidh le rolluithe sealadacha a shannadh dó."
-    other: "Tá %{count} úsáideoir réidh le rolluithe sealadacha a shannadh dóibh"
-    zero: "Níl aon úsáideoir réidh, roghnaigh úsáideoir ó na dúblaigh thíos."
   count_users_available_e7f67e76: 
     one: "1 úsáideoir ar fáil"
     other: "%{count} úsáideoir atá ar fáil"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "gheobhaidh %{enroll} rolluithe sealadacha ó %{user}"
-    other: "gheobhaidh %{count} úsáideoirí rolluithe sealadacha ó %{user}"
   count_weeks_11fbd2dc: 
     one: "Seachtain 1"
     other: "%{count} seachtain"
@@ -9165,14 +9133,12 @@ ga:
   create_a_parent_account_d2234b14: "Cruthaigh cuntas tuismitheora"
   create_a_student_account_1d21a00: "Cruthaigh Cuntas Mac Léinn"
   create_a_teacher_account_212622b9: "Cruthaigh Cuntas Múinteora"
-  create_a_temporary_enrollment_167f05f1: "Cruthaigh Rollú Sealadach"
   create_account_263ec6: "Cruthaigh Cuntas"
   create_ai_experience_940a7936: "Cruthaigh Eispéireas IS"
   create_ai_rubric_93a23236: "Cruthaigh Rúibric IS"
   create_allocation_rules_for_peer_reviews_821e718c: "Cruthaigh Rialacha Leithdháilte le haghaidh Piarmheasúnuithe"
   create_an_account_b6439234: "cruthaigh cuntas"
   create_an_ba36d171: "Cruthaigh an"
-  create_an_eportfolio_1841e34a: "Cruthaigh rPhunann"
   create_and_edit_line_items_cacad0fa: "Cruthaigh agus Cuir Míreanna Líne in Eagar"
   create_and_edit_scores_4177662c: "Cruthaigh agus Cuir Scóir in Eagar"
   create_announcement_668ed3bd: "Cruthaigh fógra"
@@ -9242,8 +9208,6 @@ ga:
   create_subject_86de5618: "Cruthaigh Ábhar"
   create_tag_b0b3d96f: "Cruthaigh Clib"
   create_teacher_account_a7ea06e7: "Cruthaigh Cuntas Múinteora"
-  create_temporary_enrollment_68eff9e8: "Cruthaigh rollú sealadach"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Cruthaigh Péireáil Rollaithe Sealadach do %{name}"
   create_theme_based_on_40651ed3: "Cruthaigh téama bunaithe ar"
   create_update_delete_ab4ba2f4: "cruthaigh / nuashonraigh / scrios"
   create_update_delete_view_245d1ed: "cruthaigh / nuashonraigh / scrios / féach"
@@ -9277,7 +9241,6 @@ ga:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Níl cruthú grúpa á láimhseáil fós ag an sreabhadh tascanna nua. Téigh go dtí an leathanach tascanna oidhreachta?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Má chruthaítear Easpórtáil Uaslódála beidh tú in ann zipchomhad a íoslódáil de do chuid uaslódálacha tascanna go léir i do chúrsaí reatha agus san am atá thart. D'fhéadfadh sé seo a bheith ina chomhad mór, mar sin b'fhéidir go dtógfaidh sé tamall. Is féidir leat nascleanúint a dhéanamh ón leathanach agus teacht ar ais níos déanaí."
   creating_conference_95b59116: "Comhdháil a chruthú"
-  creating_eportfolio_1df183f3: "Ríomhphunann á cruthú"
   creating_folder_fcac662b: "Fillteán á chruthú"
   creating_key_8a026e61: "Eochair a Chruthú"
   creating_new_course_62cd27bb: "Cúrsa nua á chruthú..."
@@ -9330,7 +9293,6 @@ ga:
     copy_course: "Cóipeáil Cúrsa"
     developer_keys: "Eochracha an Fhorbróra"
     discussions: Fóraim
-    eportfolio_welcome: "Fáilte go dtí Do rPhunann"
     error_reports: "Tuairiscí Earráidí"
     files: Comhaid
     grades: Marcanna
@@ -9979,7 +9941,6 @@ ga:
       Go hiondúil ní dhéantar comhad uaslódála a scriosadh ach amháin nuair a phostálann mac léinn ábhar míchuí nó príobháideach.
       
       Tá an gníomh seo do-aisiompaithe. An bhfuil tú cinnte gur mian leat %{file} a scriosadh?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Má scriostar úsáideoir, scriosfar a r-Phunanna go léir. De rogha air sin, is féidir r-Phunanna a mharcáil ina n-aonar mar 'turscar' nó 'sábháilte' chun a n-infheictheacht a athrú."
   deleting_allocations_4a3b4f82: "Scriosadh leithdháiltí"
   deleting_app_9b50f706: "Aip á Scriosadh"
   deleting_assignment_22d5851d: "tasc a scriosadh"
@@ -10543,7 +10504,6 @@ ga:
   displayname_loading_in_progress_2be325fd: "%{displayName} lodáil ar siúl"
   displayname_loading_pending_3aa2723e: "%{displayName} lodáil ar feitheamh"
   displayname_loading_success_8177d735: "%{displayName} rath lodála"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Taispeánann sé cnaipe chun an Gníomhaire Foghlama a sheoladh i dtáb ar leith."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Taispeánann nasc suirbhé le haghaidh Aistriúchán Fóraim agus Léargais Fóraim"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Taispeántar coinfití do mhúinteoirí a bhfuil an nasc bailíochtóirz ar siúl acu ar
@@ -11425,7 +11385,6 @@ ga:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: "Feabhsaíonn sé inléiteacht téacs d'úsáideoirí a bhfuil disléicse orthu"
   enroll_in_a_course_301c4edd: "Cláraigh i gCúrsa"
   enroll_in_subject_9c1f1c18: "Rollaigh in Ábhar"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "gheobhaidh %{enroll} rolluithe sealadacha ó %{user}"
   enrolled_a6a517cd: Rollaithe
   enrolled_as_272da3b9: "Rollaithe mar"
   enrolled_as_enrollment_type_a008e44a: "Rollaithe mar: %{enrollment_type}"
@@ -11565,20 +11524,14 @@ ga:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Cuir isteach na réimsí nó na hábhair ar mhaith leat an achoimre chun díriú orthu"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Cuir isteach an dáta ar mhaith leat nascleanúint chuige."
   enter_the_description_91ececc1: "Cuir isteach an cur síos"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Cuir isteach seoladh ríomhphoist an úsáideora ar mhaith leat a rollú go sealadach"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Cuir isteach seoltaí ríomhphoist na n-úsáideoirí ar mhaith leat a rollú go sealadach"
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Cuir isteach seoltaí ríomhphoist na n-úsáideoirí ar mhaith leat a chur leis, scartha le camóga nó sosanna líne"
   enter_the_grade_41d5c97d: "Cuir isteach an Marc"
   enter_the_high_water_mark_value_optional_2308ae75: "Cuir isteach luach an mharc arduisce (roghnach)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Cuir isteach an t-aitheantóir don teorainn ráta (m.sh., UTID, ID cliaint)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Cuir isteach ID logáil isteach an úsáideora ar mhaith leat rollú go sealadach"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Cuir isteach aitheantais logáil isteach na n-úsáideoirí ar mhaith leat a chur leis, scartha le camóga nó sosanna líne"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Cuir isteach aitheantas logála isteach na n-úsáideoirí ar mhaith leat rollú go sealadach"
   enter_the_name_c86bd140: "Cuir isteach an t-ainm"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Cuir isteach luach an ráta eis-sreafa (roghnach)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Cuir isteach ID SIS an úsáideora ar mhaith leat rollú go sealadach"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Cuir isteach IDs SIS na n-úsáideoirí ar mhaith leat a chur leis, scartha le camóga nó sosanna líne"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Cuir isteach aitheantas SIS na n-úsáideoirí ar mhaith leat rollú go sealadach"
   enter_the_title_for_your_ai_experience_36d96509: "Cuir isteach teideal do d’eispéireas IS"
   enter_url_e8bb8a33: "Cuir isteach URL"
   enter_user_id_e36217a2: "Cuir isteach ID an úsáideora"
@@ -11597,268 +11550,6 @@ ga:
   environment_68aed6d3: Timpeallacht
   environment_confirmation_2f5e2438: "Daingniú Timpeallachta"
   environment_confirmation_for_featureoption_839839c6: "Deimhniú Comhshaoil le haghaidh %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Déanta leis an Eagarthóireacht"
-      manage_sections: "Grúpaí a bhainistiú"
-    confirm_delete_message: "An bhfuil tú cinnte gur mhaith leat an teachtaireacht seo a scriosadh?"
-    confirm_delete_page: "An bhfuil fonn ort an leathanach seo agus an t-ábhar go léir a scriosadh?"
-    confirm_delete_section: "Scrios an grúpa seo agus a leathanaigh go léir?"
-    default_description: "Seo é mo %{assignment} uaslódáil le haghaidh %{course}."
-    eportfolio_settings: "Socruithe rPhunann"
-    errors: 
-      compiling: "Tharla earráid agus do r-Phunann á chur le chéile.  Bain triail eile as i gceann tamaill bhig."
-      missing_file: "Roghnaigh comhad le do thoil"
-      name_required: "Tá ainm ag teastáil"
-      name_too_long: "Tá an t-ainm ró-fhada"
-      section_name_invalid: "Níl ainm an ghrúpa bailí"
-      section_name_too_long: "Tá ainm an ghrúpa ró-fhada"
-      upload_failed: "Theip ar an Uaslódáil."
-    first_category: Baile
-    first_entry: 
-      content: "Níor chuireadh aon ní isteach go fóill"
-      title: Fáilte
-    titles: 
-      add_submission: "Cuir Leathanach Leis le hUaslódáil"
-      download_eportfolio: "Íoslódáil rPhunann"
-      section_list: "Tarraing chun Socrú a dhéanamh, Cliceáil chun Cuir in Eagar"
-  eportfolio_3c009f9c: Rphunann
-  eportfolio_categories: 
-    default_name: "Leathanach Nua"
-    errors: 
-      missing_page: "Níorbh fhéidir an leathanach sin a aimsiú"
-  eportfolio_category: 
-    default_section: "Ainm an Ghrúpa"
-  eportfolio_deprecation_notice_be0d441e: "Fógra Díluachála Ríomhphunann"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Nior Aimsíodh é"
-    notices: 
-      missing_page: "Níorbh fhéidir an leathanach sin a aimsiú"
-  eportfolio_entry: 
-    atom_author: "Iontráil rPhunann"
-    click_through: "Cliceáil chun féachaint ar ábhar an leathanaigh"
-    default_content: "Níl aon Ábhar Curtha Leis go Fóill"
-    default_name: "Ainm an Leathanaigh"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Modhnú na r-Phunanna"
-  eportfolio_moderation_feb0ffd3: "Modhnóireacht rPhunann"
-  eportfolio_moderation_legacy_8aba311: "Modhnóireacht ríomhphunann (Oidhreacht)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Tuairisc rPhunann"
-  eportfolio_settings_75ba1f9a: "Socruithe rPhunann"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Uaslódáil Íomhá/Comhad"
-        html: "HTML/Ábhar Leabaithe"
-        rich_text: "Ábhar Téacs Saibhir"
-        submission: "Uaslódáil Cúrsa"
-    crumb: r-Phunanna
-    edit_link_text: "%{edit_icon} Cuir an Leathanach seo in Eagar"
-    eportfolio: 
-      entry_count: 
-        one: "leathanach *1*"
-        other: "*%{count}* leathanaigh"
-      updated_at: "nuashonraithe deireanach %{updated_at}"
-    help_link_text: "%{help_icon} Conas a Dhéanaim...?"
-    manage_pages_link_text: "Eagraigh/Bainistigh Leathanaigh"
-    manage_sections_link_text: "Eagraigh Grúpaí"
-    notices: 
-      created: "D'éirigh le rPhunann a chruthú"
-      deleted: "D'éirigh le rPhunann a scriosadh"
-      updated: "D'éirigh le rPhunann a nuashonrú"
-      zipping: "Comhad á zipeáil fós i mbun próiseáil..."
-    page_list: 
-      buttons: 
-        done_editing: "Déanta leis an Eagarthóireacht"
-      headers: 
-        page_list: "Leathanaigh don grúpa seo"
-      links: 
-        add_page: "Cuir Leathanach Eile leis"
-      titles: 
-        manage_pages: "Cuir leis, bain nó atheagraigh leathanaigh don grúpa seo"
-    page_section: 
-      links: 
-        download_attachment: "Cliceáil anseo chun Íoslódáil *%{attachment}*"
-      rich_text: 
-        default_content: "Níor Chuireadh Aon Rud Isteach Go Fóill"
-      section_types: 
-        attachment: "Uaslódáil Íomhá/Comhad"
-        html: "HTML/Ábhar Leabaithe"
-        rich_text: "Ábhar Téacs Saibhir"
-        submission: "Uaslódáil Cúrsa"
-      titles: 
-        delete_section: "Scrios an grúpa seo"
-        move_section: "Tarraing chun grúpaí a atheagrú"
-    page_section_static: 
-      headers: 
-        submission: "Uaslódáil Mac Léinn le haghaidh %{assignment}, cruthaithe %{created_date}"
-      links: 
-        download_attachment: "Cliceáil anseo chun Íoslódáil *%{attachment}*"
-        submission_url: "Amharc ar an URL a chuireadh isteach don tasc seo"
-      not_rendered: "Bhíodh uaslódáil anseo, ach níorbh fhéidir linn é a aimsiú nó níor thacaigh muid an sórt uaslódála  le heaspórtáil."
-      rich_text: 
-        default_content: "Níor Chuireadh Aon Rud Isteach go Fóill"
-    show: 
-      add_submission: "Chun leathanach nua a dhéanamh don uaslódáil seo, roghnaigh grúpa agus cuir isteach ainm an leathanaigh nua."
-      attachment_count: 
-        one: "Ceangaltán 1"
-        other: "%{count} Ceangaltán"
-      buttons: 
-        add_comment: "Cuir Ráiteas leis"
-        add_page: "Cuir Leathanach leis"
-        delete: "Scrios rPhunann"
-        keep_editing: "Coinnigh ar an Eagarthóireacht"
-        preview: Réamhamharc
-        save_page: "Sábháil Leathanach"
-        select_submission: "Roghnaigh Uaslódáil"
-        update_eportfolio: "Nuashonraigh rPhunann"
-        upload_file: "Roghnaigh/Uaslódáil Comhad"
-      current_pages: "Leathanaigh Reatha"
-      delete_confirm: 
-        one: "Tá leathanach 1 agat sa rPhunann seo faoi láthair. An bhfuil tú cinnte gur mhaith leat an rPhunann iomlán a scriosadh?"
-        other: "Tá %{count} leathanach agat faoi láthair sa rPhunann seo. An bhfuil tú cinnte gur mhaith leat an rPhunann iomlán a scriosadh?"
-      headers: 
-        add_content: "Cuir Ábhar leis"
-        export_progress: "Acmhainní rPhunann a bhailiú. seans go dtógfaidh sé seo tamall má tá a lán comhad agat i do rPhunann."
-        private_eportfolio: "Tá do rPhunann Príobháideach"
-        public_eportfolio: "Tá do rPhunann Poiblí"
-        recent_submissions: "Uaslódálacha le Déanaí"
-        welcome: "Fáilte go dtí Do rPhunann"
-      headings: 
-        page_comments: "Ráitis Leathanach"
-      labels: 
-        add_comment: "Cuir Ráiteas Nua leis"
-        allow_comments: "Ceadaigh Ráitis ar an Leathanach seo"
-        choose_submission: "Roghnaigh uaslódáil tasc le leabú sa leathanach seo"
-        eportfolio_name: "Ainm rPhunann"
-        file_select: "Roghnaigh comhad le chuimsiú ar an leathanach seo"
-        file_upload: "Nó uaslódáil comhad nua"
-        html_content: "Cóipeáil agus greamaigh do chód HTML sa bhosca thíos"
-        loading_submission: "Ag Lódail Uaslódáil"
-        make_public: "Déan Poiblí é"
-        page_name: "Ainm an Leathanaigh"
-        section: Grúpa
-        show_comments: "Déan Ráitis Poiblí"
-        uploading_file: "Ag uaslódáil"
-      links: 
-        back: "Ar ais go Deais na bPunann"
-        choose_submission: "Uaslódáil Cúrsa"
-        delete: "Scrios an rPhunann seo"
-        download_eportfolio: "Íoslódáil ábhar an rPhunann seo mar chomhad zip"
-        download_file: "Cliceáil anseo le híoslódáil %{filename}"
-        file_uload: "Íomhá/Comhad Uaslódáil"
-        html_content: "HTML/Ábhar Leabaithe"
-        portfolio: "Téigh go dtí an rPhunann Iarbhír"
-        rich_content: "Ábhar Téacs Saibhir"
-        share: "Cóipeáil agus roinn an nasc seo chun rochtain a thabhairt do dhaoine eile ar do rPhunann príobháideach:"
-        view_original: "Féach ar an mBunchomhad"
-        wizard: "Draoi Cur Chun Siúl"
-      login_required: "Caithfidh tú a bheith *logáilte isteach* chun ráitis a thabhairt ar an leathanach seo."
-      new_section: "Grúpa Nua"
-      no_comments: "Ráiteas ar Bith"
-      no_files: "Níor Uaslódáladh Comhad ar bith"
-      no_submissions: "Ní bhFuarthas Uaslódálacha"
-      private_comments: "Faoi láthair ní féidir leat ach na ráiteas don leathanach seo a fheiceáil. Is féidir leat na ráitis a phoibliú más maith leat *tríd na socruithe a athrú don leathanach seo*."
-      private_eportfolio: "Ciallaíonn sé sin nach féidir le daoine é a aimsiú nó fiú féachaint air gan chead. Is féidir leat é a fheiceáil ós rud é gurb é do phunann é, ach más mian leat ligean d'aon duine eile é a fheiceáil, beidh ort an nasc speisialta seo a leanas a chóipeáil agus a roinnt ionas gur féidir leo rochtain a fháil ar do phunann:"
-      public_eportfolio: "Ciallaíonn sé sin go mbeidh aon duine a bhfuil seoladh do phunann ar eolas aige in ann féachaint air. Is féidir leat do phunann a dhéanamh príobháideach trí *shocruithe do phunann a athrú*."
-      recent_submissions: "Cliceáil ar aon uaslódáil chun é a chur le leathanach nua i do r-Phunann."
-      titles: 
-        already_used: "Tá an uaslódáil seo cuimsithe i do phunann cheana féin"
-        view_submission: "Féach ar an uaslódáil"
-      welcome: "Más é seo do chéad uair anseo, b'fhéidir gur mhaith leat an draoi a oscailt agus a fheiceáil conas is fearr tosú. Seachas sin is féidir leat uaslódálacha le déanaí a chur leis go tapa nó léim díreach chuig an bpunann."
-      write_only_comments: "Tá ráitis don leathanach seo príobháideach. Is féidir leat ráitis a thabhairt, ach ní bheidh ach úinéir an phunann in ann iad a fheiceáil."
-    show_me: "taispeáin dom"
-    static_page: 
-      created_with_canvas: "Cruthaithe le Canvas"
-      links: 
-        skip_navigation: "Léim Nascleanúint"
-      logo: lógó
-    title: "%{portfolio_name} fotha"
-    titles: 
-      feed: "Fotha Atom rPhunann"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Déan rPhunann"
-      defaults: 
-        eportfolio_name: "Mo Phunann"
-      headers: 
-        add_eportfolio: "Déan rPhunann"
-        eportfolios: rPhunanna
-        my_eportfolios: "Mo rPhunanna"
-        what: "Cad is rPhunann ann?"
-      labels: 
-        eportfolio_name: "Ainm rPhunann"
-        make_public: "Déan Poiblí é"
-      links: 
-        create: "Cruthaigh rPhunann"
-      page_title: "Mo rPhunanna"
-      what: 
-        details: |-
-            Is áit iad rPhunanna inar féidir leat na uaslódálacha agus
-            eispéiris suntasach atá ag tarlú le linn do chuid próiseas
-            foghlama a thaispeáint agus a phlé. Is féidir leat rPhunann a úsáid chun: 
-            
-            * Taispeáin na páipéir a bhfuil tú bródúil astu ionas go bhfeicfidh tú níos mó ná do theagascóir amháin iad
-            * Labhair faoin smaoineamh agus faoin obair ar fad a chuaigh isteach i d’uaslódálacha ranga
-            * Cruinnigh forbhreathnú ar d’eispéireas oideachasúil ina iomláine
-            * Roinn do chuid oibre le cairde, le fostóirí amach anseo, srl.
-            
-            Is féidir le rPhunanna a bheith poiblí ionas go bhfeiceann gach duine iad, nó is féidir leo a bheith príobháideach ionas go bhfeiceann na daoine a
-            cheadaíonn tú iad a fheiceáil, agus is féidir leat an socrú sin a athrú am ar bith.
-            
-            Réidh le tosú?
-        details1: |-
-            Is áit iad rPhunanna inar féidir leat na uaslódálacha agus eispéiris suntasach
-             atá ag tarlú le linn do chuid próiseas
-            foghlama a thaispeáint agus a phlé. Is féidir leat rPhunann a úsáid chun: 
-            
-            * Taispeáin na páipéir a bhfuil tú bródúil astu ionas go bhfeicfidh níos mó ná do theagascóir amháin iad
-            * Labhair faoin machnamh agus faoin obair ar fad a chuaigh isteach i d’uaslódálacha ranga
-            * Cruinnigh forbhreathnú ar do thaithí oideachais ina iomláine
-            * Roinn do chuid oibre le cairde, le fostóirí amach anseo, srl.
-            
-            Is féidir le rPhunanna a bheith poiblí ionas go bhfeiceann gach duine iad, nó is féidir leo a bheith príobháideach ionas go bhfuil daoine a thugann tú 
-            cead dóibh in ann iad a fheiceáil agus is féidir leat an socrú sin a athrú am ar bith.
-            
-            Réidh le tosú? Cliceáil ar an gcnaipe.
-    wizard_box: 
-      finish: 
-        body: "Réidh le tosú? Is féidir leat filleadh ar an ndraoi seo ó aon leathanach i gcónaí ach cliceáil ar an nasc \"%{help_link_text}\" a fheicfidh tú ann."
-      headers: 
-        finish: "Déanfaimid É"
-        getting_started: "Ag Cur Tús Leis"
-        instructions: "Ag baint úsáid as rPhunann"
-        introduction: Réamhrá
-        page_content: "Ábhar an Leathanaigh"
-        pages: "Leathanaigh grúpa"
-        sections: "Ranna na Punainne"
-        settings: "Socruithe rPhunann"
-        submissions: "Ag Cur Uaslódálacha"
-      introduction: 
-        body: "Is áit iad ríomhphunanna chun do chuid oibre a léiriú. Tá siad déanta as ranna agus leathanaigh. Tá liosta na gcodanna ar thaobh clé na fuinneoige (%{showme1}). Is féidir leathanaigh iolracha a bheith i ngach roinn, léirithe ar thaobh na láimhe deise den fhuinneog (%{showme2})."
-      links: 
-        portfolio: "Féach ar an bPunann"
-      page_content: 
-        body1: "Is é an t-ábhar a fheiceann tú ar leathanach an t-ábhar céanna a fheicfidh cuairteoirí ar bith. Chun an t-ábhar seo a chur in eagar, cliceáil ar an nasc \"%{edit_link_text}\" (%{showme}) agus athrófar an leathanach go modh eagarthóireachta."
-        body2: "Anois tá tú ag eagarthóireacht! Athainmnigh an leathanach nó athraigh roghanna Ráiteasa (%{showme1}) más maith leat. Is féidir leat do chuid athruithe a shábháil, a réamhamharc nó a chealú ag am ar bith trí chliceáil ar an gcnaipe ar thaobh na láimhe deise (%{showme2})."
-        body3: "Roinntear an t-ábhar i bhfo-ailt, a bhfuil teorainn poncaithe ag gach ceann díobh. Is féidir leat ábhar fo-ailt a scriosadh nó a chur in eagar trí chliceáil ar na deilbhíní %{edit_icon} nó %{delete_icon} ag an gcúinne uachtarach ar dheis den fho-ghrúpa."
-        body4: "Chun fo-ailt nua a chur leis, aimsigh agus cliceáil ar an gcineál ábhair is mian leat a chur leis sa liosta roghanna ar thaobh na láimhe deise den leathanach (%{showme})."
-      pages: 
-        body1: "Tá leathanaigh iolracha ag ranna. Is féidir leat liosta na leathanach a fheiceáil don roinn reatha ar thaobh na láimhe deise den fhuinneog (%{showme1}). Chun leathanach a eagrú nó a chur in eagar, cliceáil ar an %{manage_pages}."
-        body2: "Is féidir leat grúpa ar bith a athainmniú trí “Athainmnigh” a chliceáil, rannóga a athshocrú trí “Bog Go…” a chliceáil, nó scrios ailt trí chliceáil ar “Scrios” sa roghchlár aníos."
-      sections: 
-        body1: "Tá ranna liostaithe ar thaobh na láimhe clé den fhuinneog (%{showme1}). Is féidir le leathanaigh iolracha a bheith i ngach roinn. Chun rannóg a eagrú nó a chur in eagar, cliceáil ar an %{manage_sections}."
-        body2: "Is féidir leat rannóg ar bith a athainmniú trí \"Athainmnigh\" a chliceáil, rannóga a athshocrú trí “Bog Go…” a chliceáil, nó scrios ailt trí chliceáil ar “Scrios” sa roghchlár aníos."
-      settings: 
-        body: "Chun socruithe do rPhunann a athrú, cliceáil ar an nasc \"Socruithe rPhunann\" (%{showme}). Is féidir leat an phunann a athainmniú agus athrú freisin cibé an bhfuil sé poiblí nó príobháideach. Níl punanna príobháideacha le feiceáil ach amháin dóibh siúd a dtugann tú rochtain dóibh."
-      submissions: 
-        body1: "Seans gur thug tú faoi deara ag bun an leathanaigh seo go bhfuil liosta uaslódálacha ó do ranganna le déanaí (%{showme}). Is féidir leat uaslódálacha a chur le leathanaigh nua i do phunann go tapa ón leathanach seo. Cliceáil ar an uaslódáil is mian leat a chur leis agus tiocfaidh dialóg simplí aníos."
-        body2: "Go hiontach! Anois chun an uaslódáil a chur leis an iarratas, caithfidh tú an chuid ar mhaith leat a chur leis a roghnú agus ainm a thabhairt don leathanach. Tar éis duit \"Cuir Leathanach Leis\" a chliceáil tabharfar chuig an leathanach nua thú ionas gur féidir leat é a chur in eagar níos mine más mian leat."
-  eportfolios_f6dc4579: rPhunanna
-  eportfolios_legacy_38b70d54: "R-Phunanna (Oidhreacht)"
-  eportfolios_will_be_sunset_fef453e7: "Cuirfear Deireadh le Ríomhphunanna"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Easpórtáil ePub"
   epub_exports_3822c3f8: "Easpórtálacha ePub"
@@ -12449,9 +12140,6 @@ ga:
   failed_to_create_page_76bba4d7: "Theip ar chruthú an leathanach"
   failed_to_create_rate_limit_setting_f5edf2ec: "Theip ar shocrú teorainn ráta a chruthú"
   failed_to_create_section_94e3dc58: "Theip ar ghrúpa a chruthú"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Theip ar phéireáil rollaithe shealadach a chruthú"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Theip ar phéireáil rollaithe shealadach a chruthú mar gheall ar earráid anaithnid"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Theip ar rollú sealadach a chruthú, bain triail eile as ar ball"
   failed_to_create_to_do_item_please_try_again_38b4b19: "Theip ar chruthú an mhír le déanamh. Bain triail as arís, le do thoil."
   failed_to_cross_list_section_4162b0b3: "Theip ar an rannóg a thrasliostáil"
   failed_to_de_cross_list_section_fb549318: "Theip ar an rannóg a dhí-trasliostáil"
@@ -12480,8 +12168,6 @@ ga:
   failed_to_delete_role_label_27959de3: "Theip ar an ról a scriosadh %{label}"
   failed_to_delete_section_152a9f09: "Theip ar ghrúpa a scriosadh"
   failed_to_delete_selected_pages_26fa87db: "Theip ar na leathanaigh roghnaithe a scriosadh"
-  failed_to_delete_temporary_enrollment_a448a32a: "Theip ar an rollú sealadach a scriosadh"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Theip ar an rollú sealadach a scriosadh de bharr earráid anaithnid"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "Theip ar an mír roghnaithe a scriosadh. Bain triail as arís, le do thoil."
   failed_to_delete_to_do_64edff49: "Theip ar le déanamh a scriosadh"
   failed_to_download_jwks_from_url_7401e843: "Theip ar íoslódáil JWKS ó %{url}"
@@ -12504,14 +12190,11 @@ ga:
   failed_to_fetch_matching_products_2c135237: "Theip ar tháirgí meaitseála a fháil"
   failed_to_fetch_migration_issues_data_a896da98: "Theip ar shonraí saincheisteanna imirce a fháil."
   failed_to_fetch_quizzes_6a469b90: "Theip ar quizeanna a fháil"
-  failed_to_fetch_temporary_enrollment_data_9422003: "Theip ar shonraí rollaithe sealadacha a fháil"
   failed_to_gather_and_compress_files_7fab00aa: "Theip ar chomhaid a bhailiú agus a chomhbhrú."
   failed_to_generate_alt_text_a7d0e8ef: "Theip ar ghiniúint an téacs malartach."
   failed_to_generate_criteria_2cc9e8a7: "Theip ar chritéir a ghiniúint"
   failed_to_get_image_4129d48c: "Theip ar an íomhá a fháil"
   failed_to_get_new_activity_17e7ec7c: "Theip ar ghníomhaíocht nua a fháil"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Theip ar rollaithe shealadacha a fháil don soláthraí"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Theip ar rollaithe shealadacha a fháil don fhaighteoir"
   failed_to_ignore_assignment_46565fa3: "Theip ar neamhaird a dhéanamh den tasc"
   failed_to_import_media_objects_4c1fcb4f: "Theip ar iompórtáil míreanna meán"
   failed_to_import_some_lti_resource_links_ab124c3f: "Theip ar roinnt naisc acmhainne LTI a iompórtáil"
@@ -12549,8 +12232,6 @@ ga:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Theip ar lódáil an t-eolas CSP, bain triail as an leathanach a athnuachan."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Theip ar chumraíocht an leathanaigh fionnachtana a lódáil. Dún agus déan iarracht arís."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Theip ar lódáil aipeanna próiseála doiciméad: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Theip ar lódáil na leathanaigh r-Phunann"
-  failed_to_load_eportfolio_sections_45b98e4: "Theip ar lódáil grúpa na r-Phunanna"
   failed_to_load_events_in_important_dates_2195b227: "Theip ar imeachtaí a lódáil ar dhátaí tábhachtacha."
   failed_to_load_external_feeds_7ac8411d: "Theip ar Fhothaí Seachtracha a Lódáil"
   failed_to_load_folder_data_6008cdcc: "Theip ar lódáil sonraí fillteán."
@@ -12619,8 +12300,6 @@ ga:
   failed_to_retrieve_folder_information_7eebdc0c: "Theip ar aisghabháil faisnéise fillteáin"
   failed_to_retrieve_history_67e65267: "Theip ar aisghabháil na staire"
   failed_to_retrieve_page_list_a425e67e: "Theip ar an Liosta na Leathanach a aisghabháil."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Theip ar phéireáil rollaithe shealadach a aisghabháil mar gheall ar earráid anaithnid"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Theip ar phéireáil rollaithe shealadach a aisghabháil"
   failed_to_revert_account_please_try_again_6ef1f42c: "Theip ar fhilleadh an chuntais. Bain triail as arís, le do thoil."
   failed_to_revert_sub_account_please_try_again_5451d2ef: "Theip aar fhilleadh an fo-chuntais. Bain triail as arís, le do thoil."
   failed_to_save_ai_experience_error_ae7e1de2: "Theip ar an Eispéireas AI a shábháil: %{error}"
@@ -12675,7 +12354,6 @@ ga:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Theip ar shocruithe beartais uaslódála atá ar iarraidh a nuashonrú."
   failed_to_update_page_23766e21: "Theip ar nuashonrú an leathanach"
   failed_to_update_permission_33c493f: "Theip ar an gcead a nuashonrú"
-  failed_to_update_portfolio_be886af7: "Theip ar nuashonrú na bpunainne"
   failed_to_update_publication_date_83c5b171: "Theip ar an dáta foilsithe a nuashonrú"
   failed_to_update_rate_limit_setting_84699fff: "Theip ar shocrú teorainn ráta a nuashonrú"
   failed_to_update_remediation_status_4f55598f: "Theip ar stádas an leighis a nuashonrú"
@@ -12973,8 +12651,6 @@ ga:
       bookmark_search: "Cuardach Leabharmharcanna: %{service_name}"
   find_8d605019: Faigh
   find_a_course_94301b4d: "Faigh Cúrsa"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Faigh faighteoir Rolluithe Sealadacha"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "Aimsigh faighteoir rollaithe sealadach ó %{name}"
   find_an_existing_grading_scheme_d836ea: "Aimsigh Scéim Marcála Reatha"
   find_an_outcome_919328e6: "Faigh Toradh"
   find_and_replace_rce_plugin_23b67e6c: "Faigh agus Athraigh Breiseán RCE"
@@ -12999,8 +12675,6 @@ ga:
       find_outcome: "Faigh Toradh"
   find_outcome_746cc57e: "Faigh Toradh"
   find_questions_4930b38f: "Faigh Ceisteanna"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "Aimsigh faighteoir(í) rollaithe sealadach ó %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Aimsigh faighteoirí Rolluithe Sealadacha"
   find_rubric_98ba2ce: "Aimsigh Rúibric"
   find_training_resources_and_more_help_f148612c: "Faigh Acmhainní Oiliúna agus Tuilleadh Cabhrach"
   find_your_canvas_institution_45af99af: "Aimsigh d’institiúid %{canvas}"
@@ -13040,7 +12714,6 @@ ga:
       nuair a dhíchódaíonn sreabhadh seachfhreastalaí paraiméadair SAMLRequest. Gan an socrú seo, comharthaí móide
       i sonraí atá ionchódaithe le base64, léirmhínítear iad mar spásanna, rud a chruthaíonn earráidí SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Ceartaítear an feidhmchlár polasaí atá in easnamh chun taifid a chur isteach i Stair Leabhar na Marcanna do gach uaslódáil atá marcáilte mar in easnamh."
-  flagged_as_possible_spam_ebbc4683: "Bratach curtha leis mar thurscar féideartha"
   flags_ce30e8e3: Bratacha
   flash_6afbf65a: Splanc
   flash_ab3ad95e: splanc
@@ -16064,7 +15737,6 @@ ga:
   learn_more_in_the_canvas_community_3bba7b11: "Foghlaim tuilleadh sa Phobal Canvas"
   learner_passport_prototype_1c3446b3: "Fréamhshamhail Pas Foghlaimeora"
   learner_preview_562438f0: "Réamhamharc Foghlaimeora"
-  learning_agent_button_5b3f09c8: "Cnaipe Gníomhaire Foghlama"
   learning_design_7a7cac04: "Dearadh Foghlama"
   learning_design_7dd0a932: "Dearadh foghlama"
   learning_mastery_5fc34276: "Ag Foghlaim Forlámhas"
@@ -16354,7 +16026,6 @@ ga:
   list_of_observers_for_student_name_807daf97: "Liosta breathnóirí do %{student_name}"
   list_of_pages_9ff8fb4c: "Liosta na leathanaigh"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Liosta de na ainmneacha bréige le tuarascáil a fháil le dóibh"
-  list_of_sections_for_eportfolio_32b7de2e: "Liosta de na ngrúpaí le haghaidh %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Liosta de na mic léinn agus breathnóirí"
   list_structure_c06aa051: "Struchtúr liosta"
   list_structure_fixed_b600f264: "Struchtúr liosta socraithe"
@@ -16456,8 +16127,6 @@ ga:
   loading_document_processing_apps_9baa554e: "Aipeanna próiseála doiciméad á lódáil..."
   loading_enrollment_form_2af5d9d3: "Ag lódáil foirm rollaithe"
   loading_enrollments_4fe0d951: "Rolluithe á lódáil"
-  loading_eportfolio_pages_2d306be2: "Leathanaigh r-Phunann á lódáil"
-  loading_eportfolio_sections_a273b6c0: "Grúpa ríomhPhunann á lódáil"
   loading_external_tool_d839042c: "Uirlis Sheachtrach á lódáil"
   loading_f99d93d4: "...Ag lódáil"
   loading_feature_options_82e07ee4: "Roghanna gné á lódáil"
@@ -16947,8 +16616,6 @@ ga:
   manage_lti_8fcdc6ba: "Bainistigh LTI"
   manage_module_name_dfe16816: "Bainistigh %{module_name}"
   manage_name_7f55f792: "Bainistigh %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "Bainistigh Soláthraithe Rollaithe Sealadacha %{name}"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "Bainistigh Faighteoirí Rollaithe Sealadacha %{name}"
   manage_options_for_name_83278ad0: "Bainistigh roghanna le haghaidh %{name}"
   manage_pages_4d2adeb6: "Bainistigh Leathanaigh"
   manage_profile_pictures_40c958ce: "Bainistigh pictiúir próifíle"
@@ -16964,9 +16631,6 @@ ga:
   manage_subject_coursecontext_2328e1ff: "Bainistigh Ábhar: %{courseContext}"
   manage_subject_f9835769: "Bainistigh Ábhar"
   manage_tags_51a9d0fd: "Bainistigh Clibeanna"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Soláthraithe Rollaithe Sealadacha a bhainistiú le haghaidh %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Faighteoirí Rollaithe Sealadacha a bhainistiú le haghaidh %{name}"
-  manage_temporary_enrollments_4c4f21ef: "Bainistigh Rolluithe Sealadacha"
   manage_update_23de23a1: "Bainistigh Nuashonrú"
   manage_update_for_toolname_f8e3b2fb: "Bainistigh nuashonrú le haghaidh %{toolName}"
   manage_usage_rights_c5a8c216: "Bainistigh Cearta Úsáide"
@@ -17004,8 +16668,6 @@ ga:
   mark_as_public_3657dec: "Marcáil mar Phoiblí"
   mark_as_read_47ec83dd: "Marcáil mar Léite"
   mark_as_read_e7de2ce3: "Marcáil mar léite"
-  mark_as_safe_c01fea35: "Marcáil mar Sábháilte"
-  mark_as_spam_9c613d87: "Marcáil mar Turscar"
   mark_as_unread_4a413c41: "Marcáil mar neamhléite"
   mark_as_unread_4ded3977: "Marcáil mar Neamhléite"
   mark_done_9d81bcd9: "Marcáil déanta"
@@ -17016,10 +16678,6 @@ ga:
   mark_title_as_incomplete_71140b5e: "Marc %{title} mar neamhiomlán"
   mark_title_as_read_5e567e94: "Marcáil %{title} mar léite"
   mark_title_as_unread_6cad1599: "Marc %{title} mar neamhléite"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Marcáilte mar sábháilte': Rinne riarthóir athbhreithniú ar an r-Phunann seo agus mharcáil sé mar shábháilte. Tá sé sofheicthe ag an lucht féachana a bhí beartaithe aige."
-  marked_as_safe_f7f953df: "Marcáilte mar sábháilte"
-  marked_as_spam_ab87846d: "Marcáilte mar thurscar"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Marcáilte mar thurscar': Rinne riarthóir athbhreithniú ar an rPhunann seo agus mharcáil sé mar thurscar é. Níl sé le feiceáil ach ag an údar bunaidh agus ag na riarthóirí."
   marked_done_9fd646f: "Marcáilte déanta"
   marked_incomplete_1bfc7235: "Marcáilte neamhchríochnaithe"
   master_lock_590266b6: Príomhghlas
@@ -19419,7 +19077,6 @@ ga:
   name_is_currently_status_9065c996: "Tá *ainm* faoi láthair **stádas**."
   name_is_locked_click_to_unlock_7aad9928: "Tá %{name} faoi ghlas. Cliceáil le díghlasáil."
   name_is_locked_click_to_unlock_bbebf03e: "Tá %{name} faoi ghlas. Cliceáil le díghlasáil."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "Tá %{name} réidh le rolluithe sealadacha a bheith tugtha dó/di."
   name_is_required_4341f774: "Tá Ainm ag Teastáil"
   name_is_required_ba379522: "Tá ainm ag teastáil"
   name_is_required_cec146b: "Tá ainm ag teastáil."
@@ -19498,8 +19155,6 @@ ga:
   needs_grading_9143d47c: "marcáil de Dhíth"
   needs_review_39ceb97a: "Athbhreithniú de Dhíth"
   needs_review_3e62bc4c: "Athbhreithniú ag teastáil"
-  needs_review_flagged_as_possible_spam_233657fb: "Athbhreithniú de dhíth: bratach curtha leis mar thurscar féideartha"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Athbhreithniú de dhíth: bratach curtha leis mar thurscar féideartha’: D'aithin córais Instructure an ríomhphunann seo mar thurscar féideartha, agus tá athbhreithniú riarthóra ag teastáil uaidh. Níl sé le feiceáil ach ag an údar bunaidh agus ag na riarthóirí."
   negative_points_fda45730: "Pointí diúltacha"
   nepali_911f1072: Neipealais
   netherlands_31_63e4f1b9: "An Ísiltír (+31)"
@@ -19954,7 +19609,6 @@ ga:
   no_teacher_interaction_de8d91bc: "Gan Idirghníomhaíocht Múinteora"
   no_template_accounts_in_this_region_5e84955d: "Níl aon chuntais theimpléad sa réigiún seo"
   no_template_selected_f59e797: "Níl Teimpléad roghnaithe"
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "Níl aon chlárú sealadach, cliceáil chun ceann a chruthú"
   no_terms_eab5ee7b: "Níl aon Téarmaí"
   no_text_8ecc1274: "Gan téacs"
   no_time_limit_for_long_running_conferences_d49fdfad: "Gan teorainn ama (do chomhdhálacha fadtréimhseacha)"
@@ -20686,8 +20340,6 @@ ga:
   only_csv_files_are_supported_e1ad5270: "Ní thacaítear ach le comhaid CSV."
   only_graders_can_like_fe2a2f09: "Ní féidir ach le Marcálaí ‘is maith liom’ a thabhairt"
   only_impact_if_enrollments_selected_676f3bf8: "(Tionchar amháin má roghnaítear rolluithe)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Ná cuimsigh ach rPhunanna ó úsáideoirí nach bhfuil aon rolluithe acu"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Ná cuimsigh ach ríomhphunanna a bhaineadh"
   only_most_recent_grading_period_shown_f1ad6458: "*Taispeántar an tréimhse ghrádála is déanaí amháin."
   only_needed_if_enrollments_selected_ee620ce3: "Ní gá ach amháin má roghnaítear rolluithe"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "Ní féidir le ObserverEnrollments amháin associated_user_id a bheith aige"
@@ -20706,7 +20358,6 @@ ga:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Ní thacaítear ach le \"tid+oid\", \"fo\", nó \"oid\" leis an tionónta \"microsoft\"."
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Déantáin neamhmharcáilte atá dlite san am atá thart"
   only_us_mobile_numbers_are_supported_7ce4295d: "Ní thacaítear ach le huimhreacha fón póca SAM."
-  only_users_with_no_enrollments_c636e6f9: "Úsáideoirí amháin nach bhfuil aon rolluithe acu"
   oops_something_went_wrong_importing_name_d382cac1: "Oops! Tharla earráid agus “%{name} a hiompórtáil\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Oops! Chuaigh rud éigin cearr le hailínithe de \"%{originalAssignmentName} a chlónáil\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Oops! Chuaigh rud éigin cearr le hailínithe de \"%{original_assignment_name} a chlónáil\""
@@ -21086,11 +20737,6 @@ ga:
   package_error: "Earráid agus cineál an phacáiste á aithint: %{error}"
   package_export_from_d6e2b073: "Easpórtáil pacáiste ó"
   page_50c4823d: Leathanach
-  page_comment: 
-    default_user_name: Anaithnid
-  page_comments: 
-    errors: 
-      create_failed: "Theip ar chruthú Ráiteasa"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Seoltar ábhar an leathanaigh chuig an tsamhail chun ábhair staidéir a ghiniúint."
   page_duration_7b562e65: "Fad Leathanaigh"
   page_editor_9023aaa1: "Eagarthóir Leathanaigh"
@@ -21485,9 +21131,6 @@ ga:
     send_messages: "Seol teachtaireachtaí chuig baill aonair an chúrsa"
     send_messages_all: "Seol teachtaireachtaí chuig an rang ar fad"
     share_banks_with_subaccounts: "Bainc míreanna a roinnt le fochuntais"
-    temporary_enrollments_add: "Cuir rolluithe sealadacha leis"
-    temporary_enrollments_delete: "Scrios rolluithe sealadacha"
-    temporary_enrollments_edit: "Cuir rolluithe sealadacha in eagar"
     undelete_courses: "Déan cúrsaí a dhíscriosadh"
     unified_tool_id_bulk_load: "Bulclódáil ID na hUirlisí (Críochphointe Úsáideora Seirbhíse)"
     users_facilitators: "Úsáideoirí - Éascaitheoirí"
@@ -22286,31 +21929,11 @@ ga:
   pointsprefix_points_pointsinputvalue_out_of_totalp_c3cc9125: "%{pointsPrefix} Pointe %{pointsInputValue} as %{totalPointsValue}"
   poland_48_e77cc14d: "An Pholainn (+48)"
   polish_4cf2ecaf: Polainnis
-  poll_sessions_516c4c26: "Seisiúin Vótála"
-  pollchoices_f1cd038c: PollChoices
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Tá cúrsa ag teastáil."
-      validations: 
-        section_belongs_to_course: "Ní bhaineann an grúpa sin den chúrsa leis an gcúrsa atá ann."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Ní bhaineann an rogha vótaíochta sin leis an vótaíocht atá ann cheana féin."
-        poll_is_published: "Níl an seisiún vótaíochta seo oscailte le haghaidh uaslódálacha."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "ní féidir ach vótáil amháin a chur isteach in aghaidh an tseisiúin vótaíochta."
-  polls_d8096fb7: Pobalbhreitheanna
-  pollsubmissions_ce0ef4d: UaslódálachaPobalbhreithe
   poor_1150a0f8: Olc
   poor_score_715306e2: "Scór Olc"
   pop_up_message_content_60c9e87c: "Ábhar na Teachtaireachta Aníos"
   popover_dialog_example_f949d4ac: "Sampla Dialóg Popover"
   port_75f69d1: Aistrigh
-  portfolio_name_f0750b27: "Ainm na punainne"
   portuguese_9c212cf4: Portaingéilis
   portuguese_brazil_6bbcfe6e: "Portaingéilis (An Bhrasaíl)"
   portuguese_portugal_36d33e6c: "Portaingéilis (An Phortaingéil)"
@@ -22776,7 +22399,6 @@ ga:
   provider_attribute_b1cad655: "Tréith Soláthraí"
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "Cuireann an soláthraí MFA i bhfeidhm *Nuair a bheidh tú ag logáil isteach tríd an Soláthraí seo, ní dhéanfaidh Canvas forfheidhmiú MFA a scipeáil go sainráite. Níor cheart é seo a úsáid ach amháin má tá MFA ráthaithe ag an Soláthraí cheana féin roimh SSO go Canvas.*"
   provider_icon_5064fa6e: "Deilbhín soláthraí"
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "Soláthraí an rollaithe shealadaigh, cliceáil chun eagarthóireacht a dhéanamh"
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "Soláthraíonn sé bratach ar an Eochair Fhorbróra chun tacú le Cuimsiú Paraiméadair ar iarratais API"
   provides_a_scoped_access_to_the_ask_your_data_feat_91af94b5: "Soláthraíonn sé rochtain theoranta ar an ngné Iarr ar Do Shonraí."
   provides_scoped_access_to_the_regular_and_substant_c5a00b64: "Soláthraíonn sé rochtain raonaithe ar an ngné Léargais Idirghníomhaíochta Rialta agus Substaintiúla."
@@ -24315,7 +23937,6 @@ ga:
       other: "%{count} grúpa"
   recipient_is_required_b827adc4: "Tá an faighteoir ag teastáil"
   recipient_name_93fa7115: "Ainm an Fhaighteora"
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "Faighteoir an rollaithe shealadaigh, cliceáil chun eagarthóireacht a dhéanamh"
   recipients_a69b5e55: "Faighteoirí:"
   recipients_restricted_by_role_22c4c843: "Faighteoirí srianta ag ról"
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "Faighteoirí: Mic léinn nach ndeachaigh isteach i ngrúpa"
@@ -25061,9 +24682,6 @@ ga:
       send_messages_all: "Seol teachtaireachtaí chuig an rang ar fad"
       share_banks_with_subaccounts: "Bainc míreanna a roinnt le fochuntais"
       suspend_accounts: "Cuntais a chur ar fionraí"
-      temporary_enrollments_add: "Cuir rolluithe sealadacha leis"
-      temporary_enrollments_delete: "Scrios rolluithe sealadacha"
-      temporary_enrollments_edit: "Cuir rolluithe sealadacha in eagar"
       undelete_courses: "Déan cúrsaí a dhíscriosadh"
       view_all_grades: "Amharc ar na marcanna ar fad"
       view_analytics: "Anailísíocht - amharc ar leathanaigh"
@@ -26834,7 +26452,6 @@ ga:
   should_review_b76862c3: "Ba chóir athbhreithniú a dhéanamh"
   should_review_subject_a2a0f405: "Ba chóir athbhreithniú a dhéanamh %{subject}"
   show_76c0ed1c: Taispeáin
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Taispeáin fógra dímheasa ar leathanaigh ríomhphunann d'úsáideoirí i gcuntais ina bhfuil ríomhphunann cumasaithe"
   show_account_calendar_for_name_c79359a0: "Taispeáin féilire cuntais le haghaidh %{name}"
   show_account_navigation_menu_d97270a9: "Taispeáin Roghchlár Nascleanúna an Chuntais"
   show_account_setting_to_allow_viewing_and_exportin_8f51281f: "Taispeáin socrú an chuntais chun féachaint ar agus easpórtáil céadainmneacha agus sloinne na mac léinn i gcolúin ar leith i leabhar na marcanna agus iad a easpórtáil."
@@ -26918,8 +26535,6 @@ ga:
   show_only_disabled_calendars_cb8e2bdc: "Taispeáin féilirí díchumasaithe amháin"
   show_only_enabled_calendars_8caef0df: "Taispeáin féilirí cumasaithe amháin"
   show_only_public_courses_517ad255: "Taispeáin cúrsaí poiblí amháin"
-  show_only_temporary_enrollment_providers_f25e70b9: "Taispeáin soláthraithe rollaithe sealadach amháin"
-  show_only_temporary_enrollment_recipients_620b3174: "Ná taispeáin ach faighteoirí rollaithe sealadacha"
   show_outcome_distribution_a2c0d80: "Taispeáin Dáileadh Torthaí"
   show_outcome_information_db2c0c3f: "Taispeáin faisnéis faoi thorthaí"
   show_outcomes_statistics_3c2b34eb: "Taispeáin Staitisticí Torthaí"
@@ -28292,7 +27907,6 @@ ga:
     conferences: Comhdhálacha
     course_paces: "Luas an Chúrsa"
     discussions: Fóraim
-    eportfolios: r-Phunanna
     files: Comhaid
     grades: Marcanna
     groups: Grúpaí
@@ -28403,24 +28017,7 @@ ga:
   template_name_fba74b9c: "Ainm an Teimpléid"
   template_quick_look_734f92bc: "Teimpléad: Amharc Tapa"
   templates_4ca13d07: Teimpléid
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Rollaigh úsáideoir go sealadach ar chúrsa. Cuirtear an rollú sealadach seo le chéile le rollú eile laistigh den chúrsa."
   temporary_9c54e959: "Sealadach:"
-  temporary_active_94fbe167: "sealadach - gníomhach"
-  temporary_completed_983c2f4b: "sealadach - críochnaithe"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Rollú Sealadach %{enrollmentType} le haghaidh %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Naisc rogha rollaithe sealadach"
-  temporary_enrollment_pairings_56f35f5c: "Péirí Rollaithe Sealadacha"
-  temporary_enrollment_status_5df96f90: "Stádas clárúcháin sealadach"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Cruthaíodh rollú sealadach go rathúil."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "D'éirigh le rollú sealadach a nuashonrú."
-  temporary_enrollments_add_373181b7: "Rolluithe Sealadacha - cuir le"
-  temporary_enrollments_delete_52ffaae4: "Rolluithe Sealadacha - scrios"
-  temporary_enrollments_edit_67c01325: "Rolluithe Sealadacha - cuir in eagar"
-  temporary_enrollments_f0937c5a: "Rolluithe Sealadacha"
-  temporary_enrollments_were_successfully_created_7e0f3178: "Cruthaíodh rolluithe sealadacha go rathúil."
-  temporary_future_170e2ced: "sealadach - todhchaí"
-  temporary_inactive_3ff93d03: "sealadach - neamhghníomhach"
-  temporary_rolename_c67d0df4: "Sealadach: %{roleName}"
   tenant_d2a41f78: Tionónta
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Tionónta in easnamh nó sioncronaithe díchumasaithe. Seiceáil socruithe comhtháthú sioncronaithe Microsoft don chúrsa agus don chuntas."
   tenant_name_e174f404: "Ainm an Tionónta"
@@ -28745,7 +28342,6 @@ ga:
   the_ending_date_range_for_the_courses_to_report_on_99e0ea8f: "An raon dáta deiridh do na cúrsaí le tuairisciú orthu"
   the_enrollment_code_is_invalid_9ed796ab: "Tá an cód rollaithe neamhbhailí."
   the_enrollment_type_to_include_in_the_report_accep_46835059: "An cineál rollaithe le cur san áireamh sa tuairisc. Is iad na luachanna a nglactar leo ná 'TeacherEnrollment', 'TaEnrollment', 'DesignerEnrollment', and 'ObserverEnrollment.' Má fágtar ar lár é, cuirtear gach cineál rollaithe ar ais."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Tá sé beartaithe go gcuirfear deireadh leis an ngné ríomhphunann. Molaimid aon ábhar tábhachtach a easpórtáil nó a aistriú. Féach ar nótaí eisiúna atá le teacht le haghaidh amlínte agus roghanna malartacha."
   the_error_stack_trace_if_there_is_one_b7e008a1: "An earráid Stack rian, má tá ceann"
   the_event_was_successfully_created_31326d98: "Cruthaíodh an imeacht go rathúil"
   the_event_was_successfully_updated_45944cd7: "D'éirigh le nuashonrú an imeachta"
@@ -28963,7 +28559,6 @@ ga:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "Tháinig an sioncronú ar earráid agus níor críochnaíodh é"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "Níorbh fhéidir an socrú Sioncronú go SIS a chumasú don tasc \"%{assignment_name}\" gan dáta dlite."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Níorbh fhéidir an fhoireann a chruthú toisc nach bhfuil aon úinéirí ag an ngrúpa Microsoft. Seans gur earráid eatramhach í seo: déan iarracht sioncrónú arís, agus má leanann an fhadhb, déan teagmháil leis an bhfoireann tacaíochta."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "Ní féidir leis an t-úsáideoir atá rollaithe go sealadach ach féachaint ar chúrsa agus páirt a ghlacadh ann idir na dátaí tosaigh agus na dátaí deiridh a roghnaíodh agus an rollú sealadach á dhéanamh."
   the_term_for_export_data_5aad7a0a: "An seimeastar le haghaidh easpórtáil sonraí"
   the_term_for_grade_export_data_d55a6be7: "An seimeastar le haghaidh sonraí easpórtáilte marc"
   the_term_id_to_report_on_4479d2fc: "Id an tseimeastair le tuairisciú air"
@@ -29106,7 +28701,6 @@ ga:
   there_was_an_error_checking_pace_publishing_status_c391b6e0: "Tharla earráid agus stádas an luas foilsitheoireachta a sheiceáil."
   there_was_an_error_creating_a_new_filter_e93bb765: "Tharla earráid agus scagaire nua a chruthú."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Tharla earráid agus an fillteán á chruthú. Bain triail as arís, le do thoil."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Tharla earráid agus do ríomhphunann á cruthú."
   there_was_an_error_deleting_appname_14c734ab: "Tharla earráid agus “%{appName}” a scriosadh"
   there_was_an_error_deleting_name_aa3050e5: "Tharla earráid agus \"%{name}\" a scriosadh."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Tharla earráid agus an eisceacht á scriosadh. Má leanann an earráid, déan teagmháil leis an bhfoireann tacaíochta."
@@ -29351,10 +28945,6 @@ ga:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Ní oibríonn an críochphointe seo ach le haghaidh Clibeanna Difreála"
   this_endpoint_requires_a_post_request_7007a8dd: "Éilíonn an críochphointe seo iarratas POST"
   this_environment_is_currently_being_updated_with_a_235f1875: "Tá an timpeallacht seo á nuashonrú faoi láthair le cóip de na sonraí táirgthe is déanaí. Seiceáil ar ais ar ball le do thoil."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Cuireadh bratach leis an rPhunann seo mar thurscar. Go dtí go ndéanfaidh riarthóir athbhreithniú air, ní bheidh sé infheicthe ach duitse amháin. Déan teagmháil le riarthóir má tá aon cheist agat."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Aithníodh an rPhunann seo mar thurscar féideartha. Níl sé le feiceáil faoi láthair ach ag riarthóirí agus ag an údar. Má tá tú cinnte nach turscar é an t-ábhar seo, is féidir leat é a mharcáil mar shábháilte. Seachas sin, is féidir leat é a dhearbhú mar thurscar."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Aithníodh an rPhunann seo mar thurscar, agus níl sé infheicthe ach duitse amháin. Déan teagmháil le riarthóir má tá aon cheist agat."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Aithníodh an rPhunann seo mar thurscar. Níl sé le feiceáil faoi láthair ach ag riarthóirí agus ag an údar. Má tá tú cinnte nach turscar é an t-ábhar seo, is féidir leat é a mharcáil mar shábháilte."
   this_event_b437db90: "An t-imeacht seo"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Tugann an eisceacht seo oidhreacht ar infhaighteacht an tuismitheora agus níl aon éifeacht aici."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Cuireann an ghné seo dátaí tosaigh, deiridh, agus dátaí deiridh na dtréimhsí mharcála le scagaire na tréimhse mharcála."
@@ -29633,7 +29223,6 @@ ga:
   this_report_gives_information_about_api_requests_t_6d59d572: "Tugann an tuarascáil seo faisnéis faoi iarratais API nach bhfuil ceanntásc Gníomhaire Úsáideora acu. Tá na hiarratais seo blocáilte faoi láthair i mBéite, agus tá forfheidhmiú i dTástáil agus i dTáirgeadh ag teacht - féach ar *Log Athraithe API* le haghaidh na ndátaí cruinne."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Imlíníonn an tuairsc seo Iarratas Seirbhíse mionsonraithe (DSR) maidir le Canvas LMS. Is é cuspóir an doiciméid seo forbhreathnú cuimsitheach a sholáthar ar an iarratas, ag cinntiú go bhfuil tuiscint shoiléir ag na geallsealbhóirí ábhartha go léir ar dhéantáin agus ar raon feidhme na tuairisce."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Soláthraíonn an tuairisc seo liosta de na hEochracha Forbróra go léir atá ar fáil don institiúid. Is féidir na heochracha seo a shuiteáil go díreach sa chuntas fréimhe óna ritear an tuairisc nó is féidir iad a fháil le hoidhreacht ó máthair-Chuntais Fréimhe Is féidir eochracha API nó LTI a bheith in Eochracha Forbróra."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Soláthraíonn an tuairisc seo gach rPhunann gníomhach don institiúid reatha. Roghnaigh go roghnach ‘Ná cuir san áireamh ach ríomhphunann ó úsáideoirí nach bhfuil aon rolluithe acu chun raon feidhme torthaí na rPhunann a laghdú chuig na húsáideoirí sin amháin nach bhfuil aon rolluithe acu. Is féidir leat an tuairisc a rith le 'Cuimsigh Rudaí Scriosta' freisin chun na ríomhphunann sin amháin a baineadh a chuimsiú."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Soláthraíonn an tuairisc seo trédhearcacht maidir le rochtain fostaithe Instructure ar an gcuntas. Ligeann deontas rochtana d’fhostaí Instructure rochtain a fháil ar an gcuntas ar feadh tréimhse teoranta (m.sh. agus é ag tacú leis an gcuntas nó ag freagairt do theagmhas). Má théann deontas in éag, ní mór d’fhostaithe a ndeontas a athnuachan roimh rochtain a fháil ar an gcuntas tríd an gcomhéadan úsáideora nó API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Léiríonn an tuairisc seo na torthaí foghlama go léir atá sa chuntas seo. Beidh ró amháin in aghaidh an toraidh sa chomhad csv a bheidh mar thoradh air, agus léireoidh sé sonraí na n-airíonna gaolmhara go léir le gach toradh."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -31036,7 +30625,6 @@ ga:
   update_rating_6d29c2ef: "Nuashonraigh Rátáil"
   update_report_7623967f: "Tuairisc nuashonraithe"
   update_settings_9b422d0f: "Nuashonraigh Socruithe"
-  update_settings_for_portfolioname_1e2d7e97: "Nuashonraigh Socruithe le haghaidh %{portfolioName}"
   update_summary_d6b180ff: "Achoimre Nuashonraithe"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Nuashonraigh an cnaipe seoladh sort uaslódála an taisc"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -31070,7 +30658,6 @@ ga:
   updating_app_9d772fe4: "Aip á nuashonrú"
   updating_avatar_5c194b5c: "Ag nuashonrú an abhatáir"
   updating_discussion_failed_aadb2d35: "Theip ar nuashonrú an fóram"
-  updating_eportfolio_settings_e0bf211f: "Socruithe r-Phunainne á nuashonrú"
   updating_page_a12b22e9: "Leathanach á nuashonrú"
   updating_password_82362751: "Pasfhocal á nuashonrú..."
   updating_publication_date_62cc1622: "Dáta foilsithe á nuashonrú"
@@ -31512,7 +31099,6 @@ ga:
   username_could_not_be_found_6c3e8383: "Níorbh fhéidir an t-ainmúsáideora a aimsiú"
   username_is_required_b2706c6b: "Tá ainm úsáideora ag teastáil."
   username_must_be_max_characters_or_fewer_60fb777f: "Ní mór %{max} (g)c(h)arachtar nó níos lú a bheith san ainm úsáideora."
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "%{userName}'s Rollú Sealadach %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}* sábháilte go rathúil!"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}* sábháilte go rathúil! Ba cheart go bhfaigheadh siad dearbhú ríomhphoist go luath."
   users: 
@@ -31729,7 +31315,6 @@ ga:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Is féidir le húsáideoirí an dáta dlite réamhshocraithe a shocrú anois le go mbeidh cúrsa i gceann nóiméid"
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Is féidir le húsáideoirí naisc saincheaptha a athshocrú agus a cheilt fós gan an cead seo."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Is féidir le húsáideoirí naisc saincheaptha a athshocrú fós gan an cead seo."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Is féidir le húsáideoirí úsáideoir eile a rollú go sealadach ar chúrsa. Baintear an t-úsáideoir sannta den chúrsa nuair a théann an rollú in éag."
   users_create_dsr_export_9b00fc85: "Úsáideoirí - onnmhairiú DSR a chruthú"
   users_d1b60cb0: Úsáideoirí
   users_designers_22195c6f: "Úsáideoirí - Dearthóirí"
@@ -31749,7 +31334,6 @@ ga:
   users_successfully_added_to_the_course_fc06253: "D'éirigh le húsáideoirí cur leis an gcúrsa."
   users_tas_27117894: "Úsáideoirí - CTanna"
   users_teachers_a5d5d1af: "Úsáideoirí - Múinteoirí"
-  users_temporary_enrollments_88c4b8da: "Úsáideoirí - Rolluithe Sealadacha"
   users_view_list_861c7a3f: "Úsáideoirí - amharc ar liosta"
   users_view_login_ids_a2e6a85: "Úsáideoirí - amharc ar IDs logáil isteach"
   users_view_primary_email_address_14f4978f: "Úsáideoirí - amharc ar phríomhsheoladh ríomhphoist"

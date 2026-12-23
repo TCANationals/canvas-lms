@@ -26,7 +26,6 @@
 <% end %>
 
 <% js_bundle :edit_rubric %>
-<% css_bundle :learning_outcomes %>
 
 <h1><%= t 'headings.user_rubrics', 'User Rubrics' %></h1>
 <a href="<%= context_url(@context, :context_rubrics_url) %>" id="add_rubric_url" style="display: none;">&nbsp;</a>
@@ -60,6 +59,5 @@
   <span class="current_user_id" style="display: none;"><%= @current_user.id %></span>
   <a href="<%= context_url(@context, :context_rubrics_url) %>" class="add_rubric_association_url" style="display: none;">&nbsp;</a>
 </div>
-<%= render :partial => "shared/find_outcome", :locals => {:context => @domain_root_account} %>
 <%= render :partial => "shared/rubric", :object => nil %>
 <%= render :partial => "shared/rubric_criterion_dialog" %>

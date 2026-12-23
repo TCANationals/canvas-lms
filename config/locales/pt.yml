@@ -1426,10 +1426,6 @@ pt:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "IDs do período de inscrição"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Moderação do Eportfolio"
-      page_title: "Moderação do Eportfolio"
-      title: "Moderação do Eportfolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1836,7 +1832,6 @@ pt:
         enable_alerts: Alertas
         enable_content_a11y_checker: "Verificador de acessibilidade de conteúdo"
         enable_course_catalog: "Mostrar uma lista pesquisável de disciplinas nesta conta raiz com o sinalizador \"Incluir esta disciplina no índice de disciplinas públicas\" ativado."
-        enable_eportfolios: ePortfolios
         enable_fullstory: "Permitir o rastreio com FullStory"
         enable_google_analytics: "Permitir o rastreio com Google Analytics"
         enable_inbox_auto_response: "Ativar a resposta automática da caixa de entrada"
@@ -2678,7 +2673,6 @@ pt:
   add_recipient_s_by_42f57d3a: "Adicionar destinatário(s) por"
   add_remove_in_courses_d65aaee3: "adicionar / remover em disciplinas"
   add_remove_in_courses_fa1c9081: "Adicionar / remover em disciplinas"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Adicionar, remover ou reorganizar secções para este portefólio"
   add_requirement_357585bc: "Adicionar Requisito"
   add_review_2fb1590c: "Adicionar Revisão"
   add_role_3dc4d273: "Adicionar função"
@@ -2859,8 +2853,6 @@ pt:
   administration_nickname_f45ea9a3: "Apelido da administração:"
   administrative_links_816228e2: "Ligações administrativas"
   administrator_f325c186: Administrador
-  administrators_and_author_only_flagged_as_possible_42345cba: "Apenas administradores e autor (assinalado como possível spam)"
-  administrators_and_author_only_marked_as_spam_184becce: "Apenas administradores e autor (marcado como spam)"
   admins_3e1dce15: Administradores
   admins_add_remove_26811ce5: "Administradores - adicionar/remover"
   advanced_36b35b8: Avançado
@@ -3989,7 +3981,6 @@ pt:
       Permite ao utilizador ver as discussões da disciplina.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Permite ao utilizador visualizar a ligação Discussões na Navegação da disciplina."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Permite ao utilizador ver a ligação Discussões na Navegação da disciplina. Permite ao utilizador ver as discussões da disciplina."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Permite ao utilizador ver a página de Moderação do ePortfolio e gerir o conteúdo de spam do ePortfolio."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Permite ao utilizador visualizar uma ligação para o Diário do Professor na Navegação Global."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Permite ao utilizador ver as páginas iniciais do grupo de todos os grupos de alunos. Permite que os alunos aceder outros grupos de alunos em um grupo definido com uma ligação direta."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -4027,12 +4018,9 @@ pt:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Permite aos utilizadores aceder, interagir e usar o recurso Ask Your Data das Informações inteligentes."
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Permite aos utilizadores aceder à funcionalidade Ask Your Data ddas Informações inteligentes."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Permite que os utilizadores adicionem uma descrição amigável aos resultados para a vista do aluno e dos pais no Livro de Classificação de Domínio de Aprendizado do Aluno."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Permite aos utilizadores adicionar uma inscrição temporária com uma data de início, uma data de fim e uma função"
   allows_users_to_add_conferences_from_the_calendar_f36c5008: "Permite que os utilizadores acrescentem conferências a partir do calendário"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Permite aos utilizadores adicionar ferramentas ITL com conference_selection tipo de colocação"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Permite aos utilizadores arquivar resultados e grupos de resultados que já não estão a ser utilizados."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Permite aos utilizadores eliminar uma inscrição temporária"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Permite aos utilizadores editar uma inscrição temporária existente"
   allows_users_to_edit_conferences_2d3c960c: "Permite aos utilizadores editarem conferências."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Permite que os utilizadores habilitem a opção \"Iniciar SpeedGrader filtro por grupo de alunos\" para disciplinas na página de configurações da disciplina. Quando ativo e um grupo de alunos tiver sido selecionado no Novo Livro de notas, SpeedGrader apenas carregará os alunos no grupo selecionado."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Permite aos utilizadores ativar a transcrição contínua para os ficheiros multimédia do Canvas e solicitar legendas para os ficheiros multimédia adicionados ao conteúdo do RCE."
@@ -4977,13 +4965,6 @@ pt:
   assign_module_to_individuals_or_sections_bd638c03: "Atribuir o módulo a indivíduos ou secções."
   assign_reviews_3fb2932a: "Atribuir revisões"
   assign_reviews_on_date_7e48ec50: "Data de Atribuir revisões em"
-  assign_temporary_enrollments_bdaaa58a: "Atribuir inscrições temporárias"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Atribuir inscrições temporárias a %{recipient}"
-    other: "Atribuir inscrições temporárias a utilizadores %{count}"
-    zero: "Atribuir inscrições temporárias a %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "Atribuir inscrições temporárias a %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Atribuir inscrições temporárias a %{recipient}"
   assign_this_assignment_ac3ca379: "Atribuir esta tarefa"
   assign_this_module_a4685e57: "Atribuir este módulo"
   assign_this_quiz_e7d789f: "Atribuir este teste"
@@ -6604,13 +6585,10 @@ pt:
   bolivia_567898d8: Bolívia
   bolivia_591_9b8a7a5c: "Bolívia (+591)"
   bookmark_bank_46d729be: "Marcador %{bank}"
-  bookmark_id_4dbb3ed3: "ID do marcador"
   bookmark_service: 
     default_title: "Sem título"
   bookmark_this_question_bank_dc414a82: "Marcar este banco de perguntas nos favoritos"
   bookmarking_for_enrollments_index_api_840be156: "Bookmarking para Inscrições Índice API"
-  bookmarks_5b5b81c9: Marcadores
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Marcadores guardados pelo aluno no Canvas."
   boone_assignment_submission_87d53fc0: "Submissão de tarefas de Boone"
   border_5b08b06d: Fronteira
   bosnian_6603d3e6: Bósnio
@@ -7461,7 +7439,6 @@ pt:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "O cancelamento desta tentativa irá apagar permanentemente qualquer trabalho realizado nesta tentativa. Deseja prosseguir e apagar o seu trabalho?"
   cancelled_move_of_item_6fc9a757: "Movimento cancelado de %{item}"
   cannot_access_group_in_concluded_course_90a8db52: "Não é possível acessar o grupo na disciplina concluída"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Não é possível adicionar uma inscrição temporária a uma disciplina concluída"
   cannot_add_role_name_name_already_in_use_a523639c: "Não é possível adicionar o nome da função %{name}: já em uso"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Não é possível adicionar uma seção a uma discussão não específica da seção"
   cannot_autograde_at_this_time_a146ad9d: "Não é possível autografar neste momento"
@@ -7494,7 +7471,6 @@ pt:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Não é possível alterar a data limite de uma substituição em um período de classificação fechado"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Não é possível alterar a data limite para uma data dentro de um período de classificação fechado"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Não é possível alterar a data limite quando vencida em um período de classificação fechado"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Não é possível criar uma inscrição temporária com uma função inativa"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "não é possível criar um grupo de marcação para uma disciplina do Canvas Career"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "não é possível criar um grupo de consultas para uma disciplina concluída"
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "não é possível criar um grupo de marcação para um curso horizonte"
@@ -8483,7 +8459,6 @@ pt:
   collapse_threads_ef7ca000: "Fios de Colapso"
   collapse_tutorial_tray_66ee7dc1: "Recolher a bandeja do tutorial"
   collapsed_510aa02a: Fechado
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Recolha de recursos do ePortfolio. Isto pode demorar algum tempo se tiver muitos ficheiros no seu ePortfolio."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Coleção de melhorias responsivas em todo o Canvas"
   colombia_57_c6c75620: "Colómbia (+57)"
   colombia_919c87f9: Colómbia
@@ -8960,7 +8935,6 @@ pt:
   configure_tool_app_3b1bb50b: "Configurar %{tool} App?"
   configure_toolname_app_651371be: "Configurar a aplicação %{toolName}"
   confirm_6556b3a6: Confirmar
-  confirm_as_spam_2f8b7105: "Confirmar como Spam"
   confirm_changes_fe60b7ff: "Confirmar alterações"
   confirm_communication_channel_81c48d08: "Confirmar canal de comunicação"
   confirm_contact_method_29d6fe4b: "Confirmar método de contato"
@@ -10503,16 +10477,9 @@ pt:
   count_unsynced_changes_1fc147e5: "%{count} Alterações não sincronizadas"
   count_unsynched_changes_3a1249ba: "%{count} Alterações não sincronizadas"
   count_users_374d6e47: "(%{count} Utilizadores)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "Um utilizador está pronto para receber inscrições temporárias."
-    other: "Os utilizadores %{count} estão prontos para receber inscrições temporárias"
-    zero: "Não há utilizadores prontos, selecione um utilizador entre os duplicados abaixo."
   count_users_available_e7f67e76: 
     one: "1 utilizador disponível"
     other: "%{count} utilizadores disponíveis"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{enroll} receberá inscrições temporárias de %{user}"
-    other: "%{count} os utilizadores receberão inscrições temporárias do %{user}"
   count_weeks_11fbd2dc: 
     one: "1 semana"
     other: "%{count} semanas"
@@ -11714,16 +11681,12 @@ pt:
   create_a_parent_account_d2234b14: "Criar uma conta de encarregado de educação"
   create_a_student_account_1d21a00: "Criar uma conta de aluno"
   create_a_teacher_account_212622b9: "Criar uma conta de professor"
-  create_a_temporary_enrollment_167f05f1: "Criar uma inscrição temporária"
-  create_a_temporary_enrollment_43de562a: "Criar uma inscrição temporária"
-  create_a_temporary_enrollment_for_name_2c9828f7: "Criar uma inscrição temporária para %{name}"
   create_account_263ec6: "Criar Conta"
   create_ai_experience_940a7936: "Criar experiência de IA"
   create_ai_rubric_93a23236: "Criar critério de avaliação de IA"
   create_allocation_rules_for_peer_reviews_821e718c: "Criar regras de alocação para revisões por pares"
   create_an_account_b6439234: "criar uma conta."
   create_an_ba36d171: "Criar um"
-  create_an_eportfolio_1841e34a: "Criar um ePortfolio"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Criar e administrar questionários e pesquisas on-line, classificados e não classificados."
   create_and_edit_line_items_cacad0fa: "Criar e editar itens de linha"
   create_and_edit_scores_4177662c: "Criar e editar pontuações"
@@ -11839,10 +11802,6 @@ pt:
   create_subject_86de5618: "Criar Assunto"
   create_tag_b0b3d96f: "Criar Etiqueta"
   create_teacher_account_a7ea06e7: "Criar conta de professor"
-  create_temporary_enrollment_3d4eaa33: "Criar inscrição temporária"
-  create_temporary_enrollment_68eff9e8: "Criar inscrição temporária"
-  create_temporary_enrollment_based_on_name_5291381e: "Criar inscrição temporária com base em %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Criar emparelhamento temporário de inscrições para %{name}"
   create_theme_based_on_40651ed3: "Criar tema baseado em"
   create_theme_based_on_name_7b1bd318: "Criar tema baseado em %{name}"
   create_update_delete_ab4ba2f4: "criar / atualizar / eliminar"
@@ -11883,7 +11842,6 @@ pt:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "A criação de um grupo ainda não é gerida pelo novo fluxo de tarefas. Página de tarefas herdadas?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Criar uma Exportação de Entrega vai permitir que descarregue o ficheiro zip de todas as suas submissões de tarefas em todos os seus cursos atuais e passados. Isto pode ser um ficheiro grande, portanto pode demorar algum tempo. Pode navegar noutra página e voltar mais tarde."
   creating_conference_95b59116: "Criação da conferência"
-  creating_eportfolio_1df183f3: "Criação de ePortfolio"
   creating_folder_fcac662b: "Criar pasta"
   creating_group_17bd69ce: "Criação de grupo"
   creating_key_8a026e61: "A criar Chave"
@@ -11939,7 +11897,6 @@ pt:
     copy_course: "Copiar disciplina"
     developer_keys: "Chaves de desenvolvedor"
     discussions: Discussões
-    eportfolio_welcome: "Bem-vindo ao seu ePortfolio"
     error_reports: "Relatórios de erros"
     files: Arquivos
     grades: Notas
@@ -12650,7 +12607,6 @@ pt:
       A eliminação de um ficheiro de submissão é tipicamente feita apenas quando um estudante publica material impróprio ou privado.
       
       Esta ação é irreversível. Tem a certeza que deseja apagar %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "A eliminação de um utilizador irá destruir todos os seus ePortfolios Alternativamente, os ePortfolios podem ser individualmente marcados como 'spam' ou 'seguros' para modificar a sua visibilidade."
   deleting_allocations_4a3b4f82: "Eliminar atribuições"
   deleting_app_9b50f706: "Eliminar aplicação"
   deleting_assignment_22d5851d: "eliminar tarefa"
@@ -13551,7 +13507,6 @@ pt:
   displayname_loading_in_progress_2be325fd: "%{displayName} carregamento em progresso"
   displayname_loading_pending_3aa2723e: "%{displayName} carregamento pendente"
   displayname_loading_success_8177d735: "%{displayName} sucesso de carregamento"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Exibe um botão para iniciar o Learning Agent numa separador separado."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Exibe uma ligação para inquérito para Traduzir Discussão e Insights da discussão"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Exibe confetti para professores que gerem o validador de ligação
@@ -14617,7 +14572,6 @@ pt:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: "Melhora a legibilidade do texto para utilizadores com dislexia"
   enroll_in_a_course_301c4edd: "Inscrever-se numa disciplina"
   enroll_in_subject_9c1f1c18: "Inscrever-se no Assunto"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} receberá inscrições temporárias de %{user}"
   enrolled_a6a517cd: Participante
   enrolled_as_272da3b9: "Inscrito como"
   enrolled_as_enrollment_type_a008e44a: "Inscrito como: %{enrollment_type}"
@@ -14829,23 +14783,17 @@ pt:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Introduza as áreas ou tópicos em que pretende que o resumo se centre"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Introduza a data para a qual pretende navegar."
   enter_the_description_91ececc1: "Introduzir a descrição"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Introduza o endereço de e-mail do utilizador que pretende inscrever temporariamente"
   enter_the_email_addresses_of_the_users_you_would_l_17cef6a0: "Digite os endereços de e-mail dos utilizadores que você deseja adicionar, separados por vírgulas"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Introduza os endereços de e-mail dos utilizadores que gostaria de inscrever temporariamente"
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Digite os endereços de e-mail dos utilizadores que você deseja adicionar, separados por vírgulas ou quebras de linha"
   enter_the_grade_41d5c97d: "Introduzir a nota"
   enter_the_high_water_mark_value_optional_2308ae75: "Introduza o valor da marca de água alta (opcional)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Introduza o identificador para o limite de taxa (por exemplo, UTID, ID do cliente)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Introduza o ID de início de sessão do utilizador que pretende inscrever temporariamente"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Digite as IDs de login dos utilizadores que você deseja adicionar, separados por vírgulas ou quebras de linha"
   enter_the_login_ids_of_the_users_you_would_like_to_d39fb0f7: "Digite as IDs de login dos utilizadores que você gostaria de adicionar, separados por vírgulas"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Introduza os IDs de início de sessão dos utilizadores que pretende inscrever temporariamente"
   enter_the_name_c86bd140: "Introduzir o nome"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Introduza o valor da taxa de saída (opcional)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Introduza o ID SIS do utilizador que pretende inscrever temporariamente"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_1bdce982: "Digite as IDs SIS dos utilizadores que você gostaria de adicionar, separados por vírgulas"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Digite as IDs SIS dos utilizadores que você gostaria de adicionar, separados por vírgulas ou quebras de linha"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Introduza os IDs SIS dos utilizadores que pretende inscrever temporariamente"
   enter_the_title_for_your_ai_experience_36d96509: "Insira o título da sua experiência de IA"
   enter_url_e8bb8a33: "Insira o URL"
   enter_user_id_e36217a2: "Introduzir ID de utilizador"
@@ -14867,289 +14815,6 @@ pt:
   environment_68aed6d3: Ambiente
   environment_confirmation_2f5e2438: "Confirmação de ambiente"
   environment_confirmation_for_featureoption_839839c6: "Confirmação do ambiente para %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Terminar a edição"
-      manage_sections: "Gerenciar secções"
-    confirm_delete_message: "Tem certeza de que deseja excluir esta mensagem?"
-    confirm_delete_page: "Excluir esta página e todo seu conteúdo?"
-    confirm_delete_section: "Excluir esta seção e todas páginas?"
-    default_description: "Esta é minha entrega de %{assignment} para %{course}."
-    eportfolio_settings: "Configurações do ePortfolio"
-    errors: 
-      compiling: "Houve um erro ao compilar seu ePortfolio.  Tente novamente em alguns minutos."
-      missing_file: "Selecione um arquivo"
-      name_required: "É necessário o nome"
-      name_too_long: "Nome demasiado comprido"
-      section_name_invalid: "O nome da secção não é válido"
-      section_name_too_long: "Nome da secção demasiado comprido"
-      upload_failed: "Falha no upload."
-    first_category: "Página inicial"
-    first_entry: 
-      content: "Nada inserido ainda"
-      title: Bem-vindo(a)
-    links: 
-      manage_pages: "Clique para editar, arraste para reordenar"
-    titles: 
-      add_submission: "Adicionar página para envio"
-      download_eportfolio: "Baixar ePortfolio"
-      section_list: "Arraste para organizar, clique para editar"
-  eportfolio_3c009f9c: Eportfolio
-  eportfolio_categories: 
-    default_name: "Nova página"
-    errors: 
-      missing_page: "Não foi possível localizar esta página"
-  eportfolio_category: 
-    default_section: "Nome da seção"
-  eportfolio_deprecation_notice_be0d441e: "Aviso de descontinuação do ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Não encontrado"
-    notices: 
-      missing_page: "Não foi possível localizar esta página"
-  eportfolio_entry: 
-    atom_author: "Entrada ePortefólio"
-    click_through: "Clique para exibir o conteúdo da página"
-    default_content: "Nenhum conteúdo foi adicionado ainda"
-    default_name: "Nome da página"
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Moderação do portefólio eletrónico"
-  eportfolio_moderation_feb0ffd3: "Moderação ePortfolio"
-  eportfolio_moderation_legacy_8aba311: "Moderação do ePortfolio (Legado)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "Relatório Eportfolio"
-  eportfolio_settings_75ba1f9a: "Configurações do ePortfolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Upload de imagem/arquivo"
-        html: "Conteúdo HTML/incorporado"
-        rich_text: "Conteúdo de rich text"
-        submission: "Envio da disciplina"
-    crumb: ePortfolios
-    edit_link_text: "%{edit_icon} Editar esta página"
-    eportfolio: 
-      entry_count: 
-        one: "*1* página"
-        other: "*%{count}* páginas"
-      updated_at: "última atualização %{updated_at}"
-    help_link_text: "%{help_icon} Como faço para...?"
-    manage_pages_link_text: "Organizar/Gerenciar páginas"
-    manage_sections_link_text: "Organizar secções"
-    notices: 
-      created: "ePortfólio criado com sucesso"
-      deleted: "ePortfólio excluído com sucesso"
-      updated: "Upload do eportfólio feito com sucesso"
-      zipping: "Compactação do arquivo (zip) ainda em processo..."
-    page_list: 
-      buttons: 
-        done_editing: "Terminar a edição"
-      default_page_name: "Nome da página"
-      edit_instructions: "Clique em qualquer nome de página para renomeá-la, ou clique e arraste para reordenar."
-      headers: 
-        page_list: "Páginas desta seção"
-      links: 
-        add_page: "Adicionar outra página"
-      titles: 
-        delete_page: "Excluir esta página"
-        manage_pages: "Adicionar, remover ou reorganizar páginas desta seção"
-        rename_page: "Renomear página"
-    page_section: 
-      links: 
-        download_attachment: "Clique aqui para baixar*%{attachment}*"
-      rich_text: 
-        default_content: "Nada inserido ainda"
-      section_types: 
-        attachment: "Upload de imagem/arquivo"
-        html: "Conteúdo HTML/incorporado"
-        rich_text: "Conteúdo de rich text"
-        submission: "Envio da disciplina"
-      titles: 
-        delete_section: "Excluir esta seção"
-        move_section: "Arraste para reorganizar secções"
-    page_section_static: 
-      headers: 
-        submission: "Envio do aluno para %{assignment}, criado %{created_date}"
-      links: 
-        download_attachment: "Clique aqui para baixar *%{attachment}*"
-        submission_url: "Exibir o URL enviado para esta tarefa"
-      not_rendered: "Costumava haver um envio aqui, mas não foi possível encontrá-lo ou não havia suporte de exportação para o tipo de envio."
-      rich_text: 
-        default_content: "Nada inserido ainda"
-    private_portfolio: 
-      content: "Este ePortefólio não é visível publicamente. Se conhecer o proprietário do portefólio, é possível fazer um pedido de concessão de acesso ao portefólio. Caso contrário, está sem sorte."
-    section_list: 
-      buttons: 
-        done_editing: "Terminar a edição"
-      default_section_name: "Nome da seção"
-      links: 
-        add_section: "Adicionar seção"
-        settings: "Configurações do ePortfolio"
-      titles: 
-        manage_sections: "Adicionar, remover ou reorganizar seções deste portfólio"
-        rename_section: "Renomear esta seção"
-    show: 
-      add_submission: "Para criar uma nova página para este envio, selecione uma seção e digite o nome da nova página."
-      attachment_count: 
-        one: "1 anexo"
-        other: "%{count} anexos"
-      buttons: 
-        add_comment: "Adicionar comentário"
-        add_page: "Adicionar página"
-        delete: "Excluir ePortfolio"
-        keep_editing: "Continuar editando"
-        preview: Visualizar
-        save_page: "Guardar página"
-        select_submission: "Selecionar envio"
-        update_eportfolio: "Atualizar ePortfolio"
-        upload_file: "Selecionar/Upload de arquivo"
-      current_pages: "Páginas atuais"
-      delete_confirm: 
-        one: "De momento tem 1 página neste ePortefólio. Tem a certeza de que pretende eliminar todo o ePortefólio?"
-        other: "De momento tem %{count} páginas neste ePortefólio. Tem a certeza de que pretende eliminar todo o ePortefólio?"
-      headers: 
-        add_content: "Adicionar conteúdo"
-        export_progress: "A recolher recursos do ePortefólio. Esta operação pode demorar algum tempo se tiver muitos ficheiros no seu ePortefólio."
-        private_eportfolio: "O seu ePortefólio é privado"
-        public_eportfolio: "O seu ePortefólio é público"
-        recent_submissions: "Envios recentes"
-        welcome: "Bem-vindo ao seu ePortfolio"
-      headings: 
-        page_comments: "Comentários de página"
-      labels: 
-        add_comment: "Adicionar um novo comentário"
-        allow_comments: "Permitir comentários nesta página"
-        choose_submission: "Selecionar uma tarefa enviada para incorporar nesta página"
-        eportfolio_name: "Nome do ePortfolio"
-        file_select: "Selecione um arquivo para ser incluído nesta página"
-        file_upload: "Ou faça upload de um novo arquivo"
-        html_content: "Copie e cole seu código HTML na caixa abaixo"
-        loading_submission: "Carregando o envio"
-        make_public: "Tornar público"
-        page_name: "Nome da página"
-        section: Seção
-        show_comments: "Tornar público os comentários"
-        uploading_file: "Realizando upload"
-      links: 
-        back: "Voltar ao painel do portfólio"
-        choose_submission: "Envio da disciplina"
-        delete: "Excluir este ePortfolio"
-        download_eportfolio: "Baixar o conteúdo deste ePortfolio como um arquivo zip"
-        download_file: "Clique aqui para baixar %{filename}"
-        file_uload: "Upload de imagem/arquivo"
-        html_content: "Conteúdo HTML/incorporado"
-        portfolio: "Ir para o ePortfolio atual"
-        rich_content: "Conteúdo de rich text"
-        share: "Copie e partilhe esta ligação para permitir que outras pessoas acedam ao seu ePortfolio privado:"
-        view_original: "Exibir o arquivo original"
-        wizard: "Assistente de Primeiros Passos"
-      login_required: "Tem de ter *sessão iniciada* para comentar nesta página."
-      new_section: "Nova secção"
-      no_comments: "Nenhum comentário"
-      no_files: "Nenhum upload de arquivo"
-      no_submissions: "Nenhum envio encontrado"
-      private_comments: "Neste momento é a única pessoa que pode ver os comentários desta página. Pode tornar os comentários públicos, se desejar, *alterando as configurações desta página*."
-      private_eportfolio: "Isto significa que as pessoas não podem encontrá-lo ou mesmo visualizá-lo sem autorização. Você pode vê-lo, uma vez que é o seu portefólio, mas se quiser que mais alguém o veja, terá de copiar e partilhar a seguinte ligação especial para que possam aceder ao seu portefólio:"
-      public_eportfolio: "Isso significa que qualquer pessoa que saiba o endereço do seu portefólio pode vê-lo. Pode tornar o seu portefólio privado *alterando as configurações do portefólio*."
-      recent_submissions: "Clique em qualquer envio para o adicionar a uma página nova no seu ePortefólio."
-      titles: 
-        already_used: "Este envio já está incluído no seu portefólio"
-        feed: "Feed Atom do ePortfolio"
-        view_submission: "Exibir o envio"
-      welcome: "Se esta for a sua primeira vez aqui, poderá usar o pop-up do assistente e ver a melhor forma de começar. Caso contrário, pode adicionar rapidamente envios recentes ou ir diretamente para o seu portefólio."
-      write_only_comments: "Os comentários desta página são privados. Pode fazer comentários, mas apenas o proprietário do portefólio poderá vê-los."
-    show_me: mostre-me
-    static_page: 
-      created_with_canvas: "Criado com Canvas"
-      headers: 
-        page_comments: "Comentários de página"
-      links: 
-        skip_navigation: "Pular navegação"
-      logo: logotipo
-    title: "%{portfolio_name} Feed"
-    titles: 
-      feed: "Feed Atom do ePortfolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Construir ePortfolio"
-      defaults: 
-        eportfolio_name: "Meu ePortfolio"
-      headers: 
-        add_eportfolio: "Construir um ePortfolio"
-        eportfolios: ePortfolios
-        my_eportfolios: "Meus ePortfolios"
-        what: "O que é um ePortfolio?"
-      labels: 
-        eportfolio_name: "Nome do ePortfolio"
-        make_public: "Tornar público."
-      links: 
-        create: "Criar um ePortfolio"
-      page_title: "$$Meus ePortfolios"
-      what: 
-        details: |-
-            Os portefólios eletrónicos são um local onde pode apresentar e discutir as submissões e experiências significativas
-            que estão a acontecer durante o seu processo de aprendizagem
-            . Pode utilizar um portefólio eletrónico para: 
-            
-            * Mostrar os trabalhos de que se orgulha para que mais do que apenas o seu instrutor os possa ver
-            * Falar sobre toda a reflexão e trabalho que foram aplicados nos seus trabalhos de aula
-            * Reunir uma visão geral da sua experiência educativa como um todo
-            * Partilhar o seu trabalho com amigos, futuros empregadores, etc.
-            
-            Os portefólios eletrónicos podem ser públicos para que
-            todos os utilizadores os possam ver, ou privados para que apenas aqueles que autorizar os possam ver, e pode alterar essa definição em qualquer altura.
-            
-            Pronto para começar?
-        details1: |-
-            ePortefólios são locais onde é possível mostrar e discutir experiências
-            significativas que acontecem durante seu processo de aprendizagem. Pode
-            usar o ePortefólio para: 
-            
-            * Mostrar os artigos de que mais se orgulha a outras pessoas além do seu professor
-            * Conversar sobre as ideias e trabalhos presentes nos seus envios de aula
-            * Reunir um panorama das suas experiências educativas
-            * Partilhar o seu trabalho com amigos, futuros empregadores, etc.
-            
-            Os ePortefólios podem ser públicos, para que todos os possam ver, ou privados, para serem vistos
-            apenas por pessoas a quem conceda permissão, e é possível alterar essa definição a qualquer altura.
-            
-            Está pronto para começar? Clique no botão.
-    wizard_box: 
-      finish: 
-        body: "Está pronto para começar? Pode voltar a este assistente em qualquer página, clicando na ligação \"%{help_link_text}\" que será apresentada aqui."
-      headers: 
-        finish: "Vamos lá"
-        getting_started: "Primeiros Passos"
-        instructions: "Como usar um ePortfolio"
-        introduction: Introdução
-        page_content: "Conteúdo da página"
-        pages: "Páginas da seção"
-        sections: "Secções do portfólio"
-        settings: "Configurações do ePortfolio"
-        submissions: "Como adicionar envios"
-      introduction: 
-        body: "O ePortfolio é o local para apresentar seu trabalho. Eles são compostos por secções e páginas. A lista de secções estão à esquerda da janela (%{showme1}). Cada seção pode ter várias páginas, exibidas à direita da janela (%{showme2})."
-      links: 
-        portfolio: "Exibir o portfólio"
-      page_content: 
-        body1: "O conteúdo exibido em uma página é o mesmo conteúdo que os visitantes verão. Para editar este conteúdo, clique no link \"%{edit_link_text}\" (%{showme}) e a página será alterada para o modo de edição."
-        body2: "Agora está a editar! Mude o nome da página ou altere as opções de comentário (%{showme1}), se desejar. Pode guardar, pré-visualizar ou cancelar as alterações a qualquer altura, clicando no botão à direita (%{showme2})."
-        body3: "O conteúdo é dividido em subsecções e cada uma tem uma borda pontilhada. É possível excluir ou editar o conteúdo de uma subseção clicando nos ícones %{edit_icon} ou %{delete_icon}, no canto superior direito da subseção."
-        body4: "Para adicionar novas subsecções, localize e clique no tipo de conteúdo que pretende adicionar na lista de opções no lado direito da página (%{showme})."
-      pages: 
-        body1: "As secções têm várias páginas. Pode ver a lista de páginas da secção atual no lado direito da janela (%{showme1}). Para organizar ou editar uma página, clique no botão %{manage_pages}."
-        body2: "Pode mudar o nome de qualquer secção clicando em “Mudar o nome”, reorganizar as secções clicando em “Mover para...” ou eliminar secções clicando em “Eliminar” no menu pop-up."
-      sections: 
-        body1: "As secções estão listadas no lado esquerdo da janela (%{showme1}). Cada secção pode ter várias páginas dentro da mesma. Para organizar ou editar uma secção, clique no botão %{manage_sections}."
-        body2: "Pode mudar o nome de qualquer secção clicando em “Mudar o nome”, reorganizar as secções clicando em “Mover para...” ou eliminar secções clicando em “Eliminar” no menu pop-up."
-      settings: 
-        body: "Para alterar as configurações do seu ePortefólio, clique na ligação \"Configurações do ePortefólio\" (%{showme}). Pode mudar o nome do portefólio e também alterar se ele é privado ou público. Os portefólios privados só poderão ser vistos por pessoas a quem conceder acesso."
-      submissions: 
-        body1: "Deve ter notado que na parte inferior desta página existe uma lista de envios recentes das suas aulas (%{showme}). Pode adicionar envios rapidamente a novas páginas no seu portefólio a partir desta página. Basta clicar no envio que pretende adicionar e aparece uma caixa de diálogo simples como pop-up."
-        body2: "Ótimo! Agora, para concluir a adição do envio, é necessário escolher a secção à qual pretende adicionar o envio e dar um nome à página. Depois de clicar em \"Adicionar página\", será conduzido à nova página para que possa editá-la mais detalhadamente, se desejar."
-  eportfolios_f6dc4579: ePortfolios
-  eportfolios_legacy_38b70d54: "ePortfolios (Legado)"
-  eportfolios_will_be_sunset_fef453e7: "Os ePortfolios serão descontinuados"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Exportando ePub"
   epub_exports_3822c3f8: "Exportações ePub"
@@ -15894,10 +15559,6 @@ pt:
   failed_to_create_page_76bba4d7: "Falha ao criar a página"
   failed_to_create_rate_limit_setting_f5edf2ec: "Falha ao criar definição de limite de taxa"
   failed_to_create_section_94e3dc58: "Falha ao criar secção"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Falha ao criar um emparelhamento de registo temporário"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Falha ao criar o emparelhamento de registo temporário devido a um erro desconhecido"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Falha ao criar o registo temporário, tente novamente mais tarde"
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "Falha ao criar inscrição temporária. Tente novamente"
   failed_to_create_to_do_item_please_try_again_38b4b19: "Falha ao criar item de tarefa. Tente novamente."
   failed_to_create_webhook_b766cf5c: "Falha ao criar suporte"
   failed_to_create_zip_file_1a943d06: "Falhou criar o ficheiro zip"
@@ -15928,8 +15589,6 @@ pt:
   failed_to_delete_role_label_27959de3: "Não foi possível eliminar o papel %{label}"
   failed_to_delete_section_152a9f09: "Falha ao eliminar a secção"
   failed_to_delete_selected_pages_26fa87db: "Falha ao eliminar páginas selecionadas"
-  failed_to_delete_temporary_enrollment_a448a32a: "Falha ao eliminar o registo temporário"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Falha ao eliminar o registo temporário devido a um erro desconhecido"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "Não foi possível eliminar o item selecionado. Tente novamente."
   failed_to_delete_to_do_64edff49: "Falha ao eliminar tarefa"
   failed_to_download_jwks_from_url_7401e843: "Não foi possível descarregar o JWKS de %{url}"
@@ -15954,14 +15613,11 @@ pt:
   failed_to_fetch_matching_products_2c135237: "Falha ao buscar produtos correspondentes"
   failed_to_fetch_migration_issues_data_a896da98: "Falha ao obter dados de problemas de migração."
   failed_to_fetch_quizzes_6a469b90: "Falha ao buscar questionários"
-  failed_to_fetch_temporary_enrollment_data_9422003: "Falha ao obter dados de inscrição temporária"
   failed_to_gather_and_compress_files_7fab00aa: "Falha ao reunir e comprimir ficheiros."
   failed_to_generate_alt_text_a7d0e8ef: "Falha ao gerar texto alternativo."
   failed_to_generate_criteria_2cc9e8a7: "Falha ao gerar critérios"
   failed_to_get_image_4129d48c: "Falha ao obter imagem"
   failed_to_get_new_activity_17e7ec7c: "Falha ao obter nova atividade"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Falha ao obter registos temporários para o fornecedor"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Falha ao obter registos temporários para o destinatário"
   failed_to_ignore_assignment_46565fa3: "Falha em ignorar a missão"
   failed_to_import_media_objects_4c1fcb4f: "Falha ao importar objetos multimédia"
   failed_to_import_some_lti_resource_links_ab124c3f: "Falha na importação de algumas ligações de recursos de ITL"
@@ -16003,8 +15659,6 @@ pt:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Falha ao carregar as informações do CSP, tente atualizar a página."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Não foi possível carregar a configuração da página de descoberta. Feche  e tente novamente."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Falha ao carregar aplicações de processamento de documentos: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Falha ao carregar as páginas do ePortfolio"
-  failed_to_load_eportfolio_sections_45b98e4: "Falha ao carregar as secções do ePortfolio"
   failed_to_load_events_in_important_dates_2195b227: "Falha no carregamento de eventos em datas importantes."
   failed_to_load_external_feeds_7ac8411d: "Falha ao carregar feeds externos"
   failed_to_load_folder_data_6008cdcc: "Falha ao carregar os dados da pasta."
@@ -16078,8 +15732,6 @@ pt:
   failed_to_retrieve_folder_information_7eebdc0c: "Falha ao recuperar informações da pasta"
   failed_to_retrieve_history_67e65267: "Falha ao recuperar o histórico"
   failed_to_retrieve_page_list_a425e67e: "Falha ao recuperar a Lista de Páginas."
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Falha ao recuperar o emparelhamento de registo temporário devido a um erro desconhecido"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Falha ao recuperar o emparelhamento de registo temporário"
   failed_to_revert_account_please_try_again_6ef1f42c: "Não foi possível reverter a conta. Tente novamente."
   failed_to_revert_sub_account_please_try_again_5451d2ef: "Falha ao reverter a subconta. É favor tentar novamente."
   failed_to_save_ai_experience_error_ae7e1de2: "Falha ao guardar a Experiência de IA: %{error}"
@@ -16136,7 +15788,6 @@ pt:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Falha ao atualizar as definições da política de envio em falta."
   failed_to_update_page_23766e21: "Falha ao atualizar a página"
   failed_to_update_permission_33c493f: "Falha ao atualizar a permissão"
-  failed_to_update_portfolio_be886af7: "Falha ao atualizar o portefólio"
   failed_to_update_publication_date_83c5b171: "Falha em actualizar a data de publicação"
   failed_to_update_rate_limit_setting_84699fff: "Falha ao atualizar definição de limite de taxa"
   failed_to_update_remediation_status_4f55598f: "Falha ao atualizar o estado da correção"
@@ -16548,9 +16199,6 @@ pt:
       bookmark_search: "Pesquisa de Bookmark: %{service_name}"
   find_8d605019: Localizar
   find_a_course_94301b4d: "Localizar uma disciplina"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Encontrar um destinatário de inscrições temporárias"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "Encontre um destinatário de inscrições temporárias de %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "Procurar um destinatário de inscrições temporárias de %{name}"
   find_an_existing_grading_scheme_d836ea: "Localizar esquema de avaliação existente"
   find_an_outcome_919328e6: "Encontrar um resultado"
   find_and_replace_rce_plugin_23b67e6c: "Plugin Localizar e Substituir RCE"
@@ -16575,8 +16223,6 @@ pt:
       find_outcome: "Localizar resultado"
   find_outcome_746cc57e: "Localizar resultado"
   find_questions_4930b38f: "Localizar perguntas"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "Procurar destinatário(s) de inscrições temporárias de %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Encontrar destinatários de inscrições temporárias"
   find_role_7a6fb821: "Procurar função"
   find_rubric_98ba2ce: "Localizar protocolo"
   find_training_resources_and_more_help_f148612c: "Encontrar Recursos de Formação e Mais Ajuda"
@@ -16626,9 +16272,7 @@ pt:
       quando o fluxo do proxy descodifica os parâmetros SAMLRequest. Sem esta correção, os sinais de mais nos
       dados codificados em base64 são interpretados como espaços, o que causa erros SAML2::CorruptMessage.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Corrige o aplicador de políticas em falta para inserir registos no Histórico do boletim de notas para cada envio marcado como em falta."
-  flagged_as_possible_spam_ebbc4683: "Marcado como possível spam"
   flags_ce30e8e3: Bandeiras
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Marque como possível spam o novo conteúdo do ePortfolio com palavras-chave específicas, e permite aos administradores confirmar o ePortfolio marcado ou marcá-lo como seguro."
   flags_tab_updates_c4c209f1: "Atualizações do separador Bandeiras"
   flash_6afbf65a: Flash
   flash_ab3ad95e: flash
@@ -20992,7 +20636,6 @@ pt:
   learner_passport_prototype_1c3446b3: "Protótipo do Passaporte do aluno"
   learner_passport_prototype_r2_98517178: "Protótipo R2 do Passaporte do Aluno"
   learner_preview_562438f0: "Pré-visualização do aluno"
-  learning_agent_button_5b3f09c8: "Botão do Agente de Aprendizagem"
   learning_analytics_beta_view_46deb4c8: "Learning Analytics (Beta) - ver"
   learning_design_7a7cac04: "Design de aprendizagem"
   learning_design_7dd0a932: "Design de aprendizagem"
@@ -21308,7 +20951,6 @@ pt:
   list_of_observers_for_student_name_807daf97: "Lista de observadores para %{student_name}"
   list_of_pages_9ff8fb4c: "Lista de páginas"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Lista de Pseudónimos para obter relatório para"
-  list_of_sections_for_eportfolio_32b7de2e: "Lista de secções para %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Lista de alunos e observadores"
   list_of_the_currently_attainable_trophies_959b2518: "Lista dos troféus actualmente possíveis de obter"
   list_structure_c06aa051: "Estrutura da lista"
@@ -21424,8 +21066,6 @@ pt:
   loading_document_processing_apps_9baa554e: "A carregar aplicações de processamento de documentos..."
   loading_enrollment_form_2af5d9d3: "A carregar formulário de inscrição"
   loading_enrollments_4fe0d951: "A carregar inscrições"
-  loading_eportfolio_pages_2d306be2: "Carregar páginas do ePortfolio"
-  loading_eportfolio_sections_a273b6c0: "Carregar secções do ePortfolio"
   loading_external_tool_d839042c: "Carregamento de ferramenta externa"
   loading_f99d93d4: "...A carregar"
   loading_feature_options_82e07ee4: "Opções de carregamento de recursos"
@@ -21986,8 +21626,6 @@ pt:
   manage_lti_8fcdc6ba: "Gerir LTI"
   manage_module_name_dfe16816: "Gerir %{module_name}"
   manage_name_7f55f792: "Gerir %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "Gerir os fornecedores de registo temporário do %{name}"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "Gerir os destinatários do registo temporário do %{name}"
   manage_options_for_name_83278ad0: "Gerir opções para %{name}"
   manage_pages_4d2adeb6: "Gerir Páginas"
   manage_profile_pictures_40c958ce: "Gerir fotografias de perfil"
@@ -22004,9 +21642,6 @@ pt:
   manage_subject_coursecontext_2328e1ff: "Gerir o assunto: %{courseContext}"
   manage_subject_f9835769: "Gerir o assunto"
   manage_tags_51a9d0fd: "Gerir etiquetas"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Gerir fornecedores de inscrições temporárias para %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Gerir destinatários de inscrições temporárias para %{name}"
-  manage_temporary_enrollments_4c4f21ef: "Gerir inscrições temporárias"
   manage_update_23de23a1: "Gerir Carregamento"
   manage_update_for_toolname_f8e3b2fb: "Gerir carregamento para %{toolName}"
   manage_usage_rights_c5a8c216: "Gerir direitos de utilização"
@@ -22048,8 +21683,6 @@ pt:
   mark_as_public_3657dec: "Marcar como público"
   mark_as_read_47ec83dd: "Marcar como lido"
   mark_as_read_e7de2ce3: "Marcar como lida"
-  mark_as_safe_c01fea35: "Marcar como Seguro"
-  mark_as_spam_9c613d87: "Marcar como Spam"
   mark_as_unread_4a413c41: "Marcar como não lida"
   mark_as_unread_4ded3977: "Marcar como não lido"
   mark_done_9d81bcd9: "Marcar terminado"
@@ -22062,10 +21695,6 @@ pt:
   mark_title_as_incomplete_71140b5e: "Marcar %{title} como incompleto"
   mark_title_as_read_5e567e94: "Marcar %{title} como lido"
   mark_title_as_unread_6cad1599: "Marcar %{title} como não lido"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Marcado como seguro': Um administrador reviu este ePortfolio e marcou-o como seguro. É visível para o seu público original pretendido."
-  marked_as_safe_f7f953df: "Marcado como seguro"
-  marked_as_spam_ab87846d: "Marcado como spam"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Marcado como spam': Um administrador analisou este ePortfolio e marcou-o como spam. Ele só é visível para o autor e administradores originais."
   marked_done_8f61ebb8: "marcação feita"
   marked_done_9fd646f: "Marcação feita"
   marked_incomplete_1bfc7235: "Marcado incompleto"
@@ -25041,7 +24670,6 @@ pt:
   name_is_currently_status_9065c996: "*name* está **status**."
   name_is_locked_click_to_unlock_7aad9928: "%{name} está bloqueado Clique para desbloquear"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} está bloqueado Clique para desbloquear."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} está pronto para receber inscrições temporárias."
   name_is_required_4341f774: "O nome é obrigatório"
   name_is_required_ba379522: "É necessário o nome"
   name_is_required_cec146b: "O nome é obrigatório."
@@ -25074,8 +24702,6 @@ pt:
   name_removed_1db8aca8: "%{name} removido"
   name_reply_to_topic_65235b4a: "%{name} (Responde ao Tópico)"
   name_required_replies_cc3fc744: "%{name} (Respostas obrigatórias)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "Fornecedores de registo %{name} temporário"
-  name_s_temporary_enrollment_recipients_2af382a9: "Destinatários do registo %{name} temporário"
   name_selected_843590e9: "%{name} selecionado"
   name_successfully_moved_to_foldername_90eec95f: "%{name} movido com sucesso para %{folderName}."
   name_template_8bfc30ec: "%{name} modelo"
@@ -25133,8 +24759,6 @@ pt:
   needs_grading_9143d47c: "Precisa de classificação"
   needs_review_39ceb97a: "Revisão das necessidades"
   needs_review_3e62bc4c: "Precisa de revisão"
-  needs_review_flagged_as_possible_spam_233657fb: "Necessidade de revisão: sinalizado como possível spam"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Necessita de revisão: sinalizado como possível spam': Os sistemas da Instructure identificaram este ePortfolio como possível spam, e necessita de uma revisão por parte do administrador. Ele só é visível para o autor e administradores originais."
   negative_points_fda45730: "Pontos negativos"
   nepali_911f1072: Nepalês
   netherlands_14ca4f6d: Holanda
@@ -25640,7 +25264,6 @@ pt:
   no_teacher_interaction_de8d91bc: "Nenhuma interação do professor"
   no_template_accounts_in_this_region_5e84955d: "Nenhuma conta de modelo nesta região"
   no_template_selected_f59e797: "Nenhum modelo seleccionado"
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "Sem registo temporário, clique para criar um"
   no_terms_eab5ee7b: "Sem termos"
   no_text_8ecc1274: "Nenhum texto"
   no_time_limit_for_long_running_conferences_d49fdfad: "Sem limite de tempo (para conferências de longa duração)"
@@ -26492,8 +26115,6 @@ pt:
   only_csv_files_are_supported_e1ad5270: "Só são suportados ficheiros CSV."
   only_graders_can_like_fe2a2f09: "Apenas os classificadores podem gostar"
   only_impact_if_enrollments_selected_676f3bf8: "(Só tem impacto se as inscrições estiverem selecionadas)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Incluir apenas ePortfolios de utilizadores sem inscrições"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Incluir apenas ePortfolios que tenham sido removidas"
   only_most_recent_grading_period_shown_f1ad6458: "*Apenas é apresentado o período de avaliação mais recente."
   only_needed_if_enrollments_selected_ee620ce3: "Só são necessárias se as inscrições forem seleccionadas"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "Só ObserverEnrollments pode ter uma associated_user_id"
@@ -26514,7 +26135,6 @@ pt:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Apenas \"tid+oid\", \"sub\" ou \"oid\" são suportados com o inquilino \"microsoft\""
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Apenas os artefatos não classificados que já foram processados"
   only_us_mobile_numbers_are_supported_7ce4295d: "Apenas os números de telemóvel dos EUA são suportados."
-  only_users_with_no_enrollments_c636e6f9: "Apenas utilizadores sem inscrições"
   ontime_on_time_late_late_missing_missing_145e9e5d: "%{onTime} dentro do prazo, %{late} atrasado(s), %{missing} em falta"
   oops_something_went_wrong_importing_name_d382cac1: "Oops! Algo deu errado ao importar \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Oops! Algo correu mal com a clonagem de alinhamentos de \"%{originalAssignmentName}\""
@@ -27013,11 +26633,6 @@ pt:
   package_export_from_d6e2b073: "Pacote de exportação de"
   page_50c4823d: Página
   page_bulk_deleting_74860a80: "Eliminação de páginas a granel"
-  page_comment: 
-    default_user_name: Anônimo
-  page_comments: 
-    errors: 
-      create_failed: "Falha na criação de comentário"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "O conteúdo da página é enviado ao modelo para gerar materiais de estudo."
   page_duration_7b562e65: "Duração da página"
   page_editor_9023aaa1: "Editor de páginas"
@@ -27444,9 +27059,6 @@ pt:
     send_messages: "Enviar mensagens para membros individuais da disciplina"
     send_messages_all: "Enviar mensagens para toda a turma"
     share_banks_with_subaccounts: "Partilhar bancos de itens com subcontas"
-    temporary_enrollments_add: "Adicionar inscrições temporárias"
-    temporary_enrollments_delete: "Eliminar inscrições temporárias"
-    temporary_enrollments_edit: "Editar inscrições temporárias"
     undelete_courses: "Anular eliminação de disciplinas"
     unified_tool_id_bulk_load: "Carga em massa do ID da ferramenta unificada (ponto final do utilizador do serviço)"
     users_facilitators: "Utilizadores - Facilitadores"
@@ -28352,32 +27964,11 @@ pt:
   poland_48_e77cc14d: "Polónia (+48)"
   poland_b43b9d20: Polónia
   polish_4cf2ecaf: Polaco
-  poll_sessions_516c4c26: "Sessões de Enquete"
-  pollchoices_f1cd038c: "Escolhas de Enquete"
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "É necessária a disciplina."
-      validations: 
-        section_belongs_to_course: "Essa secção de disciplina não pertence à disciplina existente."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Essa escolha de sondagem não pertence à sondagem existente."
-        poll_is_published: "Esta sessão de sondagem não está aberta a envios."
-        user_and_poll_session_uniqueness: "só pode enviar uma escolha por cada sessão de sondagem."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "só pode enviar uma escolha por cada sessão de sondagem."
-  polls_d8096fb7: Enquetes
-  pollsubmissions_ce0ef4d: "Submissões de Enquete"
   poor_1150a0f8: Fraco
   poor_score_715306e2: "Pontuação fraca"
   pop_up_message_content_60c9e87c: "Conteúdo da mensagem pop-up"
   popover_dialog_example_f949d4ac: "Exemplo de diálogo popover"
   port_75f69d1: Porta
-  portfolio_name_f0750b27: "Nome do portfólio"
   portuguese_9c212cf4: Português
   portuguese_brazil_6bbcfe6e: "Português (Brasil)"
   portuguese_portugal_36d33e6c: "Português (Portugal)"
@@ -28986,7 +28577,6 @@ pt:
   provider_attribute_b1cad655: "Atributo Fornecedor"
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "O Provedor faz cumprir a MFA *Ao entrar através deste Provedor, a Canvas saltará explicitamente a aplicação da MFA. Isto só deve ser utilizado se o Provedor já tiver garantido o MFA antes do SSO no Canvas.*"
   provider_icon_5064fa6e: "Apresentar ícone"
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "Fornecedor de inscrição temporária, clique para editar"
   provides_a_button_which_navigates_straight_to_the__5891d96a: "Fornece um botão que navega diretamente para o ecrã Construir no menu kebab para novos itens de Questionários na página Módulos."
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "Fornece um botão que navega diretamente para o ecrã Construir no menu kebab para novos itens de Testes na página Módulos, página Tarefas, e página Testes."
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "Fornece uma bandeira na Chave do Desenvolvedor para suportar Inclui Parâmetros em solicitações API"
@@ -30979,7 +30569,6 @@ pt:
       other: "%{count} secções"
   recipient_is_required_b827adc4: "Destinatário obrigatório"
   recipient_name_93fa7115: "Nome do destinatário"
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "Destinatário da inscrição temporária, clique para editar"
   recipients_a69b5e55: "Destinatários:"
   recipients_restricted_by_role_22c4c843: "Recipientes restringidos por função"
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "Destinatários: Alunos que não aderiram a um grupo"
@@ -31823,9 +31412,6 @@ pt:
       manage_site_settings: "Gerenciar configurações de plugin e de todo o site"
       manage_storage_quotas: "Gerir quotas de armazenamento"
       manage_students: "Adicionar/remover alunos da disciplina"
-      manage_temp_enroll_add: "Adicionar inscrições temporárias"
-      manage_temp_enroll_delete: "Eliminar inscrições temporárias"
-      manage_temp_enroll_edit: "Editar inscrições temporárias"
       manage_user_logins: "Modificar detalhes de início de sessão dos utilizadores"
       manage_user_notes: "Gerenciar entradas do Diário da Faculdade"
       manage_user_observers: "Gerir observadores para utilizadores"
@@ -31845,9 +31431,6 @@ pt:
       send_messages_all: "Enviar mensagens para toda a turma"
       share_banks_with_subaccounts: "Partilhar bancos de itens com subcontas"
       suspend_accounts: "Suspender contas"
-      temporary_enrollments_add: "Adicionar inscrições temporárias"
-      temporary_enrollments_delete: "Eliminar inscrições temporárias"
-      temporary_enrollments_edit: "Editar inscrições temporárias"
       undelete_courses: "Anular eliminação de disciplinas"
       view_all_grades: "Exibir todas as notas"
       view_analytics: "Analytics - ver páginas"
@@ -34156,7 +33739,6 @@ pt:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Mostrar uma caixa de seleção que opcionalmente permite a um administrador de conta publicar disciplinas
       automaticamente após associar e sincronizar com um plano blueprint
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Mostrar um aviso de descontinuação nas páginas do ePortfolio para utilizadores em contas onde os ePortfolios estão ativados"
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Mostrar uma lista das páginas recentemente visitadas na navegação global no Canvas"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Mostrar notificações do verificador de acessibilidade durante a edição."
   show_account_calendar_for_name_c79359a0: "Mostrar calendário de contas para %{name}"
@@ -34260,8 +33842,6 @@ pt:
   show_only_disabled_calendars_cb8e2bdc: "Mostrar apenas calendários para deficientes"
   show_only_enabled_calendars_8caef0df: "Mostrar apenas calendários activados"
   show_only_public_courses_517ad255: "Mostrar apenas disciplinas públicas"
-  show_only_temporary_enrollment_providers_f25e70b9: "Mostrar apenas provedores de inscrição temporários"
-  show_only_temporary_enrollment_recipients_620b3174: "Mostrar apenas destinatários de inscrição temporária"
   show_originality_report_to_students_be22f5ee: "Mostrar relatório de originalidade para estudantes"
   show_outcome_distribution_a2c0d80: "Mostrar distribuição de resultados"
   show_outcome_information_db2c0c3f: "Mostrar informações de resultados"
@@ -35877,7 +35457,6 @@ pt:
     course_paces: "Ritmo da Disciplina"
     course_settings: "Definições da disciplina"
     discussions: Discussões
-    eportfolios: ePortfolios
     files: Arquivos
     grades: Notas
     groups: Grupos
@@ -35998,25 +35577,7 @@ pt:
   template_name_fba74b9c: "Nome do modelo"
   template_quick_look_734f92bc: "Modelo: Visão rápida"
   templates_4ca13d07: Modelos
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Inscrever temporariamente um utilizador numa disciplina. Esta inscrição temporária é emparelhada com outra inscrição na disciplina."
-  temporarily_enroll_name_8acb66ce: "Inscrição temporária %{name}"
   temporary_9c54e959: "Temporário:"
-  temporary_active_94fbe167: "temporário - ativo"
-  temporary_completed_983c2f4b: "temporário - concluído"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Inscrição temporária %{enrollmentType} para %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Ligações de opções de inscrição temporária"
-  temporary_enrollment_pairings_56f35f5c: "Emparelhamentos temporários de matrículas"
-  temporary_enrollment_status_5df96f90: "Estado temporário da inscrição"
-  temporary_enrollment_was_successfully_created_78b48a7a: "A inscrição temporária foi criada com sucesso."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "O registo temporário foi atualizado com sucesso."
-  temporary_enrollments_add_373181b7: "Inscrições temporárias - adicionar"
-  temporary_enrollments_delete_52ffaae4: "Inscrições temporárias - eliminar"
-  temporary_enrollments_edit_67c01325: "Inscrições temporárias - editar"
-  temporary_enrollments_f0937c5a: "Inscrições temporárias"
-  temporary_enrollments_were_successfully_created_7e0f3178: "As inscrições temporárias foram criadas com sucesso."
-  temporary_future_170e2ced: "temporário - futuro"
-  temporary_inactive_3ff93d03: "temporário - inativo"
-  temporary_rolename_c67d0df4: "Temporário: %{roleName}"
   tenant_d2a41f78: Dono
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Inquilino em falta ou sincronia deficiente. Verificar as definições de integração de sincronização da Microsoft para a disciplina e conta."
   tenant_name_e174f404: "Nome do inquilino"
@@ -36428,7 +35989,6 @@ pt:
   the_entry_was_successfully_marked_as_read_2b1f714: "A entrada foi marcada com sucesso como lida."
   the_entry_was_successfully_marked_as_unread_177d264: "A entrada foi assinalada com sucesso como não lida."
   the_entry_was_successfully_updated_e6eb3b86: "A entrada foi atualizada com sucesso."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "O recurso ePortfolios está previsto para ser descontinuado. Recomendamos exportar ou migrar qualquer conteúdo importante. Acompanhe as próximas notas de lançamento para obter informações sobre cronogramas e alternativas."
   the_error_stack_trace_if_there_is_one_b7e008a1: "O registo do erro, se existir um"
   the_event_was_successfully_created_31326d98: "O evento foi criado com êxito"
   the_event_was_successfully_updated_45944cd7: "O evento foi atualizado com êxito"
@@ -36694,7 +36254,6 @@ pt:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "A sincronização encontrou um erro e não concluiu"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "A definição Sinc to SIS não poderia ser habilitada para a tarefa \"%{assignment_name}\" sem uma data limite."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "A equipa não pôde ser criada porque o grupo Microsoft não tem proprietários. Isto pode ser um erro intermitente: por favor tente sincronizar novamente, e se o problema persistir, contacte o apoio."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "O utilizador temporariamente inscrito só pode ver e participar numa disciplina entre as datas de início e fim escolhidas aquando da inscrição temporária."
   the_term_for_export_data_5aad7a0a: "O termo para dados de exportação"
   the_term_for_grade_export_data_d55a6be7: "O termo para dados de exportação de classificação"
   the_term_has_ended_for_this_course_f0ab367: "O termo terminou para este disciplina"
@@ -36724,7 +36283,6 @@ pt:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "O url de um utilizador suficientemente priveligiado pode ser utilizado para substituir o utilizador do relatório na mesma página para tentar e reproduzir o problema"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "O URL da página que o utilizador estava a usar quando reportou o erro"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "O envio do URL está ausente ou inválido."
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: "O utilizador abaixo está pronto para receber inscrições temporárias."
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "O utilizador pode reautenticar-se imediatamente para aceder novamente ao Canvas, caso tenha credenciais válidas. Essa ação não pode ser desfeita. Todas as integrações precisarão ser reautorizadas individualmente pelo utilizador para restaurar o acesso. "
   the_user_found_matches_the_provider_please_search__60e29949: "O utilizador encontrado corresponde ao fornecedor. Procure um novo utilizador destinatário."
   the_user_found_matches_the_provider_please_search__7a2c46b8: "O utilizador encontrado corresponde ao fornecedor. Por favor, procure um utilizador diferente."
@@ -36856,7 +36414,6 @@ pt:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Houve um erro ao verificar o estado de publicação do plano."
   there_was_an_error_creating_a_new_filter_e93bb765: "Houve um erro ao criar um novo filtro."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Ocorreu um erro ao criar a pasta. É favor tentar novamente."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Ocorreu um erro ao criar o seu ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "Ocorreu um erro ao eliminar \"%{appName}\""
   there_was_an_error_deleting_name_aa3050e5: "Houve um erro ao eliminar “%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Ocorreu um erro ao eliminar a exceção. Se o erro persistir, contacte o suporte."
@@ -37148,10 +36705,6 @@ pt:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Este ponto final só funciona para etiquetas de diferenciação"
   this_endpoint_requires_a_post_request_7007a8dd: "Este ponto de extremidade requer um pedido POST"
   this_environment_is_currently_being_updated_with_a_235f1875: "Este ambiente está a ser atualizado com uma cópia dos dados de produção mais recentes. Por favor, volte mais tarde."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Este ePortfolio tem sido sinalizado como possível spam. Até que tenha sido revisto por um administrador, só será visível para si. Por favor contacte um administrador se tiver alguma dúvida."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Este ePortfolio foi identificado como possível spam. Actualmente só está visível para os administradores e para o autor. Se tem a certeza que este conteúdo não é spam, pode marcá-lo como seguro. Caso contrário, você pode confirmá-lo como spam."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Este ePortfolio foi identificado como spam, e só está visível para si. Por favor contacte um administrador se tiver alguma dúvida."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Este ePortfolio foi identificado como spam. No momento, ele só está visível para os administradores e para o autor. Se tem a certeza que este conteúdo não é spam, pode marcá-lo como seguro."
   this_event_b437db90: "Este evento"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Esta exceção herda a disponibilidade do pai e não tem efeito."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Esta funcionalidade adiciona as datas de início, fim e fecho dos períodos de avaliação ao filtro do período de avaliação."
@@ -37519,7 +37072,6 @@ pt:
   this_report_gives_information_about_api_requests_t_6d59d572: "Este relatório fornece informações sobre solicitações de API que não têm um cabeçalho Agente do utilizador. Essas solicitações estão atualmente bloqueadas na versão Beta, e a aplicação na versão de Teste e Produção está a caminho — consulte o *Registo de Alterações da API* para saber as datas exatas."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Este relatório descreve um pedido de serviço detalhado (DSR) relativo ao Canvas LMS. O objetivo deste documento é fornecer uma visão geral abrangente do pedido, garantindo que todas as partes interessadas relevantes tenham uma compreensão clara dos artefactos e do âmbito do relatório."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Este relatório fornece uma lista de todas as Chaves de desenvolvedor disponíveis para a instituição. Essas chaves podem ser instaladas diretamente na conta raiz a partir da qual o relatório é executado ou podem ser herdadas de contas raiz pai. As Chaves de desenvolvedor podem ser chaves de API ou LTI."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Este relatório fornece a todos os ePortfolios activos para a instituição atual. Opcionalmente, selecione 'Incluir ePortfolios apenas de utilizadores sem inscrições' para reduzir o âmbito dos resultados do ePortfolio apenas para os utilizadores sem inscrições. Também pode executar o relatório com 'Incluir Objetos Eliminados' para incluir apenas os ePortfolios que tenham sido eliminados."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Este relatório fornece transparência em relação ao acesso dos funcionários da Instructure à conta. Uma concessão de acesso permite que um funcionário da Instructure acesse a conta por um período limitado (por exemplo: ao dar suporte à conta ou responder a um incidente). Se uma concessão expirar, os funcionários têm de renovar a concessão antes de acederem à conta através da interface de utilizador ou da API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Este relatório mostra todos os resultados de aprendizagem existentes nesta conta. O ficheiro csv resultante terá uma linha por resultado e mostrará os detalhes de todos os atributos associados com cada resultado."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -37627,7 +37179,6 @@ pt:
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: "Este utilizador ainda não aceitou o convite para aderir à disciplina."
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: "Este utilizador atualmente não consegue aceder à disciplina"
   this_user_is_currently_not_able_to_access_the_cour_b17d5df1: "Este utilizador atualmente não consegue aceder à disciplina"
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: "Este utilizador está pronto para receber inscrições temporárias."
   this_user_performed_actions_while_anonymous_was_of_2f3c1de1: "Este utilizador realizou ações enquanto o anónimo estava desativado"
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "A última atividade deste utilizador na disciplina foi %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: "Os dados de visualização da página deste utilizador não estão disponíveis para exportação."
@@ -39464,7 +39015,6 @@ pt:
   update_rating_6d29c2ef: "Classificação de atualização"
   update_report_7623967f: "Relatório de atualização"
   update_settings_9b422d0f: "Atualizar definições"
-  update_settings_for_portfolioname_1e2d7e97: "Atualizar configurações para %{portfolioName}"
   update_summary_d6b180ff: "Resumo da atualização"
   update_the_assignment_submission_type_launch_butto_bf130d86: "Atualizar o botão de lançamento do tipo de envio de trabalhos"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -39510,7 +39060,6 @@ pt:
   updating_app_9d772fe4: "Atualizar a aplicação"
   updating_avatar_5c194b5c: "A atualizar avatar"
   updating_discussion_failed_aadb2d35: "A atualização da discussão falhou"
-  updating_eportfolio_settings_e0bf211f: "Navegador não reconhecido"
   updating_page_a12b22e9: "Atualizar a página"
   updating_password_82362751: "Atualizar a palavra-passe..."
   updating_publication_date_62cc1622: "Atualização da data de publicação"
@@ -40023,7 +39572,6 @@ pt:
   username_could_not_be_found_6c3e8383: "O nome de utilizador não pode ser encontrado"
   username_is_required_b2706c6b: "O nome de utilizador é obrigatório."
   username_must_be_max_characters_or_fewer_60fb777f: "O nome de utilizador tem de ter %{max} caracteres ou menos."
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "Inscrição temporária do %{userName} %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}* salvo com sucesso!"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}* salvo com sucesso! Eles devem receber uma confirmação de e-mail em breve."
   users: 
@@ -40321,7 +39869,6 @@ pt:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Os utilizadores podem agora definir a data de entrega predefinida de uma disciplina como sendo em minutos"
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Os utilizadores ainda podem reorganizar e ocultar links personalizados sem esta permissão."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Os utilizadores ainda podem reorganizar ligações personalizadas sem esta permissão."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Os utilizadores podem inscrever temporariamente outro utilizador numa disciplina. O utilizador atribuído é removido da disciplina quando a inscrição expira."
   users_create_dsr_export_9b00fc85: "Utilizadores - criar exportação DSR"
   users_d1b60cb0: Utilizadores
   users_designers_22195c6f: "Utilizadores - Designers"
@@ -40343,7 +39890,6 @@ pt:
   users_successfully_added_to_the_course_fc06253: "Utilizadores adicionados com sucesso ao curso."
   users_tas_27117894: "Utilizadores - TAs"
   users_teachers_a5d5d1af: "Utilizadores - Professores"
-  users_temporary_enrollments_88c4b8da: "Utilizadores - Inscrições temporárias"
   users_view_list_861c7a3f: "Utilizadores - lista de visualizações"
   users_view_login_ids_a2e6a85: "Utilizadores - exibir IDs de login"
   users_view_primary_email_address_14f4978f: "Utilizadores - veja o endereço de e-mail principal"

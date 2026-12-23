@@ -63,10 +63,6 @@
     >
       <i class="icon-mini-arrow-down"></i>
       <span class="name"><%= context_module.try_rescue(:name) || nbsp %></span>
-      <% if @context.horizon_course? %>
-        <span class="estimated_duration_header_title"></span>
-        <span class="estimated_duration_header_minutes"></span>
-      <%end%>
     </span>
     <span
       role="button"
@@ -80,10 +76,6 @@
     >
       <i class="icon-mini-arrow-right"></i>
       <span class="name ellipsis"><%= context_module.try_rescue(:name) || nbsp %></span>
-      <% if @context.horizon_course? %>
-        <span class="estimated_duration_header_title"></span>
-        <span class="estimated_duration_header_minutes"></span>
-      <%end%>
     </span>
     <%= render :partial => "context_modules/prerequisites_message", :locals => {:viewable => @can_view, :context_module => context_module} %>
     <div class="module_header_items">
@@ -198,15 +190,6 @@
               <li role="presentation">
                 <a
                   href="#"
-                  class="module_send_to icon-user"
-                  aria-label="<%= t("Send this module to another user..." ) %>"
-                  title="<%= t("Send this module to another user..." ) %>">
-                    <%= t("Send To...") %>
-                </a>
-              </li>
-              <li role="presentation">
-                <a
-                  href="#"
                   class="module_copy_to icon-duplicate"
                   aria-label="<%= t("Copy this module to a course..." ) %>"
                   title="<%= t("Copy this module to a course..." ) %>">
@@ -214,36 +197,11 @@
                 </a>
               </li>
             <% end %>
-            <% if @can_view %>
-             <% if Account.site_admin.feature_enabled?(:create_external_apps_side_tray_overrides) %>
-                <% json_data = external_tools_menu_items_grouped_json(
-                  @menu_tools.slice(:module_menu, :module_group_menu, :module_menu_modal),
-                  module_menu: { modules: [context_module&.id || "{{ id }}" ] }
-                ) %>
-                <% if json_data.present? %>
-                  <li role="presentation">
-                    <%= tag.a href: "#",
-                              class: "module_external_apps icon-integrations",
-                              aria: { label: t("View external apps...") },
-                              title: t("View external apps..."),
-                              data: { external_tools: json_data },
-                              role: "presentation" do %>
-                      <%= t("External Apps...") %>
-                    <% end %>
-                  </li>
-                <% end %>
-              <% else %>
-                <%= external_tools_menu_items(@menu_tools[:module_menu], {link_class: "menu_tool_link", settings_key: :module_menu, in_list: true, url_params: {:modules => [context_module ? context_module.id : "{{ id }}"]}}) %>
-                <%= external_tools_menu_items(@menu_tools[:module_group_menu], {link_class: "menu_tray_tool_link", settings_key: :module_group_menu, in_list: true}) %>
-                <%= external_tools_menu_items(@menu_tools[:module_menu_modal], {link_class: "menu_tray_tool_link", settings_key: :module_menu_modal, in_list: true}) %>
-              <% end %>
-            <% end %>
           </ul>
         <% end %>
         <span style="display: none;">
           <span class="name"><%= context_module && context_module.name %></span>
           <span class="id"><%= context_module && context_module.id %></span>
-          <span class="publish_final_grade"><%= context_module.try_rescue(:publish_final_grade?) || nbsp %></span>
           <span class="require_sequential_progress"><%= context_module.try_rescue(:require_sequential_progress) || "" %></span>
         </span>
       </div>
@@ -271,16 +229,12 @@
             <%
               item_data = module_data[:items_data][item.id]
               locals = {
-                item_restrictions: module_data.dig(:items_restrictions, item.id),
                 completion_criteria: context_module.completion_requirements,
                 item_data: item_data,
                 viewable: @can_view,
               }
             %>
             <%= render :partial => 'context_modules/module_item_next', :object => item, :as => :module_item, :locals => locals %>
-            <% if item_data[:show_cyoe_placeholder] %>
-              <%= render :partial => 'context_modules/module_item_conditional_next', :object => item, :as => :module_item, :locals => locals %>
-            <% end %>
           <% end %>
         <% end %>
       </ul>

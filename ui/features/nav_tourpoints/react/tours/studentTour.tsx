@@ -77,17 +77,6 @@ export default [
     },
   },
   {
-    selector: '#global_nav_conversations_link',
-    content: (
-      <section>
-        <Heading level="h3">{I18n.t('How do I contact my instructor?')}</Heading>
-        <Text as="p">
-          {I18n.t('Start a conversation with your instructor in the Canvas Inbox.')}
-        </Text>
-      </section>
-    ),
-  },
-  {
     selector: '.navigation-tray-container',
     content: (
       <section>

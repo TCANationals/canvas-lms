@@ -102,80 +102,6 @@ describe GradeSummaryPresenter do
         presenter = GradeSummaryPresenter.new(course, user, user.id)
         expect(presenter.courses_with_grades).to include(course)
       end
-
-      describe "courses for an observer across shards" do
-        before do
-          course_with_student(active_all: true)
-          @observer = user_factory(active_all: true)
-          @course.observer_enrollments.create!(user_id: @observer, associated_user_id: @student)
-
-          @shard1.activate do
-            account = Account.create!
-            @course2 = account.courses.create!(workflow_state: "available")
-            StudentEnrollment.create!(course: @course2, user: @student, workflow_state: "active")
-            @course2.observer_enrollments.create!(user_id: @observer, associated_user_id: @student)
-          end
-
-          @presenter = GradeSummaryPresenter.new(@course, @observer, @student.id)
-        end
-
-        it "can find courses for an observer across shards" do
-          expect(@presenter.courses_with_grades).to match_array([@course, @course2])
-        end
-
-        it "preloads the enrollment term for each course" do
-          enrollment_terms = @presenter.courses_with_grades.map { |c| c.association(:enrollment_term) }
-
-          expect(enrollment_terms).to all be_loaded
-        end
-
-        it "preloads the legacy grading period groups for each course" do
-          grading_period_groups = @presenter.courses_with_grades.map { |c| c.association(:grading_period_groups) }
-
-          expect(grading_period_groups).to all be_loaded
-        end
-      end
-    end
-  end
-
-  describe "#students" do
-    before(:once) do
-      @course = Course.create!
-      @student = User.create!
-      @teacher = User.create!
-      @course.enroll_teacher(@teacher, active_all: true)
-      @student_enrollment1 = @course.enroll_student(@student, active_all: true)
-    end
-
-    it "returns all of the observed students, if there are multiple" do
-      student_two = User.create!
-      @observer = User.create!
-      @course.enroll_student(student_two, active_all: true)
-      @course.observer_enrollments.create!(user_id: @observer, associated_user_id: @student)
-      @course.observer_enrollments.create!(user_id: @observer, associated_user_id: student_two)
-
-      presenter = GradeSummaryPresenter.new(@course, @observer, @student.id)
-      expect(presenter.students.map(&:id)).to match_array [@student.id, student_two.id]
-    end
-
-    it "returns the observed student that has the enrollment manually concluded" do
-      @observer = User.create!
-      @observer_enrollment1 = @course.observer_enrollments.create!(user_id: @observer, associated_user_id: @student)
-
-      @student_enrollment1.update_attribute(:workflow_state, "completed")
-      @observer_enrollment1.update_attribute(:workflow_state, "completed")
-      presenter = GradeSummaryPresenter.new(@course, @observer, @student.id)
-      expect(presenter.students.map(&:id)).to match_array [@student.id]
-    end
-
-    it "returns an array with a single student if there is only one student" do
-      presenter = GradeSummaryPresenter.new(@course, @teacher, @student.id)
-      expect(presenter.students.map(&:id)).to match_array [@student.id]
-    end
-
-    it "returns an empty array if there are no students" do
-      presenter = GradeSummaryPresenter.new(@course, @teacher, nil)
-      expect(presenter.students).to be_empty
     end
   end
 
@@ -281,43 +207,6 @@ describe GradeSummaryPresenter do
     end
   end
 
-  describe "#observed_students" do
-    before(:once) do
-      @course = course_factory(active_all: true)
-      @course.restrict_student_future_view = true
-      @course.save!
-      @student = user_factory
-      @student2 = user_factory
-      observer = user_with_pseudonym(active_all: true)
-      section = @course.course_sections.create!
-      section.start_at = 1.day.from_now
-      section.restrict_enrollments_to_section_dates = true
-      section.save!
-
-      add_linked_observer(@student, observer)
-      add_linked_observer(@student2, observer)
-      @student_enrollment = section.enroll_user(@student, "StudentEnrollment")
-      @student_enrollment2 = @course.enroll_user(@student2, "StudentEnrollment")
-
-      @presenter = GradeSummaryPresenter.new(@course, observer, nil)
-    end
-
-    it "does not include students from future sections in a date restricted course" do
-      expect(@presenter.observed_students).not_to have_key(@student)
-    end
-
-    it "includes students from current sections in a date restricted course" do
-      expect(@presenter.observed_students).to include(@student2 => [@student_enrollment2])
-    end
-
-    it "includes all students if course is not restricted by date" do
-      @course.restrict_student_future_view = false
-      @course.save!
-      expect(@presenter.observed_students).to include(@student => [@student_enrollment])
-      expect(@presenter.observed_students).to include(@student2 => [@student_enrollment2])
-    end
-  end
-
   describe "#submissions" do
     before(:once) do
       teacher_in_course
@@ -405,13 +294,6 @@ describe GradeSummaryPresenter do
     it "filters unpublished assignments" do
       unpublished_assignment = @course.assignments.create!
       unpublished_assignment.update_attribute(:workflow_state, "unpublished")
-
-      p = GradeSummaryPresenter.new(@course, @teacher, @student.id)
-      expect(p.assignments).to eq [published_assignment]
-    end
-
-    it "filters wiki_page assignments" do
-      wiki_page_assignment_model course: @course
 
       p = GradeSummaryPresenter.new(@course, @teacher, @student.id)
       expect(p.assignments).to eq [published_assignment]
@@ -598,7 +480,7 @@ describe GradeSummaryPresenter do
           a3_tag.save!
         end
 
-        context "sorting assignments only (no quizzes or discussions)" do
+        context "sorting assignments only" do
           it "sorts by module position, then context module tag position" do
             expected_id_order = [assignment3.id, assignment2.id, assignment1.id]
             expect(ordered_assignment_ids).to eq(expected_id_order)
@@ -612,7 +494,7 @@ describe GradeSummaryPresenter do
           end
         end
 
-        context "sorting quizzes and discussions" do
+        context "sorting quizzes" do
           let(:assignment_owning_quiz) do
             assignment = @course.assignments.create!
             quiz = quiz_model(course: @course, assignment_id: assignment.id)
@@ -623,33 +505,8 @@ describe GradeSummaryPresenter do
             assignment
           end
 
-          let(:assignment_owning_discussion_topic) do
-            assignment = @course.assignments.create!(submission_types: "discussion_topic")
-            discussion_context_module_tag =
-              assignment.discussion_topic.context_module_tags.build(context: @course, position: 5, tag_type: "context_module")
-            discussion_context_module_tag.context_module = first_context_module
-            discussion_context_module_tag.save!
-            assignment
-          end
-
           it "handles comparing quizzes to assignments" do
             expected_id_order = [assignment3.id, assignment2.id, assignment_owning_quiz.id, assignment1.id]
-            expect(ordered_assignment_ids).to eq(expected_id_order)
-          end
-
-          it "handles comparing discussions to assignments" do
-            expected_id_order = [assignment3.id, assignment2.id, assignment_owning_discussion_topic.id, assignment1.id]
-            expect(ordered_assignment_ids).to eq(expected_id_order)
-          end
-
-          it "handles comparing discussions, quizzes, and assignments to each other" do
-            expected_id_order = [
-              assignment3.id,
-              assignment2.id,
-              assignment_owning_quiz.id,
-              assignment_owning_discussion_topic.id,
-              assignment1.id
-            ]
             expect(ordered_assignment_ids).to eq(expected_id_order)
           end
         end
@@ -799,104 +656,6 @@ describe GradeSummaryPresenter do
         assignment1.unpublish
 
         expect(presenter).not_to be_hidden_submissions_for_published_assignments
-      end
-    end
-  end
-
-  describe "#show_updated_plagiarism_icons?" do
-    let_once(:actual_plagiarism_data) do
-      {
-        provider: "turnitin",
-        submission_0: { status: "pending" }
-      }
-    end
-    let_once(:course) { Course.create! }
-    let_once(:student) { course.enroll_student(User.create!, enrollment_state: :active).user }
-    let_once(:presenter) { GradeSummaryPresenter.new(course, student, student.id) }
-
-    it "returns false if no plagiarism data is supplied" do
-      course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator)
-      expect(presenter).not_to be_show_updated_plagiarism_icons(nil)
-    end
-
-    it "returns false if vacuous plagiarism data is supplied" do
-      course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator)
-      expect(presenter).not_to be_show_updated_plagiarism_icons({})
-    end
-
-    it "returns false if the new_gradebook_plagiarism_indicator flag is not enabled on the root account" do
-      expect(presenter).not_to be_show_updated_plagiarism_icons(actual_plagiarism_data)
-    end
-
-    it "returns true if given plagiarism data and the new_gradebook_plagiarism_indicator flag is enabled" do
-      course.root_account.enable_feature!(:new_gradebook_plagiarism_indicator)
-      expect(presenter).to be_show_updated_plagiarism_icons(actual_plagiarism_data)
-    end
-  end
-
-  describe "peer review assignments" do
-    let(:course) { Course.create! }
-    let(:student) { User.create! }
-    let(:enrollment) { course.enroll_student(student, enrollment_state: "active") }
-    let(:assignment) { assignment_model(course:, peer_reviews: true) }
-    let(:peer_review_assignment) do
-      PeerReviewSubAssignment.create!(
-        parent_assignment: assignment,
-        context: course,
-        title: "Peer Review",
-        points_possible: 10
-      )
-    end
-
-    before do
-      course.offer
-      enrollment
-    end
-
-    context "when peer_review_allocation_and_grading feature flag is disabled" do
-      it "does not include peer review assignments" do
-        peer_review_assignment
-        presenter = GradeSummaryPresenter.new(course, student, student.id)
-
-        assignment_ids = presenter.assignments.map(&:id)
-        expect(assignment_ids).not_to include(peer_review_assignment.id)
-      end
-    end
-
-    context "when peer_review_allocation_and_grading feature flag is enabled" do
-      before { course.enable_feature!(:peer_review_allocation_and_grading) }
-
-      it "includes peer review assignments for parent assignments with peer_reviews: true" do
-        peer_review_assignment
-        presenter = GradeSummaryPresenter.new(course, student, student.id)
-
-        assignment_ids = presenter.assignments.map(&:id)
-        expect(assignment_ids).to include(peer_review_assignment.id)
-      end
-
-      it "does not include peer review assignments for parent assignments with peer_reviews: false" do
-        assignment_without_reviews = assignment_model(course:, peer_reviews: false)
-        peer_review_for_no_reviews = PeerReviewSubAssignment.create!(
-          parent_assignment: assignment_without_reviews,
-          context: course,
-          title: "Peer Review",
-          points_possible: 10
-        )
-
-        presenter = GradeSummaryPresenter.new(course, student, student.id)
-        assignment_ids = presenter.assignments.map(&:id)
-
-        expect(assignment_ids).not_to include(peer_review_for_no_reviews.id)
-      end
-
-      it "does not include deleted peer review assignments" do
-        peer_review_assignment
-        peer_review_assignment.destroy
-
-        presenter = GradeSummaryPresenter.new(course, student, student.id)
-        assignment_ids = presenter.assignments.map(&:id)
-
-        expect(assignment_ids).not_to include(peer_review_assignment.id)
       end
     end
   end

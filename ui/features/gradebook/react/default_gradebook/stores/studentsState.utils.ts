@@ -18,7 +18,7 @@
 
 import {chunk} from 'es-toolkit/compat'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import type {RequestDispatch} from '@canvas/network'
 import type {Student, UserSubmissionGroup} from '../../../../../api.d'
 import GRADEBOOK_GRAPHQL_CONFIG from './graphql/config'
@@ -68,8 +68,8 @@ export function reportCatch(error) {
 }
 
 export const submissionsParams = {
-  include: ['sub_assignment_submissions'],
-  exclude_response_fields: ['preview_url', 'external_tool_url', 'url'],
+  include: [],
+  exclude_response_fields: ['preview_url', 'url'],
   grouped: 1,
   response_fields: [
     'assignment_id',
@@ -82,6 +82,7 @@ export const submissionsParams = {
     'excused',
     'grade',
     'grade_matches_current_submission',
+    'grading_revision',
     'grading_period_id',
     'id',
     'late',

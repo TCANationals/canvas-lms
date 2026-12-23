@@ -20,14 +20,14 @@ import React from 'react'
 import {render, screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import RateLimitingSettingsApp from '../RateLimitingSettingsApp'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 import {setupServer} from 'msw/node'
 import {http, HttpResponse} from 'msw'
 import fakeENV from '@canvas/test-utils/fakeENV'
 
 // Mock the flash alert
-vi.mock('@instructure/platform-alerts', async () => {
-  const actual = await vi.importActual('@instructure/platform-alerts')
+vi.mock('@canvas/alerts', async () => {
+  const actual = await vi.importActual('@canvas/alerts')
   return {
     ...actual,
     showFlashAlert: vi.fn(),
@@ -70,15 +70,13 @@ afterAll(() => {
 const mockRateLimitSettings = [
   {
     id: '1',
-    identifier_type: 'product',
-    identifier_value: 'partner-product-123',
+    identifier_type: 'token',
+    identifier_value: 'token-123',
     masked_identifier: 'part...123',
-    display_name: 'Partner - Product 123',
-    partner_name: 'Partner',
-    product_name: 'Product 123',
+    display_name: 'Service 123',
     rate_limit: 1000,
     outflow_rate: 50,
-    client_name: 'Test Partner Integration',
+    client_name: 'Test Service',
     comments: 'Test rate limit setting',
     truncated_comments: 'Test rate limit setting',
     created_at: '2023-01-01T00:00:00.000Z',
@@ -87,15 +85,13 @@ const mockRateLimitSettings = [
   },
   {
     id: '2',
-    identifier_type: 'product',
-    identifier_value: 'another-partner-tool',
+    identifier_type: 'token',
+    identifier_value: 'token-456',
     masked_identifier: 'ano...ool',
-    display_name: 'Another Partner - Tool',
-    partner_name: 'Another Partner',
-    product_name: 'Tool',
+    display_name: 'Service 456',
     rate_limit: 500,
     outflow_rate: 25,
-    client_name: 'Another Tool',
+    client_name: 'Another Service',
     comments: 'Another test setting',
     truncated_comments: 'Another test setting',
     created_at: '2023-01-02T00:00:00.000Z',
@@ -147,11 +143,11 @@ describe('RateLimitingSettingsApp', () => {
       render(<RateLimitingSettingsApp />)
 
       await waitFor(() => {
-        expect(screen.getByText('Test Partner Integration')).toBeInTheDocument()
+        expect(screen.getByText('Test Service')).toBeInTheDocument()
       })
 
-      expect(screen.getByText('Test Partner Integration')).toBeInTheDocument()
-      expect(screen.getByText('Another Tool')).toBeInTheDocument()
+      expect(screen.getByText('Test Service')).toBeInTheDocument()
+      expect(screen.getByText('Another Service')).toBeInTheDocument()
       expect(screen.getByText('1000')).toBeInTheDocument()
       expect(screen.getByText('500')).toBeInTheDocument()
     })
@@ -191,7 +187,7 @@ describe('RateLimitingSettingsApp', () => {
       render(<RateLimitingSettingsApp />)
 
       await waitFor(() => {
-        expect(screen.getByText('Test Partner Integration')).toBeInTheDocument()
+        expect(screen.getByText('Test Service')).toBeInTheDocument()
       })
 
       const createButton = screen.getByRole('button', {name: /create rate limit/i})
@@ -211,8 +207,8 @@ describe('RateLimitingSettingsApp', () => {
 
       // Wait for the table content to appear
       await waitFor(() => {
-        expect(screen.getByText('Test Partner Integration')).toBeInTheDocument()
-        expect(screen.getByText('Another Tool')).toBeInTheDocument()
+        expect(screen.getByText('Test Service')).toBeInTheDocument()
+        expect(screen.getByText('Another Service')).toBeInTheDocument()
       })
 
       // Look for action buttons using a more direct approach

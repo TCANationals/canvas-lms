@@ -23,7 +23,6 @@ require "webmock/rspec"
 describe FilePreviewsController do
   before(:once) do
     @account = Account.default
-    @account.enable_service(:google_docs_previews)
     course_with_student(account: @account, active_all: true)
   end
 
@@ -47,7 +46,6 @@ describe FilePreviewsController do
         iat: Time.now.to_i
       }
       @token_string = InstAccess::Token.send(:new, jwt_payload).to_unencrypted_token_string
-      allow(Canvadocs).to receive(:enabled?).and_return(true)
       allow(InstFS).to receive_messages(enabled?: true, app_host: "http://instfs.test")
       stub_request(:get, "http://instfs.test/files/stuff/metadata").to_return(status: 200, body: { url: "http://instfs.test/stuff" }.to_json)
     end
@@ -102,23 +100,13 @@ describe FilePreviewsController do
     expect(assigns["show_left_side"]).to be false
   end
 
-  it "redirects to canvadocs_url if available" do
-    allow_any_instance_of(Attachment).to receive(:canvadoc_url).and_return("http://example.com/fake_canvadoc_url")
-    attachment_model content_type: "application/msword"
+  it "redirects a supported Word file to the local preview" do
+    attachment_model filename: "example.doc", content_type: "application/msword"
     get :show, params: { course_id: @course.id, file_id: @attachment.id }
-    expect(response).to redirect_to @attachment.canvadoc_url
-  end
-
-  it "redirects to a google doc preview if available" do
-    allow_any_instance_of(Attachment).to receive(:canvadoc_url).and_return(nil)
-    attachment_model content_type: "application/msword"
-    get :show, params: { course_id: @course.id, file_id: @attachment.id }
-    expect(response).to be_redirect
-    expect(response.location).to match %r{\A//docs.google.com/viewer}
+    expect(response).to redirect_to "/private_documents/#{@attachment.id}"
   end
 
   it "redirects to file if it's html" do
-    allow_any_instance_of(Attachment).to receive(:canvadoc_url).and_return(nil)
     attachment_model content_type: "text/html"
     get :show, params: { course_id: @course.id, file_id: @attachment.id }
     expect(response).to be_redirect
@@ -126,10 +114,7 @@ describe FilePreviewsController do
   end
 
   it "renders a download link if no previews are available" do
-    allow_any_instance_of(Attachment).to receive(:canvadoc_url).and_return(nil)
-    @account.disable_service(:google_docs_previews)
-    @account.save!
-    attachment_model content_type: "application/msword"
+    attachment_model filename: "example.accdb", content_type: "application/octet-stream"
     get :show, params: { course_id: @course.id, file_id: @attachment.id }
     expect(response).to have_http_status :ok
     expect(response).to render_template "no_preview"
@@ -150,7 +135,7 @@ describe FilePreviewsController do
   end
 
   it "fulfills module completion requirements" do
-    attachment_model content_type: "application/msword"
+    attachment_model filename: "example.doc", content_type: "application/msword"
     mod = @course.context_modules.create!(name: "some module")
     tag = mod.add_item(id: @attachment.id, type: "attachment")
     mod.completion_requirements = { tag.id => { type: "must_view" } }

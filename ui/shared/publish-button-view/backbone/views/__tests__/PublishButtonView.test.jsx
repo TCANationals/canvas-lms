@@ -27,7 +27,6 @@ class Publishable extends Backbone.Model {
       published: false,
       publishable: true,
       publish_at: null,
-      disabledForModeration: false,
     }
   }
 

@@ -17,14 +17,13 @@
  */
 
 import React, {useState} from 'react'
-import {arrayOf, bool, func, object, shape, string} from 'prop-types'
+import {bool, func, object, shape, string} from 'prop-types'
 import {IconButton} from '@instructure/ui-buttons'
 import {Table} from '@instructure/ui-table'
 import {Tooltip} from '@instructure/ui-tooltip'
 import {
   IconEditLine,
   IconMasqueradeLine,
-  IconMessageLine,
   IconExportLine,
 } from '@instructure/ui-icons'
 import {useScope as createI18nScope} from '@canvas/i18n'
@@ -32,7 +31,6 @@ import FriendlyDatetime from '@canvas/datetime/react/components/FriendlyDatetime
 import CreateOrUpdateUserModal from './CreateOrUpdateUserModal'
 import {CreateDSRModal} from '@canvas/dsr'
 import UserLink from './UserLink'
-import TempEnrollUsersListRow from '@canvas/temporary-enrollment/react/TempEnrollUsersListRow'
 
 const I18n = createI18nScope('account_course_user_search')
 
@@ -41,9 +39,7 @@ export default function UsersListRow({
   user,
   permissions,
   handleSubmitEditUserForm,
-  roles,
   includeDeletedUsers,
-  temporaryEnrollmentStatus,
 }) {
   const [openModal, setOpenModal] = useState(false)
 
@@ -66,14 +62,6 @@ export default function UsersListRow({
       <Table.Cell>{user.sis_user_id}</Table.Cell>
       <Table.Cell>{user.last_login && <FriendlyDatetime dateTime={user.last_login} />}</Table.Cell>
       <Table.Cell textAlign="end">
-        {permissions.can_view_temporary_enrollments &&
-          TempEnrollUsersListRow({
-            user,
-            permissions,
-            handleSubmitEditUserForm,
-            roles,
-            temporaryEnrollmentStatus,
-          })}
         {permissions.can_masquerade && (
           <Tooltip
             data-testid="user-list-row-tooltip"
@@ -87,22 +75,6 @@ export default function UsersListRow({
               screenReaderLabel={I18n.t('Act as %{name}', {name: user.name})}
             >
               <IconMasqueradeLine title={I18n.t('Act as %{name}', {name: user.name})} />
-            </IconButton>
-          </Tooltip>
-        )}
-        {permissions.can_message_users && (
-          <Tooltip
-            data-testid="user-list-row-tooltip"
-            renderTip={I18n.t('Send message to %{name}', {name: user.name})}
-          >
-            <IconButton
-              withBorder={false}
-              withBackground={false}
-              size="small"
-              href={`/conversations?user_name=${user.name}&user_id=${user.id}`}
-              screenReaderLabel={I18n.t('Send message to %{name}', {name: user.name})}
-            >
-              <IconMessageLine title={I18n.t('Send message to %{name}', {name: user.name})} />
             </IconButton>
           </Tooltip>
         )}
@@ -171,18 +143,7 @@ UsersListRow.propTypes = {
   }).isRequired,
   handleSubmitEditUserForm: func.isRequired,
   permissions: object.isRequired,
-  roles: arrayOf(
-    shape({
-      id: string.isRequired,
-      label: string.isRequired,
-    }),
-  ).isRequired,
   includeDeletedUsers: bool,
-  temporaryEnrollmentStatus: shape({
-    is_provider: bool,
-    is_recipient: bool,
-    can_provide: bool,
-  }),
 }
 
 UsersListRow.displayName = 'Row'

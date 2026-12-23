@@ -16,17 +16,15 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import $ from 'jquery'
 
 import React, {forwardRef, type MutableRefObject, useCallback, useEffect, useState} from 'react'
-import {createChainedFunction} from '@instructure/ui-utils'
 import RCE, {type RCEPropTypes} from '@instructure/canvas-rce/es/rce/RCE'
 import RCEWrapper from '@instructure/canvas-rce/es/rce/RCEWrapper'
 import getRCSProps from '../getRCSProps'
-import EditorConfig from '../tinymce.config'
+import defaultConfig from '../tinymce.config'
 import shouldUseFeature, {Feature} from '../shouldUseFeature'
-import {getTypography} from '@instructure/platform-instui-bindings'
-import tinymce, {Editor} from 'tinymce'
+import {getTypography} from '@canvas/instui-bindings'
+import type {Editor} from 'tinymce'
 import type {EditorOptions} from '@instructure/canvas-rce/es/rce/RCEWrapperProps'
 
 window.INST = window.INST || {}
@@ -62,17 +60,15 @@ const CanvasRce = forwardRef(function CanvasRce(
 
   const [RCSProps] = useState(getRCSProps())
   const [tinymceConfig] = useState(() => {
-    // tinymce is a global by now via import of CanvasRce importing tinyRCE
-    const editorConfig = new EditorConfig(tinymce, window.INST, textareaId)
-    const config = {...editorConfig.defaultConfig(), ...(editorOptions ?? {})}
-    if (editorOptions?.init_instance_callback) {
-      // @ts-expect-error
-      config.init_instance_callback = createChainedFunction(
-        config.init_instance_callback,
-        editorOptions.init_instance_callback,
-      )
+    const defaults = defaultConfig()
+    return {
+      ...defaults,
+      ...editorOptions,
+      init_instance_callback(editor: Editor) {
+        defaults.init_instance_callback(editor)
+        editorOptions?.init_instance_callback?.(editor)
+      },
     }
-    return config
   })
   const [autosave_] = useState<RCEPropTypes['autosave']>({
     enabled: autosave ?? true,
@@ -109,7 +105,7 @@ const CanvasRce = forwardRef(function CanvasRce(
     <RCE
       ref={magicRef}
       autosave={autosave_}
-      canvasOrigin={ENV.DEEP_LINKING_POST_MESSAGE_ORIGIN || window.location?.origin || ''}
+      canvasOrigin={window.location?.origin || ''}
       defaultContent={defaultContent}
       editorOptions={tinymceConfig}
       highContrastCSS={
@@ -130,8 +126,6 @@ const CanvasRce = forwardRef(function CanvasRce(
       // @ts-expect-error
       userCacheKey={window.ENV?.user_cache_key}
       liveRegion={() => document.getElementById('flash_screenreader_holder')}
-      // @ts-expect-error
-      ltiTools={window.INST?.editorButtons}
       maxInitRenderedRCEs={props.maxInitRenderedRCEs ?? -1}
       mirroredAttrs={mirroredAttrs ?? {}}
       readOnly={readOnly ?? false}
@@ -149,16 +143,6 @@ const CanvasRce = forwardRef(function CanvasRce(
       resourceId={resourceId}
       flashAlertTimeout={flashAlertTimeout ?? ENV?.flashAlertTimeout ?? 10000}
       features={features ?? window.ENV?.FEATURES ?? {}}
-      externalToolsConfig={{
-        ltiIframeAllowances: window.ENV?.LTI_LAUNCH_FRAME_ALLOWANCES,
-        // @ts-expect-error
-        isA2StudentView: window.ENV?.a2_student_view,
-        // @ts-expect-error
-        maxMruTools: window.ENV?.MAX_MRU_LTI_TOOLS,
-        // @ts-expect-error
-        resourceSelectionUrlOverride:
-          $('#context_external_tool_resource_selection_url').attr('href') || null,
-      }}
       {...rest}
     />
   )
@@ -239,7 +223,7 @@ export interface CanvasRcePropTypes {
   onContentChange?: (content: string) => void
 
   /**
-   * type of the resource where the RCE is used (i.e., 'discussion_topic')
+   * type of the resource where the RCE is used (e.g., 'assignment')
    */
   resourceType?: string
 

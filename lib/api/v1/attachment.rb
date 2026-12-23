@@ -19,7 +19,6 @@
 #
 
 module Api::V1::Attachment
-  include Api::V1::EstimatedDuration
   include Api::V1::Json
   include Api::V1::Locked
   include Api::V1::Progress
@@ -37,10 +36,6 @@ module Api::V1::Attachment
   end
 
   def attachments_json(files, user, url_options = {}, options = {})
-    if options[:can_view_hidden_files] && options[:context]
-      options[:master_course_status] = setup_master_course_restrictions(files, options[:context])
-    end
-
     ActiveRecord::Associations::Preloader.new(records: files, associations: [:root_account, :last_attachment_upload_status]).call
 
     files.map do |f|
@@ -56,16 +51,6 @@ module Api::V1::Attachment
     end
 
     hash["upload_status"] = AttachmentUploadStatus.upload_status(attachment)
-
-    if options[:can_view_hidden_files] && options[:context] && options[:include]&.include?("blueprint_course_status") && !options[:master_course_status]
-      options[:master_course_status] = setup_master_course_restrictions([attachment], options[:context])
-    end
-
-    if options[:master_course_status]
-      hash.merge!(attachment.master_course_api_restriction_data(options[:master_course_status]))
-    end
-
-    hash["view"] = options[:view] if options[:view]
 
     return hash if options[:only]&.include?("names")
 
@@ -93,10 +78,6 @@ module Api::V1::Attachment
 
     if downloadable
       url_options[:location] = nil unless attachment.root_account.feature_enabled?(:file_association_access)
-      # using the multi-parameter form because not every class that mixes in
-      # this api helper also mixes in ApplicationHelper (I'm looking at you,
-      # DiscussionTopic::MaterializedView), and in those cases we need to
-      # include the url_options
       if attachment.thumbnailable?
         thumbnail_url = thumbnail_image_url(attachment, attachment.uuid, url_options)
       end
@@ -113,8 +94,6 @@ module Api::V1::Attachment
         if url_options[:location].present?
           h[:location] = url_options[:location]
         end
-
-        h.merge!(options.slice(:access_token, :instfs_id)) if options[:access_token].present? && options[:instfs_id].present?
 
         final_options = url_options.is_a?(Hash) ? url_options.dup : url_options.to_h
         final_options.merge!(h)
@@ -158,28 +137,13 @@ module Api::V1::Attachment
       hash["visibility_level"] = attachment.visibility_level
     end
 
-    if attachment.context.try(:horizon_course?) && attachment.estimated_duration&.marked_for_destruction? == false
-      hash["estimated_duration"] = estimated_duration_json(attachment.estimated_duration, user, nil)
-    end
-
     if includes.include? "user"
       context = attachment.context
       context = :profile if context == user
       hash["user"] = user_display_json(attachment.user, context)
     end
     if includes.include? "preview_url"
-      url_opts = {
-        enable_annotations: options[:enable_annotations],
-        enrollment_type: options[:enrollment_type],
-        anonymous_instructor_annotations: options[:anonymous_instructor_annotations],
-        submission_id: options[:submission_id],
-        access_token: options[:access_token],
-        instfs_id: options[:instfs_id]
-      }
-      hash["preview_url"] = attachment.canvadoc_url(user, url_opts)
-    end
-    if includes.include?("canvadoc_document_id")
-      hash["canvadoc_document_id"] = attachment&.canvadoc&.document_id
+      hash["preview_url"] = attachment.document_preview_url(submission_id: options[:submission_id], attempt: options[:attempt])
     end
     if includes.include? "enhanced_preview_url"
       url_opts = {
@@ -189,9 +153,6 @@ module Api::V1::Attachment
       url_opts[:verifier] ||= attachment.uuid if downloadable && !options[:omit_verifier_in_app] && !((respond_to?(:in_app?, true) && in_app?) || @authenticated_with_jwt)
       url_opts[:location] = url_options[:location] if url_options[:location].present?
 
-      if options[:access_token].present? && options[:instfs_id].present?
-        url_opts.merge!(options.slice(:access_token, :instfs_id))
-      end
       hash["preview_url"] = context_url(attachment.context, :context_file_file_preview_url, attachment, url_opts)
     end
     if includes.include? "usage_rights"
@@ -334,15 +295,8 @@ module Api::V1::Attachment
       end
     end
 
-    # allow uploading a file for a user, specifically for the LTI workflow.
-    # the Assignment and Grade Service (app/controllers/lti/ims) uses this
-    # to allow LTI tools to upload a file on behalf of a student as part
-    # of submitting an assignment.
-    current_user = opts[:override_current_user_with] || @current_user
-    # since the LTI service has no concept of masquerading, this user should
-    # be considered both current and logged in. `logged_in_user` is nil during
-    # an LTI request
-    actual_user = opts[:override_logged_in_user] ? current_user : logged_in_user
+    current_user = @current_user
+    actual_user = logged_in_user
 
     # user must have permission on folder to use a custom folder other
     # than the "preferred" folder (that specified by the caller).
@@ -380,7 +334,6 @@ module Api::V1::Attachment
 
                                if progress_context.is_a? Assignment
                                  additional_capture_params = {
-                                   eula_agreement_timestamp: params[:eula_agreement_timestamp],
                                    comment: params[:comment],
                                    submit_assignment: opts[:submit_assignment]
                                  }
@@ -427,7 +380,7 @@ module Api::V1::Attachment
         )
 
         Services::SubmitHomeworkService.submit_job(
-          @attachment, progress, params[:eula_agreement_timestamp], params[:comment], executor, opts[:submit_assignment]
+          @attachment, progress, params[:comment], executor, opts[:submit_assignment]
         )
 
         json = { progress: progress_json(progress, current_user, session) }
@@ -481,9 +434,6 @@ module Api::V1::Attachment
     attachment.workflow_state = opts[:temporary] ? "unattached_temporary" : "unattached"
     attachment.modified_at = Time.now.utc
     attachment.category = params[:category] if params[:category].present?
-    if context.try(:horizon_course?) && params[:estimated_duration_attributes].present?
-      attachment.estimated_duration_attributes = params[:estimated_duration_attributes].slice(:minutes)
-    end
     attachment.save!
     attachment
   end

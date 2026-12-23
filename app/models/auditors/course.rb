@@ -23,22 +23,17 @@ class Auditors::Course
     attributes :course_id,
                :user_id,
                :event_source,
-               :sis_batch_id,
                :account_id
 
     def self.generate(course, user, event_type, event_data = {}, opts = {})
       event_source = opts[:source] || :manual
-      sis_batch_id = opts[:sis_batch_id]
-      event = new(
+      new(
         "course" => course,
         "user" => user,
         "event_type" => event_type,
         "event_data" => event_data,
-        "event_source" => event_source.to_s,
-        "sis_batch_id" => sis_batch_id
+        "event_source" => event_source.to_s
       )
-      event.sis_batch = opts[:sis_batch] if opts[:sis_batch]
-      event
     end
 
     def initialize(*args)
@@ -55,10 +50,6 @@ class Auditors::Course
       if attributes["event_data"]
         self.event_data = attributes.delete("event_data")
       end
-
-      if attributes["sis_batch"]
-        self.sis_batch = attributes.delete("sis_batch")
-      end
     end
 
     def event_source
@@ -73,16 +64,6 @@ class Auditors::Course
       @user = user
 
       attributes["user_id"] = Shard.global_id_for(@user)
-    end
-
-    def sis_batch
-      @sis_batch ||= SisBatch.find(sis_batch_id)
-    end
-
-    def sis_batch=(batch)
-      @sis_batch = batch
-
-      attributes["sis_batch_id"] = Shard.global_id_for(batch)
     end
 
     def course

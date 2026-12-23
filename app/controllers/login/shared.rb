@@ -56,13 +56,10 @@ module Login::Shared
 
   def reset_session_for_login
     reset_session_saving_keys(:return_to,
-                              :oauth,
-                              :oauth2,
                               :confirm,
                               :enrollment,
                               :expected_user_id,
-                              :masquerade_return_to,
-                              :oauth2_nonce)
+                              :masquerade_return_to)
   end
 
   def redirect_to_unknown_user_url(message)
@@ -85,12 +82,7 @@ module Login::Shared
     auth_provider = pseudonym&.authentication_provider
     increment_statsd(:success, authentication_provider: pseudonym&.authentication_provider)
 
-    # Since the user just logged in, we'll reset the context to include their info.
-    setup_live_events_context
-    # TODO: Only send this if the current_pseudonym's root account matches the current root
-    # account?
     AuthenticationMethods::FederatedPseudonymAttributes.load_from(session)
-    Canvas::LiveEvents.logged_in(session, user, pseudonym)
 
     otp_passed ||= user.validate_otp_secret_key_remember_me_cookie(cookies["canvas_otp_remember_me"], request.remote_ip)
     unless otp_passed || auth_provider.skip_internal_mfa
@@ -129,12 +121,7 @@ module Login::Shared
     finalize_login(user, pseudonym)
 
     respond_to do |format|
-      if (oauth = session[:oauth2])
-        # redirect to external OAuth provider
-        provider = Canvas::OAuth::Provider.new(oauth[:client_id], oauth[:redirect_uri], oauth[:scopes], oauth[:purpose])
-        redirect_target = Canvas::OAuth::Provider.confirmation_redirect(self, provider, user)
-
-      elsif session[:course_uuid] && user && (course = Course.where(uuid: session[:course_uuid], workflow_state: "created").first)
+      if session[:course_uuid] && user && (course = Course.where(uuid: session[:course_uuid], workflow_state: "created").first)
         # redirect to course if session includes valid course UUID
         claim_session_course(course, user)
         redirect_target = course_url(course, login_success: "1")
@@ -185,8 +172,6 @@ module Login::Shared
   def logout_current_user
     reset_authenticity_token!
     Auditors::Authentication.record(@current_pseudonym, "logout")
-    Canvas::LiveEvents.logged_out
-    Lti::LogoutService.queue_callbacks(@current_pseudonym)
     super
     session[:just_logged_out] = Time.now.utc if @current_pseudonym&.account&.feature_enabled?(:force_login_after_logout)
   end
@@ -221,7 +206,6 @@ module Login::Shared
 
     # they have no reason to be at this account; send them to where they belong
     if (session[:return_to].blank? || session[:return_to] == "/") &&
-       session[:oauth2].blank? &&
        @domain_root_account.user_account_associations.where(user_id: pseudonym.user_id).none? &&
        !@domain_root_account.grants_right?(user, :read)
 

@@ -550,90 +550,6 @@ describe ApplicationHelper do
     end
   end
 
-  describe "editor_buttons" do
-    it "returns hash of tools if in group" do
-      @course = course_model
-      @group = @course.groups.create!(name: "some group")
-      tool = @course.context_external_tools.new(
-        name: "bob",
-        consumer_key: "test",
-        shared_secret: "secret",
-        url: "http://example.com",
-        description: "the description."
-      )
-      tool.editor_button = { url: "http://example.com", icon_url: "http://example.com", canvas_icon_class: "icon-commons" }
-      tool.save!
-      @context = @group
-
-      expect(editor_buttons).to eq([{
-                                     name: "bob",
-                                     id: tool.id,
-                                     url: "http://example.com",
-                                     icon_url: "http://example.com",
-                                     canvas_icon_class: "icon-commons",
-                                     width: 800,
-                                     height: 400,
-                                     use_tray: false,
-                                     on_by_default: false,
-                                     description: "<p>the description.</p>\n",
-                                     favorite: false
-                                   }])
-    end
-
-    it "returns hash of tools if in course" do
-      @course = course_model
-      tool = @course.context_external_tools.new(name: "bob", consumer_key: "test", shared_secret: "secret", url: "http://example.com")
-      tool.editor_button = { url: "http://example.com", icon_url: "http://example.com", canvas_icon_class: "icon-commons" }
-      tool.save!
-      allow(controller).to receive(:group_external_tool_path).and_return("http://dummy")
-      @context = @course
-
-      expect(editor_buttons).to eq([{
-                                     name: "bob",
-                                     id: tool.id,
-                                     url: "http://example.com",
-                                     icon_url: "http://example.com",
-                                     canvas_icon_class: "icon-commons",
-                                     width: 800,
-                                     height: 400,
-                                     use_tray: false,
-                                     on_by_default: false,
-                                     description: "",
-                                     favorite: false
-                                   }])
-    end
-
-    it "does not include tools from the domain_root_account for users" do
-      @domain_root_account = Account.default
-      account_admin_user
-      tool = @domain_root_account.context_external_tools.new(
-        name: "bob",
-        consumer_key: "test",
-        shared_secret: "secret",
-        url: "http://example.com"
-      )
-      tool.editor_button = { url: "http://example.com", icon_url: "http://example.com" }
-      tool.save!
-      @context = @admin
-
-      expect(editor_buttons).to be_empty
-    end
-
-    it "passes in the base url for use with default tool icons" do
-      @course = course_model
-      @context = @course
-
-      expect(ContextExternalTool).to receive(:editor_button_json).with(
-        an_instance_of(Array),
-        anything,
-        anything,
-        anything,
-        "http://test.host"
-      )
-      editor_buttons
-    end
-  end
-
   describe "UI path checking" do
     describe "#active_path?" do
       context "when the request path is the course show page" do
@@ -652,31 +568,6 @@ describe ApplicationHelper do
         end
       end
 
-      context "when the request path is the account external tools path" do
-        let(:request) { instance_double(ActionDispatch::Request, fullpath: "/accounts/2/external_tools/27") }
-
-        before do
-          @context = Account.default
-          allow(controller).to receive(:controller_name).and_return("external_tools")
-        end
-
-        it "doesn't return true for '/accounts'" do
-          expect(active_path?("/accounts")).to be_falsey
-        end
-      end
-
-      context "when the request path is the course external tools path" do
-        let(:request) { instance_double(ActionDispatch::Request, fullpath: "/courses/2/external_tools/27") }
-
-        before do
-          @context = Account.default.courses.create!
-          allow(controller).to receive(:controller_name).and_return("external_tools")
-        end
-
-        it "returns true for '/courses'" do
-          expect(active_path?("/courses")).to be_truthy
-        end
-      end
     end
   end
 
@@ -711,29 +602,6 @@ describe ApplicationHelper do
     end
   end
 
-  describe "map_groups_for_planner" do
-    context "with planner enabled" do
-      before do
-        @account = Account.default
-      end
-
-      it "returns the list of groups the user belongs to" do
-        user = user_model
-        group1 = @account.groups.create! name: "Account group"
-        course1 = @account.courses.create!
-        group2 = course1.groups.create! name: "Course group"
-        group3 = @account.groups.create! name: "Another account group"
-        groups = [group1, group2, group3]
-
-        @current_user = user
-        course1.enroll_student(@current_user)
-        groups.each { |g| g.add_user(user, "accepted", true) }
-        user_account_groups = map_groups_for_planner(groups)
-        expect(user_account_groups.pluck(:id)).to eq [group1.id, group2.id, group3.id]
-      end
-    end
-  end
-
   describe "tutorials_enabled?" do
     before do
       @domain_root_account = Account.default
@@ -765,100 +633,6 @@ describe ApplicationHelper do
 
         @current_user.enable_feature!(:new_user_tutorial_on_off)
         expect(tutorials_enabled?).to be true
-      end
-    end
-  end
-
-  describe "planner_enabled?" do
-    before do
-      @domain_root_account = Account.default
-    end
-
-    it "returns false when a user has no student enrollments" do
-      course_with_teacher(active_all: true)
-      @current_user = @user
-      expect(planner_enabled?).to be false
-    end
-
-    it "returns true when there is at least one student enrollment" do
-      course_with_student(active_all: true)
-      @current_user = @user
-      expect(planner_enabled?).to be true
-    end
-
-    it "returns true for past student enrollments" do
-      enrollment = course_with_student
-      enrollment.workflow_state = "completed"
-      enrollment.save!
-      @current_user = @user
-      expect(planner_enabled?).to be true
-    end
-
-    it "returns true for invited student enrollments" do
-      enrollment = course_with_student
-      enrollment.workflow_state = "invited"
-      enrollment.save!
-      @current_user = @user
-      expect(planner_enabled?).to be true
-    end
-
-    it "returns true for future student enrollments" do
-      enrollment = course_with_student
-      enrollment.start_at = 2.months.from_now
-      enrollment.end_at = 3.months.from_now
-      enrollment.workflow_state = "active"
-      enrollment.save!
-      @course.restrict_student_future_view = true
-      @course.restrict_enrollments_to_course_dates = true
-      @course.save!
-      @current_user = @user
-      expect(planner_enabled?).to be true
-    end
-
-    it "returns false with no user" do
-      expect(planner_enabled?).to be false
-    end
-
-    it "returns false for student in at least one limited access account" do
-      course_with_student(active_all: true)
-      @current_user = @user
-      @course.root_account.enable_feature!(:allow_limited_access_for_students)
-      @course.account.settings[:enable_limited_access_for_students] = true
-      @course.account.save!
-      expect(planner_enabled?).to be false
-    end
-
-    context "for observers" do
-      before :once do
-        @course1 = course_factory(active_all: true)
-        @student1 = user_factory(active_all: true)
-        @observer = user_factory(active_all: true)
-        @course1.enroll_student(@student1)
-        @course1.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student1.id })
-      end
-
-      it "still returns true for the observed student" do
-        @current_user = @student1
-        expect(planner_enabled?).to be true
-      end
-
-      it "returns true for the observer if k5_user" do
-        allow(helper).to receive(:k5_user?).and_return(true)
-        @current_user = @observer
-        expect(helper.planner_enabled?).to be true
-      end
-
-      it "still returns false for a teacher" do
-        teacher = user_factory(active_all: true)
-        @course1.enroll_teacher(teacher)
-        @current_user = teacher
-        expect(planner_enabled?).to be false
-      end
-
-      it "returns true for a normal observer" do
-        allow(helper).to receive(:k5_user?).and_return(false)
-        @current_user = @observer
-        expect(helper.planner_enabled?).to be true
       end
     end
   end
@@ -1203,9 +977,9 @@ describe ApplicationHelper do
 
         helper.add_csp_for_root
         helper.include_custom_meta_tags
-        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: localhost root_account.test root_account2.test; "
+        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: localhost root_account.test root_account2.test; "
         expect(headers).not_to have_key("Content-Security-Policy-Report-Only")
-        expect(js_env[:csp]).to eq "frame-src 'self' localhost root_account.test root_account2.test blob: rldb:; script-src 'self' 'unsafe-eval' 'unsafe-inline' localhost root_account.test root_account2.test; object-src 'self' localhost root_account.test root_account2.test; "
+        expect(js_env[:csp]).to eq "frame-src 'self' localhost root_account.test root_account2.test blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline' localhost root_account.test root_account2.test; object-src 'self' localhost root_account.test root_account2.test; "
       end
 
       it "does not include the report URI when active" do
@@ -1213,29 +987,17 @@ describe ApplicationHelper do
         account.enable_csp!
         helper.add_csp_for_root
         helper.include_custom_meta_tags
-        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: localhost root_account.test root_account2.test; "
-      end
-
-      it "includes canvadocs domain if enabled" do
-        account.enable_csp!
-
-        allow(Canvadocs).to receive_messages(
-          enabled?: true,
-          config: { "base_url" => "https://canvadocs.instructure.com/1" }
-        )
-        helper.add_csp_for_root
-        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: canvadocs.instructure.com localhost root_account.test root_account2.test; "
+        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: localhost root_account.test root_account2.test; "
       end
 
       it "includes inst_fs domain if enabled" do
         account.enable_csp!
-
         allow(InstFS).to receive_messages(
           enabled?: true,
           app_host: "https://inst_fs.instructure.com"
         )
         helper.add_csp_for_root
-        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: *.inst_fs.instructure.com inst_fs.instructure.com localhost root_account.test root_account2.test; "
+        expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: *.inst_fs.instructure.com inst_fs.instructure.com localhost root_account.test root_account2.test; "
       end
 
       context "with default source CSP directives" do
@@ -1249,7 +1011,7 @@ describe ApplicationHelper do
           allow(helper).to receive(:csp_report_uri).and_return("report-uri https://somewhere/; ")
           helper.add_csp_for_root
           expect(headers["Content-Security-Policy"])
-            .to eq "frame-src 'self' blob: rldb: #{helper.allow_list_domains}; " + helper.default_csp_logging_directives
+            .to eq "frame-src 'self' blob: #{helper.allow_list_domains}; " + helper.default_csp_logging_directives
         end
 
         it "sets header for files" do
@@ -1271,7 +1033,7 @@ describe ApplicationHelper do
 
           it "sets frame-src without logging directives for root" do
             helper.add_csp_for_root
-            expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: rldb: #{helper.allow_list_domains}; "
+            expect(headers["Content-Security-Policy"]).to eq "frame-src 'self' blob: #{helper.allow_list_domains}; "
           end
 
           it "sets iframe attribute without logging directives for files" do
@@ -1303,7 +1065,7 @@ describe ApplicationHelper do
         it "won't override existing header" do
           allow(helper).to receive(:csp_report_uri).and_return("report-uri https://somewhere/; ")
           directives =
-            "frame-src 'self' blob: rldb: #{helper.allow_list_domains}; " + helper.default_csp_logging_directives
+            "frame-src 'self' blob: #{helper.allow_list_domains}; " + helper.default_csp_logging_directives
           helper.add_csp_for_root
           expect(headers["Content-Security-Policy"]).to eq directives
           helper.set_default_source_csp_directive_if_enabled
@@ -1390,167 +1152,6 @@ describe ApplicationHelper do
     end
   end
 
-  describe "mastery_scales_js_env" do
-    before(:once) do
-      course_model
-      @context = @course
-      @domain_root_account = @course.root_account
-      @proficiency = outcome_proficiency_model(@course.root_account)
-      @calculation_method = outcome_calculation_method_model(@course.root_account)
-    end
-
-    let(:js_env) { {} }
-
-    before do
-      allow(helper).to receive(:js_env) { |env| js_env.merge!(env) }
-    end
-
-    it "does not include mastery scales FF when account_level_mastery_scales disabled" do
-      helper.mastery_scales_js_env
-      expect(js_env).not_to have_key :ACCOUNT_LEVEL_MASTERY_SCALES
-    end
-
-    it "does not include improved outcomes management FF when account_level_mastery_scales disabled" do
-      helper.mastery_scales_js_env
-      expect(js_env).not_to have_key :IMPROVED_OUTCOMES_MANAGEMENT
-    end
-
-    context "when account_level_mastery_scales enabled" do
-      before(:once) do
-        @course.root_account.enable_feature! :account_level_mastery_scales
-      end
-
-      it "includes mastery scales FF" do
-        helper.mastery_scales_js_env
-        expect(js_env).to have_key :ACCOUNT_LEVEL_MASTERY_SCALES
-      end
-
-      it "includes appropriate mastery scale data" do
-        helper.mastery_scales_js_env
-        mastery_scale = js_env[:MASTERY_SCALE]
-        expect(mastery_scale[:outcome_proficiency]).to eq @proficiency.as_json
-        expect(mastery_scale[:outcome_calculation_method]).to eq @calculation_method.as_json
-      end
-    end
-  end
-
-  describe "show_cc_prefs?" do
-    before :once do
-      student_in_course(active_all: true)
-      @pseudonym = @user.pseudonyms.create!(unique_id: "blah", account: Account.default)
-    end
-
-    before do
-      @current_user = @user
-      @current_pseudonym = @pseudonym
-      @domain_root_account = Account.default
-    end
-
-    context "with no k5 enrollments" do
-      before do
-        allow(helper).to receive(:k5_user?).and_return(false)
-      end
-
-      it "returns true if they haven't logged in and haven't visited notification settings" do
-        expect(helper).to be_show_cc_prefs
-      end
-
-      it "returns false if they have logged in more than 10 times" do
-        @pseudonym.login_count = 11
-        @pseudonym.save!
-        expect(helper).not_to be_show_cc_prefs
-      end
-
-      it "returns false if they have already visited notification settings" do
-        @user.used_feature "cc_prefs"
-        expect(helper).not_to be_show_cc_prefs
-      end
-
-      it "returns false if the user is a fake student" do
-        @user.preferences[:fake_student] = true
-        @user.save!
-        enrollment = @user.enrollments.first
-        enrollment.type = "StudentViewEnrollment"
-        enrollment.save!
-        expect(helper).not_to be_show_cc_prefs
-      end
-
-      it "returns false if @current_user is nil" do
-        @current_user = nil
-        expect(helper).not_to be_show_cc_prefs
-      end
-
-      it "returns false if @current_pseudonym is nil" do
-        @current_pseudonym = nil
-        expect(helper).not_to be_show_cc_prefs
-      end
-    end
-
-    context "with k5 enrollments" do
-      before do
-        allow(helper).to receive(:k5_user?).and_return(true)
-      end
-
-      it "returns false for k5 students even if they haven't logged in" do
-        expect(helper).not_to be_show_cc_prefs
-      end
-
-      it "still returns false for k5 students if they have logged in" do
-        @pseudonym.login_count = 11
-        @pseudonym.save!
-        expect(helper).not_to be_show_cc_prefs
-      end
-
-      it "returns true for k5 teachers" do
-        @course.enroll_teacher(@user, enrollment_state: "active")
-        expect(helper).to be_show_cc_prefs
-      end
-
-      it "returns false for k5 teachers if they've already visited notification preferences" do
-        @course.enroll_teacher(@user, enrollment_state: "active")
-        @user.used_feature "cc_prefs"
-        expect(helper).not_to be_show_cc_prefs
-      end
-
-      it "returns true for k5 admins" do
-        AccountUser.create!(user: @user, account: Account.default)
-        expect(helper).to be_show_cc_prefs
-      end
-    end
-  end
-
-  describe "improved_outcomes_management_js_env" do
-    before(:once) do
-      course_model
-      @context = @course
-      @domain_root_account = @course.root_account
-    end
-
-    let(:js_env) { {} }
-
-    before do
-      allow(helper).to receive(:js_env) { |env| js_env.merge!(env) }
-    end
-
-    context "when improved_outcomes_management FF is enabled" do
-      it "sets improved_outcomes_management key in js_env to true" do
-        @course.root_account.enable_feature! :improved_outcomes_management
-        helper.improved_outcomes_management_js_env
-        expect(js_env).to have_key :IMPROVED_OUTCOMES_MANAGEMENT
-        expect(js_env[:IMPROVED_OUTCOMES_MANAGEMENT]).to be(true)
-      end
-    end
-
-    context "when improved_outcomes_management FF is disabled" do
-      it "sets improved_outcomes_management key in js_env to false" do
-        mock_feature_flag_on_account(:improved_outcomes_management, false)
-        helper.improved_outcomes_management_js_env
-        expect(js_env).to have_key :IMPROVED_OUTCOMES_MANAGEMENT
-        expect(js_env[:IMPROVED_OUTCOMES_MANAGEMENT]).to be(false)
-      end
-    end
-  end
-
   describe "context_user_name" do
     before :once do
       user_factory(short_name: "User Name")
@@ -1628,57 +1229,6 @@ describe ApplicationHelper do
     it "returns a stylesheet link tag for user_masquerade" do
       expect(include_masquerade_stylesheets).to include("user_masquerade")
       expect(include_masquerade_stylesheets).to include("stylesheet")
-    end
-  end
-
-  describe "microfrontend_overrides" do
-    let(:test_session) { {} }
-
-    before do
-      allow(helper).to receive(:session).and_return(test_session)
-    end
-
-    context "when feature is disabled" do
-      before do
-        Setting.set("allow_microfrontend_release_tag_override", "false")
-      end
-
-      it "returns nil even if overrides are set in session" do
-        service = MicrofrontendsReleaseTagOverrideService.new(test_session)
-        service.set_override(app: "canvas_career_learner", assets_url: "https://assets.instructure.com/test")
-
-        expect(helper.microfrontend_overrides).to be_nil
-      end
-    end
-
-    context "when feature is enabled" do
-      before do
-        Setting.set("allow_microfrontend_release_tag_override", "true")
-      end
-
-      it "returns nil when no overrides are set" do
-        expect(helper.microfrontend_overrides).to be_nil
-      end
-
-      it "returns overrides hash when overrides are active" do
-        service = MicrofrontendsReleaseTagOverrideService.new(test_session)
-        service.set_override(app: "canvas_career_learner", assets_url: "https://assets.instructure.com/test")
-
-        overrides = helper.microfrontend_overrides
-        expect(overrides).to eq({ "canvas_career_learner" => "https://assets.instructure.com/test" })
-      end
-
-      it "returns multiple overrides" do
-        service = MicrofrontendsReleaseTagOverrideService.new(test_session)
-        service.set_override(app: "canvas_career_learner", assets_url: "https://assets.instructure.com/test1")
-        service.set_override(app: "canvas_career_learning_provider", assets_url: "https://assets.instructure.com/test2")
-
-        overrides = helper.microfrontend_overrides
-        expect(overrides).to eq({
-                                  "canvas_career_learner" => "https://assets.instructure.com/test1",
-                                  "canvas_career_learning_provider" => "https://assets.instructure.com/test2"
-                                })
-      end
     end
   end
 

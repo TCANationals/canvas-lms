@@ -77,8 +77,6 @@ class DifferentiationTag::Jobs::Workers::TagOverrideConverterWorker
       Assignment.active.where(id: learning_object.assignment_id).first
     elsif learning_object.quiz_id.present?
       Quizzes::Quiz.active.where(id: learning_object.quiz_id).first
-    elsif learning_object.discussion_topic_id.present?
-      DiscussionTopic.active.where(id: learning_object.discussion_topic_id).first
     elsif learning_object.wiki_page_id.present?
       WikiPage.active.where(id: learning_object.wiki_page_id).first
     elsif learning_object.context_module_id.present?
@@ -93,7 +91,7 @@ class DifferentiationTag::Jobs::Workers::TagOverrideConverterWorker
                       .joins(:group)
                       .where(groups: { context: course, non_collaborative: true })
                       .distinct
-                      .select(:set_id, :assignment_id, :quiz_id, :discussion_topic_id, :wiki_page_id, :context_module_id)
+                      .select(:set_id, :assignment_id, :quiz_id, :wiki_page_id, :context_module_id)
   end
 
   def self.destroy_orphaned_tag_override(learning_object)
@@ -102,7 +100,6 @@ class DifferentiationTag::Jobs::Workers::TagOverrideConverterWorker
       set_id: learning_object.set_id,
       assignment_id: learning_object.assignment_id,
       quiz_id: learning_object.quiz_id,
-      discussion_topic_id: learning_object.discussion_topic_id,
       wiki_page_id: learning_object.wiki_page_id,
       context_module_id: learning_object.context_module_id
     ).first

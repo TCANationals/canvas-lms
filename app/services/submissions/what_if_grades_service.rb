@@ -28,7 +28,7 @@ module Submissions
       raise "Invalid submission" unless submission
 
       if submission.update_column(:student_entered_score, what_if_grade)
-        GradeCalculator.new(@current_user, submission.course, use_what_if_scores: true, emit_live_event: false).compute_scores
+        GradeCalculator.new(@current_user, submission.course, use_what_if_scores: true).compute_scores
       else
         @submission.errors.add(:student_entered_score, "could not be updated")
       end
@@ -36,7 +36,7 @@ module Submissions
 
     def reset_for_course(course)
       Submission.where(user: @current_user, course:).update_all(student_entered_score: nil, updated_at: Time.zone.now)
-      GradeCalculator.new(@current_user, course, emit_live_event: false).compute_scores
+      GradeCalculator.new(@current_user, course).compute_scores
     end
   end
 end

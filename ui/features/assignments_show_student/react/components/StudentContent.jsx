@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {Assignment} from '@canvas/assignments/graphql/student/Assignment'
 import AttemptInformation from './AttemptInformation'
 import AssignmentToggleDetails from '../AssignmentToggleDetails'
@@ -27,10 +27,10 @@ import ContentTabs from './ContentTabs'
 import Header from './Header'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import MarkAsDoneButton from './MarkAsDoneButton'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import MissingPrereqs from './MissingPrereqs'
 import DateLocked from '../DateLocked'
-import React, {Suspense, lazy, useContext, useEffect, useState} from 'react'
+import React, {Suspense, lazy, useContext, useState} from 'react'
 import {Spinner} from '@instructure/ui-spinner'
 import {Submission} from '@canvas/assignments/graphql/student/Submission'
 import StudentFooter from './StudentFooter'
@@ -39,14 +39,10 @@ import {shouldRenderSelfAssessment} from '../helpers/RubricHelpers'
 import {totalAllowedAttempts, isSubmitted} from '../helpers/SubmissionHelpers'
 import {View} from '@instructure/ui-view'
 import UnpublishedModule from '../UnpublishedModule'
-import UnavailablePeerReview from '../UnavailablePeerReview'
 import VisualOnFocusMessage from './VisualOnFocusMessage'
 import {Flex} from '@instructure/ui-flex'
 import {arrayOf, func, bool} from 'prop-types'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
-import {LtiToolIframe} from './LtiToolIframe'
-import AssignmentExternalTools from '@canvas/assignments/react/AssignmentExternalTools'
-import DocumentProcessorsSection from './DocumentProcessorsSection'
 import {SelfAssessmentButton} from './RubricSelfAssessment/SelfAssessmentButton'
 import {SelfAssessmentTrayClient} from './RubricSelfAssessment/SelfAssessmentTrayClient'
 import useStore from './stores/index'
@@ -152,8 +148,6 @@ function SubmissionlessFooter({assignment, submission, onMarkAsDoneError}) {
 }
 
 function renderAttemptsAndAvailability(assignment) {
-  const coursePacingEnabled = window.ENV.course_pacing_enabled
-
   return (
     <StudentViewContext.Consumer>
       {context => (
@@ -170,11 +164,9 @@ function renderAttemptsAndAvailability(assignment) {
               )}
             </Text>
           )}
-          {!coursePacingEnabled && (
-            <Text as="div">
-              <AvailabilityDates assignment={assignment} formatStyle="long" />
-            </Text>
-          )}
+          <Text as="div">
+            <AvailabilityDates assignment={assignment} formatStyle="long" />
+          </Text>
         </View>
       )}
     </StudentViewContext.Consumer>
@@ -182,9 +174,8 @@ function renderAttemptsAndAvailability(assignment) {
 }
 
 function renderContentBaseOnAvailability(
-  {assignment, submission, reviewerSubmission, rubricExpanded, toggleRubricExpanded},
+  {assignment, submission, rubricExpanded, toggleRubricExpanded},
   alertContext,
-  onSuccessfulPeerReview,
 ) {
   if (assignment.env.modulePrereq) {
     return <MissingPrereqs moduleUrl={assignment.env.moduleUrl} />
@@ -192,15 +183,12 @@ function renderContentBaseOnAvailability(
     return <DateLocked date={assignment.env.unlockDate} type="assignment" />
   } else if (assignment.env.belongsToUnpublishedModule) {
     return <UnpublishedModule />
-  } else if (assignment.env.peerReviewModeEnabled && !assignment.env.peerReviewAvailable) {
-    return <UnavailablePeerReview />
   } else if (submission == null) {
     // NOTE: handles case where user is not logged in, or the course hasn't started yet
     // EVAL-3711 Remove ICE Feature Flag
     return (
       <>
         {!window.ENV.FEATURES?.instui_nav &&
-          !assignment.env.peerReviewModeEnabled &&
           renderAttemptsAndAvailability(assignment)}
         <AssignmentToggleDetails description={assignment.description} />
         <Suspense
@@ -214,9 +202,6 @@ function renderContentBaseOnAvailability(
     const onMarkAsDoneError = () =>
       alertContext.setOnFailure(I18n.t('Error updating status of module item'))
 
-    // I don't know why, but using the global queryClient with Rubrics seems to
-    // break the page in the Selenium specs. But we need to use global one for
-    // AssetProcessor to avoid duplicate fetching with other components.
     const rubricsQueryClient = new QueryClient()
 
     return (
@@ -225,7 +210,6 @@ function renderContentBaseOnAvailability(
           <div style={{flexGrow: 1, maxWidth: '100%'}} data-testid="student-content-flex-container">
             {/* EVAL-3711 Remove ICE Feature Flag */}
             {!window.ENV.FEATURES?.instui_nav &&
-              !assignment.env.peerReviewModeEnabled &&
               renderAttemptsAndAvailability(assignment)}
             {assignment.submissionTypes.includes('student_annotation') && (
               <VisualOnFocusMessage
@@ -234,22 +218,6 @@ function renderContentBaseOnAvailability(
                 )}
               />
             )}
-            {
-              // For submissions with multiple files, this is shown in FilePreview
-              (submission?.attachments?.length ?? 0) <= 1 && (
-                <DocumentProcessorsSection
-                  submission={{
-                    submissionId: submission._id,
-                    submissionType: submission.submissionType,
-                    attempt: submission.attempt,
-                    attachmentId: submission.attachments?.[0]?._id,
-                    attachmentIds: submission.attachments?.[0]?._id
-                      ? [submission.attachments[0]._id]
-                      : undefined,
-                  }}
-                />
-              )
-            }
             <AssignmentToggleDetails description={assignment.description} />
             {assignment.rubric && (
               <Suspense fallback={<LoadingIndicator />}>
@@ -275,14 +243,10 @@ function renderContentBaseOnAvailability(
             </View>
           )}
         </Flex>
-        <LtiToolIframe assignment={assignment} submission={submission} />
-        <div id="assignment_external_tools" />
         {assignment.expectsSubmission ? (
           <ContentTabs
             assignment={assignment}
             submission={submission}
-            reviewerSubmission={reviewerSubmission}
-            onSuccessfulPeerReview={onSuccessfulPeerReview}
           />
         ) : (
           <SubmissionlessFooter
@@ -301,64 +265,12 @@ function renderContentBaseOnAvailability(
 
 function StudentContent(props) {
   const alertContext = useContext(AlertManagerContext)
-  const [, setAssignedAssessments] = useState([])
 
   const urlParams = new URLSearchParams(window.location.search)
   const openFeedbackParam = urlParams.get('open_feedback') === 'true'
 
-  const initialCommentTrayState =
-    openFeedbackParam ||
-    !!props.submission?.unreadCommentCount ||
-    (!!props.assignment.env.peerReviewModeEnabled &&
-      props.assignment.env.peerReviewAvailable &&
-      !props.assignment.rubric)
+  const initialCommentTrayState = openFeedbackParam || !!props.submission?.unreadCommentCount
   const [commentTrayStatus, setCommentTrayStatus] = useState(initialCommentTrayState)
-
-  const {description, name} = props.assignment
-  useEffect(() => {
-    const setUpImmersiveReader = async () => {
-      const mountPoints = [
-        document.getElementById('immersive_reader_mount_point'),
-        document.getElementById('immersive_reader_mobile_mount_point'),
-      ].filter(element => element != null)
-
-      if (mountPoints.length === 0) {
-        return
-      }
-
-      import('@canvas/immersive-reader/ImmersiveReader')
-        .then(ImmersiveReader => {
-          mountPoints.forEach(mountPoint => {
-            ImmersiveReader.initializeReaderButton(mountPoint, {
-              content: () =>
-                description || I18n.t('No additional details were added for this assignment.'),
-              title: name,
-            })
-          })
-        })
-        .catch(e => {
-          console.log('Error loading immersive readers.', e)
-        })
-    }
-
-    setUpImmersiveReader()
-  }, [description, name])
-
-  useEffect(() => {
-    const element = document.getElementById('assignment_external_tools')
-    if (element) {
-      AssignmentExternalTools.attach(
-        element,
-        'assignment_view',
-        parseInt(ENV.COURSE_ID, 10),
-        parseInt(ENV.ASSIGNMENT_ID, 10),
-      )
-    }
-  }, [])
-
-  const onSuccessfulPeerReview = assignedAssessments => {
-    setAssignedAssessments(assignedAssessments)
-  }
 
   const openCommentTray = () => {
     setCommentTrayStatus(true)
@@ -375,20 +287,17 @@ function StudentContent(props) {
         assignment={props.assignment}
         scrollThreshold={150}
         submission={props.submission}
-        reviewerSubmission={props.reviewerSubmission}
       />
       <AttemptInformation
         assignment={props.assignment}
         submission={props.submission}
-        reviewerSubmission={props.reviewerSubmission}
         onChangeSubmission={props.onChangeSubmission}
         allSubmissions={props.allSubmissions}
         openCommentTray={openCommentTray}
         closeCommentTray={closeCommentTray}
         commentTrayStatus={commentTrayStatus}
-        onSuccessfulPeerReview={onSuccessfulPeerReview}
       />
-      {renderContentBaseOnAvailability(props, alertContext, onSuccessfulPeerReview)}
+      {renderContentBaseOnAvailability(props, alertContext)}
     </div>
   )
 }
@@ -396,15 +305,10 @@ function StudentContent(props) {
 StudentContent.propTypes = {
   assignment: Assignment.shape,
   submission: Submission.shape,
-  reviewerSubmission: Submission.shape,
   onChangeSubmission: func,
   allSubmissions: arrayOf(Submission.shape),
   rubricExpanded: bool,
   toggleRubricExpanded: func,
-}
-
-StudentContent.defaultProps = {
-  reviewerSubmission: null,
 }
 
 export default StudentContent

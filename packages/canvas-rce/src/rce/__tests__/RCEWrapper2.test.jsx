@@ -90,7 +90,6 @@ function defaultProps() {
     highContrastCSS: [],
     languages: [{id: 'en', label: 'English'}],
     autosave: {enabled: false},
-    ltiTools: [],
     editorOptions: {},
     liveRegion: () => document.getElementById('flash_screenreader_holder'),
     features: {},

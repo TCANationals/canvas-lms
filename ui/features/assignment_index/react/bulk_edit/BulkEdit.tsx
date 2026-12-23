@@ -22,8 +22,8 @@ import {func, string} from 'prop-types'
 import moment from 'moment-timezone'
 import produce from 'immer'
 import {DateTime} from '@instructure/ui-i18n'
-import {InlineAlert as CanvasInlineAlert} from '@instructure/platform-alerts'
-import {LoadingIndicator} from '@instructure/platform-loading-indicator'
+import {InlineAlert as CanvasInlineAlert} from '@canvas/alerts'
+import {LoadingIndicator} from '@canvas/loading-indicator'
 import useFetchApi from '@canvas/use-fetch-api-hook'
 import BulkEditDateSelect from './BulkEditDateSelect'
 import BulkEditHeader from './BulkEditHeader'
@@ -101,7 +101,6 @@ export default function BulkEdit({courseId, onCancel, onSave, defaultDueTime}) {
       per_page: 50,
       include: ['all_dates', 'can_edit'],
       order_by: 'due_at',
-      exclude_checkpoints: true,
     },
   })
 
@@ -196,35 +195,33 @@ export default function BulkEdit({courseId, onCancel, onSave, defaultDueTime}) {
   }, [setJobSuccess, setProgressUrl])
 
   // @ts-expect-error
-  const findOverride = useCallback((someAssignments, assignmentId, overrideId) => {
-    const isBaseOverride = !overrideId
+  const findDates = useCallback((someAssignments, assignmentId) => {
     // @ts-expect-error
     const assignment = someAssignments.find(a => a.id === assignmentId)
     // @ts-expect-error
-    const override = assignment.all_dates.find(o => (isBaseOverride ? o.base : o.id === overrideId))
-    return override
+    return assignment.all_dates.find(dates => dates.base)
   }, [])
 
   const updateAssignmentDate = useCallback(
     // @ts-expect-error
-    ({dateKey, newDate, assignmentId, overrideId}) => {
+    ({dateKey, newDate, assignmentId}) => {
       clearPreviousSave()
       setAssignments(currentAssignments =>
         produce(currentAssignments, draftAssignments => {
-          const override = findOverride(draftAssignments, assignmentId, overrideId)
+          const override = findDates(draftAssignments, assignmentId)
           setDateOnOverride(override, dateKey, newDate)
         }),
       )
     },
-    [clearPreviousSave, findOverride, setDateOnOverride],
+    [clearPreviousSave, findDates, setDateOnOverride],
   )
 
   const clearOverrideEdits = useCallback(
     // @ts-expect-error
-    ({assignmentId, overrideId}) => {
+    ({assignmentId}) => {
       setAssignments(currentAssignments =>
         produce(currentAssignments, draftAssignments => {
-          const override = findOverride(draftAssignments, assignmentId, overrideId)
+          const override = findDates(draftAssignments, assignmentId)
           ;['due_at', 'unlock_at', 'lock_at'].forEach(dateField => {
             const originalField = originalDateField(dateField)
             if (override.hasOwnProperty(originalField)) {
@@ -237,7 +234,7 @@ export default function BulkEdit({courseId, onCancel, onSave, defaultDueTime}) {
         }),
       )
     },
-    [findOverride],
+    [findDates],
   )
 
   // @ts-expect-error

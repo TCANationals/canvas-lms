@@ -34,13 +34,13 @@ describe('AuthenticationProviders', () => {
       $container = document.createElement('div')
       document.body.appendChild($container)
       $container.innerHTML = `
-        <form class="auth-form-container--new" id='google_form''>
-          <span>Google Auth</span>
-          <input id="google-auth-input" />
+        <form class="auth-form-container--new" id='saml_form''>
+          <span>SAML Auth</span>
+          <input id="saml-auth-input" />
         </form>
-        <form class="auth-form-container--new" id='facebook_form''>
-          <span>Facebook Auth</span>
-          <input id="facebook-auth-input" />
+        <form class="auth-form-container--new" id='canvas_form''>
+          <span>Canvas Auth</span>
+          <input id="canvas-auth-input" />
         </form>
       `
     })
@@ -59,7 +59,7 @@ describe('AuthenticationProviders', () => {
 
     test('hides the "no authentication providers" message when present', () => {
       $container.innerHTML = '<div id="no_auth">No Authentication Providers</div>'
-      AuthenticationProviders.changedAuthType('ldap')
+      AuthenticationProviders.changedAuthType('invalid')
       const $div = $container.querySelector<HTMLDivElement>('#no_auth')
       equal($div!.style.display, 'none')
     })
@@ -73,22 +73,22 @@ describe('AuthenticationProviders', () => {
     })
 
     test('shows the form for the matching auth type', () => {
-      AuthenticationProviders.changedAuthType('facebook')
-      const $form = $container.querySelector<HTMLFormElement>('#facebook_form')
+      AuthenticationProviders.changedAuthType('canvas')
+      const $form = $container.querySelector<HTMLFormElement>('#canvas_form')
       strictEqual($form!.style.display, '')
     })
 
     test('does not show unrelated forms', () => {
-      AuthenticationProviders.changedAuthType('facebook')
-      const $form = $container.querySelector<HTMLFormElement>('#google_form')
+      AuthenticationProviders.changedAuthType('canvas')
+      const $form = $container.querySelector<HTMLFormElement>('#saml_form')
       equal($form!.style.display, 'none')
     })
 
     // jQuery UI's :focusable selector doesn't work in jsdom
     test.skip('sets focus on the first focusable element of the visible form', () => {
-      AuthenticationProviders.changedAuthType('google')
+      AuthenticationProviders.changedAuthType('saml')
       vi.advanceTimersByTime(100)
-      const $input = $container.querySelector<HTMLInputElement>('#google-auth-input')
+      const $input = $container.querySelector<HTMLInputElement>('#saml-auth-input')
       strictEqual(document.activeElement, $input)
     })
   })

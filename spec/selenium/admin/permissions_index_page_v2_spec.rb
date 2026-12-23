@@ -56,8 +56,8 @@ describe "permissions index" do
 
     it "updates the permission to the correct selection" do
       PermissionsIndex.open_edit_role_tray(@custom_student_role)
-      PermissionsIndex.disable_tray_permission("read_announcements", @custom_student_role.id)
-      expect { PermissionsIndex.role_tray_permission_state("read_announcements", @custom_student_role.id) }.to become("Disabled")
+      PermissionsIndex.disable_tray_permission("read_roster", @custom_student_role.id)
+      expect { PermissionsIndex.role_tray_permission_state("read_roster", @custom_student_role.id) }.to become("Disabled")
     end
   end
 
@@ -100,7 +100,7 @@ describe "permissions index" do
 
       it "permissions disables on grid" do
         PermissionsIndex.visit(@account)
-        permission_name = "read_announcements"
+        permission_name = "read_roster"
         PermissionsIndex.change_permission(permission_name, student_role.id, "disable")
         r = RoleOverride.last
         expect(r.role_id).to eq(student_role.id)
@@ -120,7 +120,7 @@ describe "permissions index" do
       end
 
       it "permissions unlocks on grid" do
-        permission_name = "read_announcements"
+        permission_name = "read_roster"
         id = create_role_override(permission_name, student_role, @account, enabled: false, locked: true)
         PermissionsIndex.visit(@account)
         PermissionsIndex.change_permission(permission_name, student_role.id, "lock")
@@ -132,7 +132,7 @@ describe "permissions index" do
       end
 
       it "permissions default on grid works" do
-        permission_name = "read_announcements"
+        permission_name = "read_roster"
         create_role_override(permission_name, student_role, @account, enabled: false, locked: false)
         PermissionsIndex.visit(@account)
         PermissionsIndex.change_permission(permission_name, student_role.id, "use_default")
@@ -155,7 +155,7 @@ describe "permissions index" do
       end
 
       it "locked permission cannot be edited" do
-        permission_name = "read_announcements"
+        permission_name = "read_roster"
         create_role_override(permission_name, student_role, @account, enabled: false, locked: true)
         PermissionsIndex.visit(@subaccount)
         expect(PermissionsIndex.permission_cell(permission_name, student_role.id).find("button")).to be_disabled
@@ -195,7 +195,6 @@ describe "permissions index" do
     it "search by permission name works correctly" do
       PermissionsIndex.enter_search("Manage Pages")
       expect(PermissionsIndex.permission_link("manage_wiki")).to be_displayed
-      expect(f("#content")).not_to contain_css("#permission_manage_interaction_alerts")
     end
 
     it "search by permission filters according to course / account context type" do

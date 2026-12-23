@@ -21,20 +21,6 @@ import '@canvas/jquery/jquery.ajaxJSON'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import Assignment from '../Assignment'
 
-// Mock the horizon utils module
-vi.mock('@canvas/horizon/utils', () => ({
-  getUrlWithHorizonParams: vi.fn((url, params) => {
-    if (params) {
-      const urlObj = new URL(url, 'http://example.com')
-      Object.entries(params).forEach(([key, value]) => {
-        urlObj.searchParams.set(key, value)
-      })
-      return urlObj.toString()
-    }
-    return url
-  }),
-}))
-
 describe('Assignment', () => {
   describe('#toView', () => {
     beforeEach(() => {
@@ -64,13 +50,6 @@ describe('Assignment', () => {
         const assignment = new Assignment({name: 'foo'})
         assignment.description(description)
         expect(assignment.toView().description).toBe(description)
-      })
-
-      it('includes dueDateRequired setting', () => {
-        const dueDateRequired = false
-        const assignment = new Assignment({name: 'foo'})
-        assignment.dueDateRequired(dueDateRequired)
-        expect(assignment.toView().dueDateRequired).toBe(dueDateRequired)
       })
 
       it('returns points possible', () => {
@@ -143,22 +122,6 @@ describe('Assignment', () => {
       })
     })
 
-    describe('peer review settings', () => {
-      it('includes peerReviews setting', () => {
-        const peerReviews = false
-        const assignment = new Assignment({name: 'foo'})
-        assignment.peerReviews(peerReviews)
-        expect(assignment.toView().peerReviews).toBe(peerReviews)
-      })
-
-      it('includes automaticPeerReviews setting', () => {
-        const autoPeerReviews = false
-        const assignment = new Assignment({name: 'foo'})
-        assignment.automaticPeerReviews(autoPeerReviews)
-        expect(assignment.toView().automaticPeerReviews).toBe(autoPeerReviews)
-      })
-    })
-
     describe('submission type flags', () => {
       it('indicates whether assignment accepts uploads', () => {
         const assignment = new Assignment({name: 'foo'})
@@ -207,57 +170,18 @@ describe('Assignment', () => {
         expect(assignment.toView().htmlUrl).toBe('http://example.com/assignments/1')
       })
 
-      // Skipped: htmlUrl returns undefined - ARC-9210
-      it('uses edit url for htmlUrl when managing a quiz_lti assignment', () => {
-        const assignment = new Assignment({
-          html_url: 'http://example.com/assignments/1',
-          is_quiz_lti_assignment: true,
-        })
-        ENV.PERMISSIONS = {manage: true}
-        expect(assignment.toView().htmlUrl).toBe(
-          'http://example.com/assignments/1/edit?quiz_lti=true',
-        )
-        ENV.PERMISSIONS = {}
-        ENV.FLAGS = {}
-      })
-
-      // Skipped: htmlUrl returns undefined - ARC-9210
-      it('uses htmlUrl when not managing a quiz_lti assignment', () => {
-        const assignment = new Assignment({
-          html_url: 'http://example.com/assignments/1',
-          is_quiz_lti_assignment: true,
-        })
-        ENV.PERMISSIONS = {manage: false}
-        expect(assignment.toView().htmlUrl).toBe('http://example.com/assignments/1')
-        ENV.PERMISSIONS = {}
-        ENV.FLAGS = {}
-      })
-
       // Skipped: htmlEditUrl returns undefined - ARC-9210
       it('includes htmlEditUrl', () => {
         const assignment = new Assignment({html_url: 'http://example.com/assignments/1'})
         expect(assignment.toView().htmlEditUrl).toBe('http://example.com/assignments/1/edit')
       })
 
-      // Skipped: htmlBuildUrl returns undefined - ARC-9210
-      it('includes htmlBuildUrl', () => {
-        const assignment = new Assignment({html_url: 'http://example.com/assignments/1'})
-        expect(assignment.toView().htmlBuildUrl).toBe('http://example.com/assignments/1')
-      })
     })
 
     describe('special assignment types', () => {
-      it('includes fields for isPage', () => {
-        const assignment = new Assignment({submission_types: ['wiki_page']})
-        const json = assignment.toView()
-        expect(json.hasDueDate).toBe(false)
-        expect(json.hasPointsPossible).toBe(false)
-      })
-
       it('includes fields for isQuiz', () => {
         const assignment = new Assignment({submission_types: ['online_quiz']})
         const json = assignment.toView()
-        expect(json.hasDueDate).toBe(true)
         expect(json.hasPointsPossible).toBe(false)
       })
     })
@@ -269,20 +193,8 @@ describe('Assignment', () => {
         expect(assignment.toView().omitFromFinalGrade).toBe(true)
       })
 
-      it('returns true when anonymousInstructorAnnotations is true', () => {
-        const assignment = new Assignment({name: 'foo'})
-        assignment.anonymousInstructorAnnotations(true)
-        expect(assignment.toView().anonymousInstructorAnnotations).toBe(true)
-      })
-
-      it('returns false when anonymousInstructorAnnotations is false', () => {
-        const assignment = new Assignment({name: 'foo'})
-        assignment.anonymousInstructorAnnotations(false)
-        expect(assignment.toView().anonymousInstructorAnnotations).toBe(false)
-      })
     })
   })
-
   describe('#singleSection', () => {
     beforeEach(() => {
       fakeENV.setup()

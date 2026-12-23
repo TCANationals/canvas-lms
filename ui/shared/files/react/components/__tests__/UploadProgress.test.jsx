@@ -20,9 +20,9 @@ import React from 'react'
 import {render} from '@testing-library/react'
 import UploadProgress from '../UploadProgress'
 import FileUploader from '../../modules/FileUploader'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 function makeUploader(name) {
   const uploader = new FileUploader({file: new File(['foo'], name, {type: 'text/plain'})})

@@ -141,17 +141,4 @@ module RubricsCommon
     expect(ffj(".rubric .criterion:visible .rating .points").count).to eq 3
     expect(ffj(".rubric .criterion:visible .rating .points")[1].text).to eq "3"
   end
-
-  def import_outcome
-    f("#rubric-action-buttons .edit_rubric_link").click
-    wait_for_ajaximations
-    f(".rubric.editing tr.criterion .delete_criterion_link").click
-    wait_for_ajaximations
-    f(".rubric.editing .find_outcome_link").click
-    wait_for_ajaximations
-    f(".outcome-link").click
-    wait_for_ajaximations
-    f(".ui-dialog .btn-primary").click
-    wait_for_ajaximations
-  end
 end

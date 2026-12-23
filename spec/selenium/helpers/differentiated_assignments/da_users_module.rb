@@ -28,8 +28,6 @@ module DifferentiatedAssignments
                   :fourth_student,
                   :teacher,
                   :ta,
-                  :first_observer,
-                  :third_observer,
                   :student_group_x,
                   :student_group_y,
                   :student_group_z
@@ -41,8 +39,6 @@ module DifferentiatedAssignments
         @fourth_student  = create_user("Student4")
         @teacher         = create_user("Teacher1")
         @ta              = create_user("TeacherAssistant1")
-        @first_observer  = create_user("Observer1")
-        @third_observer  = create_user("Observer3")
         @student_group_x = create_student_group("Student Group X")
         @student_group_y = create_student_group("Student Group Y")
         @student_group_z = create_student_group("Student Group Z")
@@ -100,7 +96,6 @@ module DifferentiatedAssignments
         enroll_teacher
         enroll_ta
         enroll_students
-        enroll_observers
       end
 
       def enroll_teacher
@@ -169,28 +164,6 @@ module DifferentiatedAssignments
         user_group.add_user user
         user_group.leader = user if opts.fetch(:is_leader, false)
         user_group.save!
-      end
-
-      def enroll_observers
-        enroll_first_observer
-        enroll_third_observer
-      end
-
-      def enroll_first_observer
-        enroll_observer(first_observer, first_student)
-      end
-
-      def enroll_third_observer
-        enroll_observer(third_observer, third_student)
-      end
-
-      def enroll_observer(an_observer, student_to_observe)
-        DifferentiatedAssignments.the_course.enroll_user(
-          an_observer,
-          "ObserverEnrollment",
-          enrollment_state: "active",
-          associated_user_id: student_to_observe.id
-        )
       end
     end
   end

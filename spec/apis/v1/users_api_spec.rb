@@ -98,7 +98,7 @@ describe Api::V1::User do
 
     it "supports optionally including group_ids" do
       @group = @course.groups.create!(name: "My Group")
-      @group.add_user(@student, "accepted", true)
+      @group.add_user(@student)
       expect(@test_api.user_json(@student, @admin, {}, [], @course)).not_to have_key("group_ids")
       expect(@test_api.user_json(@student, @admin, {}, ["group_ids"], @course)["group_ids"]).to eq([@group.id])
     end
@@ -111,7 +111,6 @@ describe Api::V1::User do
       expect(@test_api.user_json(@user, @admin, {}, [], Account.default)).to eq({
                                                                                   "name" => "User",
                                                                                   "sortable_name" => "User",
-                                                                                  "sis_import_id" => nil,
                                                                                   "id" => @user.id,
                                                                                   "created_at" => @user.created_at,
                                                                                   "short_name" => "User",
@@ -214,14 +213,10 @@ describe Api::V1::User do
       @user = User.create!(name: "User")
       @account2 = Account.create!
       @user.pseudonyms.create!(unique_id: "abc", account: Account.default)
-      p = @user.pseudonyms.create!(unique_id: "xyz", account: Account.default, sis_user_id: "xyz")
-      sis_batch = p.account.sis_batches.create
-      SisBatch.where(id: sis_batch).update_all(workflow_state: "imported")
-      Pseudonym.where(id: p.id).update_all(sis_batch_id: sis_batch.id)
+      @user.pseudonyms.create!(unique_id: "xyz", account: Account.default, sis_user_id: "xyz")
       expect(@test_api.user_json(@user, @admin, {}, [], Account.default)).to eq({
                                                                                   "name" => "User",
                                                                                   "sortable_name" => "User",
-                                                                                  "sis_import_id" => sis_batch.id,
                                                                                   "id" => @user.id,
                                                                                   "created_at" => @user.created_at,
                                                                                   "short_name" => "User",
@@ -252,7 +247,6 @@ describe Api::V1::User do
                                                                                   "sis_user_id" => "a",
                                                                                   "integration_id" => nil,
                                                                                   "root_account" => "school1",
-                                                                                  "sis_import_id" => nil,
                                                                                 })
     end
 
@@ -269,7 +263,6 @@ describe Api::V1::User do
                                                                                   "created_at" => @user.created_at,
                                                                                   "short_name" => "User",
                                                                                   "integration_id" => nil,
-                                                                                  "sis_import_id" => nil,
                                                                                   "sis_user_id" => nil,
                                                                                   "login_id" => "xyz",
                                                                                 })
@@ -375,7 +368,6 @@ describe Api::V1::User do
                            "short_name" => "Sheldon Cooper",
                            "sis_user_id" => "sis-user-id",
                            "integration_id" => nil,
-                           "sis_import_id" => @student.pseudonym.sis_batch_id,
                            "login_id" => "pvuser@example.com"
                          })
     end
@@ -394,13 +386,6 @@ describe Api::V1::User do
       expect(@test_api.user_json(@student, @admin, {}, [], @course)).not_to have_key("uuid")
       expect(@test_api.user_json(@student, @admin, {}, ["uuid"], @course)).to have_key("uuid")
     end
-
-    it "outputs uuid and past_uuid in json with includes params present" do
-      expect(@test_api.user_json(@student, @admin, {}, ["uuid"], @course)).not_to have_key("past_uuid")
-      UserPastLtiId.create!(user: @student, context: @course, user_lti_id: "old_lti_id", user_lti_context_id: "old_lti_id", user_uuid: "old_uuid")
-      expect(@test_api.user_json(@student, @admin, {}, ["uuid"], @course)).to have_key("past_uuid")
-    end
-
     it "includes the user's account UUID when requested" do
       expect(@test_api.user_json(@student, @admin, {}, [], @course)).not_to have_key("account_uuid")
       expect(@test_api.user_json(@student, @admin, {}, ["uuid"], @course)).to have_key("account_uuid")
@@ -660,56 +645,6 @@ describe Api::V1::User do
         end
       end
     end
-
-    describe "Temporary Enrollments" do
-      let_once(:source_user) { user_factory(active_all: true) }
-      let_once(:temporary_enrollment_recipient) { user_factory(active_all: true) }
-      let_once(:temp_course) { course_with_teacher(active_all: true, user: source_user).course }
-      let_once(:temp_enrollment) do
-        temp_course.enroll_user(
-          temporary_enrollment_recipient,
-          "TeacherEnrollment",
-          { role: teacher_role, temporary_enrollment_source_user_id: source_user.id }
-        )
-      end
-      let_once(:subject) { account_admin_user(account: temp_course.account) }
-
-      before do
-        temp_enrollment.update!(temporary_enrollment_source_user_id: source_user.id)
-      end
-
-      context "when feature flag is enabled" do
-        before(:once) do
-          temp_course.root_account.enable_feature!(:temporary_enrollments)
-        end
-
-        it "includes temporary_enrollment_source_user_id attribute" do
-          enrollment_json = @test_api.enrollment_json(temp_enrollment.reload, subject, nil)
-          expect(enrollment_json).to include("temporary_enrollment_source_user_id")
-        end
-
-        it "includes temporary_enrollment_display_state attribute" do
-          enrollment_json = @test_api.enrollment_json(temp_enrollment.reload, subject, nil)
-          expect(enrollment_json).to have_key(:temporary_enrollment_display_state)
-        end
-      end
-
-      context "when feature flag is disabled" do
-        before(:once) do
-          temp_course.root_account.disable_feature!(:temporary_enrollments)
-        end
-
-        it "excludes temporary_enrollment_source_user_id attribute" do
-          enrollment_json = @test_api.enrollment_json(temp_enrollment.reload, subject, nil)
-          expect(enrollment_json).not_to include("temporary_enrollment_source_user_id")
-        end
-
-        it "excludes temporary_enrollment_display_state attribute" do
-          enrollment_json = @test_api.enrollment_json(temp_enrollment.reload, subject, nil)
-          expect(enrollment_json).not_to have_key(:temporary_enrollment_display_state)
-        end
-      end
-    end
   end
 
   context "user_json_is_admin?" do
@@ -878,7 +813,6 @@ describe "Users API", type: :request do
         expect(json).to eq({
                              "name" => @other_user.name,
                              "sortable_name" => @other_user.sortable_name,
-                             "sis_import_id" => nil,
                              "id" => @other_user.id,
                              "created_at" => @other_user.created_at.as_json,
                              "first_name" => @other_user.first_name,
@@ -1128,7 +1062,6 @@ describe "Users API", type: :request do
         expect(json).to eq [{
           "name" => user.name,
           "sortable_name" => user.sortable_name,
-          "sis_import_id" => nil,
           "id" => user.id,
           "created_at" => user.created_at.as_json,
           "short_name" => user.short_name,
@@ -1442,95 +1375,6 @@ describe "Users API", type: :request do
           expect(json.fetch("last_login")).to eq @p.current_login_at.iso8601
         end
       end
-
-      describe "Temporary Enrollments" do
-        let_once(:temporary_enrollment_provider) { user_factory(name: "provider", active_all: true) }
-        let_once(:temporary_enrollment_recipient) { user_factory(name: "recipient", active_all: true) }
-        let_once(:temp_course) { course_with_teacher(active_all: true, user: temporary_enrollment_provider).course }
-        let_once(:temp_enrollment) do
-          temp_course.enroll_user(
-            temporary_enrollment_recipient,
-            "TeacherEnrollment",
-            { role: teacher_role, temporary_enrollment_source_user_id: temporary_enrollment_provider.id }
-          )
-        end
-        let_once(:subject) { account_admin_user(account: temp_course.account) }
-
-        before do
-          temp_enrollment.update!(temporary_enrollment_source_user_id: temporary_enrollment_provider.id)
-        end
-
-        context "when feature flag is enabled" do
-          before(:once) do
-            temp_course.root_account.enable_feature!(:temporary_enrollments)
-          end
-
-          it "returns a list of users filtered by recipients" do
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_recipients: true }
-            )
-            expect(json.count).to eq 1
-            expect(json.pluck("name")).to eq [temporary_enrollment_recipient.name]
-          end
-
-          it "returns a list of users filtered by providers" do
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_providers: true }
-            )
-            expect(json.count).to eq 1
-            expect(json.pluck("name")).to eq [temporary_enrollment_provider.name]
-          end
-
-          it "returns a list of users filtered by providers and recipients" do
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_recipients: true, temporary_enrollment_providers: true }
-            )
-            expect(json.count).to eq 2
-            expect(json.pluck("name").sort).to eq [temporary_enrollment_provider.name, temporary_enrollment_recipient.name].sort
-          end
-
-          it "returns only active or pending by date enrollments" do
-            temp_enrollment.enrollment_state.update!(state: "completed")
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_recipients: true }
-            )
-            expect(json.count).to eq 0
-          end
-        end
-
-        context "when feature flag is disabled" do
-          before(:once) do
-            temp_course.root_account.disable_feature!(:temporary_enrollments)
-          end
-
-          it "does not filter by providers or recipients" do
-            json = api_call_as_user(
-              subject,
-              :get,
-              "/api/v1/accounts/#{@account.id}/users",
-              { controller: "users", action: "api_index", format: "json", account_id: @account.id.to_param },
-              { temporary_enrollment_recipients: true, temporary_enrollment_providers: true }
-            )
-            expect(json.size).to eq 7
-          end
-        end
-      end
     end
 
     it "returns a next header on the last page for token-authenticated requests" do
@@ -1638,7 +1482,7 @@ describe "Users API", type: :request do
     context "preloading" do
       before(:once) do
         @account = Account.default
-        @ap1 = @account.authentication_providers.create!(auth_type: "ldap")
+        @ap1 = @account.authentication_providers.create!(auth_type: "saml")
         @ap2 = @account.authentication_providers.create!(auth_type: "saml")
         @user1 = user_with_pseudonym(active_all: true, account: @account, name: "User One")
         @user1.pseudonym.update!(authentication_provider: @ap1)
@@ -1774,7 +1618,6 @@ describe "Users API", type: :request do
                                "name" => "",
                                "sortable_name" => "",
                                "short_name" => "",
-                               "sis_import_id" => nil,
                                "sis_user_id" => nil,
                                "login_id" => "bademail@",
                                "locale" => nil,
@@ -1835,7 +1678,6 @@ describe "Users API", type: :request do
           "id" => user.id,
           "created_at" => user.created_at.as_json,
           "sis_user_id" => "12345",
-          "sis_import_id" => user.pseudonym.sis_batch_id,
           "login_id" => "test@example.com",
           "integration_id" => nil,
           "locale" => "en",
@@ -1846,7 +1688,7 @@ describe "Users API", type: :request do
         expect(JSON.parse(response.body)).to eq(expected_response)
       end
 
-      it "accepts a valid destination param" do
+      it "never issues a login token in the provisioning response" do
         json = api_call(:post,
                         "/api/v1/accounts/#{@site_admin.account.id}/users",
                         { controller: "users", action: "create", format: "json", account_id: @site_admin.account.id.to_s },
@@ -1860,7 +1702,7 @@ describe "Users API", type: :request do
                           },
                           destination: "http://www.example.com/courses/1"
                         })
-        expect(json["destination"]).to start_with("http://www.example.com/courses/1?session_token=")
+        expect(json).not_to have_key("destination")
       end
 
       it "ignores a destination with a mismatched host" do
@@ -1980,8 +1822,6 @@ describe "Users API", type: :request do
           # We need to return the pseudonym here, or one is created from the api_call method,
           # or we'd need to setup more stuff in a plugin that would make this return happen without the allow method
           allow(SisPseudonym).to receive(:for).with(@user, Account.default, type: :implicit, require_sis: false).and_return(@pseudonym)
-          # this is not relevant to this spec, and confused the above stub
-          allow(Canvas::LiveEvents).to receive(:user_updated)
           api_call(:put,
                    "/api/v1/users/#{@user.id}",
                    { controller: "users", action: "update", format: "json", id: @user.id.to_s },
@@ -1991,7 +1831,7 @@ describe "Users API", type: :request do
       end
 
       it "respects authentication_provider_id" do
-        ap = Account.site_admin.authentication_providers.create!(auth_type: "facebook")
+        ap = Account.site_admin.authentication_providers.create!(auth_type: "saml")
         api_call(:post,
                  "/api/v1/accounts/#{Account.site_admin.id}/users",
                  { controller: "users", action: "create", format: "json", account_id: Account.site_admin.id.to_s },
@@ -2008,7 +1848,7 @@ describe "Users API", type: :request do
                      password: "password123",
                      sis_user_id: "12345",
                      send_confirmation: 0,
-                     authentication_provider_id: "facebook"
+                     authentication_provider_id: "saml"
                    },
                    communication_channel: {
                      type: "sms",
@@ -2034,7 +1874,7 @@ describe "Users API", type: :request do
         user_factory(active_all: true)
       end
 
-      it "does not let you create a user if self_registration is off" do
+      it "requires account login management rights" do
         raw_api_call(:post,
                      "/api/v1/accounts/#{@admin.account.id}/users",
                      { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
@@ -2045,49 +1885,10 @@ describe "Users API", type: :request do
         assert_forbidden
       end
 
-      it "requires an email pseudonym" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        @admin.account.save!
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/users",
-                     { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User", terms_of_use: "1" },
-                       pseudonym: { unique_id: "invalid" }
-                     })
-        assert_status(400)
-      end
-
-      it "requires acceptance of the terms" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        @admin.account.create_terms_of_service!(terms_type: "default", passive: false)
-        @admin.account.save!
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/users",
-                     { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User" },
-                       pseudonym: { unique_id: "test@example.com" }
-                     })
-        assert_status(400)
-      end
-
-      it "lets you create a user if you pass all the validations" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        @admin.account.save!
-        json = api_call(:post,
-                        "/api/v1/accounts/#{@admin.account.id}/users",
-                        { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
-                        {
-                          user: { name: "Test User", terms_of_use: "1" },
-                          pseudonym: { unique_id: "test@example.com" }
-                        })
-        expect(json["name"]).to eq "Test User"
-      end
     end
 
-    it "sends a confirmation if send_confirmation is set to 1" do
-      expect_any_instance_of(Pseudonym).to receive(:send_registration_done_notification!)
+    it "never sends registration mail from administrative provisioning" do
+      expect_any_instance_of(Pseudonym).not_to receive(:send_registration_done_notification!)
       api_call(:post,
                "/api/v1/accounts/#{@admin.account.id}/users",
                { controller: "users", action: "create", format: "json", account_id: @admin.account.id.to_s },
@@ -2145,105 +1946,6 @@ describe "Users API", type: :request do
       expect(email.path_type).to eq "email"
     end
 
-    context "as an anonymous user" do
-      before do
-        user_factory(active_all: true)
-        @user = nil
-      end
-
-      it "does not let you create a user if self_registration is off" do
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                     { controller: "users", action: "create_self_registered_user", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User" },
-                       pseudonym: { unique_id: "test@example.com" }
-                     })
-        assert_forbidden
-      end
-
-      it "requires an email pseudonym" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                     { controller: "users", action: "create_self_registered_user", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User", terms_of_use: "1" },
-                       pseudonym: { unique_id: "invalid" }
-                     })
-        assert_status(400)
-      end
-
-      it "requires acceptance of the terms" do
-        @admin.account.create_terms_of_service!(terms_type: "default", passive: false)
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                     { controller: "users", action: "create_self_registered_user", format: "json", account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User" },
-                       pseudonym: { unique_id: "test@example.com" }
-                     })
-        assert_status(400)
-      end
-
-      it "lets you create a user if you pass all the validations" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        json = api_call(:post,
-                        "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                        { controller: "users", action: "create_self_registered_user", format: "json", account_id: @admin.account.id.to_s },
-                        {
-                          user: { name: "Test User", terms_of_use: "1" },
-                          pseudonym: { unique_id: "test@example.com" }
-                        })
-        expect(json["name"]).to eq "Test User"
-      end
-
-      it "returns a 400 error if the request doesn't include a unique id" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        raw_api_call(:post,
-                     "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                     { controller: "users",
-                       action: "create_self_registered_user",
-                       format: "json",
-                       account_id: @admin.account.id.to_s },
-                     {
-                       user: { name: "Test User", terms_of_use: "1" },
-                       pseudonym: { password: "password123" }
-                     })
-        assert_status(400)
-        errors = JSON.parse(response.body)["errors"]
-        expect(errors["pseudonym"]).to be_present
-        expect(errors["pseudonym"]["unique_id"]).to be_present
-      end
-
-      it "sets user's email address via communication_channel[address]" do
-        @admin.account.canvas_authentication_provider.update_attribute(:self_registration, true)
-        api_call(:post,
-                 "/api/v1/accounts/#{@admin.account.id}/self_registration",
-                 { controller: "users",
-                   action: "create_self_registered_user",
-                   format: "json",
-                   account_id: @admin.account.id.to_s },
-                 {
-                   user: { name: "Test User", terms_of_use: "1" },
-                   pseudonym: {
-                     unique_id: "test@test.com",
-                     password: "password123"
-                   },
-                   communication_channel: {
-                     address: "test@example.com"
-                   }
-                 })
-        expect(response).to be_successful
-        users = User.where(name: "Test User").to_a
-        expect(users.size).to eq 1
-        expect(users.first.pseudonyms.first.unique_id).to eq "test@test.com"
-        email = users.first.communication_channels.email.first
-        expect(email.path).to eq "test@example.com"
-        expect(email.path_type).to eq "email"
-      end
-    end
   end
 
   describe "user account updates" do
@@ -2282,7 +1984,6 @@ describe "Users API", type: :request do
                              "name" => "Tobias Funke",
                              "sortable_name" => "Funke, Tobias",
                              "sis_user_id" => "sis-user-id",
-                             "sis_import_id" => nil,
                              "id" => user.id,
                              "created_at" => user.created_at.as_json,
                              "short_name" => "Tobias",
@@ -2803,19 +2504,16 @@ describe "Users API", type: :request do
         @student.preferences[:collapse_global_nav] = true
         @student.save!
         json = api_call(:get, path, path_options)
-        expect(json["manual_mark_as_read"]).to be false
         expect(json["collapse_global_nav"]).to be true
         expect(json["hide_dashcard_color_overlays"]).to be false
       end
 
       it "is able to update other users' settings" do
-        json = api_call(:put, path, path_options, manual_mark_as_read: true, hide_dashcard_color_overlays: false, comment_library_suggestions_enabled: true)
-        expect(json["manual_mark_as_read"]).to be true
+        json = api_call(:put, path, path_options, hide_dashcard_color_overlays: false, comment_library_suggestions_enabled: true)
         expect(json["hide_dashcard_color_overlays"]).to be false
         expect(json["comment_library_suggestions_enabled"]).to be true
 
-        json = api_call(:put, path, path_options, manual_mark_as_read: false, hide_dashcard_color_overlays: true, comment_library_suggestions_enabled: false)
-        expect(json["manual_mark_as_read"]).to be false
+        json = api_call(:put, path, path_options, hide_dashcard_color_overlays: true, comment_library_suggestions_enabled: false)
         expect(json["hide_dashcard_color_overlays"]).to be true
         expect(json["comment_library_suggestions_enabled"]).to be false
       end
@@ -2828,20 +2526,20 @@ describe "Users API", type: :request do
 
       it "is able to view its own settings" do
         json = api_call(:get, path, path_options)
-        expect(json["manual_mark_as_read"]).to be_falsey
+        expect(json["collapse_global_nav"]).to be_falsey
       end
 
       it "is able to update its own settings" do
-        json = api_call(:put, path, path_options, manual_mark_as_read: true)
-        expect(json["manual_mark_as_read"]).to be_truthy
+        json = api_call(:put, path, path_options, collapse_global_nav: true)
+        expect(json["collapse_global_nav"]).to be_truthy
 
-        json = api_call(:put, path, path_options, manual_mark_as_read: false)
-        expect(json["manual_mark_as_read"]).to be_falsey
+        json = api_call(:put, path, path_options, collapse_global_nav: false)
+        expect(json["collapse_global_nav"]).to be_falsey
       end
 
       it "receives 403 if updating another user's settings" do
         @course.enroll_student(user_factory).accept!
-        raw_api_call(:put, path, path_options, manual_mark_as_read: true)
+        raw_api_call(:put, path, path_options, collapse_global_nav: true)
         expect(response).to have_http_status :forbidden
       end
     end
@@ -2992,25 +2690,6 @@ describe "Users API", type: :request do
         path = "/api/v1/accounts/#{Account.default.to_param}/users/#{@student.id}"
         api_call_as_user(@student, :delete, path, @path_options.merge(user_id: @student.to_param), {}, {}, expected_status: 403)
       end
-    end
-  end
-
-  describe "DELETE expire_mobile_sessions" do
-    let_once(:user) { user_with_pseudonym(active_all: true)  }
-    let_once(:admin) { account_admin_user(active_all: true)  }
-    let_once(:path) { "/api/v1/users/mobile_sessions" }
-    let_once(:path_options) { { controller: "users", action: "expire_mobile_sessions", format: "json" } }
-
-    before do
-      user.access_tokens.create!(purpose: "Test Access Token")
-    end
-
-    it "allows admin to expire mobile sessions" do
-      user_session(admin)
-      raw_api_call(:delete, path, path_options)
-
-      expect(response).to have_http_status :ok
-      expect(user.reload.access_tokens.take.permanent_expires_at).to be <= Time.zone.now
     end
   end
 
@@ -3677,9 +3356,7 @@ describe "Users API", type: :request do
   describe "missing submissions" do
     before :once do
       course_with_student(active_all: true)
-      @observer = user_factory(active_all: true, active_state: "active")
-      add_linked_observer(@student, @observer)
-      @user = @observer
+      @user = @student
       due_date = 2.days.ago
       2.times do
         @course.assignments.create!(due_at: due_date, workflow_state: "published", submission_types: "online_text_entry")
@@ -3897,140 +3574,6 @@ describe "Users API", type: :request do
       end
     end
 
-    context "as observer" do
-      before :once do
-        @observer = user_factory(active_all: true)
-        @course.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-        @path = "/api/v1/users/#{@observer.id}/missing_submissions"
-        @params = { controller: "users", action: "missing_submissions", user_id: @observer.id, format: "json" }
-      end
-
-      before do
-        user_session(@observer)
-      end
-
-      it "renders forbidden if course_ids is not passed" do
-        api_call(:get, @path, @params.merge(observed_user_id: @student.id))
-        assert_forbidden
-      end
-
-      it "renders forbidden if course_ids is empty" do
-        api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: []))
-        assert_forbidden
-      end
-
-      it "returns missing assignments data for observed student" do
-        json = api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: [@course.id]))
-        expect(json.length).to be(2)
-        expect(json[0]["course_id"]).to eq(@course.id)
-        expect(json[1]["course_id"]).to eq(@course.id)
-      end
-
-      it "renders forbidden if the observer's enrollment is deleted" do
-        @observer.enrollments.first.destroy
-        api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: [@course.id]))
-        assert_forbidden
-      end
-
-      it "filters to valid courses when observer isn't linked to student in all passed courses" do
-        course1 = @course
-        course2 = course_factory(active_all: true)
-        course2.enroll_student(@student, enrollment_state: "active")
-        course2.enroll_user(@observer, "ObserverEnrollment")
-        course2.assignments.create!(name: "A2", due_at: 3.days.ago, workflow_state: "published", submission_types: "online_text_entry")
-        json = api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: [course1.id, course2.id]))
-        expect(response).to be_successful
-        expect(json.pluck("course_id").uniq).to eq([course1.id])
-      end
-
-      it "returns missing assignments for all courses provided" do
-        course1 = @course
-        course2 = course_factory(active_all: true)
-        course3 = course_factory(active_all: true)
-        course2.assignments.create!(name: "A2", due_at: 3.days.ago, workflow_state: "published", submission_types: "online_text_entry")
-        course3.assignments.create!(name: "A3", due_at: 3.days.ago, workflow_state: "published", submission_types: "online_text_entry")
-        course2.enroll_student(@student, enrollment_state: "active")
-        course3.enroll_student(@student, enrollment_state: "active")
-        course2.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-        course3.enroll_user(@observer, "ObserverEnrollment", { associated_user_id: @student.id })
-
-        json = api_call(:get, @path, @params.merge(observed_user_id: @student.id, course_ids: [course1.id, course2.id]))
-        expect(json.length).to be(3)
-        assignment_names = json.pluck("name")
-        expect(assignment_names).to include("A2")
-        expect(assignment_names).not_to include("A3")
-      end
-    end
-  end
-
-  describe "POST pandata_events_token" do
-    let(:fake_url) { "https://example.com/pandata/events" }
-
-    let(:fake_secrets) do
-      {
-        "ios_key" => "IOS_key",
-        "ios_secret" => "LS0tLS1CRUdJTiBFQyBQUklWQVRFIEtFWS0tLS0tCk1JSGJBZ0VCQkVFemZx\nZStiTjhEN2VRY0tKa3hHSlJpd0dqaHE0eXBsdFJ3aXNMUkx6ZXpBSmQ4QTlL\nRTdNY2YKbkorK0ptNGpwcjNUaFpybHRyN2dXQ2VJWWdvZDZPSmhzS0FIQmdV\ncmdRUUFJNkdCaVFPQmhnQUVBSmV5NCszeAp0UGlja2h1RFQ3QWFsTW1BWVdz\neU5IMnlEejRxRjhCamhHZzgwVkE2QWJPMHQ2YVE4TGQyaktMVEFrU1U5SFFW\nClkrMlVVeUp0Q3FTWEg4dVlBTEI0ZmFwbGhwVWNoQ1pSa3pMMXcrZzVDUUJY\nMlhFS25PdXJabU5ieEVSRzJneGoKb3hsbmxub0pwQjR5YUkvbWNpWkJOYlVz\nL0hTSGJtRzRFUFVxeVViQgotLS0tLUVORCBFQyBQUklWQVRFIEtFWS0tLS0t\nCg==\n",
-        "android_key" => "ANDROID_key",
-        "android_secret" => "surrendernoworpreparetofight"
-      }.with_indifferent_access
-    end
-
-    before do
-      allow(PandataEvents).to receive_messages(endpoint: fake_url, credentials: fake_secrets)
-    end
-
-    it "returns token and expiration" do
-      Setting.set("pandata_events_token_allowed_developer_key_ids", DeveloperKey.default.global_id)
-      json = api_call(:post,
-                      "/api/v1/users/self/pandata_events_token",
-                      { controller: "users", action: "pandata_events_token", format: "json", id: @user.to_param },
-                      { app_key: "IOS_key" })
-      expect(json["url"]).to be_present
-      expect(json["auth_token"]).to be_present
-      expect(json["props_token"]).to be_present
-      expect(json["expires_at"]).to be_present
-
-      public_key = OpenSSL::PKey::EC.new(<<~PEM)
-        -----BEGIN PUBLIC KEY-----
-        MIGbMBAGByqGSM49AgEGBSuBBAAjA4GGAAQAl7Lj7fG0+JySG4NPsBqUyYBhazI0
-        fbIPPioXwGOEaDzRUDoBs7S3ppDwt3aMotMCRJT0dBVj7ZRTIm0KpJcfy5gAsHh9
-        qmWGlRyEJlGTMvXD6DkJAFfZcQqc66tmY1vEREbaDGOjGWeWegmkHjJoj+ZyJkE1
-        tSz8dIduYbgQ9SrJRsE=
-        -----END PUBLIC KEY-----
-      PEM
-      body = Canvas::Security.decode_jwt(json["auth_token"], [public_key])
-      expect(body[:iss]).to eq "IOS_key"
-    end
-
-    it "returns bad_request for incorrect app keys" do
-      Setting.set("pandata_events_token_allowed_developer_key_ids", DeveloperKey.default.global_id)
-      json = api_call(:post,
-                      "/api/v1/users/self/pandata_events_token",
-                      { controller: "users", action: "pandata_events_token", format: "json", id: @user.to_param },
-                      { app_key: "IOS_not_right" })
-      assert_status(400)
-      expect(json["message"]).to eq "Invalid app key"
-    end
-
-    it "returns bad_request for app keys not in the prefix list" do
-      Setting.set("pandata_events_token_allowed_developer_key_ids", DeveloperKey.default.global_id)
-      Setting.set("pandata_events_token_prefixes", "android")
-      json = api_call(:post,
-                      "/api/v1/users/self/pandata_events_token",
-                      { controller: "users", action: "pandata_events_token", format: "json", id: @user.to_param },
-                      { app_key: "IOS_key" })
-      assert_status(400)
-      expect(json["message"]).to eq "Invalid app key"
-    end
-
-    it "returns forbidden if the tokens key is not authorized" do
-      json = api_call(:post,
-                      "/api/v1/users/self/pandata_events_token",
-                      { controller: "users", action: "pandata_events_token", format: "json", id: @user.to_param },
-                      { app_key: "IOS_key" })
-      assert_forbidden
-      expect(json["message"]).to eq "Developer key not authorized"
-    end
   end
 
   describe "#user_graded_submissions" do

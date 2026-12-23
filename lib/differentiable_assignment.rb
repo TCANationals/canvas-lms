@@ -19,7 +19,7 @@
 
 module DifferentiableAssignment
   def differentiated_assignments_applies?
-    !differentiable.visible_to_everyone
+    !visible_to_everyone
   end
 
   def visible_to_user?(user)
@@ -28,9 +28,9 @@ module DifferentiableAssignment
 
     is_visible = false
     Shard.with_each_shard(user.associated_shards) do
-      visible_instances = DifferentiableAssignment.filter([differentiable], user, context) do |_, user_ids|
+      visible_instances = DifferentiableAssignment.filter([self], user, context) do |_, user_ids|
         conditions = { user_id: user_ids }
-        conditions[column_name] = differentiable.id
+        conditions[column_name] = id
         conditions[:course_ids] = [context.id] if context.instance_of?(::Course)
         visible(conditions)
       end
@@ -39,60 +39,39 @@ module DifferentiableAssignment
     is_visible
   end
 
-  def differentiable
-    if (is_a?(WikiPage) || is_a?(DiscussionTopic)) && assignment.present?
-      assignment
-    else
-      self
-    end
-  end
-
   def visible(conditions)
-    case differentiable.class_name
+    case class_name
     when "Assignment"
       AssignmentVisibility::AssignmentVisibilityService.assignments_visible_to_students(user_ids: conditions[:user_id], assignment_ids: conditions[:assignment_id], course_ids: conditions[:course_ids])
     when "ContextModule"
       ModuleVisibility::ModuleVisibilityService.modules_visible_to_students(user_ids: conditions[:user_id], context_module_ids: conditions[:context_module_id], course_ids: conditions[:course_ids])
     when "WikiPage"
       WikiPageVisibility::WikiPageVisibilityService.wiki_pages_visible_to_students(user_ids: conditions[:user_id], wiki_page_ids: conditions[:wiki_page_id], course_ids: conditions[:course_ids])
-    when "DiscussionTopic", "Announcement"
-      UngradedDiscussionVisibility::UngradedDiscussionVisibilityService.discussion_topics_visible(user_ids: conditions[:user_id], discussion_topic_ids: conditions[:discussion_topic_id], course_ids: conditions[:course_ids])
     else
       QuizVisibility::QuizVisibilityService.quizzes_visible_to_students(quiz_ids: conditions[:quiz_id], user_ids: conditions[:user_id], course_ids: conditions[:course_ids])
     end
   end
 
   def column_name
-    case differentiable.class_name
+    case class_name
     when "Assignment"
       :assignment_id
     when "ContextModule"
       :context_module_id
     when "WikiPage"
       :wiki_page_id
-    when "DiscussionTopic", "Announcement"
-      :discussion_topic_id
     else
       :quiz_id
     end
   end
 
-  # will not filter the collection for teachers, will for non-observer students
-  # will filter for observers with observed students but not for observers without observed students
   def self.filter(collection, user, context, opts = {})
     return collection if teacher_or_public_user?(user, context, opts)
 
-    return yield(collection, [user.id]) if user_not_observer?(user, context, opts)
-
-    # observer following no students -> dont filter
-    # observer following students -> filter based on own enrollments and observee enrollments
-    observed_student_ids = opts[:observed_student_ids] || ObserverEnrollment.observed_student_ids(context, user)
-    user_ids = [user.id].concat(observed_student_ids)
-
-    observed_student_ids.any? ? yield(collection, user_ids) : collection
+    yield(collection, [user.id])
   end
 
-  # can filter scope of Assignments, DiscussionTopics, Quizzes, or ContentTags
+  # can filter scope of Assignments, Quizzes, or ContentTags
   def self.scope_filter(scope, user, context, opts = {})
     context.shard.activate do
       filter(scope, user, context, opts) do |filtered_scope, user_ids|
@@ -120,12 +99,5 @@ module DifferentiableAssignment
         end
       end
     end
-  end
-
-  # private
-  def self.user_not_observer?(user, context, opts)
-    return true if opts[:ignore_observer_logic] || context.is_a?(Group)
-
-    !context.user_has_been_observer?(user)
   end
 end

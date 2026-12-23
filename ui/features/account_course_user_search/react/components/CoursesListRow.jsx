@@ -23,7 +23,6 @@ import {Table} from '@instructure/ui-table'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {Tooltip} from '@instructure/ui-tooltip'
 import {
-  IconBlueprintLine,
   IconCollectionSolid,
   IconPlusLine,
   IconSettingsLine,
@@ -39,7 +38,7 @@ import {uniqBy} from 'es-toolkit/compat'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import UserLink from './UserLink'
 import AddPeopleApp from '@canvas/add-people'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 
 const I18n = createI18nScope('account_course_user_search')
 
@@ -65,7 +64,6 @@ export default class CoursesListRow extends React.Component {
     roles: arrayOf(shape({id: string.isRequired})),
     showSISIds: bool,
     can_create_enrollments: bool,
-    blueprint: bool,
     template: bool,
     concluded: bool,
   }
@@ -106,16 +104,7 @@ export default class CoursesListRow extends React.Component {
   }
 
   getAvailableRoles = () => {
-    const filterFunc = role => role.addable_by_user
-
-    let roles = (this.props.roles || []).filter(filterFunc)
-    if (this.props.blueprint) {
-      roles = roles.filter(
-        role =>
-          role.base_role_name != 'StudentEnrollment' && role.base_role_name != 'ObserverEnrollment',
-      )
-    }
-    return roles
+    return (this.props.roles || []).filter(role => role.addable_by_user)
   }
 
   openAddUsersToCourseDialog = () => {
@@ -209,14 +198,12 @@ export default class CoursesListRow extends React.Component {
       subaccount_id,
       showSISIds,
       term,
-      blueprint,
       template,
     } = this.props
     const {teachersToShow, newlyEnrolledStudents} = this.state
     const url = `/courses/${id}`
     const sub_url = `/accounts/${subaccount_id}`
 
-    const blueprintTip = I18n.t('This is a blueprint course')
     const statsTip = I18n.t('Statistics for %{name}', {name})
     const settingsTip = I18n.t('Settings for %{name}', {name})
     const templateTip = I18n.t('This is a course template')
@@ -227,12 +214,6 @@ export default class CoursesListRow extends React.Component {
         <Table.Cell>
           <a href={url}>
             <span style={{paddingRight: '0.5em'}}>{name}</span>
-            {blueprint && (
-              <Tooltip renderTip={blueprintTip}>
-                <IconBlueprintLine />
-                <ScreenReaderContent>{blueprintTip}</ScreenReaderContent>
-              </Tooltip>
-            )}
             {template && (
               <Tooltip renderTip={templateTip}>
                 <IconCollectionSolid />

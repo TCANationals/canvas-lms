@@ -17,7 +17,7 @@
  */
 
 import CanvasMultiSelect, {type Size} from '@canvas/multi-select/react'
-import React, {type ReactElement, useEffect, useRef, useState, useCallback, useMemo} from 'react'
+import React, {type ReactElement, useEffect, useRef, useState, useCallback} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Link} from '@instructure/ui-link'
 import {View} from '@instructure/ui-view'
@@ -28,7 +28,7 @@ import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 import {setContainScrollBehavior} from '../utils/assignToHelper'
 import useFetchAssignees from '../utils/hooks/useFetchAssignees'
 import type {FormMessage} from '@instructure/ui-form-field'
-import {showFlashAlert, AlertManager} from '@instructure/platform-alerts'
+import {showFlashAlert, AlertManager} from '@canvas/alerts'
 import type {AssigneeOption} from './Item/types'
 import type {ItemType} from './types'
 
@@ -202,15 +202,10 @@ const AssigneeSelector = ({
     setSearchLoading(false)
   }, [])
 
-  const shouldDisableSelector = useMemo(() => {
-    if (!(itemType === 'discussion' || itemType === 'discussion_topic')) return false
-    return ENV?.current_user_is_student
-  }, [itemType])
-
   return (
     <AlertManager>
       <CanvasMultiSelect
-        disabled={disabled || disabledWithGradingPeriod || shouldDisableSelector}
+        disabled={disabled || disabledWithGradingPeriod}
         data-testid="assignee_selector"
         messages={messages}
         label={showVisualLabel ? label : <ScreenReaderContent>{label}</ScreenReaderContent>}

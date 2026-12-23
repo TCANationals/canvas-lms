@@ -34,7 +34,6 @@ export default class PublishableModuleItem extends Model {
       bulkPublishInFlight: false,
       publish_at: null,
       module_item_name: null,
-      quiz_lti: false,
     }
 
     this.prototype.urls = {
@@ -87,20 +86,11 @@ export default class PublishableModuleItem extends Model {
           return I18n.t("Can't unpublish if there are student submissions")
         }
       },
-      discussion_topic() {
-        if (this.get('module_item_name')) {
-          return I18n.t("Can't unpublish %{item_name} if there are student submissions", {
-            item_name: this.get('module_item_name'),
-          })
-        } else {
-          return I18n.t("Can't unpublish if there are student submissions")
-        }
-      },
     }
   }
 
   branch(key) {
-    const moduleType = this.get('module_type') === 'lti-quiz' ? 'quiz' : this.get('module_type')
+    const moduleType = this.get('module_type')
     return (this[key][moduleType] || this[key].generic).call(this)
   }
 

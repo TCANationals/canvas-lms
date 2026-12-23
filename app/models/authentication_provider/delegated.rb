@@ -32,13 +32,7 @@ class AuthenticationProvider::Delegated < AuthenticationProvider
     # can we send them to a disambiguation page?
     return account.auth_discovery_url if account.auth_discovery_url
 
-    # Canvas or LDAP primary provider; go to the login url cause it won't
-    # auto-log them back in
-    primary_auth = account.authentication_providers.active.first
-    if primary_auth.is_a?(AuthenticationProvider::Canvas) ||
-       primary_auth.is_a?(AuthenticationProvider::LDAP)
-      return controller.login_url
-    end
+    return controller.login_url if account.authentication_providers.active.first.is_a?(AuthenticationProvider::Canvas)
 
     # otherwise, just go to a landing page
     controller.logout_url

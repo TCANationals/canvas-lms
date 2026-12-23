@@ -18,13 +18,10 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 require_relative "../common"
-require_relative "../helpers/calendar2_common"
 
 describe "admin_tools" do
   include_context "in-process server selenium tests"
-  include Calendar2Common
   include CustomScreenActions
-
   def load_admin_tools_page
     get "/accounts/#{@account.id}/admin_tools"
     wait_for_ajaximations
@@ -585,18 +582,6 @@ describe "admin_tools" do
       expect(first_row_header.text).to eq "Name"
       expect(first_row_data[0].text).to eq old_name
       expect(first_row_data[1].text).to eq @course.name
-    end
-
-    it "shows sis batch id if source is sis" do
-      old_name = @course.name
-      @course.name = "Course Updated"
-
-      sis_batch = @account.root_account.sis_batches.create
-      @event = Auditors::Course.record_updated(@course, @teacher, @course.changes, source: :sis, sis_batch:)
-
-      show_event_details("Updated", old_name)
-      expect(f('[data-testid="event-source"]').text).to eq "SIS"
-      expect(f('[data-testid="event-sis-batch"]').text).to eq sis_batch.id.to_s
     end
 
     it "shows concluded event details" do

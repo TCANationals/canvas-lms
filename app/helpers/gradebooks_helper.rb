@@ -23,28 +23,7 @@ module GradebooksHelper
     !!assignment.quiz&.anonymous_survey?
   end
 
-  def force_anonymous_grading?(assignment)
-    anonymous_survey?(assignment) || assignment.anonymize_students?
-  end
-
-  def force_anonymous_grading_reason(assignment)
-    if anonymous_survey?(assignment)
-      I18n.t("Student names must be hidden because this is an anonymous survey.")
-    elsif assignment.anonymize_students?
-      I18n.t("Student names must be hidden because anonymous grading is required.")
-    else
-      ""
-    end
-  end
-
-  def ungraded_submission_icon_attributes_for(submission_type, is_new_quizzes: false)
-    if is_new_quizzes
-      return {
-        icon_class: "icon-quiz icon-Solid",
-        screenreader_text: I18n.t("New Quizzes Submission")
-      }
-    end
-
+  def ungraded_submission_icon_attributes_for(submission_type)
     case submission_type
     when "online_url"
       {
@@ -60,11 +39,6 @@ module GradebooksHelper
       {
         icon_class: "icon-document",
         screenreader_text: I18n.t("icons.file_upload_submission", "File Upload Submission")
-      }
-    when "discussion_topic"
-      {
-        icon_class: "icon-discussion",
-        screenreader_text: I18n.t("icons.discussion_submission", "Discussion Submission")
       }
     when "online_quiz"
       {
@@ -128,10 +102,7 @@ module GradebooksHelper
     elsif submission && grade && submission.workflow_state != "pending_review"
       graded_submission_display(grade, score, submission.assignment.grading_type)
     elsif submission.submission_type
-      ungraded_submission_display(
-        submission.submission_type,
-        is_new_quizzes: submission.cached_quiz_lti
-      )
+      ungraded_submission_display(submission.submission_type)
     else
       "-"
     end
@@ -154,8 +125,8 @@ module GradebooksHelper
     end
   end
 
-  def ungraded_submission_display(submission_type, is_new_quizzes: false)
-    sub_score = ungraded_submission_icon_attributes_for(submission_type, is_new_quizzes:)
+  def ungraded_submission_display(submission_type)
+    sub_score = ungraded_submission_icon_attributes_for(submission_type)
     if sub_score
       screenreadable_icon(sub_score, %w[submission_icon])
     else
@@ -197,18 +168,7 @@ module GradebooksHelper
       return I18n.t("Due: %{assignment_due_date_time}", assignment_due_date_time: datetime_string(force_zone(override_dates.first)))
     end
 
-    if assignment.has_sub_assignments?
-      latest_due_date = assignment.sub_assignments.active.filter_map { |sub_assignment| sub_assignment.overridden_for(@current_user).due_at }.max
-      if latest_due_date
-        return I18n.t("Due: %{assignment_due_date_time}", assignment_due_date_time: datetime_string(force_zone(latest_due_date)))
-      end
-    end
-
     I18n.t("Due: No Due Date")
-  end
-
-  def show_message_students_with_observers_dialog?
-    Account.site_admin.feature_enabled?(:message_observers_of_students_who)
   end
 
   # EVAL-3711 Remove ICE Evaluate feature flag

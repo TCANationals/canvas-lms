@@ -24,8 +24,6 @@ export enum ContentItemType {
   WikiPage = 'Page',
   Assignment = 'Assignment',
   Attachment = 'attachment',
-  DiscussionTopic = 'DiscussionTopic',
-  Announcement = 'Announcement',
   Syllabus = 'Syllabus',
 }
 
@@ -47,9 +45,6 @@ export interface IssueForm {
   type: FormType
   label?: string
   undoText?: string
-  canGenerateFix?: boolean
-  isCanvasImage?: boolean
-  generateButtonLabel?: string
   value?: string
   options?: string[]
   action?: string
@@ -85,8 +80,6 @@ export enum ResourceType {
   WikiPage = 'WikiPage',
   Assignment = 'Assignment',
   Attachment = 'Attachment',
-  DiscussionTopic = 'DiscussionTopic',
-  Announcement = 'Announcement',
   Syllabus = 'Syllabus',
 }
 
@@ -168,10 +161,6 @@ export type ContrastData = {
   isValidGraphicsText: boolean
   firstColor: string
   secondColor: string
-}
-
-export type GenerateResponse = {
-  value?: string
 }
 
 export type FilterOption = {

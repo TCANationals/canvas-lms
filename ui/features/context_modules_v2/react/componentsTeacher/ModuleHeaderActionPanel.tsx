@@ -23,9 +23,8 @@ import {IconButton, Button} from '@instructure/ui-buttons'
 import {IconPlusLine} from '@instructure/ui-icons'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import ContextModulesPublishIcon from '@canvas/context-modules/react/ContextModulesPublishIcon'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import ModuleActionMenu from '../componentsTeacher/ModuleActionMenu'
 import {handlePublishComplete} from '../handlers/moduleActionHandlers'
 import {Pill} from '@instructure/ui-pill'
@@ -69,7 +68,6 @@ const ModuleHeaderActionPanel: React.FC<ModuleHeaderActionPanelProps> = ({
   setSourceModule,
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isDirectShareOpen, setIsDirectShareOpen] = useState(false)
   const [isDirectShareCourseOpen, setIsDirectShareCourseOpen] = useState(false)
   const [isAddItemOpen, setIsAddItemOpen] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
@@ -159,7 +157,6 @@ const ModuleHeaderActionPanel: React.FC<ModuleHeaderActionPanelProps> = ({
               setIsMenuOpen={setIsMenuOpen}
               id={id}
               name={name}
-              setIsDirectShareOpen={setIsDirectShareOpen}
               setIsDirectShareCourseOpen={setIsDirectShareCourseOpen}
               setModuleAction={setModuleAction}
               setIsManageModuleContentTrayOpen={setIsManageModuleContentTrayOpen}
@@ -168,18 +165,6 @@ const ModuleHeaderActionPanel: React.FC<ModuleHeaderActionPanelProps> = ({
           </Flex.Item>
         )}
       </Flex>
-      {isDirectShareOpen && (
-        <DirectShareUserModal
-          id={id}
-          open={isDirectShareOpen}
-          sourceCourseId={courseId}
-          courseId={courseId}
-          contentShare={{content_type: 'module', content_id: id}}
-          onDismiss={() => {
-            setIsDirectShareOpen(false)
-          }}
-        />
-      )}
       {isDirectShareCourseOpen && (
         <DirectShareCourseTray
           open={isDirectShareCourseOpen}

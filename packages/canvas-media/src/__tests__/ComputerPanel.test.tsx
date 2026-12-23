@@ -63,7 +63,6 @@ interface ComputerPanelProps {
   userLocale: string
   liveRegion: () => HTMLElement | null
   updateSubtitles: () => boolean
-  useStudioPlayer: boolean
 }
 
 function createPanel(overrideProps: Partial<ComputerPanelProps>, ref?: React.Ref<any>) {
@@ -189,59 +188,29 @@ describe('UploadMedia: ComputerPanel', () => {
 
   describe('file preview', () => {
     beforeEach(() => {
-      vi.mock('@instructure/studio-player', () => ({
-        StudioPlayer: vi.fn(() => <div data-testid="studio-player" data-test-id="studio-player" />),
-      }))
+      vi.stubGlobal('URL', {createObjectURL: () => 'blob:local-preview', revokeObjectURL: vi.fn()})
     })
 
     afterEach(() => {
       vi.clearAllMocks()
       vi.resetModules()
+      vi.unstubAllGlobals()
     })
 
-    // this test passes locally, but consistently fails in jenkins.
-    // Though I don't know why, this ComputerPanel typically isn't used to upload video
-    // (that would be the version in canvas-media), and if you do select a video file
-    // from "Upload Document", it works.
-    // see also packages/canvas-rce/src/rce/plugins/shared/Upload/__tests__/ComputerPanel.test.js
-    it.skip('Renders a video player preview if afile type is a video', async () => {
-      const aFile = new File(['foo'], 'foo.mp4', {
-        type: 'video/mp4',
-      })
-      const {getAllByText} = renderPanel({theFile: aFile, hasUploadedFile: true})
-      const playButton = await waitFor(() => getAllByText('Play'))
-      expect(playButton[0].closest('button')).toBeInTheDocument()
-    })
-
-    it('Does not render the StudioPlayer if the flag is not enabled', async () => {
-      const aFile = new File(['foo'], 'foo.mov', {
-        type: 'video/quicktime',
-      })
-      const {queryByTestId} = renderPanel({
-        theFile: aFile,
-        hasUploadedFile: true,
-        useStudioPlayer: false,
-      })
-
-      expect(queryByTestId('studio-player')).not.toBeInTheDocument()
-    })
-
-    it('Renders the StudioPlayer if the flag is enabled', async () => {
+    it('previews an uploaded recording with native controls', async () => {
       const aFile = new File(['foo'], 'foo.mp4', {
         type: 'video/mp4',
       })
       const setFile = vi.fn()
       const setHasUploadedFile = vi.fn()
 
-      const {getByLabelText, getByTestId, queryByTestId, rerender} = renderPanel({
+      const {getByLabelText, queryByLabelText, rerender} = renderPanel({
         setFile,
         setHasUploadedFile,
         label: 'Upload File',
-        useStudioPlayer: true,
       })
 
-      // Verify StudioPlayer is not rendered before file upload
-      expect(queryByTestId('studio-player')).not.toBeInTheDocument()
+      expect(queryByLabelText(aFile.name)).not.toBeInTheDocument()
 
       // Trigger the file upload
       const dropZone = getByLabelText(/Upload File/, {selector: 'input'})
@@ -256,15 +225,14 @@ describe('UploadMedia: ComputerPanel', () => {
           setFile,
           setHasUploadedFile,
           label: 'Upload File',
-          useStudioPlayer: true,
           theFile: aFile,
           hasUploadedFile: true,
         }),
       )
 
       await waitFor(() => {
-        const player = getByTestId('studio-player')
-        expect(player).toBeInTheDocument()
+        const player = getByLabelText(aFile.name)
+        expect(player).toHaveAttribute('controls')
       })
 
       expect(setFile).toHaveBeenCalledWith(aFile)

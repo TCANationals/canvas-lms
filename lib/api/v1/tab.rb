@@ -20,9 +20,7 @@
 
 module Api::V1::Tab
   include Api::V1::Json
-  include Api::V1::ExternalTools::UrlHelpers
   include NavMenuLinkTabs::HrefHelper
-  include NewQuizzesFeaturesHelper
 
   def self.tab_is?(tab, context, const_name)
     context.class.const_defined?(const_name) && tab[:id] == context.class.const_get(const_name)
@@ -46,10 +44,6 @@ module Api::V1::Tab
     hash[:visibility] = visibility(tab, hash)
     hash[:label] = tab[:label]
     hash[:type] = (tab[:external] && "external") || "internal"
-    if tab[:external] && tab[:args] && tab[:args].length > 1 && !NavMenuLinkTabs.nav_menu_link_tab_id?(tab[:id])
-      launch_type = context.is_a?(Account) ? "account_navigation" : "course_navigation"
-      hash[:url] = sessionless_launch_url(context, id: tab[:args][1], launch_type:)
-    end
     api_json(hash, user, session)
   end
 
@@ -64,7 +58,6 @@ module Api::V1::Tab
 
     if tab[:args]
       if tab[:args].is_a?(Hash)
-        # LTI 2 tools have args as a hash rather than an array (see MessageHandler#lti_apps_tabs)
         send(method, opts.merge(tab[:args].symbolize_keys))
       elsif tab[:args].last.is_a?(Hash) || tab[:args].last.is_a?(ActionController::Parameters)
         # If last argument is a hash (of options), we can't add on another options hash;
@@ -90,15 +83,12 @@ module Api::V1::Tab
   end
 
   def context_tabs(context, user, precalculated_permissions: nil, session: nil)
-    new_collaborations_enabled = context.feature_enabled?(:new_collaborations)
-
     if context.is_a?(User)
       root_account = @domain_root_account
       context = context.profile
     end
 
     opts = {
-      include_external: true,
       api: true,
       precalculated_permissions:,
       root_account:,
@@ -107,19 +97,7 @@ module Api::V1::Tab
     }
 
     tabs = context.tabs_available(user, **opts).select do |tab|
-      if !tab[:href] || !tab[:label]
-        false
-      elsif Api::V1::Tab.tab_is?(tab, context, :TAB_COLLABORATIONS)
-        !new_collaborations_enabled && ::Collaboration.any_collaborations_configured?(context)
-      elsif Api::V1::Tab.tab_is?(tab, context, :TAB_COLLABORATIONS_NEW)
-        new_collaborations_enabled
-      elsif Api::V1::Tab.tab_is?(tab, context, :TAB_CONFERENCES)
-        feature_enabled?(:web_conferences)
-      elsif Lti::ExternalToolTab.tool_for_tab(tab)&.quiz_lti?
-        new_quizzes_navigation_placements_enabled?(context)
-      else
-        true
-      end
+      tab[:href] && tab[:label]
     end
     tabs.each_with_index do |tab, i|
       tab[:position] = i + 1

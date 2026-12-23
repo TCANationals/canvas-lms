@@ -59,9 +59,7 @@ describe('GradebookGrid TotalGradeColumnHeader', () => {
         gradebookElements.splice(gradebookElements.indexOf($el), 1)
       },
 
-      showMessageStudentsWithObserversDialog: true,
 
-      getAllStudents: vi.fn(),
 
       sortBySetting: {
         direction: 'ascending',
@@ -275,26 +273,6 @@ describe('GradebookGrid TotalGradeColumnHeader', () => {
           await mountAndOpenOptionsMenu()
           getSortByOption('Grade - Low to High').click()
           expect(props.sortBySetting.onSortByGradeAscending).toHaveBeenCalledTimes(1)
-        })
-      })
-    })
-
-    describe('"Options" > "Message Students Who" action', () => {
-      it('is present when "showMessageStudentsWithObserversDialog" is true', async () => {
-        await mountAndOpenOptionsMenu()
-        expect(getMenuItem(menuContent, 'Message Students Who')).toBeTruthy()
-      })
-
-      it('is not present when "showMessageStudentsWithObserversDialog" is false', async () => {
-        await mountAndOpenOptionsMenu({showMessageStudentsWithObserversDialog: false})
-        expect(getMenuItem(menuContent, 'Message Students Who')).toBeFalsy()
-      })
-
-      describe('when clicked', () => {
-        it('does not restore focus to the "Options" menu trigger', async () => {
-          await mountAndOpenOptionsMenu()
-          getMenuItem(menuContent, 'Message Students Who').click()
-          expect(document.activeElement).not.toBe(getOptionsMenuTrigger())
         })
       })
     })

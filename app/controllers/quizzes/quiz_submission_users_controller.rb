@@ -96,7 +96,6 @@ module Quizzes
       if includes.include? "quiz_submissions"
         quiz_submissions = QuizSubmission.where(user_id: @users.to_a, quiz_id: @quiz).index_by(&:user_id)
       end
-      UserPastLtiId.manual_preload_past_lti_ids(@users, @context) if ["uuid", "lti_id"].any? { |id| includes.include? id }
       users_json = Canvas::APIArraySerializer.new(@users, {
                                                     quiz: @quiz,
                                                     root: :users,
@@ -114,41 +113,6 @@ module Quizzes
         submitted? ? submitted_users : unsubmitted_users
       else
         user_finder.all_students_with_visibility
-      end
-    end
-
-    # @API Send a message to unsubmitted or submitted users for the quiz
-    #
-    # @argument conversations [QuizUserConversation] - Body and recipients to send the message to.
-    #
-    # @model QuizUserConversation
-    #
-    # {
-    #   "body": {
-    #     "type": "string",
-    #     "description": "message body of the conversation to be created",
-    #     "example": "Please take the quiz."
-    #   },
-    #   "recipients": {
-    #     "type": "string",
-    #     "description": "Who to send the message to. May be either 'submitted' or 'unsubmitted'",
-    #     "example": "submitted"
-    #   },
-    #   "subject": {
-    #     "type": "string",
-    #     "description": "Subject of the new Conversation created",
-    #     "example": "ATTN: Quiz 101 Students"
-    #   }
-    # }
-    def message
-      return unless user_has_teacher_level_access?
-
-      @conversation = Array(params[:conversations]).first
-      if @conversation
-        send_message
-        render json: { status: t("created", "created") }, status: :created
-      else
-        render json: [], status: :invalid_request
       end
     end
 
@@ -184,16 +148,6 @@ module Quizzes
 
     def user_finder
       @user_finder ||= Quizzes::QuizUserFinder.new(@quiz, @current_user)
-    end
-
-    def send_message
-      Quizzes::QuizUserMessager.new(
-        conversation: @conversation,
-        root_account_id: @domain_root_account.id,
-        async: true,
-        sender: @current_user,
-        quiz: @quiz
-      ).send
     end
 
     def user_has_teacher_level_access?

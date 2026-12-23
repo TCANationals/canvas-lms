@@ -20,10 +20,6 @@
 require_relative "../api_spec_helper"
 
 describe "CSP Settings API", type: :request do
-  def create_tool(context, attrs)
-    context.context_external_tools.create!({ name: "a", consumer_key: "12345", shared_secret: "secret" }.merge(attrs))
-  end
-
   before do
     allow(HostUrl).to receive(:context_host).with(Account.default, anything).and_return("example1.com")
     allow(HostUrl).to receive(:context_host).with(->(arg) { arg != Account.default }, anything).and_call_original
@@ -69,12 +65,11 @@ describe "CSP Settings API", type: :request do
       it "gets the whitelist if enabled" do
         Account.default.enable_csp!
         Account.default.add_domain!("example1.com")
-        create_tool(@sub, domain: "example2.com")
 
         json = get_csp_settings(@course)
         expect(json["enabled"]).to be true
         expect(json["inherited"]).to be true
-        expect(json["effective_whitelist"]).to match_array(["example1.com", "example2.com", "*.example2.com"])
+        expect(json["effective_whitelist"]).to match_array(["example1.com"])
       end
 
       it "indicates if disabled explicitly on course" do
@@ -109,16 +104,11 @@ describe "CSP Settings API", type: :request do
       it "gets the whitelist if enabled" do
         Account.default.enable_csp!
         Account.default.add_domain!("example1.com")
-        tool = create_tool(@sub, domain: "example2.com")
 
         json = get_csp_settings(@sub)
         expect(json["enabled"]).to be true
         expect(json["inherited"]).to be true
-        expect(json["effective_whitelist"]).to match_array(["example1.com", "example2.com", "*.example2.com"])
-        expect(json["tools_whitelist"]).to eq({
-                                                "example2.com" => [{ "id" => tool.id, "name" => tool.name, "account_id" => @sub.id }],
-                                                "*.example2.com" => [{ "id" => tool.id, "name" => tool.name, "account_id" => @sub.id }]
-                                              })
+        expect(json["effective_whitelist"]).to match_array(["example1.com"])
         expect(json["current_account_whitelist"]).to eq []
       end
 

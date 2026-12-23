@@ -35,7 +35,7 @@ const basicNote = {
 
 const fancyNote = {
   id: '8a8407a1-ed8f-48e6-8fe7-087bac0a8fe2',
-  target_roles: ['student', 'observer'],
+  target_roles: ['student'],
   langs: {
     en: {
       title: 'A super great note title',
@@ -108,7 +108,7 @@ describe('release notes row', () => {
         </tbody>
       </table>,
     )
-    expect(getByText('Students, Observers')).toBeInTheDocument()
+    expect(getByText('Students')).toBeInTheDocument()
   })
 
   it('renders unpublished if not published', () => {

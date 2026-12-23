@@ -22,7 +22,7 @@ describe DelayedNotification do
   describe "#process" do
     let(:group_user) { user_with_communication_channel(active_all: true) }
     let(:group_membership) { group_with_user(user: group_user, active_all: true) }
-    let(:notification) { Notification.create!(name: "New Context Group Membership", category: "Registration") }
+    let(:notification) { Notification.create!(name: "Show In Feed", category: "TestImmediately") }
 
     it "processes notifications" do
       to_list = ["user_#{group_user.id}"]

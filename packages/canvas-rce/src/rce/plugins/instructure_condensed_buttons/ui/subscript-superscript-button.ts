@@ -18,7 +18,6 @@
 
 import formatMessage from '../../../../format-message'
 import {Editor} from 'tinymce'
-import {toolbarIconHelperFor} from '../../../../util/tinymce-plugin-util'
 
 export default function register(editor: Editor) {
   const styleInfos = [
@@ -52,13 +51,11 @@ export default function register(editor: Editor) {
       ),
 
     onSetup: api => {
-      const iconHelper = toolbarIconHelperFor(editor, buttonLabel)
-
       function nodeChangeHandler() {
         const activeStyleInfo = styleInfos.find(b => editor.formatter.match(b.icon))
 
         api.setActive(!!activeStyleInfo)
-        iconHelper.updateIcon(activeStyleInfo?.icon || defaultIcon)
+        api.setIcon(activeStyleInfo?.icon || defaultIcon)
       }
 
       nodeChangeHandler()

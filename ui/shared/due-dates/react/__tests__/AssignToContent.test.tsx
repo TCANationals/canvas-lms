@@ -17,17 +17,16 @@
  */
 
 import React from 'react'
-import {render, within, screen, waitFor} from '@testing-library/react'
+import {render, within, screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AssignToContent from '../AssignToContent'
 import AssignmentOverrideCollection from '@canvas/assignments/backbone/collections/AssignmentOverrideCollection'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {http, HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 
 const server = setupServer()
-let sectionsCallCount = 0
 
 const SECTIONS_DATA = [
   {id: '1', course_id: '1', name: 'Course 1', start_at: null, end_at: null},
@@ -89,10 +88,8 @@ describe('AssignToContent', () => {
   afterAll(() => server.close())
 
   beforeEach(() => {
-    sectionsCallCount = 0
     server.use(
       http.get(SECTIONS_URL, () => {
-        sectionsCallCount++
         return HttpResponse.json(SECTIONS_DATA)
       }),
       http.get(DATE_DETAILS, () => {
@@ -122,168 +119,25 @@ describe('AssignToContent', () => {
     expect(getAllByText('Assign To')[0]).toBeInTheDocument()
   })
 
-  it('preserves dates on the second card when adding an assignee to the first', async () => {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore Backbone collection constructor accepts initial models
-    const twoCardOverrides = new AssignmentOverrideCollection([
-      {
-        id: '200',
-        assignment_id: '5',
-        title: 'Course 1',
-        due_at: '2025-01-10T23:59:59.000Z',
-        all_day: false,
-        all_day_date: null,
-        unlock_at: '2025-01-05T06:00:00.000Z',
-        lock_at: '2025-01-20T23:59:59.000Z',
-        course_section_id: '1',
-        due_at_overridden: true,
-        unlock_at_overridden: true,
-        lock_at_overridden: true,
-      },
-      {
-        id: '201',
-        assignment_id: '5',
-        title: 'Section A',
-        due_at: '2025-02-10T23:59:59.000Z',
-        all_day: false,
-        all_day_date: null,
-        unlock_at: '2025-02-05T06:00:00.000Z',
-        lock_at: '2025-02-20T23:59:59.000Z',
-        course_section_id: '2',
-        due_at_overridden: true,
-        unlock_at_overridden: true,
-        lock_at_overridden: true,
-      },
-    ])
-
-    const onSyncMock = vi.fn()
-    render(
-      <MockedQueryProvider>
-        <AssignToContent
-          {...props}
-          overrides={(twoCardOverrides as any).models.map(
-            (m: any) => m.toJSON().assignment_override,
-          )}
-          onSync={onSyncMock}
-        />
-      </MockedQueryProvider>,
-    )
-
-    // Expect two cards with dates already set
-    const cards = await screen.findAllByTestId('item-assign-to-card')
-    expect(cards).toHaveLength(2)
-
-    // Verify initial dates are present (should be much faster than typing)
-    expect(
-      within(within(cards[0]).getByTestId('due_at_input')).getByDisplayValue('Jan 10, 2025'),
-    ).toBeInTheDocument()
-    expect(
-      within(within(cards[1]).getByTestId('due_at_input')).getByDisplayValue('Feb 10, 2025'),
-    ).toBeInTheDocument()
-
-    // Add assignee to first card (the actual test action)
-    const assigneeSelector = within(cards[0]).getByTestId('assignee_selector')
-    await userEvent.click(assigneeSelector)
-
-    const sectionOption = await screen.findByText('Section A')
-    await userEvent.click(sectionOption)
-
-    // Verify dates are preserved on second card
-    expect(
-      within(within(cards[1]).getByTestId('due_at_input')).getByDisplayValue('Feb 10, 2025'),
-    ).toBeInTheDocument()
-    expect(
-      within(within(cards[1]).getByTestId('unlock_at_input')).getByDisplayValue('Feb 5, 2025'),
-    ).toBeInTheDocument()
-    expect(
-      within(within(cards[1]).getByTestId('lock_at_input')).getByDisplayValue('Feb 20, 2025'),
-    ).toBeInTheDocument()
-  })
-
-  it('preserves peer review dates on the everyone override when cards change', async () => {
-    const overridesWithPeerReview = [
-      {
-        id: '200',
-        title: 'Course 1',
-        due_at: '2025-01-10T23:59:59.000Z',
-        unlock_at: '2025-01-05T06:00:00.000Z',
-        lock_at: '2025-01-20T23:59:59.000Z',
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
-        course_section_id: '1',
-        unassign_item: false,
-        peer_review_due_at: '2025-01-15T12:00:00.000Z',
-        peer_review_available_from: '2025-01-11T06:00:00.000Z',
-        peer_review_available_to: '2025-01-20T23:59:59.000Z',
-      },
-      {
-        id: '201',
-        title: 'Section A',
-        due_at: '2025-02-10T23:59:59.000Z',
-        unlock_at: '2025-02-05T06:00:00.000Z',
-        lock_at: '2025-02-20T23:59:59.000Z',
-        reply_to_topic_due_at: null,
-        required_replies_due_at: null,
-        course_section_id: '2',
-        unassign_item: false,
-      },
-    ]
-
-    const onSyncMock = vi.fn()
-    render(
-      <MockedQueryProvider>
-        <AssignToContent
-          {...props}
-          defaultSectionId={'1'}
-          overrides={overridesWithPeerReview}
-          onSync={onSyncMock}
-        />
-      </MockedQueryProvider>,
-    )
-
-    const cards = await screen.findAllByTestId('item-assign-to-card')
-    expect(cards).toHaveLength(2)
-    onSyncMock.mockClear()
-
-    const assigneeSelector = within(cards[0]).getByTestId('assignee_selector')
-    await userEvent.click(assigneeSelector)
-
-    const sectionOption = await screen.findByText('Section A')
-    await userEvent.click(sectionOption)
-
-    await waitFor(() => {
-      expect(onSyncMock).toHaveBeenCalled()
-    })
-
-    const lastCallOverrides = onSyncMock.mock.calls[onSyncMock.mock.calls.length - 1][0]
-    const everyoneOverride = lastCallOverrides.find(
-      (o: any) => o.peer_review_default_dates === true,
-    )
-
-    expect(everyoneOverride).toBeDefined()
-    expect(everyoneOverride.peer_review_due_at).toBe('2025-01-15T12:00:00.000Z')
-    expect(everyoneOverride.peer_review_available_from).toBe('2025-01-11T06:00:00.000Z')
-    expect(everyoneOverride.peer_review_available_to).toBe('2025-01-20T23:59:59.000Z')
-  })
-
-  describe('in a paced course', () => {
-    beforeEach(() => {
-      ENV.IN_PACED_COURSE = true
-    })
-
-    afterEach(() => {
-      ENV.IN_PACED_COURSE = false
-    })
-
-    it('shows the course pacing notice', () => {
-      const {getByTestId} = setUp()
-      expect(getByTestId('CoursePacingNotice')).toBeInTheDocument()
-    })
-
-    it('does not fetch assignee options', () => {
-      setUp()
-      expect(sectionsCallCount).toBe(0)
-    })
+  it.each(['assignment', 'quiz'])('keeps one common schedule when adding %s assignees', async type => {
+    const commonDates = {
+      due_at: '2025-01-10T23:59:59.000Z',
+      unlock_at: '2025-01-05T06:00:00.000Z',
+      lock_at: '2025-01-20T23:59:59.000Z',
+    }
+    const onSync = vi.fn()
+    setUp({type, commonDates, onSync})
+    await userEvent.click(await screen.findByTestId('add-card'))
+    expect(screen.getAllByTestId('assignee_selector')).toHaveLength(2)
+    for (const field of ['due_at', 'unlock_at', 'lock_at']) {
+      expect(screen.getAllByTestId(field + '_input')).toHaveLength(1)
+    }
+    expect(within(screen.getByTestId('due_at_input')).getByDisplayValue('Jan 10, 2025')).toBeInTheDocument()
+    const [visibility] = onSync.mock.calls.at(-1)?.[0]
+    expect(visibility.course_section_id).toBe('2')
+    expect(visibility).not.toHaveProperty('due_at')
+    expect(visibility).not.toHaveProperty('unlock_at')
+    expect(visibility).not.toHaveProperty('lock_at')
   })
 
   describe('important dates', () => {
@@ -296,11 +150,6 @@ describe('AssignToContent', () => {
 
     it('renders the option for assignment items', () => {
       const {queryByTestId} = setUp({type: 'assignment'})
-      expect(queryByTestId('important_dates')).toBeInTheDocument()
-    })
-
-    it('renders the option for discussion items', () => {
-      const {queryByTestId} = setUp({type: 'discussion'})
       expect(queryByTestId('important_dates')).toBeInTheDocument()
     })
 
@@ -318,11 +167,6 @@ describe('AssignToContent', () => {
     describe('if supportDueDates is false', () => {
       it('does not render the option for assignment items', () => {
         const {queryByTestId} = setUp({type: 'assignment', supportDueDates: false})
-        expect(queryByTestId('important_dates')).not.toBeInTheDocument()
-      })
-
-      it('does not render the option for discussion items', () => {
-        const {queryByTestId} = setUp({type: 'discussion', supportDueDates: false})
         expect(queryByTestId('important_dates')).not.toBeInTheDocument()
       })
 

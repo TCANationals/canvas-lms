@@ -93,9 +93,7 @@ export default function (props = {}) {
   // create collections in default state if none provided
   if (collections === undefined) {
     collections = {
-      announcements: source.initializeCollection('announcements', props),
       assignments: source.initializeCollection('assignments', props),
-      discussions: source.initializeCollection('discussions', props),
       modules: source.initializeCollection('modules', props),
       quizzes: source.initializeCollection('quizzes', props),
       wikiPages: source.initializeCollection('wikiPages', props),

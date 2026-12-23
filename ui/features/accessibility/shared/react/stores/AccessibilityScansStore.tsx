@@ -62,8 +62,6 @@ export type AccessibilityScansState = {
   accessibilityScans: AccessibilityResourceScan[] | null
   issuesSummary: AccessibilityIssuesSummaryData | null
   nextResource: NextResource
-  isAiAltTextGenerationEnabled?: boolean
-  isAiTableCaptionGenerationEnabled?: boolean
   additionalResourcesEnabled?: boolean
   isCloseIssuesEnabled?: boolean
   isGA2FeaturesEnabled?: boolean
@@ -117,9 +115,6 @@ export const initialState: AccessibilityScansState = {
   issuesSummary: null,
   nextResource: defaultNextResource,
   additionalResourcesEnabled: window.ENV.FEATURES?.a11y_checker_additional_resources || false,
-  isAiAltTextGenerationEnabled: window.ENV.FEATURES?.a11y_checker_ai_alt_text_generation || false,
-  isAiTableCaptionGenerationEnabled:
-    window.ENV.FEATURES?.a11y_checker_ai_table_caption_generation || false,
   isCloseIssuesEnabled: window.ENV.FEATURES?.a11y_checker_close_issues || false,
   isGA2FeaturesEnabled: window.ENV.FEATURES?.a11y_checker_ga2_features || false,
   isAutomaticScanEnabled: window.ENV.FEATURES?.accessibility_automatic_scanning || false,

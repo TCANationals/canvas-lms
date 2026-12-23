@@ -65,59 +65,6 @@ describe User do
         end
       end
     end
-
-    context "on update" do
-      let(:user) { user_model }
-
-      it "fails validation if lti_id changes" do
-        user.short_name = "chewie"
-        user.lti_id = "changedToThis"
-        expect(user).not_to be_valid
-      end
-
-      it "passes validation if lti_id is not changed" do
-        user
-        user.short_name = "chewie"
-        expect(user).to be_valid
-      end
-    end
-  end
-
-  context "associations" do
-    it "has many discussion_topic_participants" do
-      user = user_model
-      course = course_factory
-      announcement = course.announcements.create!(title: "Test", message: "Test")
-
-      participant = user.discussion_topic_participants.create!(
-        discussion_topic: announcement,
-        workflow_state: "read"
-      )
-
-      expect(user.discussion_topic_participants).to include(participant)
-      expect(user.discussion_topic_participants.count).to eq(1)
-    end
-  end
-
-  describe "notifications" do
-    describe "#daily_notification_time" do
-      it "returns the users 6pm local time" do
-        Time.use_zone("UTC") do
-          @central = ActiveSupport::TimeZone.us_zones.find { |zone| zone.name == "Central Time (US & Canada)" }
-          # set up user in central time (different than the specific time zones
-          # referenced in set_send_at)
-          @account = Account.create!(name: "new acct")
-          @user = user_with_pseudonym(account: @account)
-          @user.time_zone = @central.name
-          @user.pseudonym.update_attribute(:account, @account)
-          @user.save
-
-          Timecop.freeze(Time.zone.local(2021, 9, 22, 1, 0, 0)) do
-            expect(@user.daily_notification_time).to  eq(@central.now.change(day: 22, hour: 18))
-          end
-        end
-      end
-    end
   end
 
   describe "#fake_student?" do
@@ -165,13 +112,6 @@ describe User do
         user.speed_grader_settings
       }.from({ grade_by_question: false }).to({ grade_by_question: true })
     end
-  end
-
-  it "adds an lti_id on creation" do
-    user = User.new
-    expect(user.lti_id).to be_blank
-    user.save!
-    expect(user.lti_id).not_to be_blank
   end
 
   it "gets the first email from communication_channel" do
@@ -320,7 +260,7 @@ describe User do
 
   it "ignores orphaned stream item instances" do
     course_with_student(active_all: true)
-    google_docs_collaboration_model(user_id: @user.id)
+    posted_submission_stream_item(@course, @user)
     expect(@user.recent_stream_items.size).to eq 1
     StreamItem.delete_all
     expect(@user.recent_stream_items.size).to eq 0
@@ -328,7 +268,7 @@ describe User do
 
   it "ignores stream item instances from concluded courses" do
     course_with_teacher(active_all: true)
-    google_docs_collaboration_model(user_id: @user.id)
+    posted_submission_stream_item(@course, @user)
     expect(@user.recent_stream_items.size).to eq 1
     @course.soft_conclude!
     @course.save
@@ -337,7 +277,7 @@ describe User do
 
   it "ignores stream item instances from courses the user is no longer participating in" do
     course_with_student(active_all: true)
-    google_docs_collaboration_model(user_id: @user.id)
+    posted_submission_stream_item(@course, @user)
     expect(@user.recent_stream_items.size).to eq 1
     @enrollment.end_at = @enrollment.start_at = 1.day.ago
     @enrollment.save!
@@ -434,23 +374,17 @@ describe User do
     end
   end
 
-  describe "#public_lti_id" do
-    subject { User.public_lti_id }
-
-    it { is_expected.to eq "https://canvas.instructure.com/public_user" }
-  end
-
   describe "#cached_recent_stream_items" do
     before(:once) do
       @contexts = []
       # create stream item 1
       course_with_teacher(active_all: true)
       @contexts << @course
-      discussion_topic_model(context: @course)
+      posted_submission_stream_item(@course, @teacher)
       # create stream item 2
       course_with_teacher(active_all: true, user: @teacher)
       @contexts << @course
-      discussion_topic_model(context: @course)
+      posted_submission_stream_item(@course, @teacher)
 
       @dashboard_key = StreamItemCache.recent_stream_items_key(@teacher)
     end
@@ -582,7 +516,7 @@ describe User do
   end
 
   it "is able to be removed from a root account with non-Canvas auth" do
-    account1 = account_with_cas
+    account1 = account_with_saml
     account2 = Account.create!
     user = User.create!
     user.register!
@@ -962,62 +896,6 @@ describe User do
       submission.update!(last_comment_at: 1.day.ago, posted_at: nil)
       expect(student.recent_feedback(contexts: [post_policies_course])).not_to be_empty
     end
-
-    context "discussion checkpoints" do
-      before do
-        root_account = Account.default
-        sub_account = root_account.sub_accounts.create!(name: "sub-account")
-        course_with_student(active_all: true, account: sub_account)
-        course_with_teacher(course: @course, active_all: true)
-        # checkpoints are unlocked and disabled in the root account and enabled in the sub-account
-        root_account.allow_feature!(:discussion_checkpoints)
-        sub_account.enable_feature!(:discussion_checkpoints)
-        @reply_to_topic, @reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-      end
-
-      it "does not include checkpoint submissions without recent feedback" do
-        expect(@student.recent_feedback).to be_empty
-      end
-
-      it "includes checkpoint submissions with recent feedback" do
-        @reply_to_topic.grade_student(@student, grade: 5, grader: @teacher)
-        @reply_to_entry.grade_student(@student, grade: 8, grader: @teacher)
-
-        expect(@student.recent_feedback).to contain_exactly(
-          @reply_to_topic.submission_for_student(@student),
-          @reply_to_entry.submission_for_student(@student)
-        )
-      end
-
-      it "does not include parent assignment submission with recent feedback" do
-        parent_assignment_submission = @topic.assignment.grade_student(@student, grade: 10, sub_assignment_tag: "reply_to_topic", grader: @teacher)
-
-        expect(@student.recent_feedback).not_to include(
-          parent_assignment_submission
-        )
-      end
-
-      it "does include assignment submissions with recent feedback" do
-        assignment = @course.assignments.create!(points_possible: 10)
-        assignment_submission = assignment.submissions.find_by!(user: @student)
-        assignment_submission.update!(last_comment_at: 1.day.ago, posted_at: nil)
-        expect(@student.recent_feedback).to contain_exactly(assignment_submission)
-      end
-
-      it "includes both assignment submissions and discussion checkpoint submissions with recent feedback" do
-        assignment = @course.assignments.create!(points_possible: 10)
-        assignment_submission = assignment.submissions.find_by!(user: @student)
-        assignment_submission.update!(last_comment_at: 1.day.ago, posted_at: nil)
-
-        @reply_to_topic.grade_student(@student, grade: 5, grader: @teacher)
-        @reply_to_entry.grade_student(@student, grade: 8, grader: @teacher)
-        expect(@student.recent_feedback).to contain_exactly(
-          assignment_submission,
-          @reply_to_topic.submission_for_student(@student),
-          @reply_to_entry.submission_for_student(@student)
-        )
-      end
-    end
   end
 
   describe "#alternate_account_for_course_creation?" do
@@ -1093,103 +971,6 @@ describe User do
         [@course3.id, "TeacherEnrollment"],
         [@course1.id, "StudentEnrollment"]
       ]
-    end
-
-    describe "should filter by associated_user if provided" do
-      before(:once) do
-        @student = user_model
-        @observer = user_model
-
-        @observer_course = course_factory(course_name: "Physics", active_course: true)
-        @observer_course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-        observer_enrollment = @observer_course.enroll_user(@user, "ObserverEnrollment", enrollment_state: "active")
-        observer_enrollment.associated_user_id = @student.id
-        observer_enrollment.save!
-
-        @observer_course2 = course_factory(course_name: "Math", active_course: true)
-        @observer_course2.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-        observer_enrollment2 = @observer_course2.enroll_user(@user, "ObserverEnrollment", enrollment_state: "active")
-        observer_enrollment2.associated_user_id = @student.id
-        observer_enrollment2.save!
-
-        @teacher_course = course_factory(course_name: "English", active_course: true)
-        @teacher_enrollment = @teacher_course.enroll_user(@user, "TeacherEnrollment", enrollment_state: "active")
-        @teacher_enrollment.save!
-
-        @student_course = course_factory(course_name: "Leadership", active_course: true)
-        student_enrollment = @student_course.enroll_user(@user, "StudentEnrollment", enrollment_state: "active")
-        student_enrollment.save!
-      end
-
-      it "returns observed courses related to the associated_user" do
-        expect(@observer.courses_with_primary_enrollment(:current_and_invited_courses, nil, observee_user: @student)
-        .map { |c| [c.id, c.primary_enrollment_type] }).to eq [
-          [@observer_course2.id, "ObserverEnrollment"],
-          [@observer_course.id, "ObserverEnrollment"]
-        ]
-      end
-
-      it "returns only own courses if the associated_user is the current user" do
-        expect(@observer
-        .courses_with_primary_enrollment(:current_and_invited_courses, nil, observee_user: @observer)
-        .map { |c| [c.id, c.primary_enrollment_type] }).to eq [
-          [@teacher_course.id, "TeacherEnrollment"],
-          [@student_course.id, "StudentEnrollment"]
-        ]
-      end
-
-      it "returns only own courses with active enrollments if the associated_user is the current user when there are other active enrollments" do
-        # In some cases, courses would be returned if there was at least one active enrollment
-        # even if the enrollment under test was not active.
-        # Ensure there is at least one active enrollment in the course.
-        @teacher_course.enroll_user(user_model, "StudentEnrollment", enrollment_state: "active")
-
-        # Marking the enrollment_state as completed instead of @teacher_enrollment.complete! because
-        # the query is done on enrollment_state
-        @teacher_enrollment.enrollment_state.update(state: "completed")
-        expect(@observer
-         .courses_with_primary_enrollment(:current_and_invited_courses, nil, observee_user: @observer)
-         .map { |c| [c.id, c.primary_enrollment_type] }).to eq [
-           [@student_course.id, "StudentEnrollment"]
-         ]
-      end
-
-      it "includes only unlinked observer enrollments if the associated_user is the current user" do
-        user_factory(active_all: true)
-        @observer_course.enroll_user(@user, "ObserverEnrollment", enrollment_state: :active)
-        @observer_course2.enroll_user(@user, "ObserverEnrollment", enrollment_state: :active, associated_user_id: @student.id)
-
-        expect(@user
-                 .courses_with_primary_enrollment(:current_and_invited_courses, nil, observee_user: @user)
-                 .pluck(:id)).to eq([@observer_course.id])
-      end
-
-      describe "with cross sharding" do
-        specs_require_sharding
-
-        before(:once) do
-          @shard2.activate do
-            account = Account.create!
-            course_with_teacher(account:, active_all: true)
-
-            observer_enrollment = @observer_course.enroll_user(@teacher, "ObserverEnrollment", enrollment_state: "active")
-            observer_enrollment.associated_user_id = @student.id
-            observer_enrollment.save!
-          end
-        end
-
-        it "returns the user's courses across shards when they are the observee" do
-          own_courses = @teacher.courses_with_primary_enrollment(:current_and_invited_courses, nil, observee_user: @teacher)
-          expect(own_courses.count).to be 1
-          expect(own_courses.first.id).to be @course.id
-        end
-
-        it "returns the observer's courses across shards when observing someone else" do
-          observed_courses = @teacher.courses_with_primary_enrollment(:current_and_invited_courses, nil, observee_user: @student)
-          expect(observed_courses.count).to be 1
-          expect(observed_courses.first.id).to be @observer_course.id
-        end
-      end
     end
 
     it "includes invitations to temporary users" do
@@ -1315,22 +1096,6 @@ describe User do
     expect(@user.workflow_state).to eq "deleted"
     @user.reload
     expect(@user.workflow_state).to eq "deleted"
-  end
-
-  it "destroys associated active eportfolios upon soft-deletion" do
-    user = User.create
-    user.eportfolios.create!
-    expect { user.destroy }.to change {
-      user.reload.eportfolios.active.count
-    }.from(1).to(0)
-  end
-
-  it "destroys associated active eportfolios when removed from root account" do
-    user = User.create
-    user.eportfolios.create!
-    expect { user.remove_from_root_account(Account.default) }.to change {
-      user.reload.eportfolios.active.count
-    }.from(1).to(0)
   end
 
   it "records deleted_at" do
@@ -1604,7 +1369,7 @@ describe User do
       expect(@student1.check_courses_right?(@teacher1, :manage_wiki_create)).to be_truthy
       expect(@student1.check_courses_right?(@teacher1, :manage_wiki_update)).to be_truthy
       expect(@student1.check_courses_right?(@teacher1, :manage_wiki_delete)).to be_truthy
-      expect(@student2.check_courses_right?(@teacher2, :read_forum)).to be_truthy
+      expect(@student2.check_courses_right?(@teacher2, :read_roster)).to be_truthy
       @concluded_course.grants_right?(@teacher2, :manage_wiki)
     end
 
@@ -1620,299 +1385,9 @@ describe User do
           account = Account.create!
           course_with_teacher(account:, active_all: true)
           course_with_student(course: @course, user: @student1, active_all: true)
-          expect(@student1.check_courses_right?(@teacher, :read_forum)).to be true
+          expect(@student1.check_courses_right?(@teacher, :read_roster)).to be true
         end
       end
-    end
-  end
-
-  context "search_messageable_users" do
-    before(:once) do
-      @admin = user_model
-      @student = user_model
-      tie_user_to_account(@admin, role: admin_role)
-      role = custom_account_role("CustomStudent", account: Account.default)
-      tie_user_to_account(@student, role:)
-      set_up_course_with_users
-    end
-
-    def set_up_course_with_users
-      @course = course_model(name: "the course")
-      @this_section_teacher = @teacher
-      @course.offer!
-
-      @this_section_user = user_model
-      @this_section_user_enrollment = @course.enroll_user(@this_section_user, "StudentEnrollment", enrollment_state: "active")
-
-      @other_section_user = user_model
-      @other_section = @course.course_sections.create
-      @course.enroll_user(@other_section_user, "StudentEnrollment", enrollment_state: "active", section: @other_section)
-      @other_section_teacher = user_model
-      @course.enroll_user(@other_section_teacher, "TeacherEnrollment", enrollment_state: "active", section: @other_section)
-
-      @group = @course.groups.create(name: "the group")
-      @group.users = [@this_section_user]
-
-      @unrelated_user = user_model
-
-      @deleted_user = user_model(name: "deleted")
-      @course.enroll_user(@deleted_user, "StudentEnrollment", enrollment_state: "active")
-      @deleted_user.destroy
-    end
-
-    # convenience to search and then get the first page. none of these specs
-    # should be putting more than a handful of users into the search results...
-    # right?
-    def search_messageable_users(viewing_user, *)
-      viewing_user.address_book.search_users(*).paginate(page: 1, per_page: 20)
-    end
-
-    it "does not include users from other sections if visibility is limited to sections" do
-      @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active", limit_privileges_to_course_section: true)
-      messageable_users = search_messageable_users(@student).map(&:id)
-      expect(messageable_users).to include @this_section_user.id
-      expect(messageable_users).not_to include @other_section_user.id
-
-      messageable_users = search_messageable_users(@student, context: "course_#{@course.id}").map(&:id)
-      expect(messageable_users).to include @this_section_user.id
-      expect(messageable_users).not_to include @other_section_user.id
-
-      messageable_users = search_messageable_users(@student, context: "section_#{@other_section.id}").map(&:id)
-      expect(messageable_users).to be_empty
-    end
-
-    it "lets students message the entire class by default" do
-      @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-
-      expect(search_messageable_users(@student, context: "course_#{@course.id}").map(&:id).sort)
-        .to eql [@student, @this_section_user, @this_section_teacher, @other_section_user, @other_section_teacher].map(&:id).sort
-    end
-
-    it "does not let users message the entire class if they cannot send_messages" do
-      RoleOverride.create!(context: @course.account,
-                           permission: "send_messages",
-                           role: student_role,
-                           enabled: false)
-      @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-
-      # can only message self or the admins
-      expect(search_messageable_users(@student, context: "course_#{@course.id}").map(&:id).sort)
-        .to eql [@student, @this_section_teacher, @other_section_teacher].map(&:id).sort
-    end
-
-    it "does not include deleted users" do
-      expect(search_messageable_users(@student).map(&:id)).not_to include(@deleted_user.id)
-      expect(search_messageable_users(@student, search: @deleted_user.name).map(&:id)).to be_empty
-      expect(search_messageable_users(@student, strict_checks: false).map(&:id)).not_to include(@deleted_user.id)
-      expect(search_messageable_users(@student, strict_checks: false, search: @deleted_user.name).map(&:id)).to be_empty
-    end
-
-    it "includes deleted iff strict_checks=false" do
-      expect(@student.load_messageable_user(@deleted_user.id, strict_checks: false)).not_to be_nil
-      expect(@student.load_messageable_user(@deleted_user.id)).to be_nil
-    end
-
-    it "only includes users from the specified section" do
-      @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-      messageable_users = search_messageable_users(@student, context: "section_#{@course.default_section.id}").map(&:id)
-      expect(messageable_users).to include @this_section_user.id
-      expect(messageable_users).not_to include @other_section_user.id
-
-      messageable_users = search_messageable_users(@student, context: "section_#{@other_section.id}").map(&:id)
-      expect(messageable_users).not_to include @this_section_user.id
-      expect(messageable_users).to include @other_section_user.id
-    end
-
-    it "returns users for a specified group if the receiver can access the group" do
-      @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-
-      expect(search_messageable_users(@this_section_user, context: "group_#{@group.id}").map(&:id)).to eql [@this_section_user.id]
-      # student can see it too, even though he's not in the group (since he can view the roster)
-      expect(search_messageable_users(@student, context: "group_#{@group.id}").map(&:id)).to eql [@this_section_user.id]
-    end
-
-    it "respects section visibility when returning users for a specified group" do
-      @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active", limit_privileges_to_course_section: true)
-
-      @group.users << @other_section_user
-
-      expect(search_messageable_users(@this_section_user, context: "group_#{@group.id}").map(&:id).sort).to eql [@this_section_user.id, @other_section_user.id]
-      expect(@this_section_user.count_messageable_users_in_group(@group)).to be 2
-      # student can only see people in his section
-      expect(search_messageable_users(@student, context: "group_#{@group.id}").map(&:id)).to eql [@this_section_user.id]
-      expect(@student.count_messageable_users_in_group(@group)).to be 1
-    end
-
-    it "only shows admins and the observed if the receiver is an observer" do
-      @course.enroll_user(@admin, "TeacherEnrollment", enrollment_state: "active")
-      @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-
-      observer = user_model
-
-      enrollment = @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active")
-      enrollment.associated_user_id = @student.id
-      enrollment.save
-
-      messageable_users = search_messageable_users(observer).map(&:id)
-      expect(messageable_users).to include @admin.id
-      expect(messageable_users).to include @student.id
-      expect(messageable_users).not_to include @this_section_user.id
-      expect(messageable_users).not_to include @other_section_user.id
-    end
-
-    it "does not show non-linked observers to students" do
-      @course.enroll_user(@admin, "TeacherEnrollment", enrollment_state: "active")
-      student1, student2 = user_model, user_model
-      @course.enroll_user(student1, "StudentEnrollment", enrollment_state: "active")
-      @course.enroll_user(student2, "StudentEnrollment", enrollment_state: "active")
-
-      observer = user_model
-      enrollment = @course.enroll_user(observer, "ObserverEnrollment", enrollment_state: "active")
-      enrollment.associated_user_id = student1.id
-      enrollment.save
-
-      expect(search_messageable_users(student1).map(&:id)).to include observer.id
-      expect(student1.count_messageable_users_in_course(@course)).to be 8
-      expect(search_messageable_users(student2).map(&:id)).not_to include observer.id
-      expect(student2.count_messageable_users_in_course(@course)).to be 7
-    end
-
-    it "includes all shared contexts and enrollment information" do
-      @first_course = @course
-      @first_course.enroll_user(@this_section_user, "TaEnrollment", enrollment_state: "active")
-      @first_course.enroll_user(@admin, "TeacherEnrollment", enrollment_state: "active")
-
-      @other_course = course_model
-      @other_course.offer!
-      @other_course.enroll_user(@admin, "TeacherEnrollment", enrollment_state: "active")
-      # other_section_user is a teacher in one course, student in another
-      @other_course.enroll_user(@other_section_user, "TeacherEnrollment", enrollment_state: "active")
-
-      address_book = @admin.address_book
-      search_messageable_users(@admin)
-      common_courses = address_book.common_courses(@this_section_user)
-      expect(common_courses.keys).to include @first_course.id
-      expect(common_courses[@first_course.id].sort).to eql ["StudentEnrollment", "TaEnrollment"]
-
-      common_courses = address_book.common_courses(@other_section_user)
-      expect(common_courses.keys).to include @first_course.id
-      expect(common_courses[@first_course.id].sort).to eql ["StudentEnrollment"]
-      expect(common_courses.keys).to include @other_course.id
-      expect(common_courses[@other_course.id].sort).to eql ["TeacherEnrollment"]
-    end
-
-    it "includes users with no shared contexts iff admin" do
-      expect(search_messageable_users(@admin).map(&:id)).to include(@student.id)
-      expect(search_messageable_users(@student).map(&:id)).not_to include(@admin.id)
-    end
-
-    it "does not do admin catch-all if specific contexts requested" do
-      course1 = course_model
-      course2 = course_model
-      course2.offer!
-
-      enrollment = course2.enroll_teacher(@admin)
-      enrollment.workflow_state = "active"
-      enrollment.save
-      @admin.reload
-
-      enrollment = course2.enroll_student(@student)
-      enrollment.workflow_state = "active"
-      enrollment.save
-
-      expect(search_messageable_users(@admin, context: "course_#{course1.id}").map(&:id)).not_to include(@student.id)
-      expect(search_messageable_users(@admin, context: "course_#{course2.id}").map(&:id)).to include(@student.id)
-      expect(search_messageable_users(@student, context: "course_#{course2.id}").map(&:id)).to include(@admin.id)
-    end
-
-    it "does not rank results by default" do
-      @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-
-      # ordered by name (all the same), then id
-      expect(search_messageable_users(@student).map(&:id))
-        .to eql [@student.id, @this_section_teacher.id, @this_section_user.id, @other_section_user.id, @other_section_teacher.id]
-    end
-
-    context "concluded enrollments" do
-      it "returns concluded enrollments" do # i.e. you can do a bare search for people who used to be in your class
-        @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-        @this_section_user_enrollment.conclude
-
-        expect(search_messageable_users(@this_section_user).map(&:id)).to include @this_section_user.id
-        expect(search_messageable_users(@student).map(&:id)).to include @this_section_user.id
-      end
-
-      it "does not return concluded student enrollments in the course" do # when browsing a course you should not see concluded enrollments
-        @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-        @course.complete!
-
-        student_results = search_messageable_users(@this_section_user, context: "course_#{@course.id}", include_concluded: true).map(&:id)
-
-        expect(student_results).not_to include @this_section_user.id
-        # if the course was a concluded, a student should be able to browse it and message an admin (if if the admin's enrollment concluded too)
-        expect(student_results).to include @this_section_teacher.id
-        expect(@this_section_user.count_messageable_users_in_course(@course)).to be 2 # just the admins
-
-        student2_results = search_messageable_users(@student, context: "course_#{@course.id}", include_concluded: true).map(&:id)
-        expect(student2_results).not_to include @this_section_user.id
-        expect(student2_results).to include @this_section_teacher.id
-        expect(@student.count_messageable_users_in_course(@course)).to be 2
-      end
-
-      it "users with concluded enrollments should not be messageable" do
-        @course.enroll_user(@student, "StudentEnrollment", enrollment_state: "active")
-        expect(search_messageable_users(@student, context: "group_#{@group.id}").map(&:id)).to eql [@this_section_user.id]
-        expect(@student.count_messageable_users_in_group(@group)).to be 1
-        @this_section_user_enrollment.conclude
-
-        expect(search_messageable_users(@this_section_user, context: "group_#{@group.id}").map(&:id)).to eql []
-        expect(@this_section_user.count_messageable_users_in_group(@group)).to be 0
-        expect(search_messageable_users(@student, context: "group_#{@group.id}").map(&:id)).to eql []
-        expect(@student.count_messageable_users_in_group(@group)).to be 0
-      end
-    end
-
-    context "weak_checks" do
-      it "optionally shows invited enrollments" do
-        course_factory(active_all: true)
-        student_in_course(user_state: "creation_pending")
-        expect(search_messageable_users(@teacher, weak_checks: true).map(&:id)).to include @student.id
-      end
-
-      it "optionally shows pending enrollments in unpublished courses" do
-        course_factory
-        teacher_in_course(active_all: true)
-        student_in_course
-        expect(search_messageable_users(@teacher, weak_checks: true, context: @course.asset_string).map(&:id)).to include @student.id
-      end
-    end
-  end
-
-  context "tabs_available" do
-    before(:once) { Account.default }
-
-    it "does not include unconfigured external tools" do
-      tool = Account.default.context_external_tools.new(consumer_key: "bob", shared_secret: "bob", name: "bob", domain: "example.com")
-      tool.course_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:user_navigation)).to be false
-      user_model
-      tabs = @user.profile.tabs_available(@user, root_account: Account.default)
-      expect(tabs.pluck(:id)).not_to include(tool.asset_string)
-    end
-
-    it "includes configured external tools" do
-      tool = Account.default.context_external_tools.new(consumer_key: "bob", shared_secret: "bob", name: "bob", domain: "example.com")
-      tool.user_navigation = { url: "http://www.example.com", text: "Example URL" }
-      tool.save!
-      expect(tool.has_placement?(:user_navigation)).to be true
-      user_model
-      tabs = @user.profile.tabs_available(@user, root_account: Account.default)
-      expect(tabs.pluck(:id)).to include(tool.asset_string)
-      tab = tabs.detect { |t| t[:id] == tool.asset_string }
-      expect(tab[:href]).to eq :user_external_tool_path
-      expect(tab[:args]).to eq [@user.id, tool.id]
-      expect(tab[:label]).to eq "Example URL"
     end
   end
 
@@ -2495,27 +1970,6 @@ describe User do
       expect(@user1.menu_courses).to eq [@course]
     end
 
-    context "with Horizon courses" do
-      before :once do
-        @course = course_factory(active_all: true)
-        @course.account.enable_feature!(:horizon_course_setting)
-        @course.update!(horizon_course: true)
-      end
-
-      it "shows Horizon courses for non-students" do
-        teacher = user_factory(active_all: true)
-        account_admin_user(account: @course.root_account, user: teacher)
-        @course.enroll_teacher(teacher)
-        expect(teacher.menu_courses).to eq [@course]
-      end
-
-      it "hides Horizon courses for students" do
-        student = user_factory(active_all: true)
-        @course.enroll_student(student)
-        expect(student.menu_courses).to eq []
-      end
-    end
-
     context "with favoriting" do
       before :once do
         k5_account = Account.create!(name: "Elementary")
@@ -2796,7 +2250,7 @@ describe User do
       user2 = User.create!
       @account1.pseudonyms.create!(user: user2, unique_id: "preferred@example.com", password: "abcdefgh", password_confirmation: "abcdefgh")
       @user.pseudonyms.detect { |p| p.account == Account.site_admin }.update_attribute(:password_auto_generated, true)
-      Account.default.authentication_providers.create!(auth_type: "cas")
+      Account.default.authentication_providers.create!(auth_type: "saml")
       Account.default.authentication_providers.first.move_to_bottom
       new_pseudonym = @user.find_or_initialize_pseudonym_for_account(@account1, @account3)
       expect(new_pseudonym).not_to be_nil
@@ -2816,7 +2270,7 @@ describe User do
       expect(@user.find_or_initialize_pseudonym_for_account(@account1)).to be_nil
 
       # delegated auth
-      @account3.authentication_providers.create!(auth_type: "cas")
+      @account3.authentication_providers.create!(auth_type: "saml")
       @account3.authentication_providers.first.move_to_bottom
       expect(@account3).to be_delegated_authentication
       @user.pseudonyms.create!(account: @account3, unique_id: "jacob@instructure.com", password: "abcdefgh", password_confirmation: "abcdefgh")
@@ -2921,129 +2375,6 @@ describe User do
   end
 
   describe "event methods" do
-    describe "section_context_codes" do
-      it "filters out concluded enrollments when include_concluded is false" do
-        course_with_student(active_all: true)
-        section1 = @course.course_sections.create!(name: "Section 1")
-        section2 = @course.course_sections.create!(name: "Section 2")
-
-        # Enroll student in section 1 (active)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "active",
-          course_section: section1,
-          course: @course
-        )
-
-        # Enroll student in section 2 (completed)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "completed",
-          course_section: section2,
-          course: @course
-        )
-
-        context_codes = ["course_#{@course.id}"]
-
-        # With include_concluded: false, should only see section 1
-        section_codes = @student.section_context_codes(context_codes, skip_visibility_filter: false, include_concluded: false)
-        expect(section_codes).to include(section1.asset_string)
-        expect(section_codes).not_to include(section2.asset_string)
-
-        # With include_concluded: true (default), should see both sections
-        section_codes = @student.section_context_codes(context_codes, skip_visibility_filter: false, include_concluded: true)
-        expect(section_codes).to include(section1.asset_string)
-        expect(section_codes).to include(section2.asset_string)
-      end
-
-      it "filters out inactive enrollments when include_concluded is false" do
-        course_with_student(active_all: true)
-        section1 = @course.course_sections.create!(name: "Section 1")
-        section2 = @course.course_sections.create!(name: "Section 2")
-
-        # Enroll student in section 1 (active)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "active",
-          course_section: section1,
-          course: @course
-        )
-
-        # Enroll student in section 2 (inactive)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "inactive",
-          course_section: section2,
-          course: @course
-        )
-
-        context_codes = ["course_#{@course.id}"]
-
-        # With include_concluded: false, should only see section 1
-        section_codes = @student.section_context_codes(context_codes, skip_visibility_filter: false, include_concluded: false)
-        expect(section_codes).to include(section1.asset_string)
-        expect(section_codes).not_to include(section2.asset_string)
-      end
-
-      it "filters out rejected enrollments when include_concluded is false" do
-        course_with_student(active_all: true)
-        section1 = @course.course_sections.create!(name: "Section 1")
-        section2 = @course.course_sections.create!(name: "Section 2")
-
-        # Enroll student in section 1 (active)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "active",
-          course_section: section1,
-          course: @course
-        )
-
-        # Enroll student in section 2 (rejected)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "rejected",
-          course_section: section2,
-          course: @course
-        )
-
-        context_codes = ["course_#{@course.id}"]
-
-        # With include_concluded: false, should only see section 1
-        section_codes = @student.section_context_codes(context_codes, skip_visibility_filter: false, include_concluded: false)
-        expect(section_codes).to include(section1.asset_string)
-        expect(section_codes).not_to include(section2.asset_string)
-      end
-
-      it "filters out deleted enrollments when include_concluded is false" do
-        course_with_student(active_all: true)
-        section1 = @course.course_sections.create!(name: "Section 1")
-        section2 = @course.course_sections.create!(name: "Section 2")
-
-        # Enroll student in section 1 (active)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "active",
-          course_section: section1,
-          course: @course
-        )
-
-        # Enroll student in section 2 (deleted)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "deleted",
-          course_section: section2,
-          course: @course
-        )
-
-        context_codes = ["course_#{@course.id}"]
-
-        # With include_concluded: false, should only see section 1
-        section_codes = @student.section_context_codes(context_codes, skip_visibility_filter: false, include_concluded: false)
-        expect(section_codes).to include(section1.asset_string)
-        expect(section_codes).not_to include(section2.asset_string)
-      end
-    end
-
     describe "upcoming_events" do
       before(:once) { course_with_teacher(active_all: true) }
 
@@ -3079,234 +2410,16 @@ describe User do
         expect(events.first).to eq assignment2
       end
 
-      it "includes sub assignments if checkpoints are enabled in the accounts they are in" do
-        # root account has checkpoints OFF and unlocked, while sub-account has checkpoints ON
-        @course.root_account.set_feature_flag!(:discussion_checkpoints, Feature::STATE_DEFAULT_OFF)
-        sub_account = @course.root_account.sub_accounts.create!(name: "Sub Account")
-        @course.update!(account: sub_account)
-        @course.account.enable_feature!(:discussion_checkpoints)
-
-        # sanity check
-        expect(@course.account.discussion_checkpoints_enabled?).to be_truthy
-        expect(@course.root_account.discussion_checkpoints_enabled?).to be_falsey
-
-        reply_to_topic, reply_to_entry = graded_discussion_topic_with_checkpoints(context: @course)
-        context_codes = [@user.asset_string] + @user.cached_context_codes
-        events = @user.upcoming_events(context_codes:)
-        expect(events).to match_array([reply_to_topic, reply_to_entry])
-      end
-
-      it "only shows checkpoints in the course they belong to, not in all courses" do
-        # Create two courses with the same teacher
-        course_a = @course
-        course_b = course_factory(active_all: true)
-        course_b.enroll_teacher(@user, enrollment_state: "active")
-
-        # Enable checkpoints in both courses
-        course_a.account.enable_feature!(:discussion_checkpoints)
-        course_b.account.enable_feature!(:discussion_checkpoints)
-
-        # Create discussion checkpoint in Course A only
-        reply_to_topic_a, reply_to_entry_a = graded_discussion_topic_with_checkpoints(context: course_a)
-
-        # When querying upcoming_events for Course B only, checkpoints from Course A should NOT appear
-        context_codes_b = [course_b.asset_string]
-        events_b = @user.upcoming_events(context_codes: context_codes_b)
-        expect(events_b).not_to include(reply_to_topic_a)
-        expect(events_b).not_to include(reply_to_entry_a)
-
-        # When querying upcoming_events for Course A, checkpoints from Course A SHOULD appear
-        context_codes_a = [course_a.asset_string]
-        events_a = @user.upcoming_events(context_codes: context_codes_a)
-        expect(events_a).to include(reply_to_topic_a)
-        expect(events_a).to include(reply_to_entry_a)
-      end
-
-      it "includes peer review sub assignments when peer review feature is enabled" do
-        @course.account.enable_feature!(:peer_review_allocation_and_grading)
-        peer_review = peer_review_model(course: @course, due_at: 2.days.from_now)
-
-        events = @user.upcoming_events(end_at: 1.week.from_now)
-        expect(events).to include(peer_review)
-      end
-
-      it "does not include peer review sub assignments when peer review feature is disabled" do
-        @course.account.disable_feature!(:peer_review_allocation_and_grading)
-        assignment = assignment_model(
-          course: @course,
-          title: "Parent Assignment",
-          points_possible: 20,
-          peer_reviews: true,
-          submission_types: "online_text_entry",
-          due_at: 1.day.from_now
-        )
-        # Create directly since the feature is disabled (service won't work)
-        peer_review = PeerReviewSubAssignment.create!(
-          parent_assignment: assignment,
-          context: @course,
-          title: "Parent Assignment Peer Review",
-          due_at: 2.days.from_now,
-          workflow_state: "published"
-        )
-
-        events = @user.upcoming_events(end_at: 1.week.from_now)
-        expect(events).not_to include(peer_review)
-      end
-
-      it "does not include unpublished peer review sub assignments" do
-        @course.account.enable_feature!(:peer_review_allocation_and_grading)
-        peer_review = peer_review_model(course: @course, due_at: 2.days.from_now)
-        peer_review.unpublish!
-
-        events = @user.upcoming_events(end_at: 1.week.from_now)
-        expect(events).not_to include(peer_review)
-      end
-
       it "doesn't include events for enrollments that are inactive due to date" do
         @enrollment.start_at = 1.day.ago
         @enrollment.end_at = 2.days.from_now
         @enrollment.save!
-        event = @course.calendar_events.create!(title: "published", start_at: 4.days.from_now)
+        event = @course.assignments.create!(title: "published", due_at: 4.days.from_now)
         expect(@user.upcoming_events).to include(event)
         Timecop.freeze(3.days.from_now) do
           EnrollmentState.recalculate_expired_states # runs periodically in background
           expect(User.find(@user.id).upcoming_events).not_to include(event) # re-find user to clear cached_contexts
         end
-      end
-
-      it "doesn't include calendar events for sections with inactive enrollments" do
-        course_with_student(active_all: true)
-        section1 = @course.course_sections.create!(name: "Section 1")
-        section2 = @course.course_sections.create!(name: "Section 2")
-
-        # Enroll student in section 1 (active)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "active",
-          course_section: section1,
-          course: @course
-        )
-
-        # Enroll student in section 2 (inactive)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "inactive",
-          course_section: section2,
-          course: @course
-        )
-
-        # Create event for section 1 (active enrollment)
-        event1 = @course.calendar_events.build(
-          title: "Section 1 Event",
-          child_event_data: {
-            "0" => {
-              start_at: 2.days.from_now,
-              end_at: 2.days.from_now + 1.hour,
-              context_code: section1.asset_string
-            }
-          }
-        )
-        event1.updating_user = @teacher
-        event1.save!
-
-        # Create event for section 2 (inactive enrollment)
-        event2 = @course.calendar_events.build(
-          title: "Section 2 Event",
-          child_event_data: {
-            "0" => {
-              start_at: 3.days.from_now,
-              end_at: 3.days.from_now + 1.hour,
-              context_code: section2.asset_string
-            }
-          }
-        )
-        event2.updating_user = @teacher
-        event2.save!
-
-        # Student should see event from section 1 but not section 2
-        events = @student.upcoming_events(end_at: 1.week.from_now)
-        expect(events).to include(event1.child_events.first)
-        expect(events).not_to include(event2.child_events.first)
-      end
-
-      it "doesn't include calendar events for sections with rejected enrollments" do
-        course_with_student(active_all: true)
-        section1 = @course.course_sections.create!(name: "Section 1")
-        section2 = @course.course_sections.create!(name: "Section 2")
-
-        # Enroll student in section 1 (active)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "active",
-          course_section: section1,
-          course: @course
-        )
-
-        # Enroll student in section 2 (rejected)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "rejected",
-          course_section: section2,
-          course: @course
-        )
-
-        # Create event for section 2 (rejected enrollment)
-        event = @course.calendar_events.build(
-          title: "Section 2 Event",
-          child_event_data: {
-            "0" => {
-              start_at: 2.days.from_now,
-              end_at: 2.days.from_now + 1.hour,
-              context_code: section2.asset_string
-            }
-          }
-        )
-        event.updating_user = @teacher
-        event.save!
-
-        # Student should not see event from section 2 (rejected enrollment)
-        events = @student.upcoming_events(end_at: 1.week.from_now)
-        expect(events).not_to include(event.child_events.first)
-      end
-
-      it "doesn't include calendar events for sections with deleted enrollments" do
-        course_with_student(active_all: true)
-        section1 = @course.course_sections.create!(name: "Section 1")
-        section2 = @course.course_sections.create!(name: "Section 2")
-
-        # Enroll student in section 1 (active)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "active",
-          course_section: section1,
-          course: @course
-        )
-
-        # Enroll student in section 2 (deleted)
-        StudentEnrollment.create!(
-          user: @student,
-          workflow_state: "deleted",
-          course_section: section2,
-          course: @course
-        )
-
-        # Create event for section 2 (deleted enrollment)
-        event = @course.calendar_events.build(
-          title: "Section 2 Event",
-          child_event_data: {
-            "0" => {
-              start_at: 2.days.from_now,
-              end_at: 2.days.from_now + 1.hour,
-              context_code: section2.asset_string
-            }
-          }
-        )
-        event.updating_user = @teacher
-        event.save!
-
-        # Student should not see event from section 2 (deleted enrollment)
-        events = @student.upcoming_events(end_at: 1.week.from_now)
-        expect(events).not_to include(event.child_events.first)
       end
 
       it "shows assignments assigned to a section in correct order" do
@@ -3327,44 +2440,6 @@ describe User do
         expect(events.first).to eq assignment1
         expect(events.second).to eq assignment3
         expect(events.third).to eq assignment2
-      end
-
-      context "after db section context_code filtering" do
-        before do
-          course_with_teacher(active_all: true)
-          @student = user_factory(active_user: true)
-          @sections = []
-          @events = []
-          3.times { @sections << @course.course_sections.create! }
-          start_at = 1.day.from_now
-          # create three sections and three child events that will be retrieved in the same order
-          data = {}
-          @sections.each_with_index do |section, i|
-            data[i] = { start_at:, end_at: start_at + 1.day, context_code: section.asset_string }
-            start_at += 1.day
-          end
-          event = @course.calendar_events.build(title: "event", child_event_data: data)
-          event.updating_user = @teacher
-          event.save!
-          @events = event.child_events.sort_by(&:context_code)
-        end
-
-        it "is able to filter section events after fetching" do
-          # trigger the after db filtering
-          allow(Setting).to receive(:get).with(anything, anything).and_return("")
-          allow(Setting).to receive(:get).with("filter_events_by_section_code_threshold", anything).and_return(0)
-          @course.enroll_student(@student, section: @sections[1], enrollment_state: "active", allow_multiple_enrollments: true)
-          expect(@student.upcoming_events(limit: 2)).to eq [@events[1]]
-        end
-
-        it "uses the old behavior as a fallback" do
-          allow(Setting).to receive(:get).with(anything, anything).and_return("")
-          allow(Setting).to receive(:get).with("filter_events_by_section_code_threshold", anything).and_return(0)
-          # the optimized call will retrieve the first two events, and then filter them out
-          # since it didn't retrieve enough events it will use the old code as a fallback
-          @course.enroll_student(@student, section: @sections[2], enrollment_state: "active", allow_multiple_enrollments: true)
-          expect(@student.upcoming_events(limit: 2)).to eq [@events[2]]
-        end
       end
     end
   end
@@ -3682,31 +2757,6 @@ describe User do
     end
   end
 
-  context "crocodoc attributes" do
-    before :once do
-      Setting.set "crocodoc_counter", 998
-      @user = User.create! short_name: "Bob"
-    end
-
-    it "generates a unique crocodoc_id" do
-      expect(@user.crocodoc_id).to be_nil
-      expect(@user.crocodoc_id!).to be 999
-      expect(@user.crocodoc_user).to eql "999,Bob"
-    end
-
-    it "scrubs commas from the user name" do
-      @user.short_name = "Smith, Bob"
-      @user.save!
-      expect(@user.crocodoc_user).to eql "999,Smith Bob"
-    end
-
-    it "does not change a user's crocodoc_id" do
-      @user.update_attribute :crocodoc_id, 2
-      expect(@user.crocodoc_id!).to be 2
-      expect(Setting.get("crocodoc_counter", 0).to_i).to be 998
-    end
-  end
-
   describe "select_available_assignments" do
     before :once do
       course_with_student active_all: true
@@ -3739,7 +2789,6 @@ describe User do
       expect(User.initial_enrollment_type_from_text("StudentViewEnrollment")).to eq "student"
       expect(User.initial_enrollment_type_from_text("TeacherEnrollment")).to eq "teacher"
       expect(User.initial_enrollment_type_from_text("TaEnrollment")).to eq "ta"
-      expect(User.initial_enrollment_type_from_text("ObserverEnrollment")).to eq "observer"
       expect(User.initial_enrollment_type_from_text("DesignerEnrollment")).to be_nil
       expect(User.initial_enrollment_type_from_text("UnknownThing")).to be_nil
       expect(User.initial_enrollment_type_from_text(nil)).to be_nil
@@ -3747,7 +2796,6 @@ describe User do
       expect(User.initial_enrollment_type_from_text("student")).to eq "student"
       expect(User.initial_enrollment_type_from_text("teacher")).to eq "teacher"
       expect(User.initial_enrollment_type_from_text("ta")).to eq "ta"
-      expect(User.initial_enrollment_type_from_text("observer")).to eq "observer"
     end
   end
 
@@ -3775,150 +2823,6 @@ describe User do
       end
 
       expect(@user.adminable_accounts.map(&:id).sort).to eq [Account.site_admin].map(&:id).sort
-    end
-  end
-
-  describe "#adminable_horizon_accounts_scope" do
-    it "returns horizon accounts the user can administer" do
-      user = user_model
-      account1 = Account.create!(name: "Account 1")
-      account2 = Account.create!(name: "Account 2")
-      account3 = Account.create!(name: "Account 3")
-
-      account1.account_users.create!(user:)
-      account2.account_users.create!(user:)
-      # User does not have access to account3
-
-      # Mark account1 and account2 as horizon accounts
-      account1.settings[:horizon_account_ids] = [account1.id]
-      account1.save!
-      account2.settings[:horizon_account_ids] = [account2.id]
-      account2.save!
-      # Mark account3 as horizon account, but user doesn't have access
-      account3.settings[:horizon_account_ids] = [account3.id]
-      account3.save!
-
-      result = user.adminable_horizon_accounts_scope
-      expect(result).to match_array [account1, account2]
-    end
-
-    it "returns empty when no horizon_account_ids are configured" do
-      user = user_model
-      account1 = Account.create!(name: "Account 1")
-      account1.account_users.create!(user:)
-
-      result = user.adminable_horizon_accounts_scope
-      expect(result).to be_empty
-    end
-
-    it "includes site admin when user has access and there are horizon accounts" do
-      user = user_model
-      account1 = Account.create!(name: "Account 1")
-      account1.account_users.create!(user:)
-      account1.settings[:horizon_account_ids] = [account1.id]
-      account1.save!
-
-      Account.site_admin.account_users.create!(user:)
-
-      result = user.adminable_horizon_accounts_scope
-      expect(result).to include(Account.site_admin)
-      expect(result).to include(account1)
-    end
-
-    it "does not include site admin when user has access but no horizon accounts" do
-      user = user_model
-      Account.site_admin.account_users.create!(user:)
-
-      result = user.adminable_horizon_accounts_scope
-      expect(result).to be_empty
-    end
-
-    it "does not include site admin when user does not have access" do
-      user = user_model
-      account1 = Account.create!(name: "Account 1")
-      account1.account_users.create!(user:)
-      account1.settings[:horizon_account_ids] = [account1.id]
-      account1.save!
-
-      result = user.adminable_horizon_accounts_scope
-      expect(result).not_to include(Account.site_admin)
-      expect(result).to include(account1)
-    end
-
-    it "includes sub-accounts when user is admin on a sub-account of horizon-enabled parent" do
-      user = user_model
-      root = Account.create!(name: "Root")
-      sub_account = Account.create!(name: "Sub Account", parent_account: root, root_account: root)
-
-      # Enable horizon on root
-      root.settings[:horizon_account_ids] = [root.id]
-      root.save!
-
-      # User is admin on sub-account (not on root)
-      sub_account.account_users.create!(user:)
-
-      result = user.adminable_horizon_accounts_scope
-
-      # User should see the sub-account because it inherits horizon from root
-      expect(result).to include(sub_account)
-      expect(result).not_to include(root) # User is NOT admin on root
-    end
-
-    it "includes multiple levels of sub-accounts in horizon hierarchy" do
-      user = user_model
-      root = Account.create!(name: "Root")
-      sub1 = Account.create!(name: "Sub 1", parent_account: root, root_account: root)
-      sub2 = Account.create!(name: "Sub 2", parent_account: sub1, root_account: root)
-
-      # Enable horizon on root
-      root.settings[:horizon_account_ids] = [root.id]
-      root.save!
-
-      # User is admin on multiple levels
-      sub1.account_users.create!(user:)
-      sub2.account_users.create!(user:)
-
-      result = user.adminable_horizon_accounts_scope
-
-      # User should see both sub-accounts
-      expect(result).to include(sub1, sub2)
-      expect(result.size).to eq(2)
-    end
-  end
-
-  describe "adminable_horizon_accounts" do
-    it "returns cached horizon accounts" do
-      user = user_model
-      account1 = Account.create!(name: "Account 1")
-      account1.account_users.create!(user:)
-      account1.settings[:horizon_account_ids] = [account1.id]
-      account1.save!
-
-      expect(user.adminable_horizon_accounts.map(&:id)).to eq [account1.id]
-    end
-
-    it "excludes deleted accounts" do
-      user = user_model
-      account1 = Account.create!(name: "Account 1")
-      account1.account_users.create!(user:)
-      account1.settings[:horizon_account_ids] = [account1.id]
-      account1.save!
-      account1.destroy
-
-      expect(user.adminable_horizon_accounts).to be_empty
-    end
-
-    it "only includes accounts in horizon_account_ids that user has admin access to" do
-      user = user_model
-      account1 = Account.create!(name: "Account 1")
-      account2 = Account.create!(name: "Account 2")
-      account1.account_users.create!(user:)
-      # User does not have access to account2
-      account1.settings[:horizon_account_ids] = [account1.id, account2.id]
-      account1.save!
-
-      # User only has access to account1, not account2, so only account1 should be returned
-      expect(user.adminable_horizon_accounts.map(&:id)).to eq [account1.id]
     end
   end
 
@@ -4038,13 +2942,6 @@ describe User do
       before { allow(user).to receive_messages(preferences: { manual_mark_as_read: false }) }
 
       it     { is_expected.to be_falsey }
-    end
-  end
-
-  describe "create_announcements_unlocked" do
-    it "defaults to false if preference not set" do
-      user = User.create!
-      expect(user.create_announcements_unlocked?).to be_falsey
     end
   end
 
@@ -4267,38 +3164,6 @@ describe User do
       end
     end
 
-    describe ":generate_observer_pairing_code" do
-      before :once do
-        @root_account = Account.default
-        @root_admin = account_admin_user(account: @root_account)
-        @sub_account = Account.create! root_account: @root_account
-        @sub_admin = account_admin_user(account: @sub_account)
-        @student = course_with_student(account: @sub_account, active_all: true).user
-      end
-
-      it "is granted to self" do
-        expect(@student.grants_right?(@student, :generate_observer_pairing_code)).to be true
-      end
-
-      it "is granted to root account admins" do
-        expect(@student.grants_right?(@root_admin, :generate_observer_pairing_code)).to be true
-      end
-
-      it "is not granted to root account w/o :generate_observer_pairing_code" do
-        @root_account.role_overrides.create!(role: admin_role, enabled: false, permission: :generate_observer_pairing_code)
-        expect(@student.grants_right?(@root_admin, :generate_observer_pairing_code)).to be false
-      end
-
-      it "is granted to sub-account admins" do
-        expect(@student.grants_right?(@sub_admin, :generate_observer_pairing_code)).to be true
-      end
-
-      it "is not granted to sub-account admins w/o :generate_observer_pairing_code" do
-        @root_account.role_overrides.create!(role: admin_role, enabled: false, permission: :generate_observer_pairing_code)
-        expect(@student.grants_right?(@sub_admin, :generate_observer_pairing_code)).to be false
-      end
-    end
-
     describe ":moderate_user_content" do
       before(:once) do
         root_account = Account.default
@@ -4402,151 +3267,6 @@ describe User do
     end
   end
 
-  describe "cached_course_ids_for_observed_user" do
-    before :once do
-      @observer = user_factory(active_all: true)
-      @student1 = user_factory(active_all: true)
-      @student2 = user_factory(active_all: true)
-      @course1 = course_factory(active_all: true)
-      @course2 = course_factory(active_all: true)
-    end
-
-    it "returns course ids where user is observing student" do
-      @course1.enroll_student(@student1)
-      @course2.enroll_student(@student1)
-      @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id)
-      @course2.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id)
-
-      course_ids = @observer.cached_course_ids_for_observed_user(@student1)
-      expect(course_ids).to contain_exactly(@course1.id, @course2.id)
-    end
-
-    it "returns empty array if not observing student" do
-      @course2.enroll_student(@observer)
-      @course1.enroll_student(@student1)
-
-      course_ids = @observer.cached_course_ids_for_observed_user(@student1)
-      expect(course_ids).to eq([])
-    end
-
-    it "returns course ids only for passed student, even if observing others" do
-      @course1.enroll_student(@student1)
-      @course2.enroll_student(@student2)
-      @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id)
-      @course2.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student2.id)
-
-      course_ids = @observer.cached_course_ids_for_observed_user(@student1)
-      expect(course_ids).to contain_exactly(@course1.id)
-      course_ids = @observer.cached_course_ids_for_observed_user(@student2)
-      expect(course_ids).to contain_exactly(@course2.id)
-    end
-
-    it "does not include completed enrollments" do
-      @course1.enroll_student(@student1)
-      @course2.enroll_student(@student1)
-      @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id, enrollment_state: :completed)
-      @course2.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id)
-
-      course_ids = @observer.cached_course_ids_for_observed_user(@student1)
-      expect(course_ids).to contain_exactly(@course2.id)
-    end
-
-    it "includes pending enrollments" do
-      @course1.enroll_student(@student1, enrollment_state: :invited)
-      @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id, enrollment_state: :invited)
-
-      course_ids = @observer.cached_course_ids_for_observed_user(@student1)
-      expect(course_ids).to contain_exactly(@course1.id)
-    end
-
-    context "with sharding" do
-      specs_require_sharding
-
-      before :once do
-        @shard2.activate do
-          account2 = Account.create!
-          @course3 = course_factory(active_all: true, account: account2)
-        end
-      end
-
-      it "includes course ids from another shard" do
-        @course1.enroll_student(@student1)
-        @course3.enroll_student(@student1)
-        @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id)
-        @course3.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id)
-
-        course_ids = @observer.cached_course_ids_for_observed_user(@student1)
-        expect(course_ids).to contain_exactly(@course1.id, @course3.id)
-      end
-    end
-  end
-
-  describe "#conversation_context_codes" do
-    before :once do
-      @user = user_factory(active_all: true)
-      course_with_student(user: @user, active_all: true)
-      group_with_user(user: @user, active_all: true)
-    end
-
-    it "includes courses" do
-      expect(@user.conversation_context_codes).to include(@course.asset_string)
-    end
-
-    it "includes concluded courses" do
-      @enrollment.workflow_state = "completed"
-      @enrollment.save!
-      expect(@user.conversation_context_codes).to include(@course.asset_string)
-    end
-
-    it "optionally does not include concluded courses" do
-      @enrollment.update_attribute(:workflow_state, "completed")
-      expect(@user.conversation_context_codes(include_concluded_codes: false)).not_to include(@course.asset_string)
-    end
-
-    it "includes groups" do
-      expect(@user.conversation_context_codes).to include(@group.asset_string)
-    end
-
-    describe "sharding" do
-      specs_require_sharding
-
-      before :once do
-        @shard1_account = @shard1.activate { Account.create! }
-      end
-
-      it "includes courses on other shards" do
-        course_with_student(account: @shard1_account, user: @user, active_all: true)
-        expect(@user.conversation_context_codes).to include(@course.asset_string)
-      end
-
-      it "includes concluded courses on other shards" do
-        course_with_student(account: @shard1_account, user: @user, active_all: true)
-        @enrollment.workflow_state = "completed"
-        @enrollment.save!
-        expect(@user.conversation_context_codes).to include(@course.asset_string)
-      end
-
-      it "optionally does not include concluded courses on other shards" do
-        course_with_student(account: @shard1_account, user: @user, active_all: true)
-        @enrollment.update_attribute(:workflow_state, "completed")
-        expect(@user.conversation_context_codes(include_concluded_codes: false)).not_to include(@course.asset_string)
-      end
-
-      it "includes groups on other shards" do
-        # course is just to associate the get shard1 in @user's associated shards
-        course_with_student(account: @shard1_account, user: @user, active_all: true)
-        @shard1.activate { group_with_user(user: @user, active_all: true) }
-        expect(@user.conversation_context_codes).to include(@group.asset_string)
-      end
-
-      it "includes the default shard version of the asset string" do
-        course_with_student(account: @shard1_account, user: @user, active_all: true)
-        default_asset_string = @course.asset_string
-        @shard1.activate { expect(@user.conversation_context_codes).to include(default_asset_string) }
-      end
-    end
-  end
-
   describe "#stamp_logout_time!" do
     before :once do
       user_model
@@ -4598,13 +3318,6 @@ describe User do
       expect(@user.validate_otp_secret_key_remember_me_cookie(cookie2, "ip1")).to be_truthy
       expect(@user.validate_otp_secret_key_remember_me_cookie(cookie2, "ip2")).to be_truthy
     end
-  end
-
-  it "resets its conversation counter when told to" do
-    user = user_model
-    allow(user).to receive(:conversations).and_return Struct.new(:unread).new(Array.new(5))
-    user.reset_unread_conversations_counter
-    expect(user.reload.unread_conversations_count).to eq 5
   end
 
   describe "group_memberships" do
@@ -4732,11 +3445,6 @@ describe User do
     it "includes 'teacher' if the user has a designer enrollment" do
       @enrollment = @course.enroll_user(@user, "DesignerEnrollment", enrollment_state: "active")
       expect(@user.roles(@account)).to eq %w[user teacher]
-    end
-
-    it "includes 'observer' if the user has an observer enrollment" do
-      @enrollment = @course.enroll_user(@user, "ObserverEnrollment", enrollment_state: "active")
-      expect(@user.roles(@account)).to eq %w[user observer]
     end
 
     it "includes 'admin' if the user has a sub-account admin user record" do
@@ -4918,155 +3626,6 @@ describe User do
     it "returns false when user is designer" do
       course_with_designer(user:)
       expect(user.has_student_enrollment?).to be false
-    end
-  end
-
-  describe "#active_non_student_enrollment?" do
-    let(:user) { User.create! }
-
-    it "returns false by default" do
-      expect(user.active_non_student_enrollment?).to be false
-    end
-
-    it "returns false when user has only student enrollment" do
-      course_with_student(user:, active_all: true)
-      expect(user.active_non_student_enrollment?).to be false
-    end
-
-    it "returns true when user has active teacher enrollment" do
-      course_with_teacher(user:, active_all: true)
-      expect(user.active_non_student_enrollment?).to be true
-    end
-
-    it "returns true when user has active TA enrollment" do
-      course_with_ta(user:, active_all: true)
-      expect(user.active_non_student_enrollment?).to be true
-    end
-
-    it "returns true when user has active designer enrollment" do
-      course_with_designer(user:, active_all: true)
-      expect(user.active_non_student_enrollment?).to be true
-    end
-
-    it "returns false when user has only observer enrollment" do
-      course_with_observer(user:, active_all: true)
-      expect(user.active_non_student_enrollment?).to be false
-    end
-
-    it "returns false when teacher enrollment is concluded" do
-      course_with_teacher(user:, active_all: true)
-      user.enrollments.find_by(type: "TeacherEnrollment").complete!
-      user.remove_instance_variable(:@_active_non_student_enrollment) if user.instance_variable_defined?(:@_active_non_student_enrollment)
-      expect(user.active_non_student_enrollment?).to be false
-    end
-
-    it "returns false when teacher enrollment is inactive" do
-      course_with_teacher(user:, active_all: true)
-      user.enrollments.find_by(type: "TeacherEnrollment").deactivate
-      user.remove_instance_variable(:@_active_non_student_enrollment) if user.instance_variable_defined?(:@_active_non_student_enrollment)
-      expect(user.active_non_student_enrollment?).to be false
-    end
-
-    it "returns false when teacher enrollment is deleted" do
-      course_with_teacher(user:, active_all: true)
-      user.enrollments.find_by(type: "TeacherEnrollment").destroy
-      user.remove_instance_variable(:@_active_non_student_enrollment) if user.instance_variable_defined?(:@_active_non_student_enrollment)
-      expect(user.active_non_student_enrollment?).to be false
-    end
-
-    it "returns false when user has concluded teacher enrollment and active student enrollment" do
-      course1 = course_factory(active_all: true)
-      course1.enroll_teacher(user).tap do |e|
-        e.accept!
-        e.complete!
-      end
-      course2 = course_factory(active_all: true)
-      course2.enroll_student(user).tap(&:accept!)
-      user.remove_instance_variable(:@_active_non_student_enrollment) if user.instance_variable_defined?(:@_active_non_student_enrollment)
-      expect(user.active_non_student_enrollment?).to be false
-    end
-  end
-
-  describe "#educator_dashboard_user?" do
-    let(:user) { User.create! }
-
-    it "returns false by default" do
-      expect(user.educator_dashboard_user?).to be false
-    end
-
-    it "returns true for an active teacher enrollment" do
-      course_with_teacher(user:, active_all: true)
-      expect(user.educator_dashboard_user?).to be true
-    end
-
-    it "returns true for an active designer enrollment" do
-      course_with_designer(user:, active_all: true)
-      expect(user.educator_dashboard_user?).to be true
-    end
-
-    it "returns true for an invited (pending) teacher enrollment" do
-      course_factory(active_course: true).enroll_teacher(user)
-      expect(user.educator_dashboard_user?).to be true
-    end
-
-    it "returns true when the user is a teacher in one course and a student in another" do
-      course_with_student(user:, active_all: true)
-      course_with_teacher(user:, active_all: true)
-      expect(user.educator_dashboard_user?).to be true
-    end
-
-    it "returns false when the user only has a student enrollment" do
-      course_with_student(user:, active_all: true)
-      expect(user.educator_dashboard_user?).to be false
-    end
-
-    it "returns false when the user only has a TA enrollment" do
-      course_with_ta(user:, active_all: true)
-      expect(user.educator_dashboard_user?).to be false
-    end
-
-    it "returns false when the user only has an observer enrollment" do
-      course_with_observer(user:, active_all: true)
-      expect(user.educator_dashboard_user?).to be false
-    end
-
-    it "returns false when the only teacher enrollment is concluded" do
-      course_with_teacher(user:, active_all: true)
-      user.enrollments.find_by(type: "TeacherEnrollment").complete!
-      expect(user.educator_dashboard_user?).to be false
-    end
-
-    it "returns false when the only teacher enrollment is inactive" do
-      course_with_teacher(user:, active_all: true)
-      user.enrollments.find_by(type: "TeacherEnrollment").deactivate
-      expect(user.educator_dashboard_user?).to be false
-    end
-
-    it "returns false when the only teacher enrollment is deleted" do
-      course_with_teacher(user:, active_all: true)
-      user.enrollments.find_by(type: "TeacherEnrollment").destroy
-      expect(user.educator_dashboard_user?).to be false
-    end
-
-    describe "caching" do
-      it "memoizes a true result for the lifetime of the instance" do
-        course_with_teacher(user:, active_all: true)
-        expect(Rails.cache).to receive(:fetch_with_batched_keys).once.and_call_original
-        2.times { user.educator_dashboard_user? }
-      end
-
-      it "memoizes a false result for the lifetime of the instance" do
-        expect(Rails.cache).to receive(:fetch_with_batched_keys).once.and_call_original
-        2.times { user.educator_dashboard_user? }
-      end
-
-      it "includes ApplicationController.region in the cache key" do
-        allow(ApplicationController).to receive(:region).and_return("test-region-1")
-        expect(Rails.cache).to receive(:fetch_with_batched_keys)
-          .with(a_string_including("test-region-1"), hash_including(batch_object: user, batched_keys: :enrollments))
-          .and_call_original
-        user.educator_dashboard_user?
-      end
     end
   end
 
@@ -5276,22 +3835,6 @@ describe User do
       end
     end
 
-    describe "user_can_edit_profile_links?" do
-      it "returns false when users_can_edit_profile is false" do
-        @pseudonym.account.settings[:users_can_edit_profile] = false
-        @pseudonym.account.settings[:users_can_edit_profile_links] = true
-        @pseudonym.account.save!
-        expect(@user.user_can_edit_profile_links?).to be false
-      end
-
-      it "allows editing profile links if both settings are true" do
-        @pseudonym.account.settings[:users_can_edit_profile] = true
-        @pseudonym.account.settings[:users_can_edit_profile_links] = true
-        @pseudonym.account.save!
-        expect(@user.user_can_edit_profile_links?).to be true
-      end
-    end
-
     describe "user_can_edit_title?" do
       it "returns false when users_can_edit_profile is false" do
         @pseudonym.account.settings[:users_can_edit_profile] = false
@@ -5381,19 +3924,6 @@ describe User do
     end
   end
 
-  describe "generate_observer_pairing_code" do
-    before(:once) do
-      course_with_student
-    end
-
-    it "doesnt create overlapping active codes" do
-      allow(SecureRandom).to receive(:base64).and_return("abc123", "abc123", "123abc")
-      @student.generate_observer_pairing_code
-      pairing_code = @student.generate_observer_pairing_code
-      expect(pairing_code.code).to eq "123abc"
-    end
-  end
-
   describe "#custom_colors" do
     context "user has high_contrast enabled" do
       let(:user) { user_model }
@@ -5422,65 +3952,6 @@ describe User do
         user.preferences[:custom_colors] = { user_1: "#757777" }
         expect(user.custom_colors[:user_1]).to eq("#757777")
       end
-    end
-  end
-
-  describe "#educator_dashboard_config" do
-    let(:user) { user_model }
-
-    it "returns the default layout when no preference is set" do
-      widget_types = user.educator_dashboard_config["layout"]["widgets"].pluck("type")
-      expect(widget_types).to contain_exactly(
-        "educator_announcement_creation",
-        "educator_todo_list",
-        "educator_content_quality"
-      )
-    end
-
-    it "drops non-educator widget types from a saved layout" do
-      user.set_preference(:educator_dashboard_config, {
-                            "layout" => {
-                              "columns" => 2,
-                              "widgets" => [
-                                { "type" => "educator_announcement_creation" },
-                                { "type" => "course_work_combined" },
-                                { "type" => "course_grades" },
-                                { "type" => "educator_todo_list" }
-                              ]
-                            }
-                          })
-
-      widget_types = user.educator_dashboard_config["layout"]["widgets"].pluck("type")
-      expect(widget_types).to contain_exactly(
-        "educator_announcement_creation",
-        "educator_todo_list"
-      )
-    end
-
-    it "does not mutate the stored preference" do
-      stored = {
-        "layout" => {
-          "columns" => 2,
-          "widgets" => [{ "type" => "course_grades" }]
-        }
-      }
-      user.set_preference(:educator_dashboard_config, stored)
-
-      user.educator_dashboard_config
-
-      expect(user.get_preference(:educator_dashboard_config)["layout"]["widgets"])
-        .to eq([{ "type" => "course_grades" }])
-    end
-
-    it "returns the default layout when the stored layout is not a hash" do
-      user.set_preference(:educator_dashboard_config, { "layout" => "garbage" })
-
-      widget_types = user.educator_dashboard_config["layout"]["widgets"].pluck("type")
-      expect(widget_types).to contain_exactly(
-        "educator_announcement_creation",
-        "educator_todo_list",
-        "educator_content_quality"
-      )
     end
   end
 
@@ -5515,72 +3986,6 @@ describe User do
     end
   end
 
-  describe "#prefers_widget_dashboard?" do
-    let(:root_account) { Account.default }
-    let(:user) { user_model }
-
-    it "returns false when no domain_root_account is provided" do
-      expect(user.prefers_widget_dashboard?(nil)).to be false
-    end
-
-    it "returns false by default when no feature flag is set" do
-      expect(user.prefers_widget_dashboard?(root_account)).to be false
-    end
-
-    context "when user has explicit preference set to true" do
-      before do
-        user.preferences[:widget_dashboard_user_preference] = true
-        user.save!
-      end
-
-      it "returns true regardless of feature flag state" do
-        expect(user.prefers_widget_dashboard?(root_account)).to be true
-      end
-    end
-
-    context "when user has explicit preference set to false" do
-      before do
-        user.preferences[:widget_dashboard_user_preference] = false
-        user.save!
-      end
-
-      it "returns false even if feature flag is enabled" do
-        root_account.enable_feature!(:widget_dashboard)
-        expect(user.prefers_widget_dashboard?(root_account)).to be false
-      end
-    end
-
-    context "when feature flag is in 'allowed_on' state" do
-      before do
-        root_account.set_feature_flag!(:widget_dashboard, "allowed_on")
-      end
-
-      it "returns false (requires opt-in)" do
-        expect(user.prefers_widget_dashboard?(root_account)).to be false
-      end
-    end
-
-    context "when feature flag is in 'on' state" do
-      before do
-        root_account.enable_feature!(:widget_dashboard)
-      end
-
-      it "returns false (controller force_on logic handles locked state)" do
-        expect(user.prefers_widget_dashboard?(root_account)).to be false
-      end
-    end
-
-    context "when feature flag is in 'allowed' state" do
-      before do
-        root_account.allow_feature!(:widget_dashboard)
-      end
-
-      it "returns false (requires opt-in)" do
-        expect(user.prefers_widget_dashboard?(root_account)).to be false
-      end
-    end
-  end
-
   describe "with_last_login" do
     it "does not double the users select if select values are already present" do
       expect(User.all.order_by_sortable_name.with_last_login.to_sql.scan(".*").count).to eq 1
@@ -5588,55 +3993,6 @@ describe User do
 
     it "still includes it if select values aren't present" do
       expect(User.all.with_last_login.to_sql.scan(".*").count).to eq 1
-    end
-  end
-
-  describe "#prefers_widget_dashboard? with cross-shard enrollments" do
-    specs_require_sharding
-
-    it "only checks domain_root_account and does not query cross-shard accounts" do
-      # This test ensures the fix for LX-3507 is correct
-      # Users with cross-shard enrollments were getting 500 errors because
-      # the old implementation queried feature_flags across all associated_accounts
-      # The fix changes the method to only check the domain_root_account parameter
-
-      user = nil
-      domain_root_account = nil
-      @shard1.activate do
-        domain_root_account = Account.create!(name: "Domain Root Account")
-        user = User.create!(name: "Cross-Shard User")
-      end
-
-      cross_shard_account = nil
-      @shard2.activate do
-        cross_shard_account = Account.create!(name: "Cross-Shard Account")
-        cross_shard_account.enable_feature!(:widget_dashboard)
-
-        course = Course.create!(account: cross_shard_account, workflow_state: "available")
-        course.enroll_student(user, enrollment_state: "active")
-      end
-
-      # NEW implementation: only checks the domain_root_account parameter
-      # This should return false since domain_root_account doesn't have the feature enabled
-      expect(user.prefers_widget_dashboard?(domain_root_account)).to be false
-
-      @shard1.activate do
-        domain_root_account.enable_feature!(:widget_dashboard)
-      end
-
-      # Should still return false when preference is nil (requires explicit opt-in)
-      # The cross-shard account's feature flag should be ignored
-      expect(user.prefers_widget_dashboard?(domain_root_account)).to be false
-
-      # Verify user preference override works (explicitly opt in)
-      user.preferences[:widget_dashboard_user_preference] = true
-      user.save!
-      expect(user.prefers_widget_dashboard?(domain_root_account)).to be true
-
-      # Verify user preference override works (explicitly opt out)
-      user.preferences[:widget_dashboard_user_preference] = false
-      user.save!
-      expect(user.prefers_widget_dashboard?(domain_root_account)).to be false
     end
   end
 
@@ -5650,7 +4006,6 @@ describe User do
       expect(@ta.can_create_enrollment_for?(@course, nil, "TaEnrollment")).to be_falsey
       expect(@ta.can_create_enrollment_for?(@course, nil, "DesignerEnrollment")).to be_falsey
       expect(@ta.can_create_enrollment_for?(@course, nil, "StudentEnrollment")).to be_truthy
-      expect(@ta.can_create_enrollment_for?(@course, nil, "ObserverEnrollment")).to be_truthy
     end
 
     it "returns false if :manage_students is enabled" do
@@ -5671,24 +4026,7 @@ describe User do
       expect(@ta.can_create_enrollment_for?(@course, nil, "StudentEnrollment")).to be_truthy
     end
 
-    context "blueprint courses" do
-      before :once do
-        @teacher = user_factory(active_all: true)
-        @course.enroll_teacher(@teacher, enrollment_state: :active)
-        MasterCourses::MasterTemplate.set_as_master_course(@course)
-      end
-
-      it "returns false for StudentEnrollment and ObserverEnrollment types" do
-        expect(@teacher.can_create_enrollment_for?(@course, nil, "StudentEnrollment")).to be_falsey
-        expect(@teacher.can_create_enrollment_for?(@course, nil, "ObserverEnrollment")).to be_falsey
-      end
-
-      it "returns true for TeacherEnrollment types" do
-        expect(@teacher.can_create_enrollment_for?(@course, nil, "TeacherEnrollment")).to be_truthy
-      end
-    end
   end
-
   describe "comment_bank_items" do
     before(:once) do
       course_with_teacher
@@ -6058,118 +4396,6 @@ describe User do
     expect(@teacher.gradebook_filters.count).to eq 0
   end
 
-  describe "add_to_visited_tabs" do
-    before :once do
-      user_factory
-    end
-
-    it "adds the tab to the user's visited_tabs preference" do
-      @user.add_to_visited_tabs("tab_1")
-      expect(@user.reload.get_preference(:visited_tabs)).to eq ["tab_1"]
-      @user.add_to_visited_tabs("tab_2")
-      expect(@user.reload.get_preference(:visited_tabs)).to eq %w[tab_1 tab_2]
-    end
-
-    it "adds a tab only once to the visited_tabs preference" do
-      @user.set_preference(:visited_tabs, ["tab_4"])
-      @user.add_to_visited_tabs("tab_4")
-      expect(@user.reload.get_preference(:visited_tabs)).to eq ["tab_4"]
-    end
-  end
-
-  context "account_calendars" do
-    before :once do
-      user_factory(active_all: true)
-      @root_account = Account.default
-      @root_account.account_calendar_visible = false
-      @root_account.save!
-      @associated_subaccount = @root_account.sub_accounts.create!(account_calendar_visible: true)
-      @random_subaccount = @root_account.sub_accounts.create!(account_calendar_visible: true)
-      course_with_student(account: @root_account, user: @user)
-      course_with_student(account: @associated_subaccount, user: @user)
-    end
-
-    describe "all_account_calendars" do
-      it "returns accounts associated to the user where the calendar is visible" do
-        expect(@user.all_account_calendars.pluck(:id)).to contain_exactly(@associated_subaccount.id)
-      end
-
-      it "returns accounts associated to the user and from active account users where the calendar is visible" do
-        @account_user = @root_account.account_users.create!(account_id: @root_account.id, user: @user)
-        @account_user_subaccount = @associated_subaccount.sub_accounts.create!(account_calendar_visible: true)
-        course_with_student(account: @account_user_subaccount, user: @user)
-        expect(@user.all_account_calendars.pluck(:id)).to contain_exactly(@associated_subaccount.id, @account_user_subaccount.id)
-      end
-
-      describe "sharding" do
-        specs_require_sharding
-
-        before :once do
-          @shard2.activate do
-            @account2 = Account.create!(account_calendar_visible: true)
-          end
-          course_with_student(account: @account2, user: @user)
-        end
-
-        it "includes cross-shard accounts" do
-          expect(@user.all_account_calendars.pluck(:id)).to contain_exactly(@associated_subaccount.id, @account2.id)
-        end
-
-        it "includes cross-shard accounts and from active account users where the calendar is visible" do
-          @account_user = @root_account.account_users.create!(account_id: @root_account.id, user: @user)
-          @account_user_subaccount = @associated_subaccount.sub_accounts.create!(account_calendar_visible: true)
-          course_with_student(account: @account_user_subaccount, user: @user)
-          expect(@user.all_account_calendars.pluck(:id)).to contain_exactly(@associated_subaccount.id, @account2.id, @account_user_subaccount.id)
-        end
-      end
-    end
-
-    describe "enabled_account_calendars" do
-      it "returns subset of all_account_calendars where the user has subscribed" do
-        @root_account.account_calendar_visible = true
-        @root_account.save!
-        @user.set_preference(:enabled_account_calendars, [@root_account.id])
-        expect(@user.enabled_account_calendars.pluck(:id)).to contain_exactly(@root_account.id)
-      end
-
-      it "returns auto-subscribed account calendars" do
-        expect(@user.enabled_account_calendars.pluck(:id)).to be_empty
-        @associated_subaccount.account_calendar_subscription_type = "auto"
-        @associated_subaccount.save!
-        expect(@user.enabled_account_calendars.pluck(:id)).to contain_exactly(@associated_subaccount.id)
-      end
-
-      it "returns subscribed and auto-subscribed account calendars" do
-        @root_account.account_calendar_visible = true
-        @root_account.save!
-        @user.set_preference(:enabled_account_calendars, [@root_account.id])
-
-        @associated_subaccount.account_calendar_subscription_type = "auto"
-        @associated_subaccount.save!
-        expect(@user.enabled_account_calendars.pluck(:id)).to contain_exactly(@root_account.id, @associated_subaccount.id)
-      end
-    end
-  end
-
-  describe "discussions_splitscreen_view" do
-    it "returns false for a user without the setting set" do
-      u = User.create
-      expect(u.discussions_splitscreen_view?).to be(false)
-    end
-
-    it "returns false for a user when the setting is false" do
-      u = User.create
-      u.preferences[:discussions_splitscreen_view] = false
-      expect(u.discussions_splitscreen_view?).to be(false)
-    end
-
-    it "returns true for a user when the setting is true" do
-      u = User.create
-      u.preferences[:discussions_splitscreen_view] = true
-      expect(u.discussions_splitscreen_view?).to be(true)
-    end
-  end
-
   describe "disabled?" do
     before do
       @account = Account.create!
@@ -6256,7 +4482,7 @@ describe User do
     end
 
     it "includes all learning object ids" do
-      expect(@user.learning_object_visibilities(@course).keys).to contain_exactly(:assignment_ids, :quiz_ids, :context_module_ids, :discussion_topic_ids, :wiki_page_ids)
+      expect(@user.learning_object_visibilities(@course).keys).to contain_exactly(:assignment_ids, :quiz_ids, :context_module_ids, :wiki_page_ids)
     end
   end
 

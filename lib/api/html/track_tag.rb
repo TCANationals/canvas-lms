@@ -32,12 +32,12 @@ module Api
       end
       attr_reader :media_track, :doc, :node_builder
 
-      def to_node(url_helper)
+      def to_node(url_helper, media_id)
         node_builder.new("track", doc).tap do |n|
           n["kind"] = media_track.kind
           n["srclang"] = media_track.locale
           n["src"] = url_helper.show_media_tracks_url(
-            media_track.media_object_id, media_track.id
+            media_id, media_track.id
           )
           n["label"] = language_name
         end

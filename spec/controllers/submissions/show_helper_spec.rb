@@ -78,14 +78,6 @@ describe "Submissions::ShowHelper" do
         end
       end
 
-      context "with a deleted discussion" do
-        it "shows This Discussion has been deleted alert" do
-          graded_topic = DiscussionTopic.create_graded_topic!(course: @course, title: "graded topic")
-          graded_topic.destroy
-          get :show, params: { context_id: @course.id, assignment_id: graded_topic.assignment.id }
-          expect(flash[:notice]).to eq "This Discussion has been deleted"
-        end
-      end
     end
   end
 end

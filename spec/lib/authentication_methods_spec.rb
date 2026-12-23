@@ -58,10 +58,6 @@ describe AuthenticationMethods do
         klass.find(id)
       end
 
-      def cas_login_url
-        ""
-      end
-
       def zendesk_delegated_auth_pass_through_url(options)
         options[:target]
       end
@@ -150,6 +146,52 @@ describe AuthenticationMethods do
         expect(@controller.send(:load_user)).to eq @user
         expect(@controller.instance_variable_get(:@current_user)).to eq @user
         expect(@controller.instance_variable_get(:@current_pseudonym)).to eq @pseudonym
+      end
+
+      context "with a ContestHub deployment" do
+        include WebMock::API
+
+        let(:handle) { SecureRandom.uuid }
+        let(:check_url) { "https://idp.example.org/saml/idp/student/check" }
+
+        before do
+          @pseudonym.update!(unique_id: "student.contest.participant@contesthub.us")
+          @controller.session[:contesthub_session] = handle
+          allow(ENV).to receive(:[]).and_call_original
+          allow(ENV).to receive(:[]).with("CONTESTHUB_IDP_HOST").and_return("idp.example.org")
+        end
+
+        it "rechecks the participant on the next request even after successful authorization" do
+          stub_request(:post, check_url)
+            .with(body: { login_id: @pseudonym.unique_id, token: handle })
+            .to_return({ status: 204 }, { status: 403 })
+          expect(@controller.send(:load_user)).to eq(@user)
+          expect(@controller).to receive(:destroy_session)
+          expect(@controller.send(:load_user)).to be_nil
+          expect(@controller.instance_variable_get(:@current_user)).to be_nil
+          expect(@controller.instance_variable_get(:@current_pseudonym)).to be_nil
+        end
+
+        it "fails closed on an IdP timeout" do
+          stub_request(:post, check_url).to_timeout
+          expect(@controller).to receive(:destroy_session)
+          expect(@controller.send(:load_user)).to be_nil
+        end
+
+        it "rejects restored sessions with no deployment binding" do
+          @controller.session.delete(:contesthub_session)
+          expect(@controller).to receive(:destroy_session)
+          expect(@controller.send(:load_user)).to be_nil
+        end
+
+        it "leaves external staff access independent of the deployment" do
+          @pseudonym.update!(unique_id: "judge@example.org")
+          @controller.session.delete(:contesthub_session)
+          @controller.session[:saml_unique_id] = @pseudonym.unique_id
+          check = stub_request(:post, check_url).to_return(status: 403)
+          expect(@controller.send(:load_user)).to eq(@user)
+          expect(check).not_to have_been_requested
+        end
       end
 
       it "destroys session if user was explicitly logged out" do
@@ -287,6 +329,14 @@ describe AuthenticationMethods do
 
         expect(controller.send(:load_user)).to eq @user
         expect(controller.instance_variable_get(:@current_user)).to eq @user
+      end
+
+      it "does not let a participant's bearer token bypass deployment authorization" do
+        @pseudonym.update!(unique_id: "student.contest.participant@contesthub.us")
+        token = AccessToken.create!(user: @user, purpose: "Test Access Token")
+        controller = setup_with_token(token)
+        expect { controller.send(:load_user) }.to raise_error(AuthenticationMethods::AccessTokenError)
+        expect(controller.instance_variable_get(:@current_user)).to be_nil
       end
 
       it "sets {real_,}current_user from token" do

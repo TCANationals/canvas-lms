@@ -193,7 +193,7 @@ describe('SyllabusBehaviors', () => {
     })
   })
 
-  describe('bindToMiniCalendar', () => {
+  describe('bindToSyllabus', () => {
     it('selects first event when clicking "Jump to Today" with no dates', () => {
       const eventRow = document.createElement('tr')
       eventRow.id = 'testTr'
@@ -208,7 +208,7 @@ describe('SyllabusBehaviors', () => {
       jumpLink.textContent = 'Jump to Today'
       container.appendChild(jumpLink)
 
-      SyllabusBehaviors.bindToMiniCalendar()
+      SyllabusBehaviors.bindToSyllabus()
       expect(eventRow.classList.contains('selected')).toBe(false)
 
       jumpLink.click()
@@ -241,7 +241,7 @@ describe('SyllabusBehaviors', () => {
       jumpLink.textContent = 'Jump to Today'
       container.appendChild(jumpLink)
 
-      SyllabusBehaviors.bindToMiniCalendar()
+      SyllabusBehaviors.bindToSyllabus()
       expect(event1.classList.contains('selected')).toBe(false)
       expect(event2.classList.contains('selected')).toBe(false)
 
@@ -297,7 +297,7 @@ describe('SyllabusBehaviors', () => {
       jumpLink.textContent = 'Jump to Today'
       container.appendChild(jumpLink)
 
-      SyllabusBehaviors.bindToMiniCalendar()
+      SyllabusBehaviors.bindToSyllabus()
       events.forEach(event => {
         expect(document.getElementById(event.id).classList.contains('selected')).toBe(false)
       })

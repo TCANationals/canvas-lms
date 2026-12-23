@@ -46,11 +46,9 @@ class Pseudonym < ApplicationRecord
            dependent: :destroy,
            inverse_of: :pseudonym
   belongs_to :communication_channel
-  belongs_to :sis_communication_channel, class_name: "CommunicationChannel"
   belongs_to :authentication_provider
   MAX_UNIQUE_ID_LENGTH = 100
 
-  CAS_TICKET_TTL = 1.day
 
   validates :sis_user_id, length: { maximum: maximum_string_length, allow_blank: true }
   validates :integration_id, length: { maximum: maximum_string_length, allow_blank: true }
@@ -65,7 +63,7 @@ class Pseudonym < ApplicationRecord
   before_destroy :retire_channels
   validates :declared_user_type,
             allow_nil: true,
-            inclusion: { in: %w[administrative observer staff student student_other teacher] }
+            inclusion: { in: %w[administrative staff student student_other teacher] }
 
   before_save :set_password_changed
   before_validation :infer_defaults, :verify_unique_sis_user_id, :verify_unique_integration_id
@@ -169,19 +167,13 @@ class Pseudonym < ApplicationRecord
   #
   # During August 2019, Canvas switched to using scrypt as the KDF.
   #
-  # Canvas SIS imports additionally support a `ssha_password` field which Canvas
-  # directly stores in the `sis_ssha` field of the pseudonym if provided.
-  #
   # @return [Symbol, nil] The encryption type, which can be one of the following:
-  #   - :SSHA if the sis_ssha is present (meaning `ssha_password` was provided in a SIS import)
   #   - :SCRYPT if the crypted_password matches the scrypt pattern (pseudonyms post-August 2019)
   #   - :SHA512 if the crypted_password matches the sha512 pattern
   #   - :UNKNOWN if the crypted_password does not match any known patterns
   #   - nil if the crypted_password is blank
   def encryption_type
     return nil if crypted_password.blank?
-
-    return :SSHA if sis_ssha.present?
 
     if crypted_password.match?(ENCRYPTION_PATTERNS[:scrypt])
       :SCRYPT
@@ -196,7 +188,7 @@ class Pseudonym < ApplicationRecord
     # Change from auth_logic: don't require a password just because new_record?
     # is true. just check if the pw has changed or crypted_password_field is
     # blank.
-    password_changed? || (send(crypted_password_field).blank? && sis_ssha.blank?) || @require_password
+    password_changed? || send(crypted_password_field).blank? || @require_password
   end
 
   def validate_password(attr, val)
@@ -288,7 +280,7 @@ class Pseudonym < ApplicationRecord
                  where(authentication_provider_id: nil)
                    .or(where(AuthenticationProvider
                      .active
-                     .where(auth_type: ["canvas", "ldap"])
+                     .where(auth_type: "canvas")
                      .where("authentication_provider_id=authentication_providers.id")
                      .arel.exists))
                )
@@ -358,8 +350,6 @@ class Pseudonym < ApplicationRecord
   def infer_defaults
     if (!crypted_password || crypted_password == "") && !@require_password
       generate_temporary_password
-      # this helps us differentiate between a generated password and one that was
-      # provided in a SIS import with password_auto_generated set to true
       @canvas_generated_password = true
     end
     # treat empty or whitespaced strings as nullable
@@ -369,8 +359,6 @@ class Pseudonym < ApplicationRecord
 
   def login_assertions_for_user
     if !persistence_token || persistence_token == ""
-      # Some pseudonyms can end up without a persistence token if they were created
-      # using the SIS, for example.
       self.persistence_token = CanvasSlug.generate("pseudo", 15)
       save
     end
@@ -379,8 +367,6 @@ class Pseudonym < ApplicationRecord
     return nil if user.unavailable?
 
     user.workflow_state = "registered" unless user.registered?
-
-    add_ldap_channel
 
     # Assert a time zone for the user if none provided
     if user && !user.time_zone
@@ -433,7 +419,7 @@ class Pseudonym < ApplicationRecord
         scope = scope.where.not(id: self) unless new_record?
         scope = if authentication_provider.nil?
                   scope.left_joins(:authentication_provider)
-                       .where(authentication_providers: { auth_type: [nil, "canvas", "cas", "ldap", "saml"] })
+                       .where(authentication_providers: { auth_type: [nil, "canvas", "saml"] })
                 else
                   scope.where(authentication_provider: authentication_provider.auth_provider_filter)
                 end
@@ -639,70 +625,17 @@ class Pseudonym < ApplicationRecord
     return false unless active?
     return false if plaintext_password.blank?
 
-    require "net/ldap"
-    res = false
-    res ||= valid_ldap_credentials?(plaintext_password)
-    if !res && passwordable?
-      # Only check SIS if they haven't changed their password
-      res = valid_ssha?(plaintext_password) if password_auto_generated?
-      res ||= valid_password?(plaintext_password)
-      infer_auth_provider(account.canvas_authentication_provider) if res
-    end
-    res
+    return false unless passwordable? && Account.site_admin.grants_right?(user, :manage)
+
+    valid = valid_password?(plaintext_password)
+    infer_auth_provider(account.canvas_authentication_provider) if valid
+    valid
   end
 
   def generate_temporary_password
     reset_password
     self.password_auto_generated = true
     password
-  end
-
-  def valid_ssha?(plaintext_password)
-    return false if plaintext_password.blank? || sis_ssha.blank?
-
-    decoded = Base64.decode64(sis_ssha.delete_prefix("{SSHA}"))
-    digest = decoded[0, 40]
-    salt = decoded[40..]
-    return false unless digest && salt
-
-    digested_password = Digest::SHA1.digest(plaintext_password + salt).unpack1("H*")
-    digest == digested_password
-  end
-
-  def ldap_bind_result(password_plaintext)
-    aps = case authentication_provider
-          when AuthenticationProvider::LDAP
-            [authentication_provider]
-          when nil
-            account.authentication_providers.active.where(auth_type: "ldap")
-          # when AuthenticationProvider::Canvas
-          else
-            []
-          end
-    aps.each do |config|
-      res = config.ldap_bind_result(unique_id, password_plaintext)
-      next unless res
-
-      infer_auth_provider(config)
-      return res
-    end
-    nil
-  end
-
-  def add_ldap_channel
-    return nil unless managed_password?
-
-    res = @ldap_result
-    if res && res[:mail] && res[:mail][0]
-      email = res[:mail][0]
-      cc = user.communication_channels.email.by_path(email).first
-      cc ||= user.communication_channels.build(path: email)
-      cc.workflow_state = "active"
-      cc.user = user
-      cc.save if cc.changed?
-      self.communication_channel = cc
-      save_without_session_maintenance if changed?
-    end
   end
 
   def changed?
@@ -728,33 +661,12 @@ class Pseudonym < ApplicationRecord
     attribute_names
   end
 
-  attr_reader :ldap_result
-
-  def valid_ldap_credentials?(password_plaintext)
-    return false if password_plaintext.blank?
-
-    # try to authenticate against the LDAP server
-    res = ldap_bind_result(password_plaintext)
-    if res
-      @ldap_result = res[0]
-    end
-    !!res
-  rescue => e
-    Canvas::Errors.capture(e, {
-                             type: :ldap,
-                             message: "LDAP authentication error",
-                             object: inspect,
-                             unique_id:,
-                           })
-    nil
-  end
-
   scope :active, -> { where.not(workflow_state: "deleted") }
   scope :active_only, -> { where(workflow_state: "active") }
   scope :deleted, -> { where(workflow_state: "deleted") }
 
   def self.serialization_excludes
-    %i[crypted_password password_salt reset_password_token persistence_token single_access_token perishable_token sis_ssha]
+    %i[crypted_password password_salt reset_password_token persistence_token single_access_token perishable_token]
   end
 
   def self.associated_shards(_unique_id_or_sis_user_id)
@@ -817,55 +729,6 @@ class Pseudonym < ApplicationRecord
 
   def audit_login(valid_password)
     Canvas::Security::LoginRegistry.audit_login(self, valid_password)
-  end
-
-  def self.cas_ticket_key(ticket)
-    "cas_session_slo:#{ticket}"
-  end
-
-  def cas_ticket_expired?(ticket)
-    return false unless Canvas.redis_enabled?
-
-    redis_key = Pseudonym.cas_ticket_key(ticket)
-
-    !Canvas.redis.get(redis_key, failsafe: nil).nil?
-  end
-
-  def self.expire_cas_ticket(ticket, _request)
-    return unless Canvas.redis_enabled?
-
-    redis_key = cas_ticket_key(ticket)
-
-    Canvas.redis.set(redis_key, true, ex: CAS_TICKET_TTL)
-  end
-
-  def self.oidc_session_key(iss, sub, sid)
-    subkeys = [iss, sid ? "sid" : "sub", sid || sub]
-    ["oidc_session_slo", Digest::SHA512.new.update(subkeys.cache_key).hexdigest].cache_key
-  end
-
-  def self.oidc_session_keys(iss, sub, sid)
-    keys = []
-    keys << oidc_session_key(iss, sub, nil) if sub
-    keys << oidc_session_key(iss, nil, sid) if sid
-    keys
-  end
-
-  def self.oidc_session_expired?(session)
-    return false unless Canvas.redis_enabled?
-
-    iss = session[:oidc_id_token_iss]
-    sid = session[:oidc_id_token_sid]
-    sub = session[:oidc_id_token_sub]
-    return false unless iss && (sid || sub)
-
-    oidc_session_keys(iss, sub, sid).any? do |key|
-      !Canvas.redis.get(key, failsafe: nil).nil?
-    end
-  end
-
-  def self.expire_oidc_session(logout_token, _request)
-    Canvas.redis.set(oidc_session_key(logout_token["iss"], logout_token["sub"], logout_token["sid"]), true, ex: CAS_TICKET_TTL)
   end
 
   def self.expire_cache(pseudonym_global_id)

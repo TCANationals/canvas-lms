@@ -31,7 +31,6 @@ module Api::V1::Token
                              last_used_at
                              purpose
                              real_user_id
-                             remember_access
                              scopes
                              updated_at
                              user_id

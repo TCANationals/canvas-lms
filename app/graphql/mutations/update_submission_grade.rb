@@ -21,10 +21,11 @@
 class Mutations::UpdateSubmissionGrade < Mutations::BaseMutation
   graphql_name "UpdateSubmissionsGrade"
 
+  argument :grading_revision, String, required: false
   argument :score, Int, required: true
   argument :submission_id, ID, required: true
 
-  field :parent_assignment_submission, Types::SubmissionType, null: true
+  field :grading_revision, String, null: true
   field :submission, Types::SubmissionType, null: true
 
   def resolve(input:)
@@ -32,24 +33,22 @@ class Mutations::UpdateSubmissionGrade < Mutations::BaseMutation
     errors = {}
 
     if submission.grants_right?(current_user, :grade)
-      submission.update(score: input[:score])
+      submission.with_grading_revision(input[:grading_revision]) do
+        submission.update(score: input[:score], grading_revision: SecureRandom.hex(16))
+      end
     else
       errors[submission.id.to_s] = "Not authorized to score Submission"
     end
 
     response = {}
 
-    # Grab parent submission data if this submission is for a child assignment (i.e. a checkpointed discussion)
-    if submission.course.discussion_checkpoints_enabled? && submission.assignment.is_a?(SubAssignment) && errors.none?
-      sub_assignment = submission.assignment
-      parent_assignment = Assignment.find(sub_assignment.parent_assignment_id)
-      parent_assignment_submission = Submission.find_by(assignment_id: parent_assignment.id, user_id: submission.user_id)
-
-      response[:parent_assignment_submission] = parent_assignment_submission
+    if errors.empty?
+      response[:submission] = submission
+      response[:grading_revision] = submission.grading_revision
     end
-
-    response[:submission] = submission unless errors.any?
     response[:errors] = errors if errors.any?
     response
+  rescue Submission::StaleGradingRevision
+    validation_error("stale_grading_revision", attribute: "gradingRevision")
   end
 end

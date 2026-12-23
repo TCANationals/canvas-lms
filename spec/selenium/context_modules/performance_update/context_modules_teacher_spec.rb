@@ -147,16 +147,6 @@ describe "context modules" do
         expect(move_tray_exists?).to be true
       end
 
-      it "bring up the module item send to tray" do
-        module_with_two_items
-        module_item = ContentTag.last
-        manage_module_item_button(module_item).click
-        click_module_item_send_to(module_item)
-        wait_for_ajaximations
-
-        expect(send_to_dialog_exists?).to be true
-      end
-
       it "bring up the module item copy to tray", :ignore_js_errors do
         module_with_two_items
         module_item = ContentTag.last

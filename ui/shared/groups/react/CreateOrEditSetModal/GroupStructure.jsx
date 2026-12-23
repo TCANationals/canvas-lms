@@ -20,7 +20,6 @@ import React, {useContext, useEffect, useState} from 'react'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {Text} from '@instructure/ui-text'
 import {Flex} from '@instructure/ui-flex'
-import {View} from '@instructure/ui-view'
 import {Checkbox} from '@instructure/ui-checkbox'
 import {NumberInput} from '@instructure/ui-number-input'
 import {Select} from '@instructure/ui-select'
@@ -47,69 +46,7 @@ const options = [
   },
 ]
 
-const GroupStructureSelfSignup = ({onChange, errormsg}) => {
-  const [initialGroupCount, setInitialGroupCount] = useState(0)
-  const [groupMemberLimit, setGroupMemberLimit] = useState(0)
-
-  useEffect(() => {
-    onChange('createGroupCount', initialGroupCount)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialGroupCount]) // ignoring rule for onChange func which causes infinite rerenders
-
-  useEffect(() => {
-    onChange('groupLimit', groupMemberLimit || '')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupMemberLimit]) // ignoring rule for onChange func which causes infinite rerenders
-
-  return (
-    <FormFieldGroup
-      description={
-        <ScreenReaderContent>{I18n.t('Group structure for self-signup')}</ScreenReaderContent>
-      }
-      messages={formatMessages(errormsg)}
-      rowSpacing="small"
-    >
-      <View as="span">
-        <View as="div" padding="small">
-          <NumberInput
-            allowStringValue={true}
-            data-testid="initial-group-count"
-            renderLabel={I18n.t('Create groups now')}
-            min={0}
-            value={initialGroupCount}
-            onIncrement={() => {
-              setInitialGroupCount(initialGroupCount + 1)
-            }}
-            onDecrement={() => {
-              if (initialGroupCount) {
-                setInitialGroupCount(initialGroupCount - 1)
-              }
-            }}
-            onKeyDown={keyPressed => {
-              handleKeyPress(keyPressed, setInitialGroupCount, initialGroupCount)
-            }}
-          />
-        </View>
-        <View as="div" padding="small">
-          <NumberInput
-            allowStringValue={true}
-            data-testid="group-member-limit"
-            renderLabel={I18n.t('Limit group members to (leave blank for no limit)')}
-            min={0}
-            value={groupMemberLimit}
-            onIncrement={() => setGroupMemberLimit(groupMemberLimit + 1)}
-            onDecrement={() => setGroupMemberLimit(groupMemberLimit - 1)}
-            onKeyDown={keyPressed => {
-              handleKeyPress(keyPressed, setGroupMemberLimit, groupMemberLimit)
-            }}
-          />
-        </View>
-      </View>
-    </FormFieldGroup>
-  )
-}
-
-const GroupStructureNoSelfSignup = ({onChange, errormsg}) => {
+const GroupStructureOptions = ({onChange, errormsg}) => {
   const {splitGroups, bySection} = useContext(GroupContext)
   const [isShowingOptions, setIsShowingOptions] = useState(false)
   const [highlightedOptionId, setHighlightedOptionId] = useState(null)
@@ -209,7 +146,7 @@ const GroupStructureNoSelfSignup = ({onChange, errormsg}) => {
       <Select
         data-testid="group-structure-selector"
         renderLabel={
-          <ScreenReaderContent>{I18n.t('Group structure for self-signup')}</ScreenReaderContent>
+          <ScreenReaderContent>{I18n.t('Group structure')}</ScreenReaderContent>
         }
         assistiveText="Use arrow keys to navigate options."
         inputValue={inputValue}
@@ -251,11 +188,10 @@ const GroupStructureNoSelfSignup = ({onChange, errormsg}) => {
 }
 
 export const GroupStructure = ({onChange, errormsg, direction}) => {
-  const {selfSignup, createGroupCount, createGroupMemberCount, bySection, splitGroups, groupLimit} =
-    useContext(GroupContext)
+  const {createGroupCount, createGroupMemberCount, bySection, splitGroups} = useContext(GroupContext)
 
   function handleChange(key, val) {
-    let result = {createGroupCount, createGroupMemberCount, bySection, splitGroups, groupLimit}
+    let result = {createGroupCount, createGroupMemberCount, bySection, splitGroups}
     result[key] = val
     if (key === 'splitGroups') {
       if (val === SPLIT.byGroupCount) result.createGroupMemberCount = '0'
@@ -272,11 +208,7 @@ export const GroupStructure = ({onChange, errormsg, direction}) => {
         <Text>{I18n.t('Group Structure')}</Text>
       </Flex.Item>
       <Flex.Item shouldGrow={true} overflowY="hidden">
-        {selfSignup ? (
-          <GroupStructureSelfSignup onChange={handleChange} errormsg={errormsg} />
-        ) : (
-          <GroupStructureNoSelfSignup onChange={handleChange} errormsg={errormsg} />
-        )}
+        <GroupStructureOptions onChange={handleChange} errormsg={errormsg} />
       </Flex.Item>
     </Flex>
   )

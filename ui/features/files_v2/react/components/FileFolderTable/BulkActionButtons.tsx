@@ -39,7 +39,6 @@ import {downloadZip} from '../../../utils/downloadUtils'
 import MoveModal from './MoveModal'
 import UsageRightsModal from './UsageRightsModal'
 import PermissionsModal from './PermissionsModal'
-import {DisabledActionsInfoButton} from './DisabledActionsInfoButton'
 import {getFilesEnv} from '../../../utils/filesEnvUtils'
 
 const I18n = createI18nScope('files_v2')
@@ -69,16 +68,6 @@ const BulkActionButtons = ({
 }: BulkActionButtonsProps) => {
   const [modalOrTray, setModalOrTray] = useState<BulkActionModalOrTrayId | null>(null)
   const isEnabled = selectedRows.size >= 1
-  const containsLockedBPItems = useMemo(
-    () =>
-      rows.some(
-        row =>
-          selectedRows.has(getUniqueId(row)) &&
-          !row.is_master_course_master_content &&
-          row.restricted_by_master_course,
-      ),
-    [rows, selectedRows],
-  )
 
   const selectedText = !isEnabled
     ? I18n.t('0 selected')
@@ -131,12 +120,10 @@ const BulkActionButtons = ({
   const getTooltipText = useCallback((): string | undefined => {
     if (!isEnabled) {
       return I18n.t('Please select an item first.')
-    } else if (containsLockedBPItems) {
-      return I18n.t('Unselect locked items first.')
     } else {
       return
     }
-  }, [isEnabled, containsLockedBPItems])
+  }, [isEnabled])
 
   const renderTooltip = (child: React.ReactNode, disabled: boolean) => {
     // only render the tool tip if the action is disabled
@@ -158,7 +145,6 @@ const BulkActionButtons = ({
           <Flex.Item>
             <Text>{selectedText}</Text>
           </Flex.Item>
-          {ENV.BLUEPRINT_COURSES_DATA?.isChildCourse && <DisabledActionsInfoButton size={size} />}
         </Flex>
         <Flex gap="small" direction={direction}>
           {!isAccessRestricted &&
@@ -182,7 +168,7 @@ const BulkActionButtons = ({
             renderTooltip(
               <Button
                 data-testid="bulk-actions-delete-button"
-                disabled={!isEnabled || containsLockedBPItems}
+                disabled={!isEnabled}
                 renderIcon={<IconTrashLine />}
                 onClick={createSetModalOrTrayCallback('delete')}
                 display={buttonDisplay}
@@ -193,7 +179,7 @@ const BulkActionButtons = ({
                   <ScreenReaderContent>{I18n.t('Delete')}</ScreenReaderContent>
                 )}
               </Button>,
-              !isEnabled || containsLockedBPItems,
+              !isEnabled,
             )}
           {userCanEditFilesForContext &&
             renderTooltip(
@@ -217,7 +203,6 @@ const BulkActionButtons = ({
                 >
                   {userCanRestrictFilesForContext && (
                     <Menu.Item
-                      disabled={containsLockedBPItems}
                       data-testid="bulk-actions-edit-permissions-button"
                       onClick={createSetModalOrTrayCallback('permissions')}
                     >
@@ -233,7 +218,6 @@ const BulkActionButtons = ({
                   )}
                   {userCanEditFilesForContext && usageRightsRequiredForContext && (
                     <Menu.Item
-                      disabled={containsLockedBPItems}
                       data-testid="bulk-actions-manage-usage-rights-button"
                       onClick={createSetModalOrTrayCallback('manage-usage-rights')}
                     >
@@ -249,7 +233,6 @@ const BulkActionButtons = ({
                   )}
                   {userCanEditFilesForContext && !isAccessRestricted && (
                     <Menu.Item
-                      disabled={containsLockedBPItems}
                       data-testid="bulk-actions-move-button"
                       onClick={createSetModalOrTrayCallback('move-to')}
                     >

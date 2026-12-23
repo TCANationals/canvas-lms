@@ -21,21 +21,17 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import type {RubricCriterion} from '@canvas/rubrics/react/types/rubric'
 import {possibleString} from '@canvas/rubrics/react/Points'
 import {formatLongDescriptionHTML} from '@canvas/rubrics/react/utils'
-import {OutcomeTag} from '@canvas/rubrics/react/RubricAssessment'
 import classnames from 'classnames'
 import {Flex} from '@instructure/ui-flex'
 import {Text} from '@instructure/ui-text'
 import {View} from '@instructure/ui-view'
 import {Pill} from '@instructure/ui-pill'
-import {Tooltip} from '@instructure/ui-tooltip'
-import {IconAiColoredSolid, IconDragHandleLine, IconLockLine} from '@instructure/ui-icons'
+import {IconDragHandleLine} from '@instructure/ui-icons'
 import {EditCriterionButton} from './EditCriterionButton'
 import {DeleteCriterionButton} from './DeleteCriterionButton'
 import {DuplicateCriterionButton} from './DuplicateCriterionButton'
 import {Draggable} from 'react-beautiful-dnd'
-import RegenerateCriteriaButton from './AIGeneratedCriteria/RegenerateCriteriaButton'
 import '../drag-and-drop/styles.css'
-import {useGetRubricOutcome} from '../../RubricAssessment/queries/useGetRubricOutcome'
 import {CriterionRowPopover} from './CriterionRowPopover'
 import {RatingScaleAccordion} from './RatingScaleAccordion'
 import {Heading} from '@instructure/ui-heading'
@@ -48,19 +44,10 @@ type RubricCriteriaRowProps = {
   hidePoints: boolean
   isCompact: boolean
   isCompactRatings: boolean
-  isCompactOutcome: boolean
   rowIndex: number
-  isAIRubricsAvailable: boolean
-  isGenerated?: boolean
-  isRegenerating?: boolean
-  nextIsGenerated?: boolean
-  selectedLearningOutcomeId?: string
-  selectLearningOutcome: (id: string | undefined) => void
-  showCriteriaRegeneration?: boolean
   onDeleteCriterion: () => void
   onDuplicateCriterion: () => void
   onEditCriterion: () => void
-  onRegenerateCriterion?: (criterion: RubricCriterion, additionalPrompt: string) => void
   handleMoveCriterion: (index: number, moveValue: number) => void
   criterionIndex: number
   isFirstCriterion: boolean
@@ -75,19 +62,10 @@ export const RubricCriteriaRow = ({
   hidePoints,
   isCompact,
   isCompactRatings,
-  isCompactOutcome,
   rowIndex,
-  isAIRubricsAvailable,
-  isGenerated,
-  isRegenerating = false,
-  nextIsGenerated,
-  selectedLearningOutcomeId,
-  selectLearningOutcome,
-  showCriteriaRegeneration = false,
   onDeleteCriterion,
   onDuplicateCriterion,
   onEditCriterion,
-  onRegenerateCriterion,
   handleMoveCriterion,
   criterionIndex,
   isFirstCriterion,
@@ -95,18 +73,9 @@ export const RubricCriteriaRow = ({
   shouldFocus = false,
   onFocused,
 }: RubricCriteriaRowProps) => {
-  const {data: outcomeTagData} = useGetRubricOutcome(selectedLearningOutcomeId)
   const popoverRef = useRef<HTMLSpanElement>(null)
 
-  const {
-    description,
-    longDescription,
-    outcome,
-    learningOutcomeId,
-    points,
-    masteryPoints,
-    ignoreForScoring,
-  } = criterion
+  const {description, longDescription, points, ignoreForScoring} = criterion
 
   const handleMoveUp = useCallback(() => {
     handleMoveCriterion(criterionIndex, -1)
@@ -128,14 +97,6 @@ export const RubricCriteriaRow = ({
     }
   }, [shouldFocus, onFocused])
 
-  const showRegenerateButtonFreeForm =
-    freeFormCriterionComments &&
-    showCriteriaRegeneration &&
-    onRegenerateCriterion &&
-    !learningOutcomeId
-  const showRegenerateButtonRatings =
-    showCriteriaRegeneration && !learningOutcomeId && onRegenerateCriterion
-
   return (
     <Draggable draggableId={criterion.id || Date.now().toString()} index={rowIndex - 1}>
       {(provided, snapshot) => {
@@ -144,8 +105,6 @@ export const RubricCriteriaRow = ({
             ref={provided.innerRef}
             className={classnames('draggable', 'criterion-row', {
               dragging: snapshot.isDragging,
-              'generated-criterion-row': isGenerated,
-              'divided-criterion-row': !isGenerated && !nextIsGenerated,
             })}
             {...provided.draggableProps}
             {...(isCompact ? provided.dragHandleProps : {})}
@@ -183,92 +142,23 @@ export const RubricCriteriaRow = ({
               {/* Criterion description */}
               <Flex.Item shouldGrow shouldShrink>
                 <View as="div" className="criterion-cell criterion-cell--description">
-                  {learningOutcomeId ? (
-                    <>
-                      <View as="div">
-                        <OutcomeTag
-                          displayName={criterion.description}
-                          outcome={outcomeTagData}
-                          maxWidth={isCompactOutcome ? '8rem' : undefined}
-                          onClick={() => selectLearningOutcome(criterion.learningOutcomeId)}
-                        />
-                        <Tooltip
-                          renderTip={
-                            isAIRubricsAvailable
-                              ? I18n.t("An outcome can't be edited or regenerated")
-                              : I18n.t("An outcome can't be edited")
-                          }
-                          data-testid={`outcome-tooltip-${criterion.id}`}
-                        >
-                          <IconLockLine
-                            style={{marginLeft: 12}}
-                            data-testid={`outcome-lock-icon-${criterion.id}`}
-                          />
-                        </Tooltip>
-                      </View>
-                      {outcome?.displayName && (
-                        <View
-                          as="div"
-                          margin="small 0 0 0"
-                          data-testid="rubric-criteria-outcome-subtitle"
-                        >
-                          <Heading level="h4">{outcome?.displayName}</Heading>
-                        </View>
-                      )}
-                      <View as="div" data-testid="rubric-criteria-row-description">
-                        {/* html sanitized by server */}
-                        <Text dangerouslySetInnerHTML={{__html: longDescription ?? ''}} />
-                      </View>
-                      {!hidePoints && (
-                        <View
-                          as="div"
-                          margin="small 0 0 0"
-                          data-testid="rubric-criteria-row-threshold"
-                        >
-                          <Text>
-                            {I18n.t('Threshold: %{threshold}', {
-                              threshold: possibleString(masteryPoints),
-                            })}
-                          </Text>
-                        </View>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <View as="div" data-testid="rubric-criteria-row-description">
-                        <Flex alignItems="center" gap="x-small">
-                          {isGenerated && (
-                            <span data-testid="rubric-criteria-row-ai-icon">
-                              <IconAiColoredSolid title={I18n.t('Ignite AI Generated')} />
-                            </span>
-                          )}
-                          <Heading
-                            margin="xxx-small 0 0 0"
-                            level="h4"
-                            data-testid="rubric-criteria-row-description-heading"
-                          >
-                            {description}
-                          </Heading>
-                        </Flex>
-                      </View>
-                      <View as="div" data-testid="rubric-criteria-row-long-description">
-                        <Text
-                          /**
-                           * because the backend html sanitization adds <br/> whenever there is a newline,
-                           * but the inst-ui textarea only uses newlines (\n),
-                           * we get in this weird state where we can have both <br/> if you
-                           * load a rubric but only \n if you are creating a rubric and have not saved.
-                           * in order to cleanly solve this, we should remove all <br/>, then removing all \n
-                           * and replacing with <br />. this will make sure that we always display the proper
-                           * line breaks regardless of the longDescription having <br/> or \n
-                           */
-                          dangerouslySetInnerHTML={{
-                            __html: formatLongDescriptionHTML(longDescription ?? ''),
-                          }}
-                        />
-                      </View>
-                    </>
-                  )}
+                  <View as="div" data-testid="rubric-criteria-row-description">
+                    <Heading
+                      margin="xxx-small 0 0 0"
+                      level="h4"
+                      data-testid="rubric-criteria-row-description-heading"
+                    >
+                      {description}
+                    </Heading>
+                  </View>
+                  {ignoreForScoring && <Pill>{I18n.t('Reference only')}</Pill>}
+                  <View as="div" data-testid="rubric-criteria-row-long-description">
+                    <Text
+                      dangerouslySetInnerHTML={{
+                        __html: formatLongDescriptionHTML(longDescription ?? ''),
+                      }}
+                    />
+                  </View>
                   {freeFormCriterionComments && (
                     <View
                       as="div"
@@ -309,16 +199,7 @@ export const RubricCriteriaRow = ({
                       isLastIndex={isLastCriterion}
                       onMoveUp={handleMoveUp}
                       onMoveDown={handleMoveDown}
-                      {...(isCompactRatings && {
-                        onRegenerate:
-                          showRegenerateButtonFreeForm || showRegenerateButtonRatings
-                            ? (additionalPrompt: string) =>
-                                onRegenerateCriterion(criterion, additionalPrompt)
-                            : undefined,
-                      })}
                       {...(isCompact && {
-                        isLearningOutcome: !!learningOutcomeId,
-                        isRegenerating,
                         onEditCriterion,
                         onDeleteCriterion,
                         onDuplicateCriterion,
@@ -328,37 +209,15 @@ export const RubricCriteriaRow = ({
                   {!isCompact && (
                     <>
                       <View as="span" margin="0 0 0 medium">
-                        <EditCriterionButton
-                          isLearningOutcome={!!learningOutcomeId}
-                          disabled={isRegenerating}
-                          onClick={onEditCriterion}
-                        />
+                        <EditCriterionButton onClick={onEditCriterion} />
                       </View>
                       <View as="span" margin="0 0 0 medium">
-                        <DeleteCriterionButton
-                          disabled={isRegenerating}
-                          onClick={onDeleteCriterion}
-                        />
+                        <DeleteCriterionButton onClick={onDeleteCriterion} />
                       </View>
                       <View as="span" margin="0 0 0 medium">
-                        <DuplicateCriterionButton
-                          disabled={isRegenerating}
-                          onClick={onDuplicateCriterion}
-                        />
+                        <DuplicateCriterionButton onClick={onDuplicateCriterion} />
                       </View>
                     </>
-                  )}
-                  {showRegenerateButtonFreeForm && !isCompactRatings && (
-                    <View as="div" margin="x-small 0 0 0">
-                      <RegenerateCriteriaButton
-                        buttonColor="ai-secondary"
-                        disabled={isRegenerating}
-                        isCriterion={true}
-                        onRegenerate={(additionalPrompt: string) =>
-                          onRegenerateCriterion(criterion, additionalPrompt)
-                        }
-                      />
-                    </View>
                   )}
                 </View>
               </Flex.Item>
@@ -376,33 +235,12 @@ export const RubricCriteriaRow = ({
                   <View as="div" minWidth="2rem" className="criterion-cell" />
                 </Flex.Item>
                 <Flex.Item shouldGrow shouldShrink>
-                  <View
-                    as="div"
-                    position="relative"
-                    className="criterion-cell criterion-cell--ratings"
-                  >
+                  <View as="div" className="criterion-cell criterion-cell--ratings">
                     <RatingScaleAccordion
                       hidePoints={hidePoints}
                       ratings={criterion.ratings}
                       criterionUseRange={criterion.criterionUseRange}
-                      isGenerated={isGenerated}
-                      addExtraBottomSpacing={showCriteriaRegeneration}
                     />
-                    {showRegenerateButtonRatings && (
-                      <div style={{position: 'absolute', right: 0, top: 0}}>
-                        <View as="span" margin="0 0 0 medium">
-                          <RegenerateCriteriaButton
-                            buttonColor="ai-secondary"
-                            disabled={isRegenerating}
-                            isCriterion={true}
-                            toolTipText={isRegenerating ? I18n.t('Criteria is regenerating') : ''}
-                            onRegenerate={(additionalPrompt: string) =>
-                              onRegenerateCriterion(criterion, additionalPrompt)
-                            }
-                          />
-                        </View>
-                      </div>
-                    )}
                   </View>
                 </Flex.Item>
               </Flex>

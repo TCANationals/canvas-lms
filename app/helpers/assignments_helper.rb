@@ -21,52 +21,11 @@
 module AssignmentsHelper
   include GradeDisplay
 
-  def completed_link_options
-    {
-      title: I18n.t("tooltips.finished", "finished")
-    }
-  end
-
-  def in_progress_link_options
-    {
-      title: I18n.t("tooltips.incomplete", "incomplete")
-    }
-  end
-
   def multiple_due_dates
     # can use this method as the single source of rendering multiple due dates
     # for now, just text, but eventually, a bubble/dialog/link/etc, rendering
     # the information contained in the varied_due_date parameter
     I18n.t "#assignments.multiple_due_dates", "Multiple Due Dates"
-  end
-
-  def student_peer_review_link_for(context, assignment, assessment)
-    options = assessment.completed? ? completed_link_options : in_progress_link_options
-    icon_class = assessment.completed? ? "icon-check" : "icon-warning"
-    text = tag.i(class: icon_class, aria: { hidden: true }) + submission_author_name_for(assessment)
-    href = if assignment.anonymous_peer_reviews?
-             context_url(context, :context_assignment_anonymous_submission_url, assignment.id, assessment.asset.anonymous_id)
-           else
-             context_url(context, :context_assignment_submission_url, assignment.id, assessment.asset.user_id)
-           end
-    link_to text, href, options
-  end
-
-  def student_peer_review_url(context, assignment, assessment, user = nil)
-    if context&.feature_enabled?(:assignments_2_student) || assessment.assessor_asset.unsubmitted?
-      query_params = if assignment.anonymous_peer_reviews?
-                       { anonymous_asset_id: assessment.asset.anonymous_id }
-                     else
-                       { reviewee_id: assessment.asset.user_id }
-                     end
-      context_url(context, :context_assignment_url, { id: assignment.id }.merge(query_params))
-    else
-      Submission::ShowPresenter.new(
-        submission: assessment.asset,
-        current_user: user,
-        assessment_request: assessment
-      ).submission_data_url
-    end
   end
 
   def due_at(assignment, user)
@@ -108,21 +67,7 @@ module AssignmentsHelper
   end
 
   def user_crumb_name
-    if @assessment_request
-      submission_author_name_for(@assessment_request)
-    else
-      @user.try_rescue(:short_name)
-    end
-  end
-
-  def turnitin_active?
-    @assignment.turnitin_enabled? && @context.turnitin_enabled? &&
-      !@assignment.submission_types.include?("none")
-  end
-
-  def vericite_active?
-    @assignment.vericite_enabled? && @context.vericite_enabled? &&
-      !@assignment.submission_types.include?("none")
+    @user.try_rescue(:short_name)
   end
 
   def i18n_grade(grade, grading_type = nil)
@@ -150,22 +95,7 @@ module AssignmentsHelper
     grade
   end
 
-  def show_peer_review_widget?
-    !@context.horizon_course? &&
-      @can_grade &&
-      @context.feature_enabled?(:peer_review_allocation_and_grading) &&
-      @assignment.has_peer_reviews? &&
-      @assignment.peer_review_sub_assignment.present?
-  end
-
   def show_rubric_section?
-    !@context.horizon_course? && can_do(@assignment, @current_user, :update)
-  end
-
-  def show_legacy_peer_reviews_link?
-    @can_grade &&
-      @assignment.has_peer_reviews? &&
-      (!@assignment.context.feature_enabled?(:peer_review_allocation_and_grading) ||
-        @assignment.peer_review_sub_assignment.blank?)
+    can_do(@assignment, @current_user, :update)
   end
 end

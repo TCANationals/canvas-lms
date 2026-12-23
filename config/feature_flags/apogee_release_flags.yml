@@ -1,11 +1,4 @@
 ---
-missing_policy_applicator_emits_live_events:
-  state: hidden
-  applies_to: RootAccount
-  display_name: Missing Policy Applicator Emits Live Events
-  description:
-    Allows the missing policy applicator to emit submission_updated live events for each submission
-    marked as missing.
 disable_post_to_sis_when_grading_period_closed:
   state: hidden
   applies_to: RootAccount
@@ -56,12 +49,6 @@ enhanced_gradebook_filters:
   environments:
     development:
       state: on # enable for local development
-message_observers_of_students_who:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Message Observers of Students Who...
-  description: Enables a redesigned Message Students Who... dialog that allows
-    for messaging observers in addition to students.
 apply_score_to_ungraded:
   state: hidden
   applies_to: Account
@@ -97,40 +84,6 @@ assignment_missing_shortcut:
   applies_to: SiteAdmin
   display_name: Keyboard Shortcut for Missing Assignment
   description: Allows graders to type MI in the Gradebook or SpeedGrader to manually tag an assignment as missing
-originality_reports_for_a2:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Originality Reports with Assignment Enhancements
-  description: If set, displays originality reports with Assignment Enhancements turned on
-  environments:
-    ci:
-      state: on # enable for automated testings builds and local testing
-    development:
-      state: on # enable for local development
-    test:
-      state: on # enable for the deployed 'test' environment
-single_new_quiz_session_in_speedgrader:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Single Quizzes.Next Session in SpeedGrader
-  description: If set, Quizzes.Next will operate using a single launch session in SpeedGrader
-  environments:
-    ci:
-      state: allowed_on # enable for automated testing builds and local testing
-    development:
-      state: allowed_on # enable for local development
-    test:
-      state: allowed_on # enable for the deployed 'test' environment
-new_quizzes_grade_by_question_in_speedgrader:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Quizzes.Next Grade by Question in SpeedGrader
-  description: Adds the option to grade by question in SpeedGrader for Quizzes.Next Quizzes
-  environments:
-    ci:
-      state: allowed_on
-    development:
-      state: allowed_on
 proxy_file_uploads:
   state: hidden
   applies_to: SiteAdmin
@@ -162,21 +115,6 @@ additional_speedgrader_links:
   display_name: Add SpeedGrader links to Assignments and Quizzes index views
   description: Reorders some menu options for more consistency and adds link
     to SpeedGrader.
-  environments:
-    ci:
-      state: allowed_on # enable for automated testing builds and local testing
-    development:
-      state: allowed_on # enable for local development
-    test:
-      state: allowed_on # enable for the deployed 'test' environment
-new_quiz_deleted_workflow_restore_pending_review_state:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: New Quiz deleted user restore pending review state on enroll
-  description:
-    When set, determines if the workflow state of a new quiz should be
-    set as graded or pending_review if a user had a previous pending_review new quiz but
-    had been re-enrolled in the course.
   environments:
     ci:
       state: allowed_on # enable for automated testing builds and local testing
@@ -247,16 +185,6 @@ submission_stickers:
       state: allowed_on # enable for automated testing builds and local testing
     development:
       state: allowed_on # enable for local development
-anonymous_grading_with_new_quizzes:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Anonymous Grading with New Quizzes
-  description: Allows instructors to enable anonymous grading for New Quizzes.
-  environments:
-    ci:
-      state: allowed_on # enable for automated testing builds and local testing
-    development:
-      state: allowed_on # enable for local development
 default_account_grading_scheme:
   state: hidden
   applies_to: SiteAdmin
@@ -319,16 +247,6 @@ platform_service_speedgrader:
       state: allowed
     development:
       state: allowed
-moderated_grading_modernized_speedgrader:
-  state: hidden
-  display_name: Performance and Usability Updates for Moderated Grading in SpeedGrader
-  description: This feature provides the new SpeedGrader platform experience with a focus on improved performance for large courses for Moderated Grading assignments
-  applies_to: SiteAdmin
-  environments:
-    ci:
-      state: allowed
-    development:
-      state: allowed
 grading_periods_filter_dates:
   state: hidden
   applies_to: SiteAdmin
@@ -339,16 +257,6 @@ grading_periods_filter_dates:
       state: allowed_on
     development:
       state: allowed_on
-speedgrader_studio_media_capture:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: SpeedGrader Studio Media Capture
-  description: This feature provides the ability to capture media in SpeedGrader using Studio Screen Capture.
-  environments:
-    ci:
-      state: allowed
-    development:
-      state: allowed
 rce_lite_enabled_speedgrader_comments:
   state: hidden
   applies_to: RootAccount
@@ -396,52 +304,11 @@ rubric_self_assessment:
       state: allowed
     development:
       state: allowed
-ai_rubrics:
-  state: hidden
-  applies_to: Course
-  root_opt_in: true
-  display_name: IgniteAI Generator for Rubrics
-  description: Give rubric creators the option to generate rubric criteria automatically based on an assignment description via a large language model (LLM).
-  visible_on: tier_2_visible_on_hook
 use_body_word_count:
   state: allowed_on # this is intentional. we want to enable this upon deploy so we start populating word count.
   applies_to: SiteAdmin
   display_name: Use body_word_count for displaying submission word count
   description: For text entry submisisons, the word count is currently calculated on-the-fly which can lead to load time issues. With this flag enabled, the value will be read from the new body_word_count column.
-graphql_honor_anonymous_grading:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: GraphQL API Honors Anonymous Grading
-  description: GraphQL API will return anonymous data for assignments and courses with anonymous grading enabled.
-  environments:
-    ci:
-      state: on
-    development:
-      state: on
-submission_comment_media_auto_captioning:
-  state: allowed_on
-  applies_to: Account
-  display_name: Auto Captioning of Media Submission Comments
-  description: This feature enables automatic captioning of media submission comments.
-  environments:
-    ci:
-      state: allowed
-    development:
-      state: allowed
-post_grades_enhanced_modal:
-  state: hidden
-  display_name: Post Grades Enhanced Modal
-  description: Accessible refactor of Sync Grades dialog
-  applies_to: Course
-  root_opt_in: true
-project_lhotse:
-  state: hidden
-  applies_to: Course
-  display_name: IgniteAI Grading Assistance for SpeedGrader
-  root_opt_in: true
-  description: Enables the new IgniteAI-assisted grading tool inside of the Modernized Speedgrader for assignments in this course.
-  hidden: true
-  visible_on: project_lhotse_visible_on_hook
 performance_improvements_for_gradebook:
   state: hidden
   applies_to: Course
@@ -453,12 +320,6 @@ performance_improvements_for_gradebook:
       state: allowed_on # enable for automated testings builds and local testing
     development:
       state: allowed_on # enable for local development
-grading_assistance_file_uploads:
-  state: hidden
-  applies_to: SiteAdmin
-  display_name: Grading Assistance File Uploads
-  description: Enables support for uploading files as part of the AI-assisted grading tool in the Modernized Speedgrader.
-  shadow: true
 comment_bank_per_assignment:
   state: hidden
   applies_to: SiteAdmin

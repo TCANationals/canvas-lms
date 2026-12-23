@@ -644,16 +644,13 @@ export default function buildStyle(useHighContrast = false, fontFamily) {
   .tox .tox-tbtn.tox-tbtn--enabled {
     background: inherit;
   }
-  .tox .tox-tbtn:focus,
-  .tox .tox-split-button:focus {
+  .tox .tox-tbtn:focus {
     background: ${theme.canvasBackgroundColor};
     color: ${theme.canvasButtonColor};
     box-shadow: ${theme.canvasFocusBoxShadow};
   }
   .tox .tox-tbtn:hover,
-  .tox .tox-split-button:hover,
-  .tox .tox-tbtn.tox-tbtn--enabled:hover,
-  .tox .tox-split-button .tox-tbtn.tox-split-button__chevron:hover {
+  .tox .tox-tbtn.tox-tbtn--enabled:hover {
     background: ${theme.toolbarButtonHoverBackground};
     color: ${theme.canvasButtonColor};
   }
@@ -699,12 +696,6 @@ export default function buildStyle(useHighContrast = false, fontFamily) {
     fill: ${theme.canvasButtonColor};
     width: 10px;
     height: 10px;
-  }
-  .tox .tox-split-button.tox-tbtn--disabled:hover,
-  .tox .tox-split-button.tox-tbtn--disabled:focus,
-  .tox .tox-split-button.tox-tbtn--disabled .tox-tbtn:hover,
-  .tox .tox-split-button.tox-tbtn--disabled .tox-tbtn:focus {
-    opacity: 0.5;
   }
   .tox .tox-toolbar {
     background-color: ${theme.canvasBackgroundColor};
@@ -789,41 +780,21 @@ export default function buildStyle(useHighContrast = false, fontFamily) {
     box-sizing: border-box;
   }
   .tox .tox-tbtn,
-  .tox .tox-split-button,
   .tox .tox-tbtn--select {
     border-style: none;
     margin: 2px 2px 3px;
-  }
-  .tox .tox-split-button .tox-tbtn {
-    margin-inline-end: 0;
-  }
-  .tox .tox-split-button .tox-tbtn.tox-split-button__chevron {
-    margin-inline-start: 0;
   }
   .tox .tox-edit-area.active,
   .tox .tox-edit-area.active iframe {
     border-color: ${theme.canvasFocusBorderColor};
   }
-  .tox .tox-split-button .tox-tbtn {
+  .tox .tox-tbtn.tox-split-button__main {
     margin-inline-end: 0;
   }
-  .tox .tox-split-button .tox-tbtn.tox-split-button__chevron {
-    margin-inline-start: -6px;
-    background-color: ${theme.canvasBackgroundColor};
+  .tox .tox-tbtn.tox-split-button__chevron {
+    margin-inline-start: 0;
     /* Increases touch-target width of split-button dropdowns for MAT-602 */
-    width: 30px;
-  }
-  .tox .tox-split-button:hover {
-    box-shadow: none;
-  }
-  .tox .tox-split-button:hover .tox-split-button__chevron {
-    background: ${theme.canvasBackgroundColor};
-    color: ${theme.canvasButtonColor};
-    box-shadow: none;
-  }
-  .tox .tox-tbtn:hover.tox-split-button__chevron,
-  .tox .tox-tbtn:focus.tox-split-button__chevron {
-    box-shadow: none;
+    min-width: 30px;
   }
   .tox .tox-toolbar__primary {
     border-width: 0;

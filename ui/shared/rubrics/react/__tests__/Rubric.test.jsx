@@ -17,18 +17,10 @@
  */
 import {clone, setWith} from 'es-toolkit/compat'
 import React from 'react'
-import {render} from '@testing-library/react'
+import {fireEvent, render} from '@testing-library/react'
 import Rubric from '../Rubric'
 import {rubric, assessments} from './fixtures'
 import fakeENV from '@canvas/test-utils/fakeENV'
-
-// Mock the AiUsageButton component
-vi.mock('../components/AiUsageButton', () => {
-  return {
-    __esModule: true,
-    default: () => <button data-testid="ai-usage-button">AI Assisted</button>,
-  }
-})
 
 describe('the Rubric component', () => {
   it('renders as expected', () => {
@@ -62,19 +54,6 @@ describe('the Rubric component', () => {
       />,
     )
     expect(queryByTestId('rubric-total')).not.toBeInTheDocument()
-  })
-
-  it('forbids comment saving on peer assessments', () => {
-    const peer = setCloned(assessments.freeForm, 'assessment_type', 'peer_review')
-    const {container} = render(
-      <Rubric
-        rubric={rubric}
-        rubricAssessment={peer}
-        rubricAssociation={peer.rubric_association}
-      />,
-    )
-    const commentElements = container.querySelectorAll('[data-testid="save-comment-button"]')
-    expect(commentElements).toHaveLength(0)
   })
 
   it('updates the total score when an individual criterion point assessment changes', () => {
@@ -140,7 +119,7 @@ describe('the Rubric component', () => {
   })
 
   it('ignores criteria scores when flagged as such', () => {
-    const ignoreOutcomeScore = setCloned(rubric, 'criteria.1.ignore_for_scoring', true)
+    const mixedRubric = setCloned(rubric, 'criteria.1.ignore_for_scoring', true)
     const onAssessmentChange = vi.fn()
     const ignored = {
       ...assessments.points.data[1],
@@ -148,16 +127,17 @@ describe('the Rubric component', () => {
       criterion_id: '_invalid',
     }
     const assessment = setCloned(assessments.points, 'data.2', ignored)
-    const {container} = render(
+    const {getByText} = render(
       <Rubric
         onAssessmentChange={onAssessmentChange}
-        rubric={ignoreOutcomeScore}
+        rubric={mixedRubric}
         rubricAssessment={assessment}
         rubricAssociation={assessment.rubric_association}
       />,
     )
 
-    expect(container.querySelector('table')).toBeInTheDocument()
+    fireEvent.click(getByText('Full Marks'))
+    expect(onAssessmentChange).toHaveBeenCalledWith(expect.objectContaining({score: 8}))
   })
 
   it('renders rubric-total and table-heading-points when restrictive quantitative data is false', () => {
@@ -194,40 +174,4 @@ describe('the Rubric component', () => {
     })
   })
 
-  describe('AiUsageButton rendering', () => {
-    it('renders AiUsageButton when isAiEvaluated is true', () => {
-      const {getByTestId} = render(
-        <Rubric
-          rubric={rubric}
-          rubricAssessment={assessments.points}
-          rubricAssociation={assessments.points.rubric_association}
-          isAiEvaluated={true}
-        />,
-      )
-      expect(getByTestId('ai-usage-button')).toBeInTheDocument()
-    })
-
-    it('does not render AiUsageButton when isAiEvaluated is false', () => {
-      const {queryByTestId} = render(
-        <Rubric
-          rubric={rubric}
-          rubricAssessment={assessments.points}
-          rubricAssociation={assessments.points.rubric_association}
-          isAiEvaluated={false}
-        />,
-      )
-      expect(queryByTestId('ai-usage-button')).not.toBeInTheDocument()
-    })
-
-    it('does not render AiUsageButton when isAiEvaluated is not provided', () => {
-      const {queryByTestId} = render(
-        <Rubric
-          rubric={rubric}
-          rubricAssessment={assessments.points}
-          rubricAssociation={assessments.points.rubric_association}
-        />,
-      )
-      expect(queryByTestId('ai-usage-button')).not.toBeInTheDocument()
-    })
-  })
 })

@@ -26,24 +26,13 @@ module ManageGroupsCommon
     form = f("#add_category_form")
     input = form.find_element(:css, "input[type=text]")
     replace_content input, name
-    enable_self_signup = form.find_element(:css, "#category_enable_self_signup")
-    enable_self_signup.click unless !!enable_self_signup.attribute("checked") == !!opts[:enable_self_signup]
-
-    if opts[:enable_self_signup] && opts[:group_limit]
+    if opts[:group_limit]
       replace_content f("#category_group_limit", form), opts[:group_limit]
     end
 
-    restrict_self_signup = form.find_element(:css, "#category_restrict_self_signup")
-    restrict_self_signup.click unless !!restrict_self_signup.attribute("checked") == !!opts[:restrict_self_signup]
     if opts[:group_count]
-      if enable_self_signup.attribute("checked")
-        replace_content form.find_element(:css, "#category_create_group_count"), opts[:group_count].to_s
-      else
-        form.find_element(:css, "#category_split_groups").click
-        replace_content form.find_element(:css, "#category_split_group_count"), opts[:group_count].to_s
-      end
-    elsif enable_self_signup.attribute("checked")
-      form.find_element(:css, "#category_create_group_count").clear
+      form.find_element(:css, "#category_split_groups").click
+      replace_content form.find_element(:css, "#category_split_group_count"), opts[:group_count].to_s
     else
       form.find_element(:css, "#category_no_groups").click
     end

@@ -28,44 +28,6 @@ describe "profile" do
     edit_form
   end
 
-  def add_diigo_service
-    f("#unregistered_service_diigo > a").click
-    diigo_dialog = f("[role=dialog][aria-label='Diigo login']")
-    diigo_dialog.find_element(:name, "username").send_keys("diigo")
-    diigo_dialog.find_element(:name, "password").send_keys("password")
-    wait_for_new_page_load { submit_form(diigo_dialog) }
-    expect(f("#registered_services")).to include_text("Diigo")
-  end
-
-  def set_up_diigo_service
-    # Mock Diigo connection and API calls
-    allow(Diigo::Connection).to receive_messages(
-      config: { api_key: "test_key" },
-      verify_credentials: true,
-      diigo_get_bookmarks: []
-    )
-    allow_any_instance_of(UserService).to receive(:verify_diigo_credentials).and_return(true)
-    @user.account.enable_service(:diigo)
-  end
-
-  def generate_access_token(expiration: nil, purpose: "testing", close_dialog: true)
-    f(".add_access_token_link").click
-    access_token_dialog = f("[role=dialog][aria-label='New Access Token']")
-    access_token_dialog.find_element(:name, "purpose").send_keys(purpose)
-    if expiration.present?
-      expiration_date = access_token_dialog.find_element(:css, "[data-testid='expiration-date']")
-      expiration_date.send_keys(expiration)
-      expiration_date.send_keys(:tab)
-    end
-    submit_form(access_token_dialog)
-    wait_for_ajax_requests
-    details_dialog = f("[role=dialog][aria-label='Access Token Details']")
-    expect(details_dialog).to be_displayed
-    if close_dialog
-      close_instui_dialog
-    end
-  end
-
   def log_in_to_settings
     user_with_pseudonym({ active_user: true })
     create_session(@pseudonym)
@@ -125,8 +87,6 @@ describe "profile" do
     end
 
     it "adds a new email address on profile settings page" do
-      notification_model(category: "Grading")
-      notification_policy_model(notification_id: @notification.id)
 
       get "/profile/settings"
       add_email_link
@@ -363,151 +323,6 @@ describe "profile" do
       expect(f(".other_channels .path")).to include_text(test_slack_email)
     end
 
-    it "registers a service" do
-      set_up_diigo_service
-      get "/profile/settings"
-      add_diigo_service
-    end
-
-    it "deletes a service" do
-      set_up_diigo_service
-      get "/profile/settings"
-      add_diigo_service
-      driver.action.move_to(f(".service")).perform
-      f(".delete_service_link").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      expect(f("#unregistered_services")).to include_text("Diigo")
-    end
-
-    it "toggles user services visibility" do
-      set_up_diigo_service
-      get "/profile/settings"
-      add_diigo_service
-      selector = "#show_user_services"
-      expect(f(selector).selected?).to be_truthy
-      f(selector).click
-      wait_for_ajaximations
-      refresh_page
-      expect(f(selector).selected?).to be_falsey
-
-      f(selector).click
-      wait_for_ajaximations
-      refresh_page
-      expect(f(selector).selected?).to be_truthy
-    end
-
-    it "generates a new access token without an expiration", priority: "2" do
-      get "/profile/settings"
-      generate_access_token
-      expect(fj(".access_token:visible .expires")).to include_text("never")
-    end
-
-    it "generates a new access token with an expiration", priority: "2" do
-      Timecop.freeze do
-        get "/profile/settings"
-        generate_access_token(expiration: format_date_for_view(2.days.from_now, :medium))
-      end
-      expect(fj(".access_token:visible .expires")).to include_text(format_time_for_view(2.days.from_now.midnight))
-    end
-
-    it "regenerates a new access token", priority: "2" do
-      skip_if_safari(:alert)
-      get "/profile/settings"
-      generate_access_token(close_dialog: false)
-      token_selector = "[data-testid='visible_token']"
-      token = f(token_selector).text
-      f("[type=submit][aria-label='Regenerate Token']").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      new_token = f(token_selector).text
-      expect(token).not_to eql(new_token)
-    end
-
-    it "tests canceling creating a new access token" do
-      get "/profile/settings"
-      f(".add_access_token_link").click
-      access_token_dialog_selector = "[role=dialog][aria-label='New Access Token']"
-      access_token_dialog = f(access_token_dialog_selector)
-      access_token_dialog.find_element(:css, "[aria-label='Cancel']").click
-      expect(element_exists?(access_token_dialog_selector)).to be_falsey
-    end
-
-    it "views the details of an access token" do
-      get "/profile/settings"
-      generate_access_token
-      # using :visible because we don't want to grab the template element
-      fj("#access_tokens .show_token_link:visible").click
-      expect(f("[role=dialog][aria-label='Access Token Details']")).to be_displayed
-    end
-
-    it "deletes an access token", priority: "2" do
-      skip_if_safari(:alert)
-      get "/profile/settings"
-      generate_access_token
-      # using :visible because we don't want to grab the template element
-      fj("#access_tokens .delete_key_link:visible").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      expect(f("#access_tokens")).not_to be_displayed
-      check_element_has_focus f(".add_access_token_link")
-    end
-
-    it "sets focus to the previous access token when deleting and multiple exist" do
-      @token1 = @user.access_tokens.create! purpose: "token_one"
-      @token2 = @user.access_tokens.create! purpose: "token_two"
-      get "/profile/settings"
-      fj(".delete_key_link[rel$='#{@token2.token_hint}']").click
-      expect(driver.switch_to.alert).not_to be_nil
-      driver.switch_to.alert.accept
-      wait_for_ajaximations
-      check_element_has_focus fj(".delete_key_link[rel$='#{@token1.token_hint}']")
-    end
-
-    context "when access token restrictions are enabled" do
-      before do
-        @course.root_account.settings[:limit_personal_access_tokens] = true
-        @course.root_account.save!
-      end
-
-      it "the new token button is disabled for non-admins" do
-        get "/profile/settings"
-        expect(f(".add_access_token_link")).to be_disabled
-      end
-
-      it "doesn't show the regenerate button for non-admins" do
-        @user.access_tokens.create! purpose: "token_one"
-        get "/profile/settings"
-        # using :visible because we don't want to grab the template element
-        fj("#access_tokens .show_token_link:visible").click
-        expect(element_exists?(".regenerate_token")).to be_falsey
-      end
-    end
-  end
-
-  context "services test" do
-    before do
-      course_with_teacher_logged_in
-    end
-
-    context "google drive" do
-      it "links back to profile/settings in oauth callbacks" do
-        allow(Canvas::Plugin).to receive(:find).and_call_original
-        allow(Canvas::Plugin).to receive(:find).with(:google_drive).and_return(instance_double(Canvas::Plugin, enabled?: true))
-        @user.account.enable_service(:google_drive)
-        @user.account.save!
-        get "/profile/settings"
-
-        f("#unregistered_service_google_drive > a").click
-
-        dialog = f("[role=dialog][aria-label='Authorize Google Drive']")
-        link = dialog.find_element(:css, "a[aria-label='Authorize Google Drive Access']")
-        expect(link).to have_attribute("href", "profile%2Fsettings")
-      end
-    end
   end
 
   describe "profile pictures local tests" do
@@ -604,17 +419,6 @@ describe "profile" do
       expect(f("[name='user_profile[bio]']")).to be_displayed
     end
 
-    it "can edit profile links when profiles and profile links setting are enabled" do
-      user_logged_in
-      @account.settings[:users_can_edit_profile] = true
-      @account.settings[:users_can_edit_profile_links] = true
-      @account.save!
-      get "/profile"
-
-      show_edit_form
-      expect(f("#edit_links_table")).to be_displayed
-    end
-
     it "cannot edit biography when biography setting is disabled" do
       user_logged_in
       @account.settings[:users_can_edit_profile] = true
@@ -637,16 +441,6 @@ describe "profile" do
       expect(element_exists?("[name='user_profile[title]']")).to be false
     end
 
-    it "cannot edit profile links when profile links setting is disabled" do
-      user_logged_in
-      @account.settings[:users_can_edit_profile] = true
-      @account.settings[:users_can_edit_profile_links] = false
-      @account.save!
-      get "/profile"
-
-      show_edit_form
-      expect(element_exists?("#edit_links_table")).to be false
-    end
   end
 
   describe "avatar reporting" do
@@ -734,21 +528,6 @@ describe "profile" do
       assert_flash_notice_message("The profile picture has been removed.")
       @other_student.reload
       expect(@other_student.avatar_image_url?).to be(false)
-    end
-  end
-
-  context "allow_opt_out_of_inbox" do
-    it "does not show when feature is off", priority: "1" do
-      course_with_teacher_logged_in
-      get "/profile/settings"
-      expect(f("#content")).not_to contain_css("#disable_inbox")
-    end
-
-    it "reveals when the feature flag is set", priority: "1" do
-      course_with_teacher_logged_in
-      @course.root_account.enable_feature!(:allow_opt_out_of_inbox)
-      get "/profile/settings"
-      expect(ff("#disable_inbox").count).to eq 1
     end
   end
 

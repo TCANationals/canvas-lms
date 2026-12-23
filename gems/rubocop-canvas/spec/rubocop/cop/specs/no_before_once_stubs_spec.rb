@@ -25,7 +25,6 @@ describe RuboCop::Cop::Specs::NoBeforeOnceStubs do
       offenses = inspect_source(%{
         before(:all) do
           stub_file_data
-          stub_kaltura
           stub_png_data
           collection = mock()
           collection.stubs(:table_name).returns("courses")
@@ -40,7 +39,6 @@ describe RuboCop::Cop::Specs::NoBeforeOnceStubs do
       offenses = inspect_source(%{
         before(:each) do
           stub_file_data
-          stub_kaltura
           stub_png_data
           collection = mock()
           collection.stubs(:table_name).returns("courses")
@@ -55,13 +53,12 @@ describe RuboCop::Cop::Specs::NoBeforeOnceStubs do
       offenses = inspect_source(%{
         before(:once) do
           stub_file_data
-          stub_kaltura
           stub_png_data
           collection = mock()
           collection.stubs(:table_name).returns("courses")
         end
       })
-      expect(offenses.size).to eq(5)
+      expect(offenses.size).to eq(4)
       expect(offenses.map(&:message).all? { |msg| msg.include?("`before(:once)`") }).to be true
       expect(offenses.all? { |off| off.severity.name == :warning }).to be true
     end

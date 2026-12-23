@@ -27,7 +27,7 @@ RSpec.describe Mutations::CreateSubmission do
       @course.assignments.create!(title: "Example Assignment", submission_types: "online_upload")
     @attachment1 = attachment_with_context(@student)
     @attachment2 = attachment_with_context(@student)
-    @media_object = MediaObject.create!(media_id: "m-123456", title: "neato-vid")
+    @media_object = media_object(context: @student, user: @student, media_id: "m-123456", title: "neato-vid")
     @teacher = @course.enroll_teacher(User.create!, enrollment_state: "active").user
   end
 
@@ -38,7 +38,6 @@ RSpec.describe Mutations::CreateSubmission do
     body: nil,
     file_ids: [],
     media_id: nil,
-    resource_link_lookup_uuid: nil,
     url: nil,
     student_id: nil
   )
@@ -51,7 +50,6 @@ RSpec.describe Mutations::CreateSubmission do
           #{"body: \"#{body}\"" if body}
           fileIds: #{file_ids}
           #{"mediaId: \"#{media_id}\"" if media_id}
-          #{"resourceLinkLookupUuid: \"#{resource_link_lookup_uuid}\"" if resource_link_lookup_uuid}
           #{"url: \"#{url}\"" if url}
           #{"studentId: \"#{student_id}\"" if student_id}
         }) {
@@ -67,7 +65,6 @@ RSpec.describe Mutations::CreateSubmission do
               _id
               title
             }
-            resourceLinkLookupUuid
             url
           }
           errors {
@@ -131,7 +128,7 @@ RSpec.describe Mutations::CreateSubmission do
       expect(result.dig(:data, :createSubmission, :errors, 0, :message)).to eq error_message
     end
 
-    it "changes a CanvadocsAnnotationContext from draft attempt to the current attempt" do
+    it "changes a DocumentAnnotationContext from draft attempt to the current attempt" do
       @assignment.update!(
         annotatable_attachment: @attachment,
         submission_types: "student_annotation"
@@ -234,7 +231,6 @@ RSpec.describe Mutations::CreateSubmission do
         uploaded_data: StringIO.new("@channel MY LEGSSSS!!!!! THEY'RE STUCK UNDER MY DESK!!!!!!!")
       )
       run_mutation(submission_type: "online_upload", file_ids: [attachment.id])
-      # Simulate DocViewer setting word counts
       Attachment.last.update_column(:word_count, 8)
       expect(submission.reload.word_count).to eq 8
     end
@@ -388,46 +384,6 @@ RSpec.describe Mutations::CreateSubmission do
 
       expect(submission.workflow_state).to eq "submitted"
       expect(result.dig(:data, :createSubmission, :submission, :url)).to eq "http://www.google.com"
-    end
-  end
-
-  context "when the submission_type is basic_lti_launch" do
-    it "saves the submission type as basic_lti_launch" do
-      result = run_mutation(submission_type: "basic_lti_launch", url: "http://localhost/some-url")
-      submission = Submission.find(result.dig(:data, :createSubmission, :submission, :_id))
-
-      expect(submission.submission_type).to eq "basic_lti_launch"
-    end
-
-    it "saves the url to the submission" do
-      result = run_mutation(submission_type: "basic_lti_launch", url: "http://localhost/some-url")
-      submission = Submission.find(result.dig(:data, :createSubmission, :submission, :_id))
-
-      expect(submission.url).to eq "http://localhost/some-url"
-    end
-
-    it "saves the resource_link_lookup_uuid to the submission" do
-      uuid = SecureRandom.uuid
-      result =
-        run_mutation(
-          resource_link_lookup_uuid: uuid,
-          submission_type: "basic_lti_launch",
-          url: "http://localhost/some-url"
-        )
-      submission = Submission.find(result.dig(:data, :createSubmission, :submission, :_id))
-      expect(submission.resource_link_lookup_uuid).to eq uuid
-    end
-
-    it "returns an error if no URL is provided" do
-      result = run_mutation(submission_type: "basic_lti_launch")
-      expect(
-        result.dig(:data, :createSubmission, :errors, 0, :message)
-      ).to eq "LTI submissions require a URL to submit"
-    end
-
-    it "returns an error if an invalid URL is provided" do
-      result = run_mutation(submission_type: "basic_lti_launch", url: "bad url")
-      expect(result.dig(:data, :createSubmission, :errors, 0, :message)).to eq "is not a valid URL"
     end
   end
 

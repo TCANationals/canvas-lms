@@ -98,10 +98,6 @@ module ModulesIndexPage
     "#context_module_item_#{module_item_id} .move_module_item_link"
   end
 
-  def module_item_send_to_selector(module_item_id)
-    "#context_module_item_#{module_item_id} .module_item_send_to"
-  end
-
   def module_item_move_tray_selector
     "[role='dialog'][aria-label='Move Module Item']"
   end
@@ -160,10 +156,6 @@ module ModulesIndexPage
 
   def require_sequential_progress_selector(module_id)
     "#context_module_#{module_id} .module_header_items .require_sequential_progress"
-  end
-
-  def send_to_dialog_selector
-    "[role='dialog'][aria-label='Send To...']"
   end
 
   def unlock_details_selector(module_id)
@@ -342,10 +334,6 @@ module ModulesIndexPage
 
   def module_item_name_selector(course_id, module_number)
     "//a[@title='#{course_id}:#{module_number}']"
-  end
-
-  def module_item_send_to(module_item_id)
-    f(module_item_send_to_selector(module_item_id))
   end
 
   def module_move_contents(module_id)
@@ -537,10 +525,6 @@ module ModulesIndexPage
     module_item_move_tray_move_button.click
   end
 
-  def click_module_item_send_to(module_item)
-    module_item_send_to(module_item.id).click
-  end
-
   def click_manage_module_item_indent(module_item)
     manage_module_item_indent(module_item.id).click
   end
@@ -579,10 +563,6 @@ module ModulesIndexPage
 
   def move_tray_exists?
     element_exists?(module_item_move_tray_selector)
-  end
-
-  def send_to_dialog_exists?
-    element_exists?(send_to_dialog_selector)
   end
 
   def select_module_item_move_tray_module(module_name)
@@ -645,20 +625,6 @@ module ModulesIndexPage
   def click_on_duplicate_item_link(tag_id)
     f("#context_module_item_#{tag_id} .al-trigger").click
     fj(".duplicate_item_link:visible").click
-  end
-
-  def check_estimated_duration_in_editor(exists, visible)
-    expect(element_exists?(".ui-dialog")).to be_truthy
-    if exists
-      expect(element_exists?("#estimated_duration_edit")).to be_truthy
-      if visible
-        expect(f("#estimated_duration_edit")).to be_displayed
-      else
-        expect(f("#estimated_duration_edit")).not_to be_displayed
-      end
-    else
-      expect(element_exists?("#estimated_duration_edit")).to be_falsey
-    end
   end
 
   def close_editor_dialog

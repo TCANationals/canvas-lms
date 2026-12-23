@@ -59,17 +59,9 @@ export const transformGrades = courses =>
     return getCourseGrades(basicCourseInfo)
   })
 
-export const getCourseGrades = (course, observedUserId) => {
+export const getCourseGrades = course => {
   const hasGradingPeriods = course.hasGradingPeriods
-  // Getting the observee enrollment if observedUserId is provided, as the observer enrollment
-  // does not include the observee grades information, if the observedUserId is null,
-  // just take the first enrollment as grades are the same across all non-observer enrollments
-  const enrollment = observedUserId
-    ? course.enrollments.find(e => e.user_id === observedUserId)
-    : course.enrollments.filter(e => e.type !== 'observer')[0]
-  // There could be the case in which the observed user enrollment is not active, if the student
-  // has not accepted the course invitation for example, in this case we are going to get a
-  // undefined enrollment
+  const enrollment = course.enrollments[0]
   const showTotalsForAllGradingPeriods = enrollment?.totals_for_all_grading_periods_option
   return {
     ...course,
@@ -110,62 +102,12 @@ export const fetchGradesForGradingPeriod = gradingPeriodId => {
   )
 }
 
-export const fetchGradesForGradingPeriodAsObserver = (gradingPeriodId, userId) => {
-  const params = new URLSearchParams({
-    'state[]': 'active',
-    'type[]': 'ObserverEnrollment',
-    'include[]': 'observed_users',
-    grading_period_id: gradingPeriodId,
-  })
-
-  return asJson(
-    window.fetch(`/api/v1/users/self/enrollments?${params.toString()}`, defaultFetchOptions()),
-  ).then(enrollments => {
-    const enrollmentsForSelectedUser = enrollments.filter(({observed_user}) => {
-      return observed_user?.id === userId
-    })
-    return enrollmentsForSelectedUser.map(({observed_user, course_id}) => {
-      const studentEnrollment = observed_user.enrollments[0]
-      if (!studentEnrollment) return null
-      const grades = studentEnrollment.grades
-      return {
-        courseId: course_id,
-        score: grades && grades.current_score,
-        grade: grades && grades.current_grade,
-      }
-    })
-  })
-}
-
-export const fetchLatestAnnouncement = courseId =>
-  asJson(
-    window.fetch(
-      `/api/v1/announcements?context_codes=course_${courseId}&active_only=true&per_page=1`,
-      defaultFetchOptions(),
-    ),
-  ).then(data => {
-    if (data?.length > 0) {
-      return data[0]
-    }
-    return null
-  })
-
 /* Fetches instructors for a given course - in this case an instructor is a user with
    either a Teacher or TA enrollment. */
 export const fetchCourseInstructors = courseId =>
   asJson(
     window.fetch(
       `/api/v1/courses/${courseId}/users?enrollment_type[]=teacher&enrollment_type[]=ta&include[]=avatar_url&include[]=bio&include[]=enrollments`,
-      defaultFetchOptions(),
-    ),
-  )
-
-export const fetchCourseApps = courseIds =>
-  asJson(
-    window.fetch(
-      `/api/v1/external_tools/visible_course_nav_tools?${courseIds
-        .map(id => `context_codes[]=course_${id}`)
-        .join('&')}`,
       defaultFetchOptions(),
     ),
   )
@@ -180,23 +122,10 @@ export const readableRoleName = role => {
     DesignerEnrollment: I18n.t('Designer'),
     StudentEnrollment: I18n.t('Student'),
     StudentViewEnrollment: I18n.t('Student'),
-    ObserverEnrollment: I18n.t('Observer'),
   }
   // Custom roles return as named
   return ROLES[role] || role
 }
-
-export const sendMessage = (recipientId, message, subject) =>
-  doFetchApi({
-    path: '/api/v1/conversations',
-    method: 'POST',
-    body: {recipients: [recipientId], body: message, group_conversation: false, subject},
-  })
-
-const getSubmission = (assignment, observedUserId) =>
-  observedUserId
-    ? assignment.submission?.find(s => s.user_id === observedUserId)
-    : assignment.submission
 
 /* Takes raw response from assignment_groups API and returns an array of objects with each
    assignment group's id, name, and total score. If gradingPeriodId is passed, only return
@@ -204,7 +133,6 @@ const getSubmission = (assignment, observedUserId) =>
 export const getAssignmentGroupTotals = (
   data,
   gradingPeriodId,
-  observedUserId,
   restrictQuantitativeData = false,
   gradingScheme = [],
   pointsBasedGradingScheme = false,
@@ -213,16 +141,13 @@ export const getAssignmentGroupTotals = (
   if (gradingPeriodId) {
     data = data.filter(group =>
       group.assignments?.some(a => {
-        const submission = getSubmission(a, observedUserId)
+        const submission = a.submission
         return submission?.grading_period_id === gradingPeriodId
       }),
     )
   }
   return data.map(group => {
-    const assignments = (group.assignments || []).map(a => ({
-      ...a,
-      submission: getSubmission(a, observedUserId),
-    }))
+    const assignments = group.assignments || []
     const groupScores = AssignmentGroupGradeCalculator.calculate(
       assignments.map(a => {
         return {
@@ -233,7 +158,6 @@ export const getAssignmentGroupTotals = (
         }
       }),
       {...group, assignments},
-      false,
     )
 
     let score
@@ -277,13 +201,13 @@ const formatGradeToRQD = (assignment, submission) => {
 
 /* Takes raw response from assignment_groups API and returns an array of assignments with
    grade information, sorted by due date. */
-export const getAssignmentGrades = (data, observedUserId) => {
+export const getAssignmentGrades = data => {
   return data
     .map(group =>
       (group.assignments || []).reduce((assignments, a) => {
         if (a.hide_in_gradebook) return assignments
 
-        const submission = getSubmission(a, observedUserId)
+        const submission = a.submission
         const rqd_grading_type = !['not_graded', 'pass_fail', 'gpa_scale'].includes(a.grading_type)
           ? 'letter_grade'
           : a.grading_type
@@ -325,21 +249,12 @@ export const getAssignmentGrades = (data, observedUserId) => {
 export const getTotalGradeStringFromEnrollments = (
   enrollments,
   userId,
-  observedUserId,
   restrictQuantitativeData = false,
   gradingScheme = [],
   pointsBasedGradingScheme,
   scalingFactor,
 ) => {
-  let grades
-  if (observedUserId) {
-    const enrollment = enrollments.find(
-      ({associated_user_id}) => associated_user_id === observedUserId,
-    )
-    grades = enrollment?.observed_user?.enrollments[0]?.grades
-  } else {
-    grades = enrollments.find(({user_id}) => user_id === userId)?.grades
-  }
+  const grades = enrollments.find(({user_id}) => user_id === userId)?.grades
   if (grades?.current_score == null) {
     return I18n.t('n/a')
   }
@@ -375,61 +290,6 @@ export const fetchImportantInfos = courses =>
     ),
   ).then(infos => infos.filter(info => info.content))
 
-/* Turns raw announcement data from API into usable object */
-export const parseAnnouncementDetails = (announcement, course) => {
-  const retval = {
-    courseId: course.id,
-    courseName: course.shortName,
-    courseUrl: course.href,
-    canEdit: course.canManage,
-    canReadAnnouncements: course.canReadAnnouncements,
-    published: course.published,
-  }
-  if (announcement) {
-    retval.announcement = transformAnnouncement(announcement)
-    retval.canEdit = announcement.permissions.update
-  }
-  return retval
-}
-
-export const transformAnnouncement = announcement => {
-  if (!announcement) return undefined
-
-  let attachment
-  if (announcement?.attachments[0]) {
-    attachment = {
-      display_name: announcement.attachments[0].display_name,
-      url: announcement.attachments[0].url,
-      filename: announcement.attachments[0].filename,
-    }
-  }
-
-  return {
-    id: announcement.id,
-    title: announcement.title,
-    message: announcement.message,
-    url: announcement.html_url,
-    postedDate: announcement.posted_at ? new Date(announcement.posted_at) : undefined,
-    attachment,
-  }
-}
-
-/* Helper function to take a list of announcements coming back from API
-   and partition them into homeroom and non-homeroom groups */
-export const groupAnnouncementsByHomeroom = (announcements = [], courses = []) =>
-  courses.reduce(
-    (acc, course) => {
-      const announcement = announcements.find(a => a.context_code === `course_${course.id}`)
-      const group = acc[course.isHomeroom]
-      const parsedAnnouncement = course.isHomeroom
-        ? parseAnnouncementDetails(announcement, course)
-        : announcement
-      if (parsedAnnouncement) acc[course.isHomeroom] = [...group, parsedAnnouncement]
-      return acc
-    },
-    {true: [], false: []},
-  )
-
 export const saveElementaryDashboardPreference = disabled =>
   doFetchApi({
     path: '/api/v1/users/self/settings',
@@ -443,40 +303,6 @@ export const ignoreTodo = ignoreUrl =>
     method: 'DELETE',
   })
 
-export const groupImportantDates = (assignments, events, timeZone) => {
-  if (!assignments) return []
-  const groups = assignments.concat(events).reduce((acc, item) => {
-    const parsedItem = {
-      id: item.id,
-      title: item.title,
-      context: item.context_name,
-      color: item.context_color || DEFAULT_COURSE_COLOR,
-      type: item.type === 'event' ? 'event' : item.assignment.submission_types[0],
-      url: item.html_url,
-    }
-    const date = item.type === 'event' ? item.start_at : item.assignment.due_at
-    const dateBucket = moment(date).tz(timeZone).startOf('day').toISOString()
-    parsedItem.start = date
-    acc.has(dateBucket) ? acc.get(dateBucket).push(parsedItem) : acc.set(dateBucket, [parsedItem])
-    return acc
-  }, new Map())
-  const dates = []
-  groups.forEach((items, date) => {
-    dates.push({
-      date,
-      items: items.sort((a, b) => moment(a.start).diff(moment(b.start))),
-    })
-  })
-  return dates.sort((a, b) => moment(a.date).diff(moment(b.date)))
-}
-
-export const saveSelectedContexts = selected_contexts =>
-  doFetchApi({
-    path: `/api/v1/calendar_events/save_selected_contexts`,
-    method: 'POST',
-    params: {selected_contexts},
-  }).then(data => data.json)
-
 export const dropCourse = url =>
   doFetchApi({
     path: url,
@@ -486,21 +312,13 @@ export const dropCourse = url =>
 export const TAB_IDS = {
   HOME: 'tab-home',
   HOMEROOM: 'tab-homeroom',
-  SCHEDULE: 'tab-schedule',
   GRADES: 'tab-grades',
   RESOURCES: 'tab-resources',
   GROUPS: 'tab-groups',
   MODULES: 'tab-modules',
-  TODO: 'tab-todo',
-}
-
-export const FOCUS_TARGETS = {
-  TODAY: 'today',
-  MISSING_ITEMS: 'missing-items',
 }
 
 export const DEFAULT_COURSE_COLOR = '#334451'
-
 export const GradingPeriodShape = {
   id: PropTypes.string.isRequired,
   title: PropTypes.string.isRequired,

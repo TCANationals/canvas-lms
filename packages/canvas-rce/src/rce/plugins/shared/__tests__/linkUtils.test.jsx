@@ -21,11 +21,8 @@ import {render} from '@testing-library/react'
 import {IconBlank, getIcon} from '../linkUtils'
 import {
   IconAssignmentLine,
-  IconDiscussionLine,
   IconModuleLine,
   IconQuizLine,
-  IconQuizSolid as IconNewQuiz,
-  IconAnnouncementLine,
   IconDocumentLine,
 } from '@instructure/ui-icons'
 
@@ -43,24 +40,12 @@ describe('linkUtils', () => {
       expect(getIcon('assignments')).toEqual(IconAssignmentLine)
     })
 
-    it('returns discussion icon when course link type is an discussion', () => {
-      expect(getIcon('discussions')).toEqual(IconDiscussionLine)
-    })
-
     it('returns module icon when course link type is an module', () => {
       expect(getIcon('modules')).toEqual(IconModuleLine)
     })
 
     it('returns quiz icon when course link type is an quiz', () => {
       expect(getIcon('quizzes')).toEqual(IconQuizLine)
-    })
-
-    it('returns new quiz icon when course link type is a new quiz', () => {
-      expect(getIcon('quizzes.next')).toEqual(IconNewQuiz)
-    })
-
-    it('returns announcement icon when course link type is an announcement', () => {
-      expect(getIcon('announcements')).toEqual(IconAnnouncementLine)
     })
 
     it('returns document icon when course link type is an wiki page', () => {

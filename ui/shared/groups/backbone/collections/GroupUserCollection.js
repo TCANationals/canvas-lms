@@ -89,22 +89,11 @@ GroupUserCollection.prototype.onChangeGroup = function (model, group) {
   return (ref = this.groupUsersFor(group)) != null ? ref.addUser(model) : void 0
 }
 
-GroupUserCollection.prototype.membershipsLocked = function () {
-  return false
-}
-
 GroupUserCollection.prototype.getUser = function (asset_string) {
   return this.get(asset_string.replace('user_', ''))
 }
 
 GroupUserCollection.prototype.addUser = function (user) {
-  let ref
-  if (this.membershipsLocked()) {
-    if ((ref = this.get(user)) != null) {
-      ref.moved()
-    }
-    return
-  }
   if (this.loaded) {
     if (this.get(user)) {
       this.flashAlreadyInGroupError(user)
@@ -141,20 +130,7 @@ GroupUserCollection.prototype.flashAlreadyInGroupError = function (user) {
 }
 
 GroupUserCollection.prototype.removeUser = function (user) {
-  let ref, ref1
-  if (this.membershipsLocked()) {
-    return
-  }
   this.increment(-1)
-  if (
-    ((ref = this.group) != null
-      ? (ref1 = ref.get('leader')) != null
-        ? ref1.id
-        : void 0
-      : void 0) === user.id
-  ) {
-    this.group.set('leader', null)
-  }
   if (this.loaded) {
     return this.remove(user)
   }

@@ -102,16 +102,6 @@ ul.user_list li.user .email {
   margin-#{direction(left)}: 10px;
 }
 
-ul.user_list li.user .associated_user {
-  display: none;
-  font-size: 0.8em;
-  margin-#{direction(left)}: 10px;
-}
-
-ul.user_list li.user.observer_enrollment .associated_user {
-  display: block;
-}
-
 ul.user_list li.user .section {
   font-size: 0.8em;
   margin-#{direction(left)}: 10px;
@@ -121,10 +111,6 @@ ul.user_list li.user .short_name {
   font-size: 0.8em;
   margin-#{direction(left)}: 10px;
   margin-top: 2px;
-}
-
-ul.user_list li.user .associated_user_name:hover {
-  text-decoration: underline;
 }
 
 ul.user_list li.user .enrollment_type {
@@ -460,7 +446,6 @@ ul.user_list div.enrollment_type.pending {
   .course-conclude-at-row,
   .course-participation-row,
   .language-row,
-  .course-paces-row,
   .friendly-name-row {
     align-items: flex-start;
     padding-top: 0.5rem;
@@ -514,16 +499,6 @@ td.center-text {
   max-width: 100%;
 }
 
-.master_course_restrictions {
-  display: none;
-  margin-top: 5px;
-  margin-#{direction(left)}: 18px;
-}
-
-.master_course_restrictions .ic-Checkbox-group {
-  margin-#{direction(left)}: 18px;
-}
-
 .caution-text {
   display: flex;
   & i {
@@ -534,12 +509,6 @@ td.center-text {
   & p {
     margin: 0;
   }
-  &:not(.shown) {
-    display: none;
-  }
-}
-
-.disabled-warning {
   &:not(.shown) {
     display: none;
   }

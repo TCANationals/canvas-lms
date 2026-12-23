@@ -23,25 +23,18 @@ class DelayedNotification < ApplicationRecord
 
   belongs_to :asset,
              polymorphic:
-                 [:assessment_request,
-                  :attachment,
+                 [:attachment,
                   :content_migration,
                   :content_export,
-                  :collaborator,
                   :submission,
                   :assignment,
                   :communication_channel,
-                  :calendar_event,
-                  :conversation_message,
-                  :discussion_entry,
                   :submission_comment,
                   { quiz_submission: "Quizzes::QuizSubmission" },
-                  :discussion_topic,
                   :course,
                   :enrollment,
                   :wiki_page,
-                  :group_membership,
-                  :web_conference],
+                  :group_membership],
              polymorphic_prefix: true,
              exhaustive: false
   include NotificationPreloader
@@ -103,14 +96,10 @@ class DelayedNotification < ApplicationRecord
     end
 
     lookups.each do |klass, ids|
-      # notification_policies, and notification_policy_overrides are included in
-      # each of the preloads twice intentionally.
-      # rails de-dups them and only does one query, but if not included twice,
-      # they will not show as loaded against both objects.
       includes = if klass == CommunicationChannel
-                   [:notification_policies, :notification_policy_overrides, { user: %i[pseudonyms notification_policies notification_policy_overrides] }]
+                   [{ user: :pseudonyms }]
                  elsif klass == User
-                   [:pseudonyms, { communication_channels: [:notification_policies, :notification_policy_overrides] }, :notification_policies, :notification_policy_overrides]
+                   %i[pseudonyms communication_channels]
                  else
                    []
                  end

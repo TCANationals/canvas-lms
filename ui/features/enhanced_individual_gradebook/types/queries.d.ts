@@ -38,11 +38,6 @@ export type EnrollmentConnection = {
   state: string
 }
 
-type AssignmentCheckpoint = {
-  tag: string
-  pointsPossible: number
-}
-
 export type AssignmentConnection = {
   id: string
   assignmentGroupId: string
@@ -50,7 +45,6 @@ export type AssignmentConnection = {
   pointsPossible: number
   position: number
   submissionTypes: string[]
-  anonymizeStudents: boolean
   omitFromFinalGrade: boolean
   workflowState: WorkflowState
   gradingType: GradingType
@@ -58,18 +52,13 @@ export type AssignmentConnection = {
   groupCategoryId?: string
   gradeGroupStudentsIndividually: boolean
   allowedAttempts: number
-  anonymousGrading: boolean
   courseId: string
-  gradesPublished: boolean
   htmlUrl: string
-  moderatedGrading: boolean
   postManually: boolean
   published: boolean
   gradingPeriodId?: string | null
   hasSubmittedSubmissions: boolean
   inClosedGradingPeriod: boolean | null
-  checkpoints?: AssignmentCheckpoint[]
-  peerReviewSubAssignment?: Omit<AssignmentConnection, 'peerReviewSubAssignment' | 'checkpoints'> | null
 }
 
 export type AssignmentGroupConnection = {
@@ -94,23 +83,6 @@ export type SectionConnection = {
   name: string
 }
 
-export type Outcome = {
-  id: string
-  assessed?: boolean
-  calculationInt?: number | null
-  calculationMethod?: string | null
-  description?: string | null
-  displayName?: string | null
-  masteryPoints?: number | null
-  pointsPossible?: number | null
-  title: string
-  ratings: {
-    color: string | null
-    description?: string | null
-    mastery?: boolean | null
-    points?: number | null
-  }[]
-}
 export type SubmissionConnection = {
   assignmentId: string
   id: string
@@ -122,7 +94,6 @@ export type SubmissionConnection = {
   gradingPeriodId?: string
   excused?: boolean
   state: string
-  subAssignmentSubmissions?: GradebookUserSubSubmissionDetails[]
 }
 
 export type Attachment = {
@@ -160,16 +131,9 @@ export type GradebookQueryResponse = {
     submissionsConnection: {
       nodes: SubmissionConnection[]
     }
-    rootOutcomeGroup: {
-      outcomes: {
-        nodes: Outcome[]
-      }
-    }
     assignmentGroupsConnection: {
       nodes: AssignmentGroupConnection[]
     }
-    outcomeCalculationMethod: GradebookCourseOutcomeCalculationMethod | null
-    outcomeProficiency: GradebookCourseOutcomeProficiency | null
   }
 }
 
@@ -188,20 +152,8 @@ export type GradebookStudentDetails = {
   sortableName: string
 }
 
-export type GradebookUserSubSubmissionDetails = {
-  grade: string | null
-  score: number | null
-  publishedGrade: string | null
-  publishedScore: string | null
-  assignmentId: string
-  gradeMatchesCurrentSubmission: boolean
-  subAssignmentTag: string
-  enteredGrade: string | null
-  enteredScore?: number | null
-  excused: boolean
-}
-
 export type GradebookUserSubmissionDetails = {
+  gradingRevision?: string
   assignmentId: string
   cachedDueDate: string | null
   customGradeStatus?: string | null
@@ -224,9 +176,7 @@ export type GradebookUserSubmissionDetails = {
   submissionType?: string | null
   submittedAt: Date | null
   userId: string
-  subAssignmentSubmissions?: GradebookUserSubSubmissionDetails[]
 }
-
 export type GradebookStudentQueryResponse = {
   course: {
     usersConnection: {
@@ -245,13 +195,4 @@ export type GradebookSubmissionCommentsResponse = {
       nodes: CommentConnection[]
     }
   }
-}
-
-export type GradebookCourseOutcomeCalculationMethod = {
-  calculationInt: number | null
-  calculationMethod: string | null
-}
-
-export type GradebookCourseOutcomeProficiency = {
-  masteryPoints: number
 }

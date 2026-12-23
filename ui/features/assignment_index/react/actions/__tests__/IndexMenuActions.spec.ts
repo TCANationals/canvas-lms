@@ -18,37 +18,7 @@
 
 import Actions from '../IndexMenuActions'
 
-interface Tool {
-  foo: string
-}
-
 describe('AssignmentsIndexMenuActions', () => {
-  test('setModalOpen returns the expected action', () => {
-    const expectedAction1 = {
-      type: Actions.SET_MODAL_OPEN,
-      payload: true,
-    }
-    const actualAction1 = Actions.setModalOpen(true)
-    expect(actualAction1).toEqual(expectedAction1)
-
-    const expectedAction2 = {
-      type: Actions.SET_MODAL_OPEN,
-      payload: false,
-    }
-    const actualAction2 = Actions.setModalOpen(false)
-    expect(actualAction2).toEqual(expectedAction2)
-  })
-
-  test('launchTool returns the expected action', () => {
-    const tool: Tool = {foo: 'bar'}
-    const expectedAction = {
-      type: Actions.LAUNCH_TOOL,
-      payload: tool,
-    }
-    const actualAction = Actions.launchTool(tool)
-    expect(actualAction).toEqual(expectedAction)
-  })
-
   test('setWeighted returns the expected action', () => {
     const expectedAction1 = {
       type: Actions.SET_WEIGHTED,

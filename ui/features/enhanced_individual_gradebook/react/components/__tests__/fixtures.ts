@@ -17,7 +17,7 @@
  */
 
 import {type GradebookOptions, GradebookSortOrder} from '../../../types'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 
 export const DEFAULT_ENV = {
   active_grading_periods: [],
@@ -48,30 +48,6 @@ export const GRADEBOOK_SUBMISSIONS_QUERY_MOCK_RESPONSE = {
               userId: '5',
               state: 'submitted',
               gradingPeriodId: '1',
-              subAssignmentSubmissions: [
-                {
-                  grade: null,
-                  score: null,
-                  publishedGrade: null,
-                  publishedScore: null,
-                  enteredGrade: null,
-                  enteredScore: null,
-                  assignmentId: '1',
-                  subAssignmentTag: 'reply_to_topic',
-                  excused: false,
-                },
-                {
-                  grade: null,
-                  score: null,
-                  publishedGrade: null,
-                  publishedScore: null,
-                  enteredGrade: null,
-                  enteredScore: null,
-                  assignmentId: '1',
-                  subAssignmentTag: 'reply_to_entry',
-                  excused: false,
-                },
-              ],
             },
             {
               grade: '2',
@@ -83,32 +59,6 @@ export const GRADEBOOK_SUBMISSIONS_QUERY_MOCK_RESPONSE = {
               userId: '5',
               state: 'submitted',
               gradingPeriodId: '1',
-              subAssignmentSubmissions: [
-                {
-                  grade: null,
-                  score: null,
-                  publishedGrade: null,
-                  publishedScore: null,
-                  enteredGrade: null,
-                  enteredScore: null,
-                  assignmentId: '1',
-                  subAssignmentTag: 'reply_to_topic',
-                  gradeMatchesCurrentSubmission: true,
-                  excused: false,
-                },
-                {
-                  grade: null,
-                  score: null,
-                  publishedGrade: null,
-                  publishedScore: null,
-                  enteredGrade: null,
-                  enteredScore: null,
-                  assignmentId: '1',
-                  subAssignmentTag: 'reply_to_entry',
-                  gradeMatchesCurrentSubmission: true,
-                  excused: false,
-                },
-              ],
             },
           ],
           pageInfo: {
@@ -206,108 +156,6 @@ export const GRADEBOOK_ASSIGNMENTS_QUERY_MOCK_RESPONSE = {
   ],
 }
 
-export const GRADEBOOK_OUTCOMES_QUERY_MOCK_RESPONSE = {
-  pages: [
-    {
-      course: {
-        rootOutcomeGroup: {
-          outcomes: {
-            nodes: [
-              {
-                id: '1',
-                assessed: false,
-                calculationInt: 65,
-                calculationMethod: 'decaying_average',
-                description: 'This is a test outcome',
-                displayName: 'Test Outcome',
-                masteryPoints: 3,
-                pointsPossible: 5,
-                title: 'JPLO',
-                ratings: [
-                  {
-                    color: null,
-                    description: 'Excellent',
-                    mastery: false,
-                    points: 5,
-                  },
-                  {
-                    color: null,
-                    description: 'Very good',
-                    mastery: false,
-                    points: 4,
-                  },
-                  {
-                    color: null,
-                    description: 'Meets Expectations',
-                    mastery: false,
-                    points: 3,
-                  },
-                  {
-                    color: null,
-                    description: 'Does Not Meet Expectations',
-                    mastery: false,
-                    points: 0,
-                  },
-                ],
-              },
-              {
-                id: '2',
-                calculationMethod: 'decaying_average',
-                calculationInt: 65,
-                assessed: false,
-                canEdit: true,
-                contextId: '1',
-                contextType: 'Course',
-                createdAt: '2024-02-26T15:46:19-07:00',
-                displayName: 'Algorithm',
-                masteryPoints: 8,
-                pointsPossible: 15,
-                ratings: [
-                  {
-                    color: null,
-                    description: 'Know everything',
-                    mastery: false,
-                    points: 15,
-                  },
-                  {
-                    color: null,
-                    description: 'Knows almost everything',
-                    mastery: false,
-                    points: 10,
-                  },
-                  {
-                    color: null,
-                    description: 'Knows things',
-                    mastery: false,
-                    points: 8,
-                  },
-                  {
-                    color: null,
-                    description: 'Knows something',
-                    mastery: false,
-                    points: 4,
-                  },
-                  {
-                    color: null,
-                    description: 'Does Not Meet Expectations',
-                    mastery: false,
-                    points: 0,
-                  },
-                ],
-                title: 'MATH.ALGO',
-              },
-            ],
-            pageInfo: {
-              hasNextPage: false,
-              endCursor: null,
-            },
-          },
-        },
-      },
-    },
-  ],
-}
-
 export const GRADEBOOK_SECTIONS_QUERY_MOCK_RESPONSE = {
   pages: [
     {
@@ -375,32 +223,6 @@ const GRADEBOOK_STUDENT_QUERY_MOCK_RESPONSE = {
               enteredGrade: '68%',
               gradeMatchesCurrentSubmission: true,
               customGradeStatus: null,
-              subAssignmentSubmissions: [
-                {
-                  grade: null,
-                  score: null,
-                  publishedGrade: null,
-                  publishedScore: null,
-                  enteredGrade: null,
-                  enteredScore: null,
-                  assignmentId: '1',
-                  subAssignmentTag: 'reply_to_topic',
-                  gradeMatchesCurrentSubmission: true,
-                  excused: false,
-                },
-                {
-                  grade: null,
-                  score: null,
-                  publishedGrade: null,
-                  publishedScore: null,
-                  enteredGrade: null,
-                  enteredScore: null,
-                  assignmentId: '1',
-                  subAssignmentTag: 'reply_to_entry',
-                  gradeMatchesCurrentSubmission: true,
-                  excused: false,
-                },
-              ],
             },
             {
               grade: '2',
@@ -423,32 +245,6 @@ const GRADEBOOK_STUDENT_QUERY_MOCK_RESPONSE = {
               enteredGrade: '2%',
               gradeMatchesCurrentSubmission: true,
               customGradeStatus: null,
-              subAssignmentSubmissions: [
-                {
-                  grade: null,
-                  score: null,
-                  publishedGrade: null,
-                  publishedScore: null,
-                  enteredGrade: null,
-                  enteredScore: null,
-                  assignmentId: '1',
-                  subAssignmentTag: 'reply_to_topic',
-                  gradeMatchesCurrentSubmission: true,
-                  excused: false,
-                },
-                {
-                  grade: null,
-                  score: null,
-                  publishedGrade: null,
-                  publishedScore: null,
-                  enteredGrade: null,
-                  enteredScore: null,
-                  assignmentId: '1',
-                  subAssignmentTag: 'reply_to_entry',
-                  gradeMatchesCurrentSubmission: true,
-                  excused: false,
-                },
-              ],
             },
           ],
           pageInfo: {
@@ -459,19 +255,6 @@ const GRADEBOOK_STUDENT_QUERY_MOCK_RESPONSE = {
       },
     },
   ],
-}
-
-export const GRADEBOOK_COURSE_OUTCOME_MASTERY_SCALES_QUERY_MOCK_RESPONSE = {
-  course: {
-    outcomeCalculationMethod: {
-      _id: '1',
-      calculationInt: 5,
-      calculationMethod: 'n_mastery',
-    },
-    outcomeProficiency: {
-      masteryPoints: 5,
-    },
-  },
 }
 
 export const setupCanvasQueries = () => {
@@ -506,32 +289,16 @@ export const setupCanvasQueries = () => {
     pageParams: [''],
   })
 
-  queryClient.setQueryData(['individual-gradebook-outcomes', '1'], {
-    pages: [GRADEBOOK_OUTCOMES_QUERY_MOCK_RESPONSE.pages[0]],
-    pageParams: [''],
-  })
-
   queryClient.setQueryData(['individual-gradebook-sections', '1'], {
     pages: [GRADEBOOK_SECTIONS_QUERY_MOCK_RESPONSE.pages[0]],
     pageParams: [''],
   })
 
-  queryClient.setQueryData(
-    ['individual-gradebook-course-outcome-mastery-scales', '1'],
-    GRADEBOOK_COURSE_OUTCOME_MASTERY_SCALES_QUERY_MOCK_RESPONSE,
-  )
-
   queryClient.setQueryData(['individual-gradebook-student-comments', '1', '1'], {})
   queryClient.setQueryData(['individual-gradebook-student-comments', '1', '13'], {})
   queryClient.setQueryData(['individual-gradebook-student-comments', '1', '14'], {})
 
-  queryClient.setQueryData(['fetch-outcome-result-1'], OUTCOME_ROLLUP_QUERY_RESPONSE)
-
   queryClient.setQueryDefaults(['individual-gradebook-sections'], {
-    refetchOnMount: false,
-    staleTime: 1000,
-  })
-  queryClient.setQueryDefaults(['individual-gradebook-outcomes'], {
     refetchOnMount: false,
     staleTime: 1000,
   })
@@ -548,10 +315,6 @@ export const setupCanvasQueries = () => {
     staleTime: 1000,
   })
   queryClient.setQueryDefaults(['individual-gradebook-submissions'], {
-    refetchOnMount: false,
-    staleTime: 1000,
-  })
-  queryClient.setQueryDefaults(['individual-gradebook-course-outcome-mastery-scales'], {
     refetchOnMount: false,
     staleTime: 1000,
   })
@@ -573,29 +336,3 @@ export const defaultGradebookOptions: GradebookOptions = {
   gradingStandardPointsBased: false,
   proxySubmissionEnabled: false,
 }
-
-export const OUTCOME_ROLLUP_QUERY_RESPONSE = [
-  {
-    links: {user: '5', section: '1', status: 'active'},
-    scores: [
-      {links: {outcome: '1'}, score: 5},
-      {links: {outcome: '2'}, score: 0},
-      {links: {outcome: '3'}, score: 4},
-    ],
-  },
-  {
-    links: {user: '4', section: '1', status: 'active'},
-    scores: [
-      {links: {outcome: '1'}, score: 0},
-      {links: {outcome: '2'}, score: 5},
-    ],
-  },
-  {
-    links: {user: '2', section: '1', status: 'active'},
-    scores: [
-      {links: {outcome: '1'}, score: 5},
-      {links: {outcome: '2'}, score: 4},
-      {links: {outcome: '3'}, score: 5},
-    ],
-  },
-]

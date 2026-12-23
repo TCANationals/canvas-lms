@@ -163,14 +163,6 @@ describe Context do
       expect(Context.find_asset_by_url("/courses/#{@course.id}/pages/pagewitha+init")).to eq @page
     end
 
-    it "finds discussion_topics" do
-      discussion_topic_model(context: @course)
-      expect(Context.find_asset_by_url("/courses/#{@course.id}/discussion_topics/#{@topic.id}")).to eq @topic
-      group_model
-      discussion_topic_model(context: @group)
-      expect(Context.find_asset_by_url("/groups/#{@group.id}/discussion_topics/#{@topic.id}")).to eq @topic
-    end
-
     it "finds quizzes" do
       quiz_model(course: @course)
       expect(Context.find_asset_by_url("/courses/#{@course.id}/quizzes/#{@quiz.id}")).to eq @quiz
@@ -185,14 +177,7 @@ describe Context do
 
     it "finds media objects" do
       at = attachment_model(context: @course, uploaded_data: stub_file_data("video1.mp4", nil, "video/mp4"))
-      data = {
-        entries: [
-          { entryId: "test", originalId: at.id.to_s }
-        ]
-      }
-      mo = MediaObject.create!(context: @course, media_id: "test")
-      MediaObject.build_media_objects(data, Account.default.id)
-      expect(Context.find_asset_by_url("/media_objects_iframe/test")).to eq mo
+      expect(Context.find_asset_by_url("/media_objects_iframe/#{at.media_entry_id}")).to eq at.media_object
     end
 
     it "finds users" do
@@ -200,22 +185,6 @@ describe Context do
       expect(Context.find_asset_by_url("/courses/#{@course.id}/users/#{user.id}")).to eq user
     end
 
-    it "finds external tools by url" do
-      tool = external_tool_model(context: @course)
-      url = "/courses/#{@course.id}/external_tools/retrieve?url=#{CGI.escape(tool.url)}"
-      expect(Context.find_asset_by_url(url)).to eq tool
-    end
-
-    it "finds external tools by resource link lookup uuid" do
-      tool = external_tool_1_3_model(context: @course)
-      resource_link = Lti::ResourceLink.create!(
-        context: @course,
-        lookup_uuid: "90abc684-0f4f-11ed-861d-0242ac120002",
-        context_external_tool: tool
-      )
-      url = "/courses/#{@course.id}/external_tools/retrieve?display=borderless&resource_link_lookup_uuid=#{resource_link.lookup_uuid}"
-      expect(Context.find_asset_by_url(url)).to eq tool
-    end
   end
 
   context "self.names_by_context_types_and_ids" do
@@ -260,23 +229,7 @@ describe Context do
       course_factory
     end
 
-    it "finds names for outcomes" do
-      outcome1 = @course.created_learning_outcomes.create! display_name: "blah", title: "bleh"
-      expect(Context.asset_name(outcome1)).to eq "blah"
-
-      outcome2 = @course.created_learning_outcomes.create! title: "bleh"
-      expect(Context.asset_name(outcome2)).to eq "bleh"
-    end
-
-    it "finds names for calendar events" do
-      event1 = @course.calendar_events.create! title: "thing"
-      expect(Context.asset_name(event1)).to eq "thing"
-
-      event2 = @course.calendar_events.create! title: ""
-      expect(Context.asset_name(event2)).to eq ""
-    end
   end
-
   describe ".rubric_contexts" do
     def add_rubric(context)
       r = Rubric.create!(context:, title: "testing")

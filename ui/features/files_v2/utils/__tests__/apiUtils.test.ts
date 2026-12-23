@@ -117,7 +117,7 @@ describe('parseLinkHeader', () => {
 
 describe('generateTableUrl', () => {
   const QUERY_PARAMS =
-    'per_page=25&include[]=user&include[]=usage_rights&include[]=enhanced_preview_url&include[]=context_asset_string&include[]=blueprint_course_status'
+    'per_page=25&include[]=user&include[]=usage_rights&include[]=enhanced_preview_url&include[]=context_asset_string'
 
   it('returns correct url for search when course', () => {
     const url = generateTableUrl({

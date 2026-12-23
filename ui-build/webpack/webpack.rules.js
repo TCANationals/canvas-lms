@@ -65,32 +65,20 @@ const browserTargets = {
   browsers: 'last 2 versions',
 }
 
-const isCrystalballEnabled = process.env.CRYSTALBALL_MAP === '1'
-
 exports.swc = [
   {
     test: /\.(j|t)s$/,
     include: [resolve(canvasDir, 'ui'), ...globPlugins('app/{jsx,coffeescripts}/')],
     exclude: /(node_modules)/,
     use: {
-      // we can use rspack's builtin:swc-loader later when it supports SWC plugins
-      loader: isCrystalballEnabled ? 'swc-loader' : 'builtin:swc-loader',
+      loader: 'builtin:swc-loader',
       options: {
-        // if isCrystalballEnabled is true, set parseMap to true
-        ...(isCrystalballEnabled ? {parseMap: true} : {}),
         sourceMaps: true,
         jsc: {
           externalHelpers: true,
           parser: {
             syntax: 'typescript',
           },
-          ...(isCrystalballEnabled
-            ? {
-                experimental: {
-                  plugins: [['swc-plugin-coverage-instrument', {}]].filter(Boolean),
-                },
-              }
-            : undefined),
         },
         env: {
           targets: browserTargets,
@@ -103,10 +91,8 @@ exports.swc = [
     include: [resolve(canvasDir, 'ui'), ...globPlugins('app/{jsx,coffeescripts}/')],
     exclude: /(node_modules)/,
     use: {
-      // we can use rspack's builtin:swc-loader later when it supports SWC plugins
-      loader: isCrystalballEnabled ? 'swc-loader' : 'builtin:swc-loader',
+      loader: 'builtin:swc-loader',
       options: {
-        ...(isCrystalballEnabled ? {parseMap: true} : {}),
         sourceMaps: true,
         jsc: {
           externalHelpers: true,
@@ -121,13 +107,6 @@ exports.swc = [
               refresh: process.env.NODE_ENV === 'development',
             },
           },
-          ...(isCrystalballEnabled
-            ? {
-                experimental: {
-                  plugins: [['swc-plugin-coverage-instrument', {}]].filter(Boolean),
-                },
-              }
-            : undefined),
         },
         env: {
           targets: browserTargets,
@@ -149,20 +128,6 @@ exports.handlebars = {
       },
     },
   ],
-}
-
-// since istanbul-instrumenter-loader adds so much overhead,
-// only use it when generating crystalball map
-// i.e. process.env.CRYSTALBALL_MAP === '1'
-exports.istanbul = {
-  test: /\.(js|jsx|ts|tsx)$/,
-  include: [resolve(canvasDir, 'ui'), ...globPlugins('app/{jsx,coffeescripts}/')],
-  exclude: [/test\//, /spec/],
-  use: {
-    loader: 'coverage-istanbul-loader',
-    options: {esModules: true, produceSourceMap: true},
-  },
-  enforce: 'post',
 }
 
 exports.graphql = {

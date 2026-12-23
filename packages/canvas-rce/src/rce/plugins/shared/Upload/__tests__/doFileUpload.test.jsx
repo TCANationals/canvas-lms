@@ -28,12 +28,6 @@ jest.mock('react-dom', () => ({
 
 const fauxEditor = {
   focus: () => {},
-  settings: {
-    canvas_rce_user_context: {
-      type: 'course',
-      id: '17',
-    },
-  },
 }
 
 describe('doFileUpload()', () => {

@@ -17,7 +17,6 @@
  */
 
 import {extend} from '@canvas/backbone/utils'
-import {omit} from 'es-toolkit/compat'
 import $ from 'jquery'
 import Backbone from '@canvas/backbone'
 import GroupCollection from '../collections/GroupCollection'
@@ -100,15 +99,10 @@ GroupCategory.prototype.groupRemoved = function (group) {
       user = models[i]
       user.set('group', null)
     }
-    // if user is in _unassignedUsers and we allow multiple memberships,
-    // don't actually move the user, move a copy instead
-  } else if (!this.get('allows_multiple_memberships')) {
+  } else {
     this._unassignedUsers.increment(group.usersCount())
   }
-  if (
-    !this.get('allows_multiple_memberships') &&
-    (!users.loadedAll || !this._unassignedUsers.loadedAll)
-  ) {
+  if (!users.loadedAll || !this._unassignedUsers.loadedAll) {
     return this._unassignedUsers.fetch()
   }
 }
@@ -117,17 +111,6 @@ GroupCategory.prototype.reassignUser = function (user, newGroup) {
   const oldGroup = user.get('group')
   if (oldGroup === newGroup) {
     return
-  }
-  if (oldGroup == null && this.get('allows_multiple_memberships')) {
-    user = user.clone()
-    user.once(
-      'change:group',
-      (function (_this) {
-        return function () {
-          return _this.groupUsersFor(newGroup).addUser(user)
-        }
-      })(this),
-    )
   }
   return user.save({
     group: newGroup,
@@ -174,16 +157,7 @@ GroupCategory.prototype.unassignedUsersCount = function () {
 }
 
 GroupCategory.prototype.canAssignUnassignedMembers = function () {
-  return (
-    this.groupsCount() > 0 &&
-    !this.get('allows_multiple_memberships') &&
-    this.get('self_signup') !== 'restricted' &&
-    this.unassignedUsersCount() > 0
-  )
-}
-
-GroupCategory.prototype.canMessageUnassignedMembers = function () {
-  return this.unassignedUsersCount() > 0 && !ENV.IS_LARGE_ROSTER
+  return this.groupsCount() > 0 && this.unassignedUsersCount() > 0
 }
 
 GroupCategory.prototype.isLocked = function () {
@@ -224,10 +198,6 @@ GroupCategory.prototype.present = function () {
   data.groupCreationInProgress =
     data.progress.workflow_state === 'queued' || data.progress.workflow_state === 'running'
   return data
-}
-
-GroupCategory.prototype.toJSON = function () {
-  return omit(GroupCategory.__super__.toJSON.apply(this, arguments), 'self_signup')
 }
 
 GroupCategory.mixin(DefaultUrlMixin)

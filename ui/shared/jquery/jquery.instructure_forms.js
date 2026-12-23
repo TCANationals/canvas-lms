@@ -835,7 +835,7 @@ $.fn.getFormData.defaults = {object_name: null}
 
 // Used internally to prepend object_name to data key names
 // Supports nested names, e.g.
-//      assignment[id] => discussion_topic[assignment][id]
+//      assignment[id] => course[assignment][id]
 $._addObjectName = function (data, object_name, include_original) {
   if (!data) {
     return data
@@ -885,7 +885,7 @@ $._addObjectName = function (data, object_name, include_original) {
 }
 // Used internally to strip object_name from data key names
 // Supports nested names, e.g.
-//      discussion_topic[assignment][id] => assignment[id]
+//      course[assignment][id] => assignment[id]
 $._stripObjectName = function (data, object_name, include_original) {
   let new_result = {}
   let short_name

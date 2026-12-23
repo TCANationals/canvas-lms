@@ -99,16 +99,8 @@ class AssetUserAccess < ApplicationRecord
 
       if split[1].match?(/course_\d+/)
         case split[0]
-        when "announcements"
-          t("Course Announcements")
         when "assignments"
           t("Course Assignments")
-        when "calendar_feed"
-          t("Course Calendar")
-        when "collaborations"
-          t("Course Collaborations")
-        when "conferences"
-          t("Course Conferences")
         when "files"
           t("Course Files")
         when "grades"
@@ -129,21 +121,13 @@ class AssetUserAccess < ApplicationRecord
           t("SpeedGrader")
         when "syllabus"
           t("Course Syllabus")
-        when "topics"
-          t("Course Discussions")
         else
           "Course #{split[0].titleize}"
         end
       elsif (match = split[1].match(/group_(\d+)/)) && (group = Group.where(id: match[1]).first)
         case split[0]
-        when "announcements"
-          include_group_name ? t("%{group_name} - Group Announcements", group_name: group.name) : t("Group Announcements")
         when "calendar_feed"
           include_group_name ? t("%{group_name} - Group Calendar", group_name: group.name) : t("Group Calendar")
-        when "collaborations"
-          include_group_name ? t("%{group_name} - Group Collaborations", group_name: group.name) : t("Group Collaborations")
-        when "conferences"
-          include_group_name ? t("%{group_name} - Group Conferences", group_name: group.name) : t("Group Conferences")
         when "files"
           include_group_name ? t("%{group_name} - Group Files", group_name: group.name) : t("Group Files")
         when "home"
@@ -152,8 +136,6 @@ class AssetUserAccess < ApplicationRecord
           include_group_name ? t("%{group_name} - Group Pages", group_name: group.name) : t("Group Pages")
         when "roster"
           include_group_name ? t("%{group_name} - Group People", group_name: group.name) : t("Group People")
-        when "topics"
-          include_group_name ? t("%{group_name} - Group Discussions", group_name: group.name) : t("Group Discussions")
         else
           "#{"#{group.name} - " if include_group_name}Group #{split[0].titleize}"
         end
@@ -302,23 +284,17 @@ class AssetUserAccess < ApplicationRecord
 
   # Includes both the icon name and the associated screenreader label for the icon
   ICON_MAP = {
-    announcements: ["icon-announcement", t("Announcement")].freeze,
     assignments: ["icon-assignment", t("Assignment")].freeze,
     calendar: ["icon-calendar-month", t("Calendar")].freeze,
-    collaborations: ["icon-document", t("Collaboration")].freeze,
-    conferences: ["icon-group", t("Conference")].freeze,
-    external_tools: ["icon-link", t("App")].freeze,
     files: ["icon-download", t("File")].freeze,
     grades: ["icon-gradebook", t("Grades")].freeze,
     home: ["icon-home", t("Home")].freeze,
-    inbox: ["icon-message", t("Inbox")].freeze,
     modules: ["icon-module", t("Module")].freeze,
     outcomes: ["icon-outcomes", t("Outcome")].freeze,
     pages: ["icon-document", t("Page")].freeze,
     quizzes: ["icon-quiz", t("Quiz")].freeze,
     roster: ["icon-user", t("People")].freeze,
     syllabus: ["icon-syllabus", t("Syllabus")].freeze,
-    topics: ["icon-discussion", t("Discussion")].freeze,
     wiki: ["icon-document", t("Page")].freeze
   }.freeze
 

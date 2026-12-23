@@ -57,7 +57,7 @@
     <%= t("This assignment does not count toward the final grade.") %>
   </div>
 <% end %>
-<div id="assignment_show" class="assignment content_underline_links" data-lti-page-content="true">
+<div id="assignment_show" class="assignment content_underline_links">
   <% if can_do(@context, @current_user, :read_as_admin) %>
     <div class='assignment-title'>
       <div class='title-content'>
@@ -70,7 +70,7 @@
         <button
           id="assignment_publish_button"
           data-id='<%= @assignment.id %>'
-          class='btn <%= "published" if @assignment.published? %> <%= "disabled" if @context.horizon_course? || !assignment_publishing_enabled?(@assignment, @current_user) %>'
+          class='btn <%= "published" if @assignment.published? %> <%= "disabled" if !assignment_publishing_enabled?(@assignment, @current_user) %>'
         </button>
         <% if @assignment.grants_right?(@current_user, :manage_assign_to) %>
           <button
@@ -89,23 +89,13 @@
           <a href="<%= edit_polymorphic_path([@context, @assignment]) %>" class='btn edit_assignment_link<%= ' disabled' unless can_do(@assignment, @current_user, :update) %>'>
             <i class='icon-edit'></i> <%= t('links.edit', 'Edit') %>
             <% unless can_do(@assignment, @current_user, :update) %>
-              <span class="screenreader-only">You do not have permissions to edit this moderated assignment</span>
+              <span class="screenreader-only">You do not have permissions to edit this assignment</span>
             <% end %>
           </a>
         <% end %>
         <%= assignment_submission_button(@assignment, @current_user, @current_user_submission, @first_annotation_submission) %>
-        <% if show_moderation_link %>
-          <a
-            href='<%= course_assignment_moderate_url(@context, @assignment) %>'
-            id="moderated_grading_button"
-            class='Button'
-            style='<%= "display:none" unless @assignment.published? %>'
-          >
-            <%= t('Moderate') %>
-          </a>
-        <% end %>
 
-        <% if @assignment_menu_tools.present? || @can_direct_share %>
+        <% if @can_link_to_speed_grader || @can_direct_share %>
           <button class="al-trigger btn" aria-haspopup="true" aria-owns="toolbar-1">
             <i class="icon-more" aria-hidden="true"></i>
             <span class="screenreader-only"><%= t('manage', 'Manage') %></span>
@@ -120,13 +110,9 @@
             <% end %>
             <% if @can_direct_share %>
               <li role="presentation">
-                <a href="#" class="icon-user direct-share-send-to-menu-item"><%= t("Send To...") %></a>
-              </li>
-              <li role="presentation">
                 <a href="#" class="icon-duplicate direct-share-copy-to-menu-item"><%= t("Copy To...") %></a>
               </li>
             <% end %>
-            <%= external_tools_menu_items(@assignment_menu_tools, {link_class: "menu_tool_link", settings_key: :assignment_menu, in_list: true, url_params: {:assignments => [@assignment.id]}}) %>
           </ul>
         <% end %>
       </div>
@@ -149,9 +135,6 @@
         <%= assignment_submission_button(@assignment, @current_user, @current_user_submission, @first_annotation_submission) %>
       </div>
     </div>
-    <% if @domain_root_account&.feature_enabled?(:lti_asset_processor) %>
-      <div id="assignment_asset_processor_eula"></div>
-    <% end %>
     <%= render "student_assignment_overview" %>
   <% end %>
 
@@ -162,10 +145,6 @@
   <% end %>
 
   <div class="clear"></div>
-
-  <% if @current_user_submission&.has_submission? && @domain_root_account&.feature_enabled?(:lti_before_assignment_results) %>
-  <div id="assignment_external_tools"></div>
-  <% end %>
 
   <% description = @assignment.description.present? ? user_content(@assignment.description, location: (@assignment.asset_string if @domain_root_account.feature_enabled?(:file_association_access))) : t("No additional details were added for this assignment.") %>
 
@@ -214,51 +193,26 @@
             </div>
           </div>
         <% end -%>
-        <% if turnitin_active? %>
-          <div class="control-group">
-            <div class="control-label"><%= t :turnitin, 'Turnitin' %></div>
-            <div class="controls">
-              <span class="value"><%= t :turnitin_enabled, 'Turnitin has been enabled for this assignment.' %></span>
-            </div>
-          </div>
-        <% end %>
-        <% if vericite_active? %>
-          <div class="control-group">
-            <div class="control-label"><%= t :vericite, 'VeriCite' %></div>
-            <div class="controls">
-              <span class="value"><%= t :vericite_enabled, 'VeriCite has been enabled for this assignment.' %></span>
-            </div>
-          </div>
-        <% end %>
       </fieldset>
     </form>
 
-    <% if @context.enable_course_paces? && @assignment.context_module_tags.size > 0 %>
-      <div id="course_paces_due_date_notice"></div>
-    <% else %>
-      <table class="ic-Table assignment_dates">
-        <thead>
-          <tr>
-            <th scope="col"><%= t(:due, 'Due') %></th>
-            <th scope="col"><%= t(:for, 'For') %></th>
-            <th scope="col"><%= t(:available_from, 'Available from') %></th>
-            <th scope="col"><%= t(:until, 'Until') %></th>
-          </tr>
-        </thead>
+    <table class="ic-Table assignment_dates">
+      <thead>
+        <tr>
+          <th scope="col"><%= t(:due, 'Due') %></th>
+          <th scope="col"><%= t(:for, 'For') %></th>
+          <th scope="col"><%= t(:available_from, 'Available from') %></th>
+          <th scope="col"><%= t(:until, 'Until') %></th>
+        </tr>
+      </thead>
 
-        <%= render 'shared/override_list', :assignment => @assignment,
-          :user => @current_user %>
-
-      </table>
-    <% end %>
+      <%= render 'shared/override_list', :assignment => @assignment,
+        :user => @current_user %>
+    </table>
 
     <% if Rubric.enhanced_rubrics_assignments_enabled?(@context) %>
       <div id="enhanced-rubric-assignment-edit-mount-point"></div>
-      <% unless @current_user_submission&.has_submission? && @domain_root_account&.feature_enabled?(:lti_before_assignment_results) %>
-        <div id="assignment_external_tools"></div>
-      <% end %>
     <% end %>
-
     <% if show_rubric_section? && !Rubric.enhanced_rubrics_assignments_enabled?(@context) %>
       <div class="content-box" id="assignment-rubric-section">
         <a
@@ -271,12 +225,8 @@
         </a>
       </div>
     <% end %>
-    <% if show_peer_review_widget? %>
-      <div id="peer-review-assignment-widget-mount-point"></div>
-    <% end %>
 
     <div class="course_id" style="display: none;"><%= @context.id if @context && @context.is_a?(Course) %></div>
-
   <% end %>
 
   <div style="display: none;">
@@ -289,7 +239,7 @@
 <% end %>
 
 <% if !@locked && can_do(@assignment, @current_user, :submit) %>
-  <%= render :partial => "submit_assignment", locals: { eula_url: eula_url }%>
+  <%= render :partial => "submit_assignment" %>
 <% end %>
 
 <!--Show partial rubrics ERB if enhanced_rubrics_assignments is not enabled or in Student View-->

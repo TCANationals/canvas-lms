@@ -25,22 +25,14 @@ module Context
   CONTEXT_TYPES = %i[Account Course CourseSection User Group].freeze
 
   ASSET_TYPES = {
-    Announcement: :Announcement,
     AssessmentQuestion: :AssessmentQuestion,
     AssessmentQuestionBank: :AssessmentQuestionBank,
     Assignment: :Assignment,
     AssignmentGroup: :AssignmentGroup,
     Attachment: :Attachment,
-    CalendarEvent: :CalendarEvent,
-    Collaboration: :Collaboration,
     ContentTag: :ContentTag,
-    ContextExternalTool: :ContextExternalTool,
     ContextModule: :ContextModule,
-    DiscussionEntry: :DiscussionEntry,
-    DiscussionTopic: :DiscussionTopic,
     Folder: :Folder,
-    LearningOutcome: :LearningOutcome,
-    LearningOutcomeGroup: :LearningOutcomeGroup,
     MediaObject: :MediaObject,
     Progress: :Progress,
     Quiz: :"Quizzes::Quiz",
@@ -50,37 +42,13 @@ module Context
     Rubric: :Rubric,
     RubricAssociation: :RubricAssociation,
     Submission: :Submission,
-    WebConference: :WebConference,
     Wiki: :Wiki,
-    WikiPage: :WikiPage,
-    Eportfolio: :Eportfolio
+    WikiPage: :WikiPage
   }.freeze
 
   def clear_cached_short_name
     self.class.connection.after_transaction_commit do
       Rails.cache.delete(["short_name_lookup", asset_string].cache_key)
-    end
-  end
-
-  def add_aggregate_entries(entries, feed)
-    entries.each do |entry|
-      user = entry.user || feed.user
-      # If already existed and has been updated
-      if entry.entry_changed? && entry.asset
-        entry.asset.update(
-          title: entry.title,
-          message: entry.message
-        )
-      elsif !entry.asset
-        announcement = announcements.build(
-          title: entry.title,
-          message: entry.message
-        )
-        announcement.external_feed_id = feed.id
-        announcement.user = user
-        announcement.save
-        entry.update(asset: announcement)
-      end
     end
   end
 
@@ -222,11 +190,6 @@ module Context
     Canvas::ICU.collate_by(contexts) { |r| r[:name] }
   end
 
-  def ams_integration_enabled?
-    respond_to?(:root_account) && root_account.feature_enabled?(:ams_root_account_integration) &&
-      is_a?(Course) && feature_enabled?(:ams_course_integration)
-  end
-
   def active_record_types(only_check: nil)
     only_check = only_check.sort if only_check.present? # so that we always have consistent cache keys
     @active_record_types ||= {}
@@ -235,17 +198,9 @@ module Context
     possible_types = {
       files: -> { respond_to?(:attachments) && attachments.active.exists? },
       modules: -> { respond_to?(:context_modules) && context_modules.active.exists? },
-      quizzes: lambda do
-                 (respond_to?(:quizzes) && quizzes.active.exists?) ||
-                   (respond_to?(:assignments) && assignments.active.quiz_lti.exists?) ||
-                   ams_integration_enabled?
-               end,
+      quizzes: -> { respond_to?(:quizzes) && quizzes.active.exists? },
       assignments: -> { respond_to?(:assignments) && assignments.active.exists? },
-      pages: -> { respond_to?(:wiki_pages) && wiki_pages.active.exists? },
-      conferences: -> { respond_to?(:web_conferences) && web_conferences.active.exists? },
-      announcements: -> { respond_to?(:announcements) && announcements.active.exists? },
-      outcomes: -> { respond_to?(:has_outcomes?) && has_outcomes? },
-      discussions: -> { respond_to?(:discussion_topics) && discussion_topics.only_discussion_topics.except(:preload).exists? }
+      pages: -> { respond_to?(:wiki_pages) && wiki_pages.active.exists? }
     }
 
     types_to_check = if only_check
@@ -347,9 +302,7 @@ module Context
     return nil unless klass
 
     res = nil
-    if context && klass == ContextExternalTool
-      res = Lti::ToolFinder.from_id(id, context)
-    elsif context && (klass.column_names & ["context_id", "context_type"]).length == 2
+    if context && (klass.column_names & ["context_id", "context_type"]).length == 2
       res = klass.where(context:, id:).first
     else
       res = klass.find_by(id:)
@@ -398,24 +351,8 @@ module Context
       if !object && params[:id].to_s.include?("+") # maybe it really is a "+"
         object = context.wiki.find_page(CGI.unescape(params[:id].to_s.gsub("+", "%2B")), include_deleted: true)
       end
-    when "external_tools"
-      if params[:action] == "retrieve"
-        query_params = CGI.parse(uri.query)
-        tool_url = query_params["url"]&.first
-        resource_link_lookup_uuid = query_params["resource_link_lookup_uuid"]&.first
-        object = if tool_url
-                   Lti::ToolFinder.from_url(tool_url, context)
-                 elsif resource_link_lookup_uuid
-                   Lti::ResourceLink.where(
-                     lookup_uuid: resource_link_lookup_uuid,
-                     context:
-                   ).active.take&.current_external_tool(context)
-                 end
-      elsif params[:id]
-        object = Lti::ToolFinder.from_id(params[:id], context)
-      end
     when "context_modules"
-      object = if %w[item_redirect item_redirect_mastery_paths choose_mastery_path].include?(params[:action])
+      object = if params[:action] == "item_redirect"
                  context.context_module_tags.find_by(id: params[:id])
                else
                  context.context_modules.find_by(id: params[:id])
@@ -439,8 +376,6 @@ module Context
 
   def self.api_type_name(klass)
     case klass.to_s
-    when "Announcement"
-      "announcements"
     when "Attachment"
       "files"
     when "ContextModule"
@@ -456,18 +391,12 @@ module Context
 
   def self.translated_content_type(content_type)
     case content_type
-    when "Announcement"
-      I18n.t("Announcement")
     when "Assignment"
       I18n.t("Assignment")
     when "Attachment"
       I18n.t("Attachment")
-    when "ContextExternalTool"
-      I18n.t("External Tool")
     when "ContextModuleSubHeader"
       I18n.t("Context Module Sub Header")
-    when "DiscussionTopic"
-      I18n.t("Discussion Topic")
     when "ExternalUrl"
       I18n.t("External Url")
     when "Quizzes::Quiz", "Quiz"

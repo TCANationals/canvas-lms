@@ -33,10 +33,6 @@ module K5GradesTabPageObject
     "[data-testid='assignment-group-totals']"
   end
 
-  def assignments_tab_selector
-    "#tab-k5-assignments"
-  end
-
   def course_grading_period_selector
     "[data-testid='select-course-grading-period']"
   end
@@ -73,16 +69,8 @@ module K5GradesTabPageObject
     "[data-testid='grades-total']"
   end
 
-  def learning_mastery_tab_selector
-    "#tab-k5-outcomes"
-  end
-
   def new_grade_badge_selector
     "[data-testid='new-grade-indicator']"
-  end
-
-  def outcomes_group_selector
-    "#outcomes"
   end
 
   def subject_grade_selector(value)
@@ -101,10 +89,6 @@ module K5GradesTabPageObject
 
   def assignment_group_totals
     ff(assignment_group_totals_selector)
-  end
-
-  def assignments_tab
-    f(assignments_tab_selector)
   end
 
   def course_grading_period
@@ -139,16 +123,8 @@ module K5GradesTabPageObject
     f(grades_total_selector)
   end
 
-  def learning_mastery_tab
-    f(learning_mastery_tab_selector)
-  end
-
   def new_grade_badge
     f(new_grade_badge_selector)
-  end
-
-  def outcomes_group
-    f(outcomes_group_selector)
   end
 
   def subject_grade(grade_value)
@@ -169,10 +145,6 @@ module K5GradesTabPageObject
 
   def click_assignment_group_toggle
     assignment_group_toggle.click
-  end
-
-  def click_learning_mastery_tab
-    learning_mastery_tab.click
   end
 
   #------------------------------Retrieve Text----------------------#

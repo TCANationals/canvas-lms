@@ -37,26 +37,6 @@ describe LoginController do
       expect(session[:expected_user_id]).to eq @user.id
     end
 
-    it "redirects to discovery_page_url when discovery page is allowed and active" do
-      allow(Account.default).to receive_messages(discovery_page_allowed?: true,
-                                                 discovery_page_active?: true,
-                                                 discovery_page_url: "https://identity.example.com/discover")
-
-      allow(InstStatsd::Statsd).to receive(:distributed_increment)
-      expect(InstStatsd::Statsd).to receive(:distributed_increment)
-        .with("auth.new.discovery_page_redirect.v2", tags: { auth_type: nil, target_auth_type: nil, domain: "test.host" })
-      get "new"
-      expect(response).to redirect_to("https://identity.example.com/discover")
-    end
-
-    it "does not redirect to discovery_page_url when authentication_provider param is present" do
-      allow(Account.default).to receive_messages(discovery_page_allowed?: true,
-                                                 discovery_page_active?: true,
-                                                 discovery_page_url: "https://identity.example.com/discover")
-      get "new", params: { authentication_provider: "canvas" }
-      expect(response).to redirect_to(canvas_login_url)
-    end
-
     it "respects auth_discovery_url" do
       Account.default.auth_discovery_url = "https://google.com/"
       Account.default.save!
@@ -81,7 +61,7 @@ describe LoginController do
     end
 
     it "handles legacy canvas_login=1 param" do
-      account_with_cas(account: Account.default)
+      account_with_saml(account: Account.default)
 
       get "new", params: { canvas_login: "1" }
       expect(response).to redirect_to(canvas_login_url)
@@ -103,35 +83,26 @@ describe LoginController do
       expect(response).to redirect_to(canvas_login_url)
     end
 
-    it "redirects to CAS if it's the default" do
-      account_with_cas(account: Account.default)
+    it "redirects to SAML if it's the default" do
+      account_with_saml(account: Account.default)
 
       get "new"
-      expect(response).to redirect_to(controller.url_for(controller: "login/cas", action: :new))
-    end
-
-    it "redirects to Facebook if it's the default" do
-      Account.default.authentication_providers.create!(auth_type: "facebook")
-      Account.default.authentication_providers.first.move_to_bottom
-
-      get "new"
-      expect(response).to redirect_to(facebook_login_url)
+      expect(response).to redirect_to(controller.url_for(controller: "login/saml", action: :new))
     end
 
     it "redirects based on authentication_provider param" do
-      Account.default.authentication_providers.create!(auth_type: "facebook")
-      account_with_cas(account: Account.default)
+      account_with_saml(account: Account.default)
 
-      get "new", params: { authentication_provider: "cas" }
-      expect(response).to redirect_to(controller.url_for(controller: "login/cas", action: :new))
+      get "new", params: { authentication_provider: "saml" }
+      expect(response).to redirect_to(controller.url_for(controller: "login/saml", action: :new))
     end
 
     it "redirects based on authentication_provider id param" do
-      ap2 = Account.default.authentication_providers.create!(auth_type: "cas")
-      account_with_cas(account: Account.default)
+      ap2 = Account.default.authentication_providers.create!(auth_type: "saml")
+      account_with_saml(account: Account.default)
 
       get "new", params: { authentication_provider: ap2.id }
-      expect(response).to redirect_to(controller.url_for(controller: "login/cas", action: :new, id: ap2.id))
+      expect(response).to redirect_to(controller.url_for(controller: "login/saml", action: :new, id: ap2.id))
     end
 
     it "passes pseudonym_session[unique_id] to redirect to populate username textbox" do
@@ -174,81 +145,6 @@ describe LoginController do
     end
   end
 
-  describe "#session_token" do
-    it "doesn't explode on a bad input url" do
-      user_session(user_with_pseudonym(active: true))
-      request.headers.merge!({ "CONTENT_TYPE" => "application/json", "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@user)}" })
-      get "session_token", format: :json, params: { return_to: "not-a url" }
-      expect(response.status.to_i).to eq(400)
-    end
-
-    describe "when user needs to accept terms of service" do
-      it "returns a payload with requires_terms_acceptance of true" do
-        user_session user_with_pseudonym(active: true)
-        request.headers.merge!({ "CONTENT_TYPE" => "application/json", "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@user)}" })
-        allow_any_instance_of(Account).to receive(:require_acceptance_of_terms?).and_return(true)
-
-        get "session_token", format: :json
-        expect(response.parsed_body["requires_terms_acceptance"]).to be(true)
-      end
-    end
-
-    describe "when user does not need to accept terms of service" do
-      it "returns a payload with requires_terms_acceptance of false" do
-        user_session user_with_pseudonym(active: true)
-        request.headers.merge!({ "CONTENT_TYPE" => "application/json", "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@user)}" })
-        allow_any_instance_of(Account).to receive(:require_acceptance_of_terms?).and_return(false)
-
-        get "session_token", format: :json
-        expect(response.parsed_body["requires_terms_acceptance"]).to be(false)
-      end
-    end
-
-    describe "handling mobile web view" do
-      it "sets the token with true" do
-        user_session user_with_pseudonym(active: true)
-        request.headers.merge!({ "CONTENT_TYPE" => "application/json", "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@user)}" })
-        allow_any_instance_of(Account).to receive(:require_acceptance_of_terms?).and_return(false)
-
-        get "session_token", format: :json, params: { mobile_consent: "true" }
-        parsed_body = response.parsed_body
-        stoken = SessionToken.parse(parsed_body["session_url"].split("session_token=").last)
-        expect(stoken.consent_from_mobile).to be(true)
-      end
-
-      it "sets the token with false" do
-        user_session user_with_pseudonym(active: true)
-        request.headers.merge!({ "CONTENT_TYPE" => "application/json", "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@user)}" })
-        allow_any_instance_of(Account).to receive(:require_acceptance_of_terms?).and_return(false)
-
-        get "session_token", format: :json, params: { mobile_consent: "false" }
-        parsed_body = response.parsed_body
-        stoken = SessionToken.parse(parsed_body["session_url"].split("session_token=").last)
-        expect(stoken.consent_from_mobile).to be(false)
-      end
-
-      it "sets the token with nil if not a mobile web view" do
-        user_session user_with_pseudonym(active: true)
-        request.headers.merge!({ "CONTENT_TYPE" => "application/json", "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@user)}" })
-        allow_any_instance_of(Account).to receive(:require_acceptance_of_terms?).and_return(false)
-
-        get "session_token", format: :json
-        parsed_body = response.parsed_body
-        stoken = SessionToken.parse(parsed_body["session_url"].split("session_token=").last)
-        expect(stoken.consent_from_mobile).to be_nil
-      end
-    end
-
-    it "rejects javascript scheme" do
-      user_session user_with_pseudonym(active: true)
-      request.headers.merge!({ "CONTENT_TYPE" => "application/json", "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@user)}" })
-      allow_any_instance_of(Account).to receive(:require_acceptance_of_terms?).and_return(false)
-
-      get "session_token", format: :json, params: { return_to: "javascript://localhost/" }
-      expect(response).to have_http_status :forbidden
-    end
-  end
-
   describe "#logout" do
     before do
       user = user_with_pseudonym(active: true)
@@ -266,14 +162,6 @@ describe LoginController do
       delete "destroy"
       expect(response).to have_http_status :found
       expect(response.location).to match(%r{^https://www.google.com/\?SAMLRequest=})
-    end
-
-    it "follows CAS logout redirect to CAS server" do
-      account_with_cas(account: Account.default)
-      session[:login_aac] = Account.default.authentication_providers.first.id
-      delete "destroy"
-      expect(response).to have_http_status :found
-      expect(response.location).to match(%r{localhost/cas/})
     end
 
     it "returns you to Canvas login if you logged in via Canvas, but something else is the primary provider" do

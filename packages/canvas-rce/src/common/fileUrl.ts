@@ -20,7 +20,6 @@
 // or a base URL makes testing difficult, esp since window.location is "about:blank"
 // in mocha tests.
 
-import RCEGlobals from '../rce/RCEGlobals'
 
 interface ParsedUrl {
   pathname: string | null
@@ -165,7 +164,7 @@ export function downloadToWrap(url: string): string {
 // take a url to a file (e.g. /files/17), and convert it to
 // it's in-context url (e.g. /courses/2/files/17).
 // Add wrap=1 to the url so it previews, not downloads
-// If it is a user file or being referenced from a different origin, add the verifier
+// If it is a user file, add the verifier
 // NOTE: this can be removed once canvas-rce-api is updated
 //       to normalize the file URLs it returns.
 export function fixupFileUrl(
@@ -186,15 +185,7 @@ export function fixupFileUrl(
     parsed = changeDownloadToWrapParams(parsed)
     parsed = addContext(parsed, contextType, contextId)
     // if this is a user file, add the verifier
-    // if this is in New Quizzes and the feature flag is enabled, add the verifier
-
-    if (
-      fileInfo.uuid &&
-      (contextType.includes('user') ||
-        (!!canvasOrigin &&
-          canvasOrigin !== window.location.origin &&
-          RCEGlobals.getFeatures()?.file_verifiers_for_quiz_links))
-    ) {
+    if (fileInfo.uuid && contextType.includes('user')) {
       parsed.search = null
       parsed.query.verifier = fileInfo.uuid
     } else {

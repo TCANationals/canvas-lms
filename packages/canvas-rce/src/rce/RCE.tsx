@@ -19,7 +19,6 @@
 import React, {forwardRef, useEffect, useState} from 'react'
 import formatMessage from '../format-message'
 import RCEWrapper from './RCEWrapper'
-import type {ExternalToolsConfig, LtiToolsPropType} from './RCEWrapperProps'
 import {RCEVariant} from './RCEVariants'
 import {editorLanguage} from './editorLanguage'
 import normalizeLocale from './normalizeLocale'
@@ -107,7 +106,6 @@ const RCE = forwardRef<RCEWrapper, RCEPropTypes>(function RCE(props, rceRef) {
       features,
       editorOptions: {
         ...editorOptions,
-        selector: editorOptions?.selector || `#${textareaId}`,
         height,
         language: editorLanguage(props.language),
       },
@@ -212,12 +210,6 @@ export interface RCEPropTypes {
   liveRegion?: () => HTMLElement | null | undefined
 
   /**
-   * array of lti tools available to the user
-   * {id, favorite} are all that's required, ther fields are ignored
-   */
-  ltiTools?: LtiToolsPropType
-
-  /**
    * The maximum number of RCEs that will render on page load.
    * Any more than this will be deferred until it is nearly
    * scrolled into view.
@@ -286,8 +278,6 @@ export interface RCEPropTypes {
   onBlur?: (event: React.FocusEvent<HTMLElement>) => void
   onInit?: (editor: Editor) => void
   onContentChange?: (content: string) => void
-
-  externalToolsConfig?: ExternalToolsConfig
 }
 
 RCE.defaultProps = {

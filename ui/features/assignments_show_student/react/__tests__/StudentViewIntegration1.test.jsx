@@ -17,7 +17,7 @@
  */
 import $ from 'jquery'
 import * as uploadFileModule from '@canvas/upload-file'
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {CREATE_SUBMISSION_DRAFT} from '@canvas/assignments/graphql/student/Mutations'
 import {createCache} from '@canvas/apollo-v3'
 import {fireEvent, render, screen, waitFor, act} from '@testing-library/react'
@@ -71,9 +71,6 @@ describe('student view integration tests', () => {
           items: [],
           modules: [],
         })
-      }),
-      http.get('*/courses/*/lti_apps/launch_definitions*', () => {
-        return HttpResponse.json([])
       }),
     )
   })

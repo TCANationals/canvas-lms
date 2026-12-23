@@ -17,7 +17,7 @@
  */
 
 import React, {useCallback} from 'react'
-import {queryClient} from '@instructure/platform-query'
+import {queryClient} from '@canvas/query'
 import ContextModulesHeader from '@canvas/context-modules/react/ContextModulesHeader'
 import {useContextModule} from '../hooks/useModuleContext'
 import {MODULE_ITEMS, MODULE_ITEMS_ALL, MODULES} from '../utils/constants'
@@ -75,7 +75,6 @@ const ModulePageActionHeader: React.FC<ModulePageActionHeaderProps> = ({
         renderIconLegend: () => (
           <ModulesPageLegend
             is_student={false}
-            is_blueprint_course={!!ENV.MASTER_COURSE_SETTINGS}
           />
         ),
       }}

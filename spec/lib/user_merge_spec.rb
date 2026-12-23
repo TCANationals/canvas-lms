@@ -72,30 +72,6 @@ describe UserMerge do
       expect(user1.pseudonyms.map(&:unique_id)).to include("sam@yahoo.com")
     end
 
-    it "moves lti_id to the new users" do
-      user_1_old_lti = user1.lti_id
-      old_lti = user2.lti_id
-      old_lti_context = user2.lti_context_id
-      course1.enroll_user(user1)
-      course2.enroll_user(user2)
-      UserMerge.from(user2).into(user1)
-      expect(user1.reload.past_lti_ids.take.user_lti_id).to eq old_lti
-      expect(user1.past_lti_ids.take.user_lti_context_id).to eq old_lti_context
-      user3 = user_model
-      Lti::V1p1::Asset.opaque_identifier_for(user3)
-      UserMerge.from(user1).into(user3)
-      expect(user3.reload.past_lti_ids.find_by(context_id: course1).user_lti_id).to eq user_1_old_lti
-      expect(user3.past_lti_ids.find_by(context_id: course2).user_lti_id).to eq old_lti
-    end
-
-    it "moves past_lti_id to the new user multiple merges with conflict" do
-      course1.enroll_user(user1)
-      course2.enroll_user(user2)
-      UserPastLtiId.create!(user: user2, context: course2, user_uuid: "fake_uuid", user_lti_id: "fake_lti_id_from_old_merge")
-      UserMerge.from(user2).into(user1)
-      expect(user1.reload.past_lti_ids.take.user_lti_id).to eq "fake_lti_id_from_old_merge"
-    end
-
     it "moves admins to the new user" do
       account1 = account_model
       admin = account1.account_users.create(user: user2)
@@ -165,115 +141,6 @@ describe UserMerge do
 
         expect_any_instance_of(AccountUser).to receive(:clear_user_cache).at_least(:once)
         UserMerge.from(user2).into(user1)
-      end
-    end
-
-    context "with institutional tag associations" do
-      let_once(:account1) { account_model }
-      let(:tag) { institutional_tag_model(account: account1) }
-      let(:tag2) { institutional_tag_model(account: account1, name: "Other Tag", description: "Another tag") }
-
-      it "moves source-only tag associations to the target user" do
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: user2)
-        UserMerge.from(user2).into(user1)
-        expect(assoc.reload.user_id).to eq user1.id
-        expect(user1.institutional_tag_associations.active.pluck(:institutional_tag_id)).to include(tag.id)
-      end
-
-      it "records moved associations in the merge audit trail" do
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: user2)
-        UserMerge.from(user2).into(user1)
-        merge_data = UserMergeData.where(user_id: user1).first
-        record = merge_data.records.find_by(context_type: "InstitutionalTagAssociation", context_id: assoc.id)
-        expect(record).to be_present
-        expect(record.previous_user_id).to eq user2.id
-        expect(record.previous_workflow_state).to eq "active"
-      end
-
-      it "soft-deletes conflicting associations when both users share the same tag" do
-        InstitutionalTagAssociation.create!(institutional_tag: tag, context: user1)
-        from_assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: user2)
-        UserMerge.from(user2).into(user1)
-        expect(from_assoc.reload.workflow_state).to eq "deleted"
-        expect(user1.institutional_tag_associations.active.pluck(:institutional_tag_id)).to eq [tag.id]
-      end
-
-      it "records soft-deleted conflict associations in the merge audit trail" do
-        InstitutionalTagAssociation.create!(institutional_tag: tag, context: user1)
-        from_assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: user2)
-        UserMerge.from(user2).into(user1)
-        merge_data = UserMergeData.where(user_id: user1).first
-        record = merge_data.records.find_by(context_type: "InstitutionalTagAssociation", context_id: from_assoc.id)
-        expect(record).to be_present
-        expect(record.previous_user_id).to eq user2.id
-        expect(record.previous_workflow_state).to eq "active"
-      end
-
-      it "ignores inactive (soft-deleted) tag associations on the source user" do
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: user2)
-        assoc.destroy
-        UserMerge.from(user2).into(user1)
-        merge_data = UserMergeData.where(user_id: user1).first
-        expect(merge_data.records.where(context_type: "InstitutionalTagAssociation")).to be_empty
-        expect(user1.institutional_tag_associations.active).to be_empty
-      end
-
-      it "moves both when same-named tags belong to different institutions" do
-        account2 = account_model
-        tag_other_institution = institutional_tag_model(account: account2, name: tag.name, description: tag.description)
-        assoc1 = InstitutionalTagAssociation.create!(institutional_tag: tag, context: user1)
-        assoc2 = InstitutionalTagAssociation.create!(institutional_tag: tag_other_institution, context: user2)
-        UserMerge.from(user2).into(user1)
-        expect(assoc1.reload.user_id).to eq user1.id
-        expect(assoc2.reload.user_id).to eq user1.id
-        expect(assoc1.reload.workflow_state).to eq "active"
-        expect(assoc2.reload.workflow_state).to eq "active"
-      end
-
-      it "moves active associations regardless of which institution the tag belongs to" do
-        account2 = account_model
-        sub_acct = account2.sub_accounts.create!
-        tag_other = institutional_tag_model(account: sub_acct)
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag_other, context: user2)
-        UserMerge.from(user2).into(user1)
-        expect(assoc.reload.user_id).to eq user1.id
-        expect(assoc.reload.workflow_state).to eq "active"
-      end
-
-      it "does not change the tag category's account during merge — only the association's user_id is updated" do
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: tag, context: user2)
-        original_tag_name = tag.name
-        original_category_id = tag.category_id
-        original_account_id = tag.category.account_id
-        UserMerge.from(user2).into(user1)
-        expect(assoc.reload.user_id).to eq user1.id
-        expect(tag.reload.name).to eq original_tag_name
-        expect(tag.reload.category_id).to eq original_category_id
-        expect(tag.category.reload.account_id).to eq original_account_id
-      end
-
-      it "detects conflicts by institutional_tag_id, not by name, so same-named tags from different institutions are independent" do
-        account2 = account_model
-        tag_other = institutional_tag_model(account: account2, name: tag.name, description: tag.description)
-        InstitutionalTagAssociation.create!(institutional_tag: tag, context: user1)
-        assoc2 = InstitutionalTagAssociation.create!(institutional_tag: tag_other, context: user2)
-        UserMerge.from(user2).into(user1)
-        # Different institutional_tag_id means no conflict even though names match
-        expect(assoc2.reload.workflow_state).to eq "active"
-        # Each tag's root_account_id reflects its own institution, unchanged
-        expect(tag.reload.root_account_id).not_to eq tag_other.reload.root_account_id
-      end
-
-      it "does not modify root_account_id on the association during merge" do
-        root_acct = Account.create!
-        sub_acct = root_acct.sub_accounts.create!
-        sub_tag = institutional_tag_model(account: sub_acct)
-        assoc = InstitutionalTagAssociation.create!(institutional_tag: sub_tag, context: user2)
-        # root_account_id is derived through tag -> category -> account, not set independently
-        expect(assoc.root_account_id).to eq root_acct.id
-        UserMerge.from(user2).into(user1)
-        expect(assoc.reload.root_account_id).to eq root_acct.id
-        expect(assoc.reload.root_account_id).to eq sub_tag.reload.root_account_id
       end
     end
 
@@ -748,140 +615,6 @@ describe UserMerge do
       expect(ContextModuleProgression.where(user_id: user2, context_module_id: [context_module, context_module2], workflow_state: "completed").count).to eq 2
     end
 
-    it "removes observer enrollments that observe themselves (target)" do
-      enrollment1 = course1.enroll_user(user1, "StudentEnrollment", enrollment_state: "active")
-      enrollment2 = course1.enroll_user(user2, "ObserverEnrollment", enrollment_state: "active", associated_user_id: user1.id)
-
-      UserMerge.from(user1).into(user2)
-      merge_data = UserMergeData.where(user_id: user2).first
-      o = merge_data.records.where(context_id: enrollment2).first
-      expect(o.previous_workflow_state).to eq "active"
-      expect(enrollment1.reload.user).to eql user2
-      expect(enrollment2.reload.workflow_state).to eql "deleted"
-    end
-
-    it "removes observer enrollments that observe themselves (source)" do
-      enrollment1 = course1.enroll_user(user1, "StudentEnrollment", enrollment_state: "active")
-      enrollment2 = course1.enroll_user(user2, "ObserverEnrollment", enrollment_state: "active", associated_user_id: user1.id)
-
-      UserMerge.from(user2).into(user1)
-      expect(enrollment1.reload.user).to eql user1
-      expect(enrollment2.reload.workflow_state).to eql "deleted"
-    end
-
-    it "moves and uniquify observee enrollments" do
-      course2
-      course1.enroll_user(user1)
-      course1.enroll_user(user2)
-
-      observer1 = user_with_pseudonym
-      observer2 = user_with_pseudonym
-      add_linked_observer(user1, observer1)
-      add_linked_observer(user1, observer2)
-      add_linked_observer(user2, observer2)
-      expect(ObserverEnrollment.count).to be 3
-      Enrollment.where(user_id: observer2, associated_user_id: user1).update_all(workflow_state: "completed")
-
-      UserMerge.from(user1).into(user2)
-      expect(user1.observee_enrollments.size).to be 1 # deleted
-      expect(user1.observee_enrollments.active_or_pending).to be_empty
-      expect(user2.observee_enrollments.size).to be 2
-      expect(user2.observee_enrollments.active_or_pending.size).to be 2
-      expect(observer1.observer_enrollments.active_or_pending.size).to be 1
-      expect(observer2.observer_enrollments.active_or_pending.size).to be 1
-    end
-
-    it "moves and uniquify observers" do
-      observer1 = user_model
-      observer2 = user_model
-      add_linked_observer(user1, observer1)
-      add_linked_observer(user1, observer2)
-      add_linked_observer(user2, observer2)
-
-      # make sure active link from user 1 comes over even if user 2 has
-      # a destroyed link
-      link = add_linked_observer(user2, observer1)
-      link.destroy
-
-      UserMerge.from(user1).into(user2)
-      data = UserMergeData.where(user_id: user2).first
-      expect(data.records.where(context_type: "UserObservationLink").count).to eq 2
-      user1.reload
-      expect(user1.linked_observers).to be_empty
-      expect(UserObservationLink.where(student: user1).first.workflow_state).to eq "deleted"
-      user2.reload
-      expect(user2.linked_observers.sort_by(&:id)).to eql [observer1, observer2]
-    end
-
-    it "moves and uniquify observed users" do
-      student1 = user_model
-      student2 = user_model
-      student3 = user_model
-      add_linked_observer(student1, user1)
-      add_linked_observer(student2, user1)
-      add_linked_observer(student3, user1)
-      add_linked_observer(student2, user2)
-
-      # make sure active link from user 1 comes over even if user 2 has
-      # a destroyed link
-      link = add_linked_observer(student3, user2)
-      link.destroy
-
-      UserMerge.from(user1).into(user2)
-      user1.reload
-      expect(user1.linked_students).to be_empty
-      user2.reload
-      expect(user2.linked_students.sort_by(&:id)).to eql [student1, student2, student3]
-    end
-
-    it "moves conversations to the new user" do
-      c1 = user1.initiate_conversation([user_factory, user_factory]) # group conversation
-      c1.add_message("hello")
-      c1.update_attribute(:workflow_state, "unread")
-      c2 = user1.initiate_conversation([user_factory]) # private conversation
-      c2.add_message("hello")
-      c2.update_attribute(:workflow_state, "unread")
-      old_private_hash = c2.conversation.private_hash
-
-      UserMerge.from(user1).into(user2)
-      expect(c1.reload.user_id).to eql user2.id
-      expect(c1.conversation.participants).not_to include(user1)
-      expect(user1.reload.unread_conversations_count).to be 0
-
-      expect(c2.reload.user_id).to eql user2.id
-      expect(c2.conversation.participants).not_to include(user1)
-      expect(c2.conversation.private_hash).not_to eql old_private_hash
-      expect(user2.reload.unread_conversations_count).to be 2
-    end
-
-    it "points other user's observers to the new user" do
-      observer = user_model
-      course1.enroll_student(user1)
-      oe = course1.enroll_user(observer, "ObserverEnrollment")
-      oe.update_attribute(:associated_user_id, user1.id)
-      UserMerge.from(user1).into(user2)
-      expect(oe.reload.associated_user_id).to eq user2.id
-    end
-
-    it "moves appointments" do
-      course1.enroll_user(user1, "StudentEnrollment", enrollment_state: "active")
-      course1.enroll_user(user2, "StudentEnrollment", enrollment_state: "active")
-      ag = AppointmentGroup.create(title: "test",
-                                   contexts: [course1],
-                                   participants_per_appointment: 1,
-                                   min_appointments_per_participant: 1,
-                                   new_appointments: [
-                                     ["#{Time.zone.now.year + 1}-01-01 12:00:00", "#{Time.zone.now.year + 1}-01-01 13:00:00"],
-                                     ["#{Time.zone.now.year + 1}-01-01 13:00:00", "#{Time.zone.now.year + 1}-01-01 14:00:00"]
-                                   ])
-      res1 = ag.appointments.first.reserve_for(user1, @teacher)
-      ag.appointments.last.reserve_for(user2, @teacher)
-      UserMerge.from(user1).into(user2)
-      res1.reload
-      expect(res1.context_id).to eq user2.id
-      expect(res1.context_code).to eq user2.asset_string
-    end
-
     it "moves user attachments and handle duplicates" do
       attachment1 = Attachment.create!(user: user1, context: user1, filename: "test.txt", uploaded_data: StringIO.new("first"))
       attachment2 = Attachment.create!(user: user1, context: user1, filename: "test.txt", uploaded_data: StringIO.new("notfirst"))
@@ -1060,100 +793,6 @@ describe UserMerge do
   context "sharding" do
     specs_require_sharding
 
-    it "moves past_lti_id to the new user on other shard" do
-      @shard1.activate do
-        account = Account.create!
-        @user1 = user_with_pseudonym(username: "user1@example.com", active_all: 1, account:)
-        Lti::V1p1::Asset.opaque_identifier_for(@user1)
-      end
-      course = course_factory(active_all: true)
-      user2 = user_with_pseudonym(username: "user2@example.com", active_all: 1)
-      UserPastLtiId.create!(
-        user: user2,
-        context: course,
-        user_uuid: "fake_uuid",
-        user_lti_id: "fake_lti_id_from_old_merge"
-      )
-      UserMerge.from(user2).into(@user1)
-      expect(
-        UserPastLtiId.shard(course).find_by(user_id: @user1).user_lti_id
-      ).to eq "fake_lti_id_from_old_merge"
-    end
-
-    describe "move_lti_ids" do
-      before :once do
-        @shard1.activate do
-          account1 = Account.create!
-          @user1 = user_with_pseudonym(username: "user1@example.com", account: account1)
-          @lti_context_id_1 = Lti::V1p1::Asset.opaque_identifier_for(@user1)
-          @lti_id_1 = @user1.lti_id
-          @uuid1 = @user1.uuid
-          course_with_student account: account1, user: @user1, active_all: true
-        end
-        @user2 = user_with_pseudonym
-        @lti_id_2 = @user2.lti_id
-        @uuid2 = @user2.uuid
-      end
-
-      it "moves lti ids to the new user if possible" do
-        expect(@user1).to receive(:update_shadow_records_synchronously!).and_call_original
-        expect(@user2).to receive(:update_shadow_records_synchronously!).and_call_original
-        UserMerge.from(@user1).into(@user2)
-
-        expect(@user1.reload).to be_deleted
-        expect(@user1.lti_context_id).to be_nil
-        expect([@uuid1, @uuid2]).not_to include @user1.uuid
-
-        expect(@user2.reload.lti_context_id).to eq @lti_context_id_1
-        expect(@user2.lti_id).to eq @lti_id_1
-        expect(@user2.uuid).to eq @uuid1
-
-        merge_items = UserMergeData.active.find_by(user_id: @user2.id).items
-        expect(merge_items.find_by(item_type: "lti_id").item).to eq @lti_id_2
-        expect(merge_items.find_by(item_type: "uuid").item).to eq @uuid2
-      end
-
-      it "falls back on the old behavior if unique constraint check fails" do
-        # force a constraint violation by stubbing out the shadow record update
-        expect(@user1).to receive(:update_shadow_records_synchronously!).at_least(:once).and_return(nil)
-        allow(InstStatsd::Statsd).to receive(:distributed_increment)
-        expect { UserMerge.from(@user1).into(@user2) }.not_to raise_error
-        expect(InstStatsd::Statsd).to have_received(:distributed_increment).with("user_merge.move_lti_ids.unique_constraint_failure")
-        expect(@user1.reload).to be_deleted
-        expect(@user1.lti_context_id).to eq @lti_context_id_1
-        expect(@user2.past_lti_ids.shard(@shard1).where(user_lti_context_id: @lti_context_id_1)).to exist
-      end
-
-      it "doesn't move lti ids if the target user has enrollments" do
-        course_with_student(user: @user2, active_all: true)
-
-        UserMerge.from(@user1).into(@user2)
-
-        expect(@user1.reload.lti_context_id).to eq @lti_context_id_1
-        expect(@user1.lti_id).to eq @lti_id_1
-        expect(@user1.uuid).to eq @uuid1
-
-        expect(@user2.reload.lti_context_id).to be_nil
-        expect(@user2.lti_id).to eq @lti_id_2
-        expect(@user2.uuid).to eq @uuid2
-        expect(@user2.past_lti_ids.shard(@shard1).where(user_lti_context_id: @lti_context_id_1)).to exist
-
-        # ensure past lti ids aren't orphaned when another merge happens
-        user3 = user_with_pseudonym
-        uuid3 = user3.uuid
-        UserMerge.from(@user2).into(user3)
-        expect(user3.reload.uuid).to eq uuid3
-        expect(user3.past_lti_ids.shard(@shard1).where(user_lti_context_id: @lti_context_id_1)).to exist
-      end
-
-      it "doesn't move lti ids if the target user has an lti_context_id" do
-        lti_context_id_2 = Lti::V1p1::Asset.opaque_identifier_for(@user2)
-        UserMerge.from(@user1).into(@user2)
-        expect(@user1.reload.lti_context_id).to eq @lti_context_id_1
-        expect(@user2.reload.lti_context_id).to eq lti_context_id_2
-      end
-    end
-
     it "moves prefs over" do
       @shard1.activate do
         @user2 = user_model
@@ -1241,15 +880,6 @@ describe UserMerge do
       expect(user2.favorites.take.context_id).to eq course.id
     end
 
-    it "merges with user_services across shards" do
-      user1 = user_model
-      @shard1.activate do
-        @user2 = user_model
-        user_service_model(user: @user2)
-      end
-      expect { UserMerge.from(@user2).into(user1) }.not_to raise_error
-    end
-
     it "merges a user across shards" do
       user1 = user_with_pseudonym(username: "user1@example.com", active_all: 1)
       p1 = @pseudonym
@@ -1273,11 +903,10 @@ describe UserMerge do
       expect(@user2.associated_shards).to eq [@shard1, Shard.default]
     end
 
-    it "handles conflicting notification policies" do
+    it "moves the pseudonym and retires the original channel across shards" do
       user1 = user_with_pseudonym(username: "user1@example.com", active_all: 1)
       p1 = @pseudonym
       cc1 = @cc
-      notification_policy_model(notification: notification_model, communication_channel: cc1)
 
       @shard1.activate { @user2 = user_model }
 
@@ -1515,27 +1144,6 @@ describe UserMerge do
       expect(Submission.find(submission.id).versioned_attachments).to eq [user1_attachment]
     end
 
-    it "moves cross-sharded conversations to the new user" do
-      user1 = user_factory
-      c1 = user1.initiate_conversation([user_factory, user_factory]) # group conversation
-      c1.add_message("hello")
-      c1.update_attribute(:workflow_state, "unread")
-      c2 = user1.initiate_conversation([user_factory]) # private conversation
-      c2.add_message("hello")
-      c2.update_attribute(:workflow_state, "unread")
-
-      @shard1.activate do
-        new_account = Account.create!
-        @user2 = user_with_pseudonym(account: new_account)
-      end
-
-      c3 = user1.initiate_conversation([user_factory, @user2]) # conversation where the target user already exists
-      c3.add_message("hello")
-
-      UserMerge.from(user1).into(@user2)
-      expect(@user2.all_conversations.pluck(:conversation_id)).to match_array([c1, c2, c3].map(&:conversation_id))
-    end
-
     it "moves ccs to the new user without duplicating the position" do
       user1 = user_factory
       user2 = user_factory
@@ -1577,7 +1185,7 @@ describe UserMerge do
         course_factory
         @course.offer!
 
-        # create an active enrollment (usually through an SIS import)
+        # create an active enrollment
         user1 = user_with_pseudonym(username: email, active_all: true)
         @course.enroll_user(user1).accept!
 

@@ -31,7 +31,6 @@ class AccessToken < ApplicationRecord
   end
 
   attr_reader :full_token
-  attr_reader :plaintext_refresh_token
 
   scope :user_generated, -> { where(developer_key_id: DeveloperKey.default.id) }
 
@@ -45,7 +44,6 @@ class AccessToken < ApplicationRecord
   validates :purpose, length: { minimum: 1, maximum: maximum_string_length }
   validate :must_only_include_valid_scopes, unless: :deleted?
 
-  has_many :notification_endpoints, -> { where(workflow_state: "active") }, dependent: :destroy
 
   before_validation -> { self.developer_key ||= DeveloperKey.default }
   before_validation -> { self.purpose ||= self.developer_key&.name unless manually_created? }
@@ -97,11 +95,9 @@ class AccessToken < ApplicationRecord
       # (from this block; if you're an admin, you'll still be able to from the block below)
       next false if root_account.limit_personal_access_tokens?
       # if students are restricted from creating personal access tokens,
-      # then if you're _only_ a student, only an observer, or only both, you can't create tokens
-      # (a teacher that is a student/observer will still be allowed to)
       next false if root_account.restrict_personal_access_tokens_from_students? &&
                     (roles = user.roles(root_account) - ["user"]) &&
-                    (roles.empty? || (roles - ["student", "observer"]).empty?)
+                    (roles.empty? || (roles - ["student"]).empty?)
 
       true
     end
@@ -124,20 +120,13 @@ class AccessToken < ApplicationRecord
     can :read
   end
 
-  # For user-generated tokens, purpose should always be set.
-  # For app-generated tokens, this should be generated based
-  # on the scope defined in the auth process (scope has not
-  # yet been implemented)
-
   scope :active, -> { not_deleted.where("permanent_expires_at IS NULL OR permanent_expires_at>?", Time.now.utc) }
   scope :not_deleted, -> { where.not(workflow_state: "deleted") }
 
   TOKEN_SIZE = 64
-  TOKEN_TYPES = [:crypted_token, :crypted_refresh_token].freeze
   HINT_LENGTH = 5
 
   before_create :generate_token
-  before_create :generate_refresh_token
   after_create :queue_developer_key_token_count_increment
 
   alias_method :destroy_permanently!, :destroy
@@ -148,30 +137,15 @@ class AccessToken < ApplicationRecord
     run_callbacks(:destroy) { save! }
   end
 
-  def self.authenticate(token_string, token_key = :crypted_token, access_token = nil, load_pseudonym_from_access_token: false)
-    # hash the user supplied token with all of our known keys
-    # attempt to find a token that matches one of the hashes
+  def self.authenticate(token_string, load_pseudonym_from_access_token: false)
     hashed_tokens = all_hashed_tokens(token_string)
-    token =
-      if access_token.present?
-        access_token
-      else
-        scope = load_pseudonym_from_access_token ? self : not_deleted
-        scope.where(token_key => hashed_tokens).order(Arel.sql("workflow_state = 'active' DESC, workflow_state")).first
-      end
-    if token && token.send(token_key) != hashed_tokens.first
-      # we found the token but, its hashed using an old key. save the updated hash
-      token.send(:"#{token_key}=", hashed_tokens.first)
-      token.save!
-    end
-    return token if load_pseudonym_from_access_token
+    scope = load_pseudonym_from_access_token ? self : not_deleted
+    token = scope.where(crypted_token: hashed_tokens).order(Arel.sql("workflow_state = 'active' DESC, workflow_state")).first
+    return unless token
 
-    token = nil unless token&.usable?(token_key)
-    token
-  end
-
-  def self.authenticate_refresh_token(token_string)
-    authenticate(token_string, :crypted_refresh_token)
+    # Rehash tokens signed with an old encryption key on first use.
+    token.update!(crypted_token: hashed_tokens.first) if token.crypted_token != hashed_tokens.first
+    token if load_pseudonym_from_access_token || token.usable?
   end
 
   def self.hashed_token(token, key = Canvas::Security.encryption_key)
@@ -221,28 +195,16 @@ class AccessToken < ApplicationRecord
   end
 
   def set_permanent_expiration
-    expires_in = developer_key.tokens_expire_in
-    # failsafe 1 week
-    if Account.site_admin.feature_enabled?(:site_admin_access_token_expiration) &&
-       Account.site_admin.grants_right?(user, :read) &&
-       (site_admin_expires_in = DynamicSettings.find(tree: :private)["site_admin_access_token_expires_in", failsafe: 604_800]&.seconds || 1.week)
-      expires_in = [expires_in, site_admin_expires_in].compact.min
-    end
-    if expires_in
-      expires_at = Time.now.utc + expires_in
-      expires_at = [permanent_expires_at, expires_at].compact.min if new_record?
-      self.permanent_expires_at = expires_at
-    end
+    return unless Account.site_admin.feature_enabled?(:site_admin_access_token_expiration) &&
+                  Account.site_admin.grants_right?(user, :read)
+
+    expires_in = DynamicSettings.find(tree: :private)["site_admin_access_token_expires_in", failsafe: 604_800]&.seconds || 1.week
+    expires_at = Time.now.utc + expires_in
+    self.permanent_expires_at = new_record? && permanent_expires_at ? [permanent_expires_at, expires_at].min : expires_at
   end
 
-  def usable?(token_key = :crypted_token)
-    return false if expired? || pending?
-
-    if !developer_key_id || developer_key&.usable?
-      return false if token_key != :crypted_refresh_token && needs_refresh?
-      return true if user_id
-    end
-    false
+  def usable?
+    active? && !expired? && user_id.present? && (!developer_key_id || developer_key&.usable?)
   end
 
   def app_name
@@ -301,14 +263,6 @@ class AccessToken < ApplicationRecord
     !!(permanent_expires_at && permanent_expires_at < Time.now.utc)
   end
 
-  def needs_refresh?
-    # expires_at is only used for refreshable tokens, and therefore is only set on tokens
-    # from dev keys with auto_expire_tokens=true. We want to immediately respect
-    # auto_expire_tokens being flipped off, so ignore the expires_at in the
-    # db if the dev key no longer wants tokens to expire
-    developer_key&.auto_expire_tokens && expires_at && expires_at < Time.now.utc
-  end
-
   def token=(new_token)
     self.crypted_token = AccessToken.hashed_token(new_token)
     @full_token = new_token
@@ -320,26 +274,7 @@ class AccessToken < ApplicationRecord
   end
 
   def generate_token(overwrite: false)
-    if overwrite || !crypted_token
-      self.token = CanvasSlug.generate(nil, TOKEN_SIZE)
-
-      self.expires_at = Time.now.utc + 1.hour if developer_key&.auto_expire_tokens
-    end
-  end
-
-  def refresh_token=(new_token)
-    self.crypted_refresh_token = AccessToken.hashed_token(new_token)
-    @plaintext_refresh_token = new_token
-  end
-
-  def generate_refresh_token(overwrite: false)
-    if !crypted_refresh_token || overwrite
-      self.refresh_token = CanvasSlug.generate(nil, TOKEN_SIZE)
-    end
-  end
-
-  def clear_plaintext_refresh_token!
-    @plaintext_refresh_token = nil
+    self.token = CanvasSlug.generate(nil, TOKEN_SIZE) if overwrite || !crypted_token
   end
 
   def regenerate_access_token
@@ -361,12 +296,6 @@ class AccessToken < ApplicationRecord
     end
   end
 
-  def self.always_allowed_scopes
-    [
-      "/login/oauth2/token"
-    ].map { |path| Regexp.new("^#{path}$") }
-  end
-
   def url_scopes_for_method(method)
     re = /^url:#{method}\|/
     scopes.grep(re).map do |scope|
@@ -381,20 +310,6 @@ class AccessToken < ApplicationRecord
     end
   end
 
-  # Scoped token convenience method
-  def scoped_to?(req_scopes)
-    self.class.scopes_match?(scopes, req_scopes)
-  end
-
-  def self.scopes_match?(scopes, req_scopes)
-    return req_scopes.empty? if scopes.nil?
-
-    scopes.size == req_scopes.size &&
-      scopes.all? do |scope|
-        req_scopes.any? { |req_scope| scope[%r{(^|/)#{req_scope}$}] }
-      end
-  end
-
   def must_only_include_valid_scopes
     return true if scopes.nil? || !developer_key.require_scopes?
 
@@ -404,7 +319,7 @@ class AccessToken < ApplicationRecord
   # It's encrypted, but end users still shouldn't see this.
   # The hint is only returned in visible_token, if protected_token is false.
   def self.serialization_excludes
-    %i[crypted_token token_hint crypted_refresh_token]
+    %i[crypted_token token_hint]
   end
 
   def dev_key_account_id
@@ -429,28 +344,6 @@ class AccessToken < ApplicationRecord
           .where(permanent_expires_at: window_start..window_end)
           .preload(:developer_key, user: { pseudonym: :account })
           .find_each { |token| notification.create_message(token, [token.user]) }
-  end
-
-  # if user is not provided, all user tokens in the account will be invalidated
-  # if skip_admins is true, tokens for users with active admin roles in the account will not be invalidated
-  def self.invalidate_mobile_tokens!(account, user: nil, skip_admins: true)
-    return unless account.root_account?
-
-    developer_key_ids = DeveloperKey.mobile_app_keys.map do |app_key|
-      app_key.respond_to?(:global_id) ? app_key.global_id : app_key.id
-    end
-    user_scope = User.active.joins(:pseudonyms).where(pseudonyms: { account_id: account })
-    user_scope = user_scope.where(id: user) if user
-    user_scope = user_scope.where(<<~SQL.squish, account.id) if skip_admins
-      NOT EXISTS (SELECT 1 FROM #{AccountUser.quoted_table_name}
-                  WHERE account_users.user_id = users.id
-                  AND account_users.account_id = ?
-                  AND account_users.workflow_state = 'active')
-    SQL
-    tokens = active.where(developer_key_id: developer_key_ids, user_id: user_scope.select(:id))
-
-    now = Time.zone.now
-    tokens.in_batches(of: 10_000).update_all(updated_at: now, permanent_expires_at: now)
   end
 
   def queue_developer_key_token_count_increment

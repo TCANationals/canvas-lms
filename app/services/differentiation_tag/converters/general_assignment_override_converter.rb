@@ -84,7 +84,7 @@ module DifferentiationTag
         end
 
         def get_sort_key(learning_object)
-          if learning_object.is_a?(Assignment) || learning_object.is_a?(SubAssignment) || learning_object.is_a?(Quizzes::Quiz)
+          if learning_object.is_a?(Assignment) || learning_object.is_a?(Quizzes::Quiz)
             :due_at
           else
             :lock_at

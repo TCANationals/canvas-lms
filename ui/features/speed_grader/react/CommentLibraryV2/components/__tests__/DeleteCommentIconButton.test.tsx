@@ -22,10 +22,10 @@ import userEvent from '@testing-library/user-event'
 import {MockedProvider} from '@apollo/client/testing'
 import DeleteCommentIconButton from '../DeleteCommentIconButton'
 import {SpeedGraderLegacy_DeleteCommentBankItem} from '../../graphql/mutations'
-import * as FlashAlert from '@instructure/platform-alerts'
+import * as FlashAlert from '@canvas/alerts'
 import {type MockInstance} from 'vitest'
 
-vi.mock('@instructure/platform-alerts')
+vi.mock('@canvas/alerts')
 
 describe('DeleteCommentIconButton', () => {
   const defaultProps = {

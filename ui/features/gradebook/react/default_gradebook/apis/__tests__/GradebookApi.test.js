@@ -174,6 +174,22 @@ describe('GradebookApi', () => {
       expect(submissionCapturedRequest.body.submission.late_policy_status).toBe('none')
     })
 
+    it('sends the displayed grade revision outside the submission attributes', async () => {
+      await GradebookApi.updateSubmission(
+        courseId,
+        assignmentId,
+        userId,
+        {postedGrade: 0},
+        'points',
+        undefined,
+        'r1',
+      )
+      expect(submissionCapturedRequest.body).toMatchObject({
+        grading_revision: 'r1',
+        submission: {posted_grade: 0},
+      })
+    })
+
     it('includes params to request visibility for the submission', async () => {
       await GradebookApi.updateSubmission(courseId, assignmentId, userId, {
         latePolicyStatus: 'none',

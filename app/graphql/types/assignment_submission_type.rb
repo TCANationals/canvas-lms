@@ -20,11 +20,6 @@
 
 module Types
   SUBMISSION_TYPES = %w[
-    ams
-    attendance
-    basic_lti_launch
-    discussion_topic
-    external_tool
     media_recording
     none
     not_graded
@@ -33,9 +28,7 @@ module Types
     online_text_entry
     online_upload
     online_url
-    peer_review
     student_annotation
-    wiki_page
   ].to_set
 
   class AssignmentSubmissionType < Types::BaseEnum

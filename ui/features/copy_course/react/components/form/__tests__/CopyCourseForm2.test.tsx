@@ -41,7 +41,6 @@ describe('CourseCopyForm', () => {
   const termEndAt = `${currentYear}-02-02`
 
   const course: Course = {
-    blueprint: false,
     enrollment_term_id: 2,
     homeroom_course: false,
     sections: [{id: '', name: ''}],
@@ -57,7 +56,6 @@ describe('CourseCopyForm', () => {
     start_at: startAt,
     end_at: endAt,
     restrict_enrollments_to_course_dates: true,
-    horizon_course: false,
   }
 
   const terms = [
@@ -72,7 +70,6 @@ describe('CourseCopyForm', () => {
     isSubmitting: false,
     onSubmit: vi.fn(),
     onCancel: vi.fn(),
-    canImportAsNewQuizzes: true,
   }
 
   const defaultExpectedOnSubmitCall = {
@@ -81,7 +78,7 @@ describe('CourseCopyForm', () => {
     newCourseStartDate: new Date(startAt),
     newCourseEndDate: new Date(endAt),
     selectedTerm: {id: '1', name: 'Option 1'},
-    settings: {import_quizzes_next: false},
+    settings: {},
     selective_import: false,
     adjust_dates: {enabled: 1, operation: 'shift_dates'},
     errored: false,

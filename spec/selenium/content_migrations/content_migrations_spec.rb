@@ -19,7 +19,6 @@
 
 require_relative "../common"
 require_relative "page_objects/content_migration_page"
-require_relative "page_objects/select_content_page"
 require_relative "page_objects/course_copy_page"
 
 def visit_page
@@ -102,63 +101,6 @@ describe "content migrations", :non_parallel do
   end
 
   include_context "in-process server selenium tests"
-
-  def test_selective_outcome(source_course = nil)
-    visit_page
-
-    # Open selective dialog
-    ContentMigrationPage.selective_content
-
-    # Expand learning outcomes
-    SelectContentPage.outcome_options(0)
-
-    # Expand first group
-    SelectContentPage.outcome_options(1)
-
-    # Select subgroup
-    SelectContentPage.outcome_checkboxes(2)
-
-    # Submit selection
-    SelectContentPage.submit_button
-
-    source_course ? run_migration : import
-
-    visit_page
-
-    # root + subgroup1
-    expect(@course.learning_outcome_groups.count).to eq 2
-    groups = @course.root_outcome_group.child_outcome_groups
-    expect(groups.count).to eq 1
-    subgroup1 = groups.first
-    expect(subgroup1.title).to eq "subgroup1"
-
-    # non-root2 + non-root3
-    expect(@course.created_learning_outcomes.count).to eq 2
-    outcome_links = subgroup1.child_outcome_links
-    expect(outcome_links.map { |l| l.learning_outcome_content.short_description })
-      .to match_array(["non-root2", "non-root3"])
-  end
-
-  context "canvas cartridge importing" do
-    before do
-      course_with_teacher_logged_in
-      @type = "canvas_cartridge_importer"
-      @filename = "cc_outcomes.imscc"
-    end
-
-    it "selectively copies outcomes" do
-      visit_page
-
-      fill_migration_form
-      wait_for_ajaximations
-
-      ContentMigrationPage.selective_imports(1).click
-      submit
-      run_migration
-
-      test_selective_outcome
-    end
-  end
 
   context "common cartridge importing" do
     before do
@@ -389,7 +331,7 @@ describe "content migrations", :non_parallel do
       expect(ContentMigrationPage.course_search_results_visible[0].text).to eq enrolled_course.name
     end
 
-    context "Qti Enabled" do
+    context "with quizzes in the source course" do
       before do
         data = File.read(File.dirname(__FILE__) + "/../../fixtures/migration/cc_full_test.zip")
 
@@ -410,7 +352,6 @@ describe "content migrations", :non_parallel do
       end
 
       it "copies all content from a course", priority: "1" do
-        skip unless Qti.qti_enabled?
         visit_page
 
         select_migration_type
@@ -423,7 +364,6 @@ describe "content migrations", :non_parallel do
         run_migration
 
         expect(@course.attachments.count).to eq 10
-        expect(@course.discussion_topics.count).to eq 2
         expect(@course.context_modules.count).to eq 3
         expect(@course.context_external_tools.count).to eq 2
         expect(@course.quizzes.count).to eq 1
@@ -431,7 +371,6 @@ describe "content migrations", :non_parallel do
       end
 
       it "selectively copies content", priority: "1" do
-        skip unless Qti.qti_enabled?
         visit_page
 
         select_migration_type
@@ -442,33 +381,6 @@ describe "content migrations", :non_parallel do
         submit
 
         test_selective_content(@copy_from)
-      end
-    end
-
-    context "with selectable_outcomes_in_course_copy enabled" do
-      before do
-        root = @copy_from.root_outcome_group(force: true)
-        outcome_model(context: @copy_from, title: "root1")
-
-        group = root.child_outcome_groups.create!(context: @copy_from, title: "group1")
-        outcome_model(context: @copy_from, outcome_group: group, title: "non-root1")
-
-        subgroup = group.child_outcome_groups.create!(context: @copy_from, title: "subgroup1")
-        outcome_model(context: @copy_from, outcome_group: subgroup, title: "non-root2")
-        outcome_model(context: @copy_from, outcome_group: subgroup, title: "non-root3")
-      end
-
-      it "selectively copies outcomes" do
-        visit_page
-
-        select_migration_type
-        wait_for_ajaximations
-
-        click_option("#courseSelect", @copy_from.id.to_s, :value)
-        ContentMigrationPage.selective_imports(1).click
-        submit
-
-        test_selective_outcome(@copy_from)
       end
     end
 
@@ -570,130 +482,7 @@ describe "content migrations", :non_parallel do
       expect(opts["remove_dates"]).to eq "1"
     end
 
-    it "retains announcement content settings after course copy", priority: "2" do
-      @announcement = @copy_from.announcements.create!(title: "Migration", message: "Here is my message")
-      @copy_from.lock_all_announcements = true
-      @copy_from.save!
-
-      visit_page
-      select_migration_type
-      wait_for_ajaximations
-      click_option("#courseSelect", @copy_from.id.to_s, :value)
-      ContentMigrationPage.selective_imports(0).click
-      submit
-      run_jobs
-      # Wait until the item is imported on the back-end, otherwise the selenium tools will fail the test due to runtime
-      keep_trying_until { ContentMigration.last.workflow_state == "imported" }
-      @course.reload
-      expect(@course.announcements.last.locked).to be_truthy
-      expect(@course.lock_all_announcements).to be_truthy
-    end
-
-    it "persists topic 'allow liking' settings across course copy", priority: "2" do
-      @copy_from.discussion_topics.create!(
-        title: "Liking Allowed Here",
-        message: "Like I said, liking is allowed",
-        allow_rating: true
-      )
-
-      visit_page
-      select_migration_type
-      wait_for_ajaximations
-      click_option("#courseSelect", @copy_from.id.to_s, :value)
-      ContentMigrationPage.selective_imports(0).click
-      submit
-      run_jobs
-      # Wait until the item is imported on the back-end, otherwise the selenium tools will fail the test due to runtime
-      keep_trying_until { ContentMigration.last.workflow_state == "imported" }
-      @course.reload
-      expect(@course.discussion_topics.last.allow_rating).to be_truthy
-    end
   end
-
-  context "importing LTI content" do
-    let(:import_course) do
-      account = account_model
-      course_with_teacher_logged_in(account:).course
-    end
-    let(:import_tool) do
-      tool = import_course.context_external_tools.new({
-                                                        name: "test lti import tool",
-                                                        consumer_key: "key",
-                                                        shared_secret: "secret",
-                                                        url: "http://www.example.com/ims/lti",
-                                                      })
-      tool.migration_selection = {
-        url: "http://#{HostUrl.default_host}/selection_test",
-        text: "LTI migration text",
-        selection_width: 500,
-        selection_height: 500,
-        icon_url: "/images/add.png",
-      }
-      tool.save!
-      tool
-    end
-    let(:other_tool) do
-      tool = import_course.context_external_tools.new({
-                                                        name: "other lti tool",
-                                                        consumer_key: "key",
-                                                        shared_secret: "secret",
-                                                        url: "http://www.example.com/ims/lti",
-                                                      })
-      tool.resource_selection = {
-        url: "http://#{HostUrl.default_host}/selection_test",
-        text: "other resource text",
-        selection_width: 500,
-        selection_height: 500,
-        icon_url: "/images/add.png",
-      }
-      tool.save!
-      tool
-    end
-
-    it "shows LTI tools with migration_selection in the select control" do
-      import_tool
-      other_tool
-      visit_page
-      migration_type_options = CourseCopyPage.migration_type_options
-      migration_type_values = migration_type_options.pluck("value")
-      migration_type_texts = migration_type_options.map(&:text)
-      expect(migration_type_values).to include(import_tool.asset_string)
-      expect(migration_type_texts).to include(import_tool.label_for(:migration_selection))
-      expect(migration_type_values).not_to include(other_tool.asset_string)
-      expect(migration_type_texts).not_to include(other_tool.label_for(:resource_selection))
-    end
-
-    it "shows LTI view when LTI tool selected" do
-      import_tool
-      visit_page
-      select_migration_type(import_tool.asset_string)
-      expect(ContentMigrationPage.external_tool_launch).to be_displayed
-      expect(ContentMigrationPage.lti_select_content).to be_displayed
-    end
-
-    it "launches LTI tool on browse and get content link" do
-      import_tool
-      visit_page
-      select_migration_type(import_tool.asset_string)
-      ContentMigrationPage.external_tool_launch_button.click
-      tool_iframe = ContentMigrationPage.lti_iframe
-      expect(ContentMigrationPage.lti_title.text).to eq import_tool.label_for(:migration_selection)
-
-      in_frame(tool_iframe, "#basic_lti_link") do
-        ContentMigrationPage.basic_lti_link.click
-      end
-
-      expect(ContentMigrationPage.file_name_label).to include_text "lti embedded link"
-    end
-
-    it "has content selection option" do
-      import_tool
-      visit_page
-      select_migration_type(import_tool.asset_string)
-      expect(ContentMigrationPage.selective_import_dropdown.size).to eq 2
-    end
-  end
-
   it "is able to selectively import common cartridge submodules" do
     course_with_teacher_logged_in
     cm = ContentMigration.new(context: @course, user: @user)

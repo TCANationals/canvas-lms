@@ -18,7 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require_relative "../conditional_release_spec_helper"
 
 describe ContextModule do
   def course_module
@@ -364,12 +363,8 @@ describe ContextModule do
       @student1 = student_in_course(active_all: true, name: "Student 1").user
       @assignment = @course.assignments.create!(title: "some assignment")
       @quiz = @course.quizzes.create!(title: "some quiz", quiz_type: "assignment")
-      @discussion = @course.discussion_topics.create!(title: "some discussion")
-      @discussion.assignment = @course.assignments.create!
-      @discussion.save!
       @module.add_item({ id: @assignment.id, type: "assignment" })
       @module.add_item({ id: @quiz.id, type: "quiz" })
-      @module.add_item({ id: @discussion.id, type: "discussion_topic" })
     end
 
     it "correctly updates submissions after delete for all items with assignments" do
@@ -379,18 +374,14 @@ describe ContextModule do
       @module.update_assignment_submissions(@module.current_items_with_assignment)
       @assignment.submissions.reload
       @quiz.assignment.submissions.reload
-      @discussion.assignment.submissions.reload
       expect(@assignment.submissions.length).to eq 1
       expect(@quiz.assignment.submissions.length).to eq 1
-      expect(@discussion.assignment.submissions.length).to eq 1
 
       @module.destroy!
       @assignment.submissions.reload
       @quiz.assignment.submissions.reload
-      @discussion.assignment.submissions.reload
       expect(@assignment.submissions.length).to eq 2
       expect(@quiz.assignment.submissions.length).to eq 2
-      expect(@discussion.assignment.submissions.length).to eq 2
     end
   end
 
@@ -505,12 +496,6 @@ describe ContextModule do
       expect(@tag).to be_nil
     end
 
-    it "prefers the linked discussion topic when a graded topic's assignment is added" do
-      topic = graded_discussion_topic(context: @course)
-      tag = @module.add_item({ id: topic.assignment.id, type: "assignment" })
-      expect(tag.content).to eql topic
-    end
-
     it "prefers the linked quiz when a quiz's assignment is added" do
       quiz = quiz_model(course: @course, quiz_type: :assignment)
       tag = @module.add_item({ id: quiz.assignment.id, type: "assignment" })
@@ -575,88 +560,6 @@ describe ContextModule do
       expect(@module.content_tags).to include(@tag)
     end
 
-    describe "when adding an LTI 1.3 external tool" do
-      let(:tool) do
-        @course.context_external_tools.create!(
-          name: "tool",
-          consumer_key: "1",
-          shared_secret: "1",
-          url: "http://example.com/",
-          developer_key: DeveloperKey.create!,
-          lti_version: "1.3"
-        )
-      end
-
-      let(:args) do
-        {
-          type: "context_external_tool",
-          id: tool.id,
-          title: "The tool",
-          url: "http://example.com/",
-          indent: 0,
-          position: 0,
-          tag_type: "context_module",
-        }
-      end
-
-      it "adds an external tool with resource link and custom params" do
-        @tag = @module.add_item(args.merge(custom_params: { "foo" => "bar" }))
-        @module.workflow_state = "published"
-        @module.save!
-
-        expect(@module.content_tags).to include(@tag)
-        expect(@tag.associated_asset).to be_a(Lti::ResourceLink)
-        expect(@tag.associated_asset.custom).to eq("foo" => "bar")
-      end
-
-      it "adds an external tool with custom params in a JSON string" do
-        @tag = @module.add_item(args.merge(custom_params: '{"foo":"bar"}'))
-        expect(@tag.associated_asset).to be_a(Lti::ResourceLink)
-        expect(@tag.associated_asset.custom).to eq("foo" => "bar")
-      end
-
-      context "when a lti_resource_link_lookup_uuid is provided" do
-        let!(:existing_resource_link) do
-          Lti::ResourceLink.create!(context: @course, context_external_tool: tool)
-        end
-
-        context "when Lti::ResourceLink with the lookup_uuid already exists" do
-          it "uses the existing link for the associated_asset" do
-            expect(Lti::ResourceLink).to receive(:find_or_initialize_for_context_and_lookup_uuid)
-              .and_call_original
-            extra_params = {
-              custom_params: '{"foo":"bar"}',
-              lti_resource_link_lookup_uuid: existing_resource_link.lookup_uuid
-            }
-            tag = @module.add_item(args.merge(extra_params))
-            expect(tag.associated_asset).to eq(existing_resource_link)
-          end
-        end
-
-        context "when Lti::ResourceLink with the lookup_uuid does not exist" do
-          it "creates a new link for the associated_asset" do
-            custom = '{"foo":"bar"}'
-            lookup_uuid = SecureRandom.uuid
-            expect(Lti::ResourceLink).to receive(:find_or_initialize_for_context_and_lookup_uuid)
-              .with(
-                context: @course,
-                lookup_uuid:,
-                custom: { "foo" => "bar" },
-                context_external_tool: tool,
-                url: "http://example.com/"
-              ).and_call_original
-            tag = @module.add_item(
-              args.merge(
-                custom_params: custom, lti_resource_link_lookup_uuid: lookup_uuid
-              )
-            )
-            expect(tag.associated_asset.id).not_to eq(existing_resource_link.id)
-            expect(tag.associated_asset.lookup_uuid).to eq(lookup_uuid)
-            expect(tag.associated_asset.custom).to eq("foo" => "bar")
-          end
-        end
-      end
-    end
   end
 
   describe "insert_items" do
@@ -666,29 +569,27 @@ describe ContextModule do
       @assign = @course.assignments.create! title: "assign"
       @page = @course.wiki_pages.create! title: "page"
       @quiz = @course.quizzes.create! title: "quiz", quiz_type: "assignment"
-      @topic = graded_discussion_topic context: @course, title: "topic"
-      @tool = @course.context_external_tools.create! name: "tool", consumer_key: "1", shared_secret: "1", url: "http://example.com/"
       @module.add_item(type: "context_module_sub_header", title: "one")
       @module.add_item(type: "context_module_sub_header", title: "two")
       @module.add_item(type: "context_module_sub_header", title: "three")
     end
 
     it "appends items to the end of a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @topic, @tool])
+      @module.insert_items([@attach, @assign, @page, @quiz])
       expect(@module.content_tags.ordered.pluck(:title)).to eq(
-        %w[one two three attach assign page quiz topic tool]
+        %w[one two three attach assign page quiz]
       )
     end
 
     it "appends items to the beginning of a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @topic, @tool], 1)
-      expect(@module.content_tags.pluck(:title)).to eq(%w[attach assign page quiz topic tool one two three])
+      @module.insert_items([@attach, @assign, @page, @quiz], 1)
+      expect(@module.content_tags.pluck(:title)).to eq(%w[attach assign page quiz one two three])
     end
 
     it "inserts items into a module" do
-      @module.insert_items([@attach, @assign, @page, @quiz, @topic, @tool], 2)
+      @module.insert_items([@attach, @assign, @page, @quiz], 2)
       expect(@module.content_tags.ordered.pluck(:title)).to eq(
-        %w[one attach assign page quiz topic tool two three]
+        %w[one attach assign page quiz two three]
       )
     end
 
@@ -1139,19 +1040,6 @@ describe ContextModule do
       expect(@progression).to be_completed
     end
 
-    it "triggers completion events" do
-      course_module
-      @module.completion_events = [:publish_final_grade]
-      @module.context = @course
-      @user = User.create!(name: "some name")
-      @course.enroll_student(@user).accept!
-
-      allow(Canvas::Plugin.find!("grade_export")).to receive(:enabled?).and_return(true)
-      expect(@course).to receive(:publish_final_grades).with(@user, @user.id).once
-
-      @module.evaluate_for(@user)
-    end
-
     it "creates an unlocked progression for no prerequisites" do
       course_module
       @user = User.create!(name: "some name")
@@ -1261,34 +1149,6 @@ describe ContextModule do
       @module.update_attribute(:require_sequential_progress, true)
       expect(@module2.available_for?(@user, tag: @tag2)).to be_falsey
       expect(@module2.available_for?(@user, tag: @tag2, deep_check_if_needed: true)).to be_falsey
-    end
-
-    it "is available to observers" do
-      course_module
-      @assignment = @course.assignments.create!(title: "some assignment")
-      @tag = @module.add_item({ id: @assignment.id, type: "assignment" })
-      @module.completion_requirements = { @tag.id => { type: "must_view" } }
-      @module.save!
-      @student = User.create!(name: "some name")
-      @course.enroll_student(@student).accept!
-
-      @module2 = @course.context_modules.create!(name: "another module")
-      @module2.prerequisites = "module_#{@module.id}"
-      @assignment2 = @course.assignments.create!(title: "a2")
-      @tag2 = @module2.add_item({ id: @assignment2.id, type: "assignment" })
-      @module2.completion_requirements = { @tag2.id => { type: "must_view" } }
-      @module2.save!
-
-      expect(@module2.prerequisites).not_to be_empty
-      expect(@module2.available_for?(@student, tag: @tag2, deep_check_if_needed: true)).to be_falsey
-
-      @course.enroll_user(user_factory, "ObserverEnrollment", enrollment_state: "active", associated_user_id: @student.id)
-      user_session(@user)
-
-      expect(@module2.available_for?(@user, tag: @tag2, deep_check_if_needed: true)).to be_truthy
-
-      @module2.update_attribute(:require_sequential_progress, true)
-      expect(@module2.available_for?(@user, tag: @tag2)).to be_truthy
     end
 
     it "creates an unlocked progression if there are prerequisites that are met" do
@@ -1568,58 +1428,6 @@ describe ContextModule do
       end
     end
 
-    it "marks progression completed for min_score on discussion topic assignment" do
-      asmnt = assignment_model(submission_types: "discussion_topic", points_possible: 10)
-      asmnt.ensure_post_policy(post_manually: false)
-      topic = asmnt.discussion_topic
-      @course.offer
-      course_with_student(active_all: true, course: @course)
-      mod = @course.context_modules.create!(name: "some module")
-
-      tag = mod.add_item({ id: topic.id, type: "discussion_topic" })
-      mod.completion_requirements = { tag.id => { type: "min_score", min_score: 5 } }
-      mod.save!
-
-      p = mod.evaluate_for(@student)
-      expect(p.requirements_met).to be_empty
-      expect(p).to be_unlocked
-
-      topic.discussion_entries.create!(message: "hi", user: @student)
-
-      asmnt.reload.submissions.first
-      asmnt.grade_student(@student, grader: @teacher, score: 5)
-
-      p = mod.evaluate_for(@student)
-      expect(p.requirements_met).to eq [{ type: "min_score", min_score: 5, id: tag.id }]
-      expect(p).to be_completed
-    end
-
-    it "marks progression completed for min_percentage on discussion topic assignment" do
-      asmnt = assignment_model(submission_types: "discussion_topic", points_possible: 100)
-      asmnt.ensure_post_policy(post_manually: false)
-      topic = asmnt.discussion_topic
-      @course.offer
-      course_with_student(active_all: true, course: @course)
-      mod = @course.context_modules.create!(name: "some module")
-
-      tag = mod.add_item({ id: topic.id, type: "discussion_topic" })
-      mod.completion_requirements = { tag.id => { type: "min_percentage", min_percentage: 50 } }
-      mod.save!
-
-      p = mod.evaluate_for(@student)
-      expect(p.requirements_met).to be_empty
-      expect(p).to be_unlocked
-
-      topic.discussion_entries.create!(message: "hi", user: @student)
-
-      asmnt.reload.submissions.first
-      asmnt.grade_student(@student, grader: @teacher, score: 50)
-
-      p = mod.evaluate_for(@student)
-      expect(p.requirements_met).to eq [{ type: "min_percentage", min_percentage: 50, id: tag.id }]
-      expect(p).to be_completed
-    end
-
     it "does not fulfill 'must_submit' requirement with 'untaken' quiz submission" do
       course_module
       student_in_course course: @course, active_all: true
@@ -1893,43 +1701,6 @@ describe ContextModule do
       expect(@module.evaluate_for(@student).requirements_met).to include({ id: @tag.id, type: "must_submit" })
     end
 
-    context "with conditional release" do
-      before(:once) do
-        setup_course_with_native_conditional_release
-        student_in_course(course: @course, active_all: true)
-        teacher_in_course(course: @course, active_all: true)
-      end
-
-      it "updates completion status on grading events" do
-        @set1_assmt1.update!(points_possible: 10, submission_types: "online_text_entry")
-        @module = @course.context_modules.create!
-        @trigger_tag = @module.add_item(type: "assignment", id: @trigger_assmt.id)
-        @set1_assmt1_tag = @module.add_item(type: "assignment", id: @set1_assmt1.id)
-        @page = @course.wiki_pages.create!(title: "My Page")
-        @page_tag = @module.add_item(type: "wiki_page", id: @page.id)
-        @module.completion_requirements = [
-          { id: @trigger_tag.id, type: "min_score", min_score: 8 },
-          { id: @set1_assmt1_tag.id, type: "must_submit" },
-        ]
-        @module.require_sequential_progress = true
-        @module.save!
-        @module.reload.relock_progressions
-
-        # the page and the released assignment are both locked behind the trigger assignment
-        expect(@set1_assmt1.reload).to be_locked_for @student
-        expect(@page.reload).to be_locked_for @student
-
-        @trigger_assmt.grade_student(@student, grade: 9, grader: @teacher)
-        run_jobs
-
-        # the released assignment is now available and the page is now locked behind the set assignment
-        expect(@set1_assmt1.reload).not_to be_locked_for @student
-        expect(@page.reload).to be_locked_for @student
-
-        @set1_assmt1.submit_homework(@student, body: "hi")
-        expect(@page.reload).not_to be_locked_for @student
-      end
-    end
   end
 
   context "unpublished completion requirements" do
@@ -1955,31 +1726,6 @@ describe ContextModule do
     it "does not prevent a student from completing a module" do
       @other_assignment.grade_student(@student, grade: "95", grader: @teacher)
       expect(@module.evaluate_for(@student)).to be_completed
-    end
-  end
-
-  describe "#completion_events" do
-    it "serializes correctly" do
-      cm = ContextModule.new
-      cm.completion_events = []
-      expect(cm.completion_events).to eq []
-
-      cm.completion_events = ["publish_final_grade"]
-      expect(cm.completion_events).to eq [:publish_final_grade]
-    end
-
-    it "serializes an empty string" do
-      cm = ContextModule.new(completion_events: "")
-      expect(cm.completion_events).to eq []
-    end
-
-    it "generates methods correctly" do
-      cm = ContextModule.new
-      expect(cm.publish_final_grade?).to be_falsey
-      cm.publish_final_grade = true
-      expect(cm.publish_final_grade?).to be_truthy
-      cm.publish_final_grade = false
-      expect(cm.publish_final_grade?).to be_falsey
     end
   end
 
@@ -2037,23 +1783,9 @@ describe ContextModule do
         @module.content_tags_visible_to(@student_1)
       end
 
-      it "filters differentiated discussions" do
-        discussion_topic_model(user: @teacher, context: @course)
-        @discussion_assignment = @course.assignments.create!(title: "some discussion assignment", only_visible_to_overrides: true)
-        @discussion_assignment.submission_types = "discussion_topic"
-        @discussion_assignment.save!
-        @topic.assignment_id = @discussion_assignment.id
-        @topic.save!
-        create_section_override_for_assignment(@discussion_assignment, { course_section: @overriden_section })
-        @module.add_item({ id: @topic.id, type: "discussion_topic" })
-        expect(@module.content_tags_visible_to(@teacher).map(&:content).include?(@topic)).to be_truthy
-        expect(@module.content_tags_visible_to(@student_1).map(&:content).include?(@topic)).to be_truthy
-        expect(@module.content_tags_visible_to(@student_2).map(&:content).include?(@topic)).to be_falsey
-      end
-
       it "filters differentiated pages" do
-        @page_assignment = wiki_page_assignment_model(course: @course, only_visible_to_overrides: true)
-        create_section_override_for_assignment(@page_assignment, { course_section: @overriden_section })
+        @page = wiki_page_model(course: @course, only_visible_to_overrides: true)
+        @page.assignment_overrides.create!(set: @overriden_section)
         @module.add_item({ id: @page.id, type: "wiki_page" })
         expect(@module.content_tags_visible_to(@teacher).map(&:content).include?(@page)).to be_truthy
         expect(@module.content_tags_visible_to(@student_1).map(&:content).include?(@page)).to be_truthy
@@ -2075,198 +1807,6 @@ describe ContextModule do
         expect(@module.content_tags_visible_to(@teacher).map(&:content).include?(@quiz)).to be_truthy
         expect(@module.content_tags_visible_to(@student_1).map(&:content).include?(@quiz)).to be_truthy
         expect(@module.content_tags_visible_to(@student_2).map(&:content).include?(@quiz)).to be_falsey
-      end
-
-      it "works for observers" do
-        @observer = User.create
-        @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @overriden_section, enrollment_state: "active")
-        @observer_enrollment.update_attribute(:associated_user_id, @student_2.id)
-        expect(@module.content_tags_visible_to(@observer).map(&:content).include?(@assignment)).to be_falsey
-        @observer_enrollment.update_attribute(:associated_user_id, @student_1.id)
-        @module.reload
-        expect(@module.content_tags_visible_to(@observer).map(&:content).include?(@assignment)).to be_truthy
-      end
-    end
-  end
-
-  describe "#content_tags_for" do
-    before :once do
-      setup_course_with_native_conditional_release
-      @course.root_account.enable_feature! :mastery_path_unreleased_items_block_progression
-
-      @module1 = @course.context_modules.create!(name: "M1")
-      @module2 = @course.context_modules.create!(name: "M2")
-      @module2.update(prerequisites: "module_#{@module1.id}")
-      @module3 = @course.context_modules.create!(name: "M3")
-      @module3.update(prerequisites: "module_#{@module2.id}")
-    end
-
-    describe "when a module contains only conditionally released items" do
-      before :once do
-        @tag_m1_1 = @module1.add_item(type: "assignment", id: @trigger_assmt.id)
-        @module1.completion_requirements = { id: @tag_m1_1.id, type: "must_submit" }
-        @module1.save
-        @tag_m2_1 = @module2.add_item(type: "assignment", id: @set1_assmt1.id)
-        @tag_m2_2 = @module2.add_item(type: "assignment", id: @set2_assmt1.id)
-        @tag_m2_3 = @module2.add_item(type: "assignment", id: @set2_assmt2.id)
-        @tag_m2_4 = @module2.add_item(type: "assignment", id: @set3a_assmt.id)
-        @tag_m2_5 = @module2.add_item(type: "assignment", id: @set3b_assmt.id)
-        @module2.completion_requirements = [
-          { id: @tag_m2_1.id, type: "must_view" },
-          { id: @tag_m2_2.id, type: "must_view" },
-          { id: @tag_m2_3.id, type: "must_view" },
-          { id: @tag_m2_4.id, type: "must_view" },
-          { id: @tag_m2_5.id, type: "must_view" },
-        ]
-        @module2.save
-        @m3_assmt = @course.assignments.create!
-        @module3.add_item(type: "assignment", id: @m3_assmt.id)
-
-        course_with_student(course: @course)
-        @trigger_assmt.submit_homework(@student, body: "hi")
-      end
-
-      it "includes unreleased items if at least one of them will be released" do
-        expect(@module2.content_tags_for(@student)).to include(@tag_m2_1)
-      end
-    end
-
-    describe "when a module contains a trigger assignment with conditionally released items" do
-      before :once do
-        @tag_m1_1 = @module1.add_item(type: "assignment", id: @trigger_assmt.id)
-        @tag_m1_2 = @module1.add_item(type: "assignment", id: @set1_assmt1.id)
-        @tag_m1_3 = @module1.add_item(type: "assignment", id: @set2_assmt1.id)
-        @tag_m1_4 = @module1.add_item(type: "assignment", id: @set2_assmt2.id)
-        @tag_m1_5 = @module1.add_item(type: "assignment", id: @set3a_assmt.id)
-        @tag_m1_6 = @module1.add_item(type: "assignment", id: @set3b_assmt.id)
-        @module1.completion_requirements = [
-          { id: @tag_m1_1.id, type: "must_submit" },
-          { id: @tag_m1_2.id, type: "must_view" },
-          { id: @tag_m1_3.id, type: "must_view" },
-          { id: @tag_m1_4.id, type: "must_view" },
-          { id: @tag_m1_5.id, type: "must_view" },
-          { id: @tag_m1_6.id, type: "must_view" },
-        ]
-        @module1.save
-        @m2_assmt = @course.assignments.create!
-        @module2.add_item(type: "assignment", id: @m2_assmt.id)
-
-        course_with_student(course: @course)
-        @trigger_assmt.submit_homework(@student, body: "hi")
-      end
-
-      it "includes unreleased items if at least one of them will be released" do
-        expect(@module1.content_tags_for(@student)).to include(@tag_m1_2)
-      end
-    end
-
-    describe "when the trigger assignment is graded and conditional release handler is pending" do
-      before :once do
-        @tag_m1_1 = @module1.add_item(type: "assignment", id: @trigger_assmt.id)
-        @module1.completion_requirements = { id: @tag_m1_1.id, type: "must_submit" }
-        @module1.save
-        @tag_m2_1 = @module2.add_item(type: "assignment", id: @set1_assmt1.id)
-        @tag_m2_2 = @module2.add_item(type: "assignment", id: @set2_assmt1.id)
-        @tag_m2_3 = @module2.add_item(type: "assignment", id: @set2_assmt2.id)
-        @tag_m2_4 = @module2.add_item(type: "assignment", id: @set3a_assmt.id)
-        @tag_m2_5 = @module2.add_item(type: "assignment", id: @set3b_assmt.id)
-        @module2.completion_requirements = [
-          { id: @tag_m2_1.id, type: "must_view" },
-          { id: @tag_m2_2.id, type: "must_view" },
-          { id: @tag_m2_3.id, type: "must_view" },
-          { id: @tag_m2_4.id, type: "must_view" },
-          { id: @tag_m2_5.id, type: "must_view" },
-        ]
-        @module2.save
-        @m3_assmt = @course.assignments.create!
-        @module3.add_item(type: "assignment", id: @m3_assmt.id)
-
-        course_with_student(course: @course)
-
-        @trigger_assmt.submit_homework(@student, body: "hi")
-        @trigger_assmt.grade_student(@student, grade: 0, grader: @teacher)
-      end
-
-      it "includes unreleased items if at least one of them will be released" do
-        expect(@module2.content_tags_for(@student)).to include(@tag_m2_1)
-      end
-    end
-
-    describe "when mastery path has fewer than 3 assignment associations" do
-      before :once do
-        @simple_trigger = @course.assignments.create!(points_possible: 10, submission_types: "online_text_entry")
-        @simple_pass = @course.assignments.create!(only_visible_to_overrides: true)
-        @simple_fail = @course.assignments.create!(only_visible_to_overrides: true)
-
-        ranges = [
-          ConditionalRelease::ScoringRange.new(lower_bound: 0.5, upper_bound: 1.0, assignment_sets: [
-                                                 ConditionalRelease::AssignmentSet.new(assignment_set_associations: [
-                                                                                         ConditionalRelease::AssignmentSetAssociation.new(assignment_id: @simple_pass.id)
-                                                                                       ])
-                                               ]),
-          ConditionalRelease::ScoringRange.new(lower_bound: 0, upper_bound: 0.5, assignment_sets: [
-                                                 ConditionalRelease::AssignmentSet.new(assignment_set_associations: [
-                                                                                         ConditionalRelease::AssignmentSetAssociation.new(assignment_id: @simple_fail.id)
-                                                                                       ])
-                                               ])
-        ]
-        @simple_rule = @course.conditional_release_rules.create!(trigger_assignment: @simple_trigger, scoring_ranges: ranges)
-
-        @tag_m1_trigger = @module1.add_item(type: "assignment", id: @simple_trigger.id)
-        @module1.completion_requirements = { id: @tag_m1_trigger.id, type: "must_submit" }
-        @module1.save
-
-        @tag_m2_pass = @module2.add_item(type: "assignment", id: @simple_pass.id)
-        @tag_m2_fail = @module2.add_item(type: "assignment", id: @simple_fail.id)
-        @module2.completion_requirements = [
-          { id: @tag_m2_pass.id, type: "must_view" },
-          { id: @tag_m2_fail.id, type: "must_view" }
-        ]
-        @module2.requirement_count = 1
-        @module2.save
-
-        @m3_assmt = @course.assignments.create!
-        @tag_m3 = @module3.add_item(type: "assignment", id: @m3_assmt.id)
-
-        course_with_student(course: @course)
-        @simple_trigger.submit_homework(@student, body: "hi")
-      end
-
-      it "includes unreleased items even with only 2 associations" do
-        expect(@module2.content_tags_for(@student)).to include(@tag_m2_pass)
-      end
-
-      it "does not unlock module 3 until module 2 is completed" do
-        @module1_prog = @module1.evaluate_for(@student)
-        expect(@module1_prog).to be_completed
-
-        @module2_prog = @module2.evaluate_for(@student)
-        expect(@module2_prog).not_to be_completed
-        expect(@module2_prog.workflow_state).to eq("unlocked")
-
-        @module3_prog = @module3.evaluate_for(@student)
-        expect(@module3_prog).to be_locked
-      end
-    end
-
-    describe "when a module includes attachments" do
-      def create_attachment(context, opts = {})
-        opts[:uploaded_data] ||= StringIO.new("attachment content")
-        opts[:filename] ||= "content.txt"
-        opts[:display_name] ||= opts[:filename]
-        opts[:folder] ||= Folder.unfiled_folder(context)
-        attachment = context.attachments.build(opts)
-        attachment.save!
-        attachment
-      end
-
-      before :once do
-        attachment = create_attachment(@course)
-        @module1.add_item(type: "attachment", id: attachment.id)
-      end
-
-      it "does not throw" do
-        expect { @module1.content_tags_for(@student) }.not_to raise_error
       end
     end
   end

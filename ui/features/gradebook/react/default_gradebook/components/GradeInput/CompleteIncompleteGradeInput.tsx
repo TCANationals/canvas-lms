@@ -58,7 +58,7 @@ function labelForGradeInfo(gradeInfo) {
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore - untyped props, component uses PropTypes instead of TS types
 export default function CompleteIncompleteGradeInput(props) {
-  const {anonymizeStudents, isDisabled, gradeInfo, isBusy} = props
+  const {isDisabled, gradeInfo, isBusy} = props
 
   const currentGradeValue = optionIdForGradeInfo(gradeInfo)
 
@@ -94,7 +94,7 @@ export default function CompleteIncompleteGradeInput(props) {
   }
 
   const selectProps = {
-    inputValue: anonymizeStudents ? '' : labelForGradeInfo(gradeInfo),
+    inputValue: labelForGradeInfo(gradeInfo),
   }
 
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -166,7 +166,6 @@ export default function CompleteIncompleteGradeInput(props) {
 }
 
 CompleteIncompleteGradeInput.propTypes = {
-  anonymizeStudents: bool.isRequired,
   gradeInfo: shape({
     excused: bool.isRequired,
     grade: string,

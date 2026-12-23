@@ -42,12 +42,7 @@ class Login::LoginBrandConfigFilter
         filter_login_group_variables(group, custom_labels_enabled)
       end
 
-      if custom_labels_enabled
-        next if group_key == "registration" && !account.self_registration?
-        next if group_key == "discovery" && !account.discovery_page_allowed?
-      elsif CUSTOM_MESSAGE_GROUPS.include?(group_key)
-        next
-      end
+      next if CUSTOM_MESSAGE_GROUPS.include?(group_key)
 
       result << group
     end

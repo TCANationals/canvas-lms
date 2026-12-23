@@ -103,15 +103,13 @@ describe WikiPagesController do
       remove_user_session
     end
 
-    it "allows access to the pages index" do
-      get "index", params: { course_id: @course.id }
-      expect(response).to have_http_status :ok
-    end
-
-    it "allows access to the front page" do
-      @course.wiki.set_front_page_url!(@page.url)
-      get "front_page", params: { course_id: @course.id }
-      expect(response).to have_http_status :ok
+    %w[index front_page show show_redirect].each do |action|
+      it "requires sign-in for #{action} even if a legacy course is public" do
+        @course.wiki.set_front_page_url!(@page.url)
+        get action, params: { course_id: @course.id, id: @page.url }
+        expect(response).to be_redirect
+        expect(response.location).to include("/login")
+      end
     end
   end
 
@@ -165,33 +163,6 @@ describe WikiPagesController do
           expect(response).to have_http_status :ok
         end
       end
-
-      context "pages with an assignment" do
-        before do
-          assignment = @course.assignments.create!(
-            submission_types: "wiki_page",
-            only_visible_to_overrides: true
-          )
-          @page.assignment = assignment
-          @page.save!
-        end
-
-        it "does not allow access if assignment has only_visible_to_overrides=true" do
-          expect(response).to be_redirect
-          expect(response.location).to eq course_wiki_pages_url(@course)
-        end
-
-        it "allows access if assignment has only_visible_to_overrides=true but the user has an override" do
-          override = @page.assignment.assignment_overrides.create!
-          override.assignment_override_students.create!(user: @student)
-          expect(response).to have_http_status :ok
-        end
-
-        it "allows access if assignment has only_visible_to_overrides=false" do
-          @page.assignment.update!(only_visible_to_overrides: false)
-          expect(response).to have_http_status :ok
-        end
-      end
     end
 
     describe "GET 'show_redirect'" do
@@ -203,9 +174,12 @@ describe WikiPagesController do
     end
 
     describe "GET 'show'" do
-      it "renders" do
+      render_views
+
+      it "renders the page and module navigation" do
         get "show", params: { course_id: @course.id, id: @page.url }
         expect(response).to be_successful
+        expect(response.body).to include('id="wiki_page_show"', 'id="module_navigation_target"')
       end
 
       context "differentiation" do
@@ -214,151 +188,6 @@ describe WikiPagesController do
         end
 
         it_behaves_like "pages enforcing differentiation"
-      end
-
-      context "study_assist feature" do
-        context "when enabled" do
-          before { @course.enable_feature!(:study_assist) }
-
-          context "as a student" do
-            before do
-              student_in_course(active_all: true)
-              user_session(@student)
-            end
-
-            it "sets study_assist in FEATURES" do
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:FEATURES][:study_assist]).to be true
-            end
-
-            it "sets WIKI_PAGE_ID to the page url" do
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:WIKI_PAGE_ID]).to eq @page.url
-            end
-
-            it "sets STUDY_ASSIST_TOOLS with all tools enabled by default" do
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq ["Summarize", "Quiz me", "Flashcards"]
-            end
-
-            it "excludes tools when their feature flag is disabled" do
-              @course.disable_feature!(:study_assist_summarize)
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq ["Quiz me", "Flashcards"]
-            end
-
-            it "returns empty array when all tool flags are disabled" do
-              @course.disable_feature!(:study_assist_summarize)
-              @course.disable_feature!(:study_assist_quiz_me)
-              @course.disable_feature!(:study_assist_flashcards)
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:STUDY_ASSIST_TOOLS]).to eq []
-            end
-          end
-
-          it "does not set study_assist for teachers" do
-            get "show", params: { course_id: @course.id, id: @page.url }
-            expect(assigns[:js_env][:FEATURES]).not_to have_key(:study_assist)
-          end
-
-          context "in a group context" do
-            before do
-              student_in_course(active_all: true)
-              user_session(@student)
-              @group = group_model(context: @course)
-              @group.add_user(@student)
-              @group_page = @group.wiki_pages.create!(title: "group page", body: "content")
-            end
-
-            it "does not enable study_assist" do
-              get "show", params: { group_id: @group.id, id: @group_page.url }
-              expect(assigns[:js_env][:FEATURES]).not_to have_key(:study_assist)
-            end
-          end
-        end
-
-        context "when disabled" do
-          it "does not set WIKI_PAGE_ID" do
-            get "show", params: { course_id: @course.id, id: @page.url }
-            expect(assigns[:js_env]).not_to have_key :WIKI_PAGE_ID
-          end
-
-          it "does not set STUDY_ASSIST_TOOLS" do
-            get "show", params: { course_id: @course.id, id: @page.url }
-            expect(assigns[:js_env]).not_to have_key :STUDY_ASSIST_TOOLS
-          end
-        end
-      end
-
-      context "notebook feature" do
-        before do
-          config = instance_double(CanvasCareer::Config)
-          allow(CanvasCareer::Config).to receive(:new).and_return(config)
-          allow(config).to receive(:public_app_config).and_return({ "hosts" => { "journey" => "http://journey.test" } })
-        end
-
-        context "when enabled" do
-          before { @course.account.enable_feature!(:notebook) }
-
-          context "as a student" do
-            before do
-              student_in_course(active_all: true)
-              user_session(@student)
-            end
-
-            it "sets notebook in FEATURES" do
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:FEATURES][:notebook]).to be true
-            end
-
-            it "sets WIKI_PAGE_ID to the page url" do
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:WIKI_PAGE_ID]).to eq @page.url
-            end
-
-            it "sets WIKI_PAGE_UPDATED_AT to the page updated_at" do
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:WIKI_PAGE_UPDATED_AT]).to eq @page.updated_at.iso8601
-            end
-
-            it "sets JOURNEY_URL from CanvasCareer config" do
-              get "show", params: { course_id: @course.id, id: @page.url }
-              expect(assigns[:js_env][:JOURNEY_URL]).to eq "http://journey.test"
-            end
-          end
-
-          it "does not set notebook for teachers" do
-            get "show", params: { course_id: @course.id, id: @page.url }
-            expect(assigns[:js_env][:FEATURES]).not_to have_key(:notebook)
-          end
-
-          context "in a group context" do
-            before do
-              student_in_course(active_all: true)
-              user_session(@student)
-              @group = group_model(context: @course)
-              @group.add_user(@student)
-              @group_page = @group.wiki_pages.create!(title: "group page", body: "content")
-            end
-
-            it "does not enable notebook" do
-              get "show", params: { group_id: @group.id, id: @group_page.url }
-              expect(assigns[:js_env][:FEATURES]).not_to have_key(:notebook)
-            end
-          end
-        end
-
-        context "when disabled" do
-          it "does not set WIKI_PAGE_UPDATED_AT" do
-            get "show", params: { course_id: @course.id, id: @page.url }
-            expect(assigns[:js_env]).not_to have_key :WIKI_PAGE_UPDATED_AT
-          end
-
-          it "does not set notebook in FEATURES" do
-            get "show", params: { course_id: @course.id, id: @page.url }
-            expect(assigns[:js_env][:FEATURES]).not_to have_key(:notebook)
-          end
-        end
       end
 
       context "permanent_page_links enabled" do
@@ -435,13 +264,6 @@ describe WikiPagesController do
       end
     end
 
-    it "js_env has placements for Commons Favorites Import" do
-      allow(controller).to receive(:external_tools_display_hashes).and_return(["tool 1", "tool 2"])
-      get "show", params: { course_id: @course.id, id: @page.url }
-      expect(response).to be_successful
-      expect(controller.js_env[:wiki_index_menu_tools]).to eq ["tool 1", "tool 2"]
-    end
-
     context "when K5 mode is enabled and user is a student" do
       before do
         course_with_student(active_all: true)
@@ -500,116 +322,4 @@ describe WikiPagesController do
     end
   end
 
-  describe "set_block_content_editor_ai_alt_text_js_env" do
-    before do
-      @page = @course.wiki_pages.create!(title: "test page", body: "test content")
-      stub_const("CedarClient", Class.new do
-        def enabled?
-          true
-        end
-      end)
-      allow(CedarClient).to receive(:enabled?).and_return(true)
-    end
-
-    context "when all conditions are met" do
-      before do
-        Account.site_admin.enable_feature!(:block_content_editor_ai_alt_text)
-        @course.account.enable_feature!(:block_content_editor)
-        @course.enable_feature!(:block_content_editor_eap)
-        allow(CedarClient).to receive(:enabled?).and_return(true)
-      end
-
-      it "sets ai_alt_text_generation_url to course URL in js_env" do
-        get "show", params: { course_id: @course.id, id: @page.url }
-        expected_url = "/api/v1/courses/#{@course.id}/pages_ai/alt_text"
-        expect(assigns[:js_env][:ai_alt_text_generation_url]).to eq(expected_url)
-      end
-    end
-
-    context "when all conditions are met for a group context" do
-      before do
-        @group = group_model(context: @course)
-        @group_page = @group.wiki_pages.create!(title: "test group page", body: "test content")
-        Account.site_admin.enable_feature!(:block_content_editor_ai_alt_text)
-        @course.account.enable_feature!(:block_content_editor)
-        @course.enable_feature!(:block_content_editor_eap)
-        allow(CedarClient).to receive(:enabled?).and_return(true)
-      end
-
-      it "sets ai_alt_text_generation_url to group URL in js_env" do
-        get "show", params: { group_id: @group.id, id: @group_page.url }
-        expected_url = "/api/v1/groups/#{@group.id}/pages_ai/alt_text"
-        expect(assigns[:js_env][:ai_alt_text_generation_url]).to eq(expected_url)
-      end
-    end
-
-    context "when block_content_editor_ai_alt_text feature is disabled" do
-      before do
-        Account.site_admin.disable_feature!(:block_content_editor_ai_alt_text)
-        @course.account.enable_feature!(:block_content_editor)
-        @course.enable_feature!(:block_content_editor_eap)
-        allow(CedarClient).to receive(:enabled?).and_return(true)
-      end
-
-      it "sets ai_alt_text_generation_url to nil in js_env" do
-        get "show", params: { course_id: @course.id, id: @page.url }
-        expect(assigns[:js_env][:ai_alt_text_generation_url]).to be_nil
-      end
-    end
-
-    context "when block content editor is disabled in context" do
-      before do
-        Account.site_admin.enable_feature!(:block_content_editor_ai_alt_text)
-        @course.account.disable_feature!(:block_content_editor)
-        @course.disable_feature!(:block_content_editor_eap)
-        allow(CedarClient).to receive(:enabled?).and_return(true)
-      end
-
-      it "sets ai_alt_text_generation_url to nil in js_env" do
-        get "show", params: { course_id: @course.id, id: @page.url }
-        expect(assigns[:js_env][:ai_alt_text_generation_url]).to be_nil
-      end
-    end
-
-    context "when CedarClient is not enabled" do
-      before do
-        Account.site_admin.enable_feature!(:block_content_editor_ai_alt_text)
-        @course.account.enable_feature!(:block_content_editor)
-        @course.enable_feature!(:block_content_editor_eap)
-        allow(CedarClient).to receive(:enabled?).and_return(false)
-      end
-
-      it "sets ai_alt_text_generation_url to nil in js_env" do
-        get "show", params: { course_id: @course.id, id: @page.url }
-        expect(assigns[:js_env][:ai_alt_text_generation_url]).to be_nil
-      end
-    end
-
-    context "when CedarClient is not available" do
-      before do
-        Account.site_admin.enable_feature!(:block_content_editor_ai_alt_text)
-        @course.account.enable_feature!(:block_content_editor)
-        @course.enable_feature!(:block_content_editor_eap)
-        allow(CedarClient).to receive(:try).with(:enabled?).and_return(nil)
-      end
-
-      it "sets ai_alt_text_generation_url to nil in js_env" do
-        get "show", params: { course_id: @course.id, id: @page.url }
-        expect(assigns[:js_env][:ai_alt_text_generation_url]).to be_nil
-      end
-    end
-
-    context "when context doesn't support block content editor" do
-      before do
-        Account.site_admin.enable_feature!(:block_content_editor_ai_alt_text)
-        allow(@course).to receive(:try).with(:block_content_editor_enabled?).and_return(nil)
-        allow(CedarClient).to receive(:enabled?).and_return(true)
-      end
-
-      it "sets ai_alt_text_generation_url to nil in js_env" do
-        get "show", params: { course_id: @course.id, id: @page.url }
-        expect(assigns[:js_env][:ai_alt_text_generation_url]).to be_nil
-      end
-    end
-  end
 end

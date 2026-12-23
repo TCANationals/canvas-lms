@@ -1401,10 +1401,6 @@ is:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "Auðkenni innritunar-annar"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "Eportfolio stjórnun"
-      page_title: "Eportfolio stjórnun"
-      title: "Eportfolio stjórnun"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1782,7 +1778,6 @@ is:
         enable_alerts: "Viðvaranir (beta)"
         enable_content_a11y_checker: "Athugun á aðgengileika efnis"
         enable_course_catalog: "Sýna leitarhæfan lista námskeiða á þessum rótarreikningi þar sem merkið „heimilað er að hafa þetta námskeið með á opinberum námskeiðsvísi“ er virkjað."
-        enable_eportfolios: ePortfolios
         enable_fullstory: "Leyfa rakningu með FullStory"
         enable_google_analytics: "Leyfa rakningu með Google Analytics"
         enable_inbox_auto_response: "Virkja sjálfvirkt svar innhólfs"
@@ -2587,7 +2582,6 @@ is:
   add_recipient_s_by_42f57d3a: "Bæta við móttakanda/móttakendum eftir"
   add_remove_in_courses_d65aaee3: "bæta við / fjarlægja í námskeiðum"
   add_remove_in_courses_fa1c9081: "Bæta við / Fjarlægja í námskeiðum"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "Bæta við, fjarlægja eða endurraða hlutum þessa safns"
   add_requirement_357585bc: "Bæta við kröfu"
   add_review_2fb1590c: "Bæta við mati"
   add_role_3dc4d273: "Bæta við hlutverki"
@@ -2766,8 +2760,6 @@ is:
   administration_nickname_f45ea9a3: "Gælunafn stjórnunar:"
   administrative_links_816228e2: Stjórnunartenglar
   administrator_f325c186: Kerfisstjóri
-  administrators_and_author_only_flagged_as_possible_42345cba: "Aðeins stjórnendur og höfundur (merkt mögulegt amaefni)"
-  administrators_and_author_only_marked_as_spam_184becce: "Aðeins stjórnendur og höfundur (merkt amaefni)"
   admins_3e1dce15: Stjórnendur
   admins_add_remove_26811ce5: "Stjórnendur - bæta við / fjarlægja"
   advanced_36b35b8: Ítarlegra
@@ -3894,7 +3886,6 @@ is:
       Gerir notanda kleift að skoða umræður námskeiðs.
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: "Gerir notanda kleift að skoða umræðuhlekkinn í yfirliti námskeiðs."
   allows_user_to_view_the_discussions_link_in_course_eb30f2d0: "Gerir notanda kleift að skoða umræðuhlekkinn í yfirliti námskeiðs. Gerir notanda kleift að skoða umræður námskeiðs."
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "Gerir notanda kleift að skoða ePortfolio stjórnunarsíðu og stjórna ePortfolio amaefni."
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: "Gerir notanda kleift að skoða Dagbók deildarinnar hlekkinn í almennu yfirliti."
   allows_user_to_view_the_group_home_pages_of_all_st_47f48a3e: "Gerir notanda kleift að skoða hópaheimasíður allra nemendahópa. Gefur notanda aðgang að öðrum nemendahópum innan hópasetts með beinum hlekk."
   allows_user_to_view_the_group_home_pages_of_all_st_9d747525: |-
@@ -3932,12 +3923,9 @@ is:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "Veitir notendum aðgang að, að eiga samskipti við og nota eiginleikann „Ask Your Data“ í Intelligent Insights."
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "Veitir notendum aðgang að eiginleikanum „Ask Your Data“ í Intelligent Insights."
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: "Leyfir notanda að bæta við vingjarnlegri lýsingu við niðurstöður í sýn nemenda og foreldra í Einkunnabók nemanda tileinkuð námi."
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "Leyfir notendum að bæta við tímabundinni innritun með upphafsdagsetningu, lokadagsetningu og hlutverki"
   allows_users_to_add_conferences_from_the_calendar_f36c5008: "Gerir notendum kleift að bæta við ráðstefnum úr dagatali"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "Gerir notendum kleift að bæta við LTI verkfærum með conference_selection uppstillingargerð"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: "Leyfir notendum að setja niðurstöður og niðurstöðuhópa sem eru ekki lengur í notkun í safn."
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: "Leyfir notendum að eyða tímabundinni innritun"
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: "Leyfir notendum að breyta núverandi tímabundinni innritun"
   allows_users_to_edit_conferences_2d3c960c: "Gerir notendum kleift að breyta ráðstefnum."
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "Leyfa notendum að virkja „Ræsa SpeedGrader síað eftir nemendahópum“ valkostinn fyrir námskeið á námskeiðsstillingasíðunni. Þegar virkt og nemendahópur hefur verið valinn í nýrri einkunnabók, hleður SpeedGrader aðeins nemendum í völdum hóp."
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "Leyfir notendum að virkja rúllandi eftirritun fyrir Canvas-margmiðlunarefni og óska eftir texta fyrir margmiðlunarefni sem bætt er við RCE-efni."
@@ -4863,13 +4851,6 @@ is:
   assign_module_to_individuals_or_sections_bd638c03: "Úthluta námsefni til einstaklinga eða hluta."
   assign_reviews_3fb2932a: "Úthluta mati"
   assign_reviews_on_date_7e48ec50: "Úthluta skoðunum á dagsetningu"
-  assign_temporary_enrollments_bdaaa58a: "Úthluta tímabundnum innritunum"
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "Úthluta tímabundnum innritunum til %{recipient}"
-    other: "Úthluta tímabundnum innritunum til %{count} notenda"
-    zero: "Úthluta tímabundnum innritunum til %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "Úthluta tímabundnum innritunum til %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "Úthluta tímabundnum innritunum til %{recipient}"
   assign_this_assignment_ac3ca379: "Úthluta þessu verkefni"
   assign_this_module_a4685e57: "Úthluta þessu námsefni"
   assign_this_quiz_e7d789f: "Úthluta þessu prófi"
@@ -6338,12 +6319,9 @@ is:
   bold_34b9d97e: Feitletrað
   bolivia_591_9b8a7a5c: "Bólivía (+591)"
   bookmark_bank_46d729be: "Bókamerki %{bank}"
-  bookmark_id_4dbb3ed3: "Auðkenni bókamerkis"
   bookmark_service: 
     default_title: "Enginn titill"
   bookmarking_for_enrollments_index_api_840be156: "Bókamerki fyrir innritunaratriðaskrá API"
-  bookmarks_5b5b81c9: Bókamerki
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "Bókamerki vistuð af viðfangsefninu á Canvas."
   boone_assignment_submission_87d53fc0: "Verkefnaskil Boone"
   border_5b08b06d: Rammi
   bosnian_6603d3e6: Bosníska
@@ -7157,7 +7135,6 @@ is:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "Ef hætt er við þetta verður allri vinnu sem gerð var í þessari tilraun varanlega eytt. Viltu halda áfram og eyða vinnunni?"
   cancelled_move_of_item_6fc9a757: "Hætt við flutning %{item}"
   cannot_access_group_in_concluded_course_90a8db52: "Ekki tókst að fara í hóp viðkomandi námskeiðs"
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: "Get ekki bætt við tímabundinni innritun við námskeið sem er lokið"
   cannot_add_role_name_name_already_in_use_a523639c: "Ekki er hægt að bæta við hlutverkaheiti %{name}: það er þegar í notkun"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: "Get ekki sett hlut inn í umræðu á ótilgreint svæði"
   cannot_autograde_at_this_time_a146ad9d: "Sjálfvirkt mat ekki hægt núna"
@@ -7188,7 +7165,6 @@ is:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: "Ekki hægt að breyta skiladegi hunsunar á lokuðu matstímabili"
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: "Ekki hægt að breyta skiladegi í dag á lokuðu matstímabili"
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: "Ekki hægt að breyta skiladegi þegar skiladagur er á lokuðu matstímabili"
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: "Get ekki búið til tímabundna innritun með óvirku hlutverki"
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "ekki er hægt að búa til fundahóp fyrir Canvas Career námskeið"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: "ekki er hægt að búa til fundahóp fyrir lokið námskeið"
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "ekki er hægt að búa til fundahóp fyrir Horizon námskeið"
@@ -8152,7 +8128,6 @@ is:
   collapse_threads_ef7ca000: "Fella saman þræði"
   collapse_tutorial_tray_66ee7dc1: "Fella leiðbeiningar"
   collapsed_510aa02a: Fellt
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "Smala ePortfolio-tilföngum. Þetta tekur tíma ef þú hefur margar skrár í ePortfolio."
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "Safn af umbótum á Canvas"
   colombia_57_c6c75620: "Kólumbía (+57)"
   color_a363e1b0: Litur
@@ -8611,7 +8586,6 @@ is:
   configure_tool_app_3b1bb50b: "Stilla %{tool} smáforrit?"
   configure_toolname_app_651371be: "Stilla %{toolName} smáforrit"
   confirm_6556b3a6: Staðfesta
-  confirm_as_spam_2f8b7105: "Staðfesta amaefni"
   confirm_changes_fe60b7ff: "Staðfesta breytingar"
   confirm_communication_channel_81c48d08: "Staðfesta samskiptarás"
   confirm_contact_method_29d6fe4b: "Staðfesta sambandsaðferð"
@@ -10051,16 +10025,9 @@ is:
     other: "%{count} Óvistaðar breytingar"
   count_unsynced_changes_1fc147e5: "%{count} ósamhæfðar breytingar"
   count_users_374d6e47: "(%{count} Notendur)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: "Einn notandi er tilbúinn til að fá úthlutað tímabundnum innritunum."
-    other: "%{count} notendur eru tilbúnir til að fá úthlutað tímabundnum innritunum"
-    zero: "Engir notendur eru tilbúnir, veldu notanda úr afritunum hér að neðan."
   count_users_available_e7f67e76: 
     one: "1 notandi tiltækur"
     other: "%{count} notendur tiltækir"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{enroll} fær tímabundnar innritanir frá %{user}"
-    other: "%{count} notendur fá tímabundnar innritanir frá %{user}"
   count_weeks_11fbd2dc: 
     one: "1 vika"
     other: "%{count} vikur"
@@ -11099,16 +11066,12 @@ is:
   create_a_parent_account_d2234b14: "Stofna yfirreikning"
   create_a_student_account_1d21a00: "Stofna nemendareikning"
   create_a_teacher_account_212622b9: "Stofna kennarareikning"
-  create_a_temporary_enrollment_167f05f1: "Búa til tímabundna innritun"
-  create_a_temporary_enrollment_43de562a: "Búa til tímabundna innritun"
-  create_a_temporary_enrollment_for_name_2c9828f7: "Búa til tímabundna innritun fyrir %{name}"
   create_account_263ec6: "Stofna reikning"
   create_ai_experience_940a7936: "Búa til gervigreindarupplifun"
   create_ai_rubric_93a23236: "Búa til matskvarða með gervigreind"
   create_allocation_rules_for_peer_reviews_821e718c: "Búa til úthlutunarreglur fyrir jafningjamat"
   create_an_account_b6439234: "stofna reikning."
   create_an_ba36d171: "Búa til"
-  create_an_eportfolio_1841e34a: "Stofna ePortfolio"
   create_and_administer_online_quizzes_and_surveys_b_7d2fa85f: "Stofna og sjá um próf og kannanir á netinu, bæði metin og ómetin."
   create_and_edit_line_items_cacad0fa: "Búa til og breyta línuatriði"
   create_and_edit_scores_4177662c: "Búa til og breyta einkunnum"
@@ -11202,10 +11165,6 @@ is:
   create_subject_86de5618: "Búa til efni"
   create_tag_b0b3d96f: "Stofna merki"
   create_teacher_account_a7ea06e7: "Stofna kennarareikning"
-  create_temporary_enrollment_3d4eaa33: "Búa til tímabundna innritun"
-  create_temporary_enrollment_68eff9e8: "Búa til tímabundna innritun"
-  create_temporary_enrollment_based_on_name_5291381e: "Búa til tímabundna innritun byggða á %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "Búa til tímabundna innritunarpörun fyrir %{name}"
   create_theme_based_on_40651ed3: "Stofna þema byggt á"
   create_theme_based_on_name_7b1bd318: "Búa til þema byggt á %{name}"
   create_update_delete_ab4ba2f4: "búa til / uppfæra / eyða"
@@ -11246,7 +11205,6 @@ is:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "Að búa til hóp er ekki enn meðhöndlað í nýja verkefnaflæðinu. Fara í Legacy verkefnasíðuna?"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "Stofnun á útflutningi skila gerir þér kleift að hlaða niður zip-skrá með öllum skiluðum verkefnum þínum í námskeiðum fyrr og síðar. Þetta getur orðið stór skrá og tekið tíma í niðurhali. Þú getur farið af síðunni og komið aftur síðar."
   creating_conference_95b59116: "Stofna ráðstefnu"
-  creating_eportfolio_1df183f3: "Býr til ePortfolio"
   creating_folder_fcac662b: "Stofnar möppu"
   creating_group_17bd69ce: "Býr til hóp"
   creating_key_8a026e61: "Bý til lykil"
@@ -11302,7 +11260,6 @@ is:
     copy_course: "Afrita námskeið"
     developer_keys: "Lykill framleiðanda"
     discussions: Umræður
-    eportfolio_welcome: "Velkomin(n) í ePortfolio"
     error_reports: Villuskýrslur
     files: Skrár
     grades: Einkunnir
@@ -11989,7 +11946,6 @@ is:
       Skilaskrá er venjulega aðeins eytt þegar nemandi birtir óviðeigandi eða persónulegu efni.
       
       Ekki er hægt að afturkalla þessa aðgerð. Viltu örugglega eyða %{file}?
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "Ef notanda er eytt eyðast öll ePortfolio hans. Annars er hægt að merkja ePortfolio sem „amaefni“ eða „örugg“ til að breyta sýnileika þeirra."
   deleting_allocations_4a3b4f82: "Eyðir úthlutunum"
   deleting_app_9b50f706: "Eyðir forriti"
   deleting_assignment_22d5851d: "eyði verkefni"
@@ -12825,7 +12781,6 @@ is:
   displayname_loading_in_progress_2be325fd: "%{displayName} hleðsla í gangi"
   displayname_loading_pending_3aa2723e: "%{displayName} hleðsla í bið"
   displayname_loading_success_8177d735: "%{displayName} hleðsla tókst"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "Sýnir hnapp til að ræsa Learning Agent í sérstökum flipa."
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "Sýnir tengil á könnun fyrir umræðuþýðingu og umræðuinnsýn"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       Sýnir konfettí fyrir kennara sem keyra tengla staðfestara á
@@ -13853,7 +13808,6 @@ is:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: "Bætir lesanleika texta fyrir notendur með lesblindu"
   enroll_in_a_course_301c4edd: "Innrita í námskeið"
   enroll_in_subject_9c1f1c18: "Innrita í efni"
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} fær tímabundnar innritanir frá %{user}"
   enrolled_a6a517cd: Innritaður
   enrolled_as_272da3b9: "Innritaður sem"
   enrolled_as_enrollment_type_a008e44a: "Innritaður sem: %{enrollment_type}"
@@ -14064,20 +14018,14 @@ is:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: "Sláðu inn þau svið eða efni sem þú vilt að samantektin beinist að"
   enter_the_date_you_would_like_to_navigate_to_a712de47: "Skráðu daginn sem þú vilt fara á."
   enter_the_description_91ececc1: "Sláðu inn lýsinguna"
-  enter_the_email_address_of_the_user_you_would_like_92112560: "Sláðu inn netfang notandans sem þú vilt innrita tímabundið"
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: "Sláðu inn netföng notendana sem þú vilt innrita tímabundið"
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "Skráið netföng notenda sem á að bæta við, hafið kommu eða línubil á milli."
   enter_the_grade_41d5c97d: "Sláðu inn einkunn"
   enter_the_high_water_mark_value_optional_2308ae75: "Sláðu inn gildi fyrir hámarksvatnsmerki (valfrjálst)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "Sláðu inn auðkenni fyrir takmörkun hraða (t.d. UTID, auðkenni umbjóðanda)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "Sláðu inn innskráningarauðkenni notandans sem þú vilt innrita tímabundið"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "Skráið auðkenni notenda sem á að bæta við, hafið kommu eða línubil á milli"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "Sláðu inn innskráningarauðkenni notendana sem þú vilt innrita tímabundið"
   enter_the_name_c86bd140: "Sláðu inn nafnið"
   enter_the_outflow_rate_value_optional_9da2c6f9: "Sláðu inn gildi útstreymishraðans (valfrjálst)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "Sláðu inn SIS-auðkenni notandans sem þú vilt innrita tímabundið"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "Skráið SIS auðkenni notenda sem á að bæta við, hafið kommu eða línubil á milli"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "Sláðu inn SIS-auðkenni notendana sem þú vilt innrita tímabundið"
   enter_the_title_for_your_ai_experience_36d96509: "Sláðu inn titilinn fyrir gervigreindarupplifunina"
   enter_url_e8bb8a33: "Settu inn vefslóð"
   enter_user_id_e36217a2: "Skráðu auðkenni notanda"
@@ -14099,268 +14047,6 @@ is:
   environment_68aed6d3: Umhverfi
   environment_confirmation_2f5e2438: "Staðfesting umhverfis"
   environment_confirmation_for_featureoption_839839c6: "Staðfesting umhverfis fyrir %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: "Breytingum lokið"
-      manage_sections: "Umsjón með hlutum"
-    confirm_delete_message: "Viltu örugglega eyða þessum skilaboðum?"
-    confirm_delete_page: "Eyða síðunni og öllu efni á henni?"
-    confirm_delete_section: "Eyða þessum hluta og öllum síðum hans?"
-    default_description: "Þetta er mitt %{assignment} sem er skilað í %{course}."
-    eportfolio_settings: ePortfolio-stillingar
-    errors: 
-      compiling: "Villa við smölun á ePortfolio. Reyndu aftur síðar."
-      missing_file: "Veldu skrá"
-      name_required: "Þarf nafn"
-      name_too_long: "Nafn er of langt"
-      section_name_invalid: "Heiti hluta er ekki gilt"
-      section_name_too_long: "Heiti hluta er of langt"
-      upload_failed: "Ekki tókst að hlaða upp."
-    first_category: Heim
-    first_entry: 
-      content: "Ekkert fært inn enn"
-      title: Velkomin(n)
-    titles: 
-      add_submission: "Bæta við síðu til að skila"
-      download_eportfolio: "Hlaða niður ePortfolio"
-      section_list: "Dragið til að koma fyrir. Smellið til að breyta"
-  eportfolio_3c009f9c: Eportfolio
-  eportfolio_categories: 
-    default_name: "Ný síða"
-    errors: 
-      missing_page: "Fann ekki síðuna"
-  eportfolio_category: 
-    default_section: "Heiti hluta"
-  eportfolio_deprecation_notice_be0d441e: "Tilkynning um úrelt ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: "Fannst ekki"
-    notices: 
-      missing_page: "Fann ekki síðuna"
-  eportfolio_entry: 
-    atom_author: "ePortfolio færsla"
-    click_through: "Smella til að sjá efni á síðu"
-    default_content: "Engu efni hefur enn verið bætt við"
-    default_name: Síðuheiti
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "Eportfolio stjórnun"
-  eportfolio_moderation_feb0ffd3: "ePortfolio stjórnun"
-  eportfolio_moderation_legacy_8aba311: "ePortfolio Moderation (eldri útgáfa)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: Eportfolio-skýrsla
-  eportfolio_settings_75ba1f9a: ePortfolio-stillingar
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: "Upphleðsla á mynd/skrá"
-        html: "HTML/Innfellt efni"
-        rich_text: "Mótað textaefni"
-        submission: Námskeiðsskil
-    crumb: ePortfolios
-    edit_link_text: "%{edit_icon} Breyta þessari síðu"
-    eportfolio: 
-      entry_count: 
-        one: "*1* síða"
-        other: "*%{count}* síður"
-      updated_at: "síðast uppfært %{updated_at}"
-    help_link_text: "%{help_icon} Hvernig geri ég...?"
-    manage_pages_link_text: "Skipuleggja/umsjón með síðum"
-    manage_sections_link_text: "Skipuleggja hluta"
-    notices: 
-      created: "ePortfolio stofnað"
-      deleted: "ePortfolio var eytt"
-      updated: "ePortfolio uppfært"
-      zipping: "Verið er að þjappa skrá..."
-    page_list: 
-      buttons: 
-        done_editing: "Breytingum lokið"
-      edit_instructions: "Smelltu á síðu til að endurnefna hana, eða smelltu og dragðu til að endurraða."
-      headers: 
-        page_list: "Síður fyrir þennan hluta"
-      links: 
-        add_page: "Bæta við síðu"
-      titles: 
-        manage_pages: "Bæta við, fjarlægja eða endurraða síðum fyrir þennan hluta"
-    page_section: 
-      links: 
-        download_attachment: "Smelltu hér til að hlaða niður *%{attachment}*"
-      rich_text: 
-        default_content: "Ekkert fært inn enn"
-      section_types: 
-        attachment: "Upphleðsla á mynd/skrá"
-        html: "HTML/Innfellt efni"
-        rich_text: "Mótað textaefni"
-        submission: Námskeiðsskil
-      titles: 
-        delete_section: "Eyða þessum hluta"
-        move_section: "Dragðu til að endurraða hlutum"
-    page_section_static: 
-      headers: 
-        submission: "Skil nemanda fyrir  %{assignment}, stofnað %{created_date}"
-      links: 
-        download_attachment: "Smelltu hér til að hlaða niður *%{attachment}*"
-        submission_url: "Skoða vefslóð sem skilað var fyrir þetta verkefni"
-      not_rendered: "Hér voru skil en við fundum þau ekki eða styðjum ekki tegund skila fyrir útflutning."
-      rich_text: 
-        default_content: "Ekkert fært inn enn"
-    show: 
-      add_submission: "Til að stofna nýja síðu fyrir skilin, veldu hluta og skráðu nafn nýju síðunnar."
-      attachment_count: 
-        one: "1 viðhengi"
-        other: "%{count} viðhengi"
-      buttons: 
-        add_comment: "Bæta við athugasemd"
-        add_page: "Bæta við síðu"
-        delete: "Eyða ePortfolio"
-        keep_editing: "Halda áfram að breyta"
-        preview: Forskoðun
-        save_page: "Vista síðu"
-        select_submission: "Velja skil"
-        update_eportfolio: "Uppfæra ePortfolio"
-        upload_file: "Velja/hlaða upp skrá"
-      current_pages: "Núverandi síður"
-      delete_confirm: 
-        one: "Þú ert með 1 síðu í þessu ePortfolio. Á örugglega að eyða öllu ePortfolio?"
-        other: "Síðufjöldi þinn er %{count} í þessu ePortfolio. Á örugglega að eyða öllu ePortfolio?"
-      headers: 
-        add_content: "Bæta við efni"
-        export_progress: "Smala ePortfolio-tilföngum, þetta tekur tíma ef þú hefur margar skrár í safninu."
-        private_eportfolio: "Þitt ePortfolio er einka"
-        public_eportfolio: "Þitt ePortfolio er opinbert"
-        recent_submissions: "Nýleg skil"
-        welcome: "Velkomin(n) í ePortfolio"
-      headings: 
-        page_comments: "Athugasemdir síðu"
-      labels: 
-        add_comment: "Bæta við nýrri athugasemd"
-        allow_comments: "Heimila athugasemdir á þessari síðu"
-        choose_submission: "Velja verkefnaskil til að fella inn í síðuna"
-        eportfolio_name: "Nafn ePortfolio"
-        file_select: "Velja skrá til að hafa á síðunni"
-        file_upload: "Eða hlaða upp nýrri skrá"
-        html_content: "Afritaðu og límdu HTLM kóðann í reitinn fyrir neðan"
-        loading_submission: "Sæki skil"
-        make_public: "Gera það opinbert"
-        page_name: Síðuheiti
-        section: Hluti
-        show_comments: "Opinbera athugasemdir"
-        uploading_file: "Hlaða upp"
-      links: 
-        back: "Aftur á safnborð"
-        choose_submission: Námskeiðskil
-        delete: "Eyða ePortfolio"
-        download_eportfolio: "Sækja efni þessa ePortfolio sem zip-skrá"
-        download_file: "Smelltu hér til að hlaða niður %{filename}"
-        file_uload: "Upphleðsla á mynd/skrá"
-        html_content: "HTML/Innfellt efni"
-        portfolio: "Fara í raunverulega ePortfolio"
-        rich_content: "Mótað textaefni"
-        share: "Afrita og deila þessum tengli til að veita öðrum aðgang að ePortfolio þínu."
-        view_original: "Sjá upphaflega skrá"
-        wizard: Byrjunarhjálp
-      login_required: "Til að skrá athugasemd á síðuna þarf *innskráningu*."
-      new_section: "Nýr hluti"
-      no_comments: "Engar athugasemdir"
-      no_files: "Engum skrám upphlaðið"
-      no_submissions: "Engin skil fundust"
-      private_comments: "Núna sérð aðeins þú athugasemdir á síðunni. Þú getur gert athugasemdirnar opinberar með því að *breyta stillingum fyrir síðuna*."
-      private_eportfolio: "Þetta þýðir að fólk finnur þetta ekki og getur ekki skoðað án heimildar. Þú sérð þetta því þetta er safnið þitt en ef þú vilt leyfa öðrum að sjá þetta, þarftu að afrita og deila eftirfarandi tengli svo fólk fái aðgang að safninu þínu:"
-      public_eportfolio: "Þetta þýðir að allir sem vita slóðina að safninu þínu geta skoðað það. Þú getur gert safnið að einka með því að *breyta stillingum safnsins*."
-      recent_submissions: "Smelltu á skil til að bæta þeim á nýja síðu í ePortfolio."
-      titles: 
-        already_used: "Þessi skil eru nú þegar í safninu þínu"
-        feed: "EPortfolio Atom-streymi"
-        view_submission: "Skoða skil"
-      welcome: "Ef þú ert hér í fyrsta sinn, gætirðu smellt á hjálparkokkinn og sjá hvernig best er að byrja. Annars geturðu bætt við nýlegum skilum eða farið beint í safnið."
-      write_only_comments: "Athugasemdir fyrir síðuna eru leynilegar. Þú getur skráð athugasemd en aðeins eigandi safnsins getur séð þær."
-    show_me: "sýndu mér"
-    static_page: 
-      created_with_canvas: "Stofnað með Canvas"
-      headers: 
-        page_comments: "Athugasemdir síðu"
-      links: 
-        skip_navigation: "Sleppa leiðarstýringu"
-      logo: merki
-    title: "%{portfolio_name} streymi"
-    titles: 
-      feed: "EPortfolio Atom-streymi"
-    user_index: 
-      buttons: 
-        add_eportfolio: "Búa til ePortfolio"
-      defaults: 
-        eportfolio_name: "Safnið mitt"
-      headers: 
-        add_eportfolio: "Búa til ePortfolio"
-        eportfolios: ePortfolios
-        my_eportfolios: "Mín ePortfolios"
-        what: "Hvað er ePortfolio?"
-      labels: 
-        eportfolio_name: "Nafn ePortfolio"
-        make_public: "Gera það opinbert"
-      links: 
-        create: "Stofna ePortfolio"
-      page_title: "Mín ePortfolios"
-      what: 
-        details: "ePortfolio er staður þar sem hægt er að sýna og ræða mikilvæg\n\
-            skil og upplifanir sem eiga sér stað í\n\
-            námsferlinu. Þú getur notað ePortfolio til að: \n\n\
-            * Sýna fleirum en kennara þínum ritgerðir sem þú ert stoltur/stoltur af.\n\
-            * Ræða allar hugsanir þínar og þá vinnu sem fór fram í verkefnið\n\
-            * Fá yfirlit yfir námsreynslu þína í heild\n\
-            * Deila vinnu þinni með vinum, framtíðarvinnuveitendum o.s.frv.\n\n\
-            ePortfolios geta verið opin fyrir öllum, fyrir þér eða fyrir afmörkuðum hópi og þú\n\
-            getur alltaf breytt stillingunum.\n\n\
-            Viltu byrja? "
-        details1: |-
-            Í ePortfolios geturðu sýnt og rætt mikilvæg skil
-            og reynslu þína af náminu. Þú getur notað 
-            ePortfolio til að: 
-            
-            * Sýna fleirum en kennara þínum ritgerðir sem þú ert stolt/stoltur af.
-            * Ræða um hugsun og vinnu sem fór í verkefnið.
-            * Fá yfirlit yfir námsreynslu þína í heild.
-            * Deila vinnu þinni með vinum, framtíðarvinnuveitendum o.s.frv.
-            
-            ePortfolios geta verið opin fyrir öllum, fyrir þér eða fyrir
-            afmörkuðum hópi og þú getur alltaf breytt stillingunum.
-            
-            Viltu byrja? Smelltu á hnappinn.
-    wizard_box: 
-      finish: 
-        body: "Viltu byrja? Þú getur alltaf farið aftur í  þessa hjálp með því að smella á tengilinn \"%{help_link_text}\" sem þú sérð þarna."
-      headers: 
-        finish: "Gerum það"
-        getting_started: Byrja
-        instructions: "Nota ePortfolio"
-        introduction: Inngangur
-        page_content: "Efni síðu"
-        pages: "Síður hluta"
-        sections: "Hlutar safns"
-        settings: ePortfolio-stillingar
-        submissions: "Bæti við skilum"
-      introduction: 
-        body: "ePortfolios eru staður til að sýna verk þín. Þetta er safn hluta og síðna. Listi hluta er vinstra megin í glugganum (%{showme1}). Hver hluti getur haft margar síður sem eru sýndar hægra megin í glugganum (%{showme2})."
-      links: 
-        portfolio: "Skoða safnið"
-      page_content: 
-        body1: "Efnið sem þú sérð á síðu er sama efni og gestir sjá. Til að breyta efninu smellirðu á  tengilinn \"%{edit_link_text}\" (%{showme}) og síðan fer í breytingaham."
-        body2: "Nú ertu að breyta! Skiptu um nafn á síðunni eða breyttu valkostum athugasemda (%{showme1}) ef þú vilt. Þú getur vistað, forskoðað eða hætt við breytingar með því að smella á hnappinn hægra megin (%{showme2})."
-        body3: "Efni er skipt í undirhluta með punktalínuramma. Þú getur eytt eða breytt efni undirhluta með því að smella á táknin %{edit_icon} eða  %{delete_icon} efst í hægra horni undirhlutans."
-        body4: "Til að bæta við nýjum undirhlutum, skaltu finna og smella á það efni sem þú vilt bæta við vallistann hægra megin á síðunni (%{showme})."
-      pages: 
-        body1: "Hlutar eru með margar síður. Þú getur séð lista yfir síður fyrir núverandi hluta hægra megin í glugganum (%{showme1}). Til að skipuleggja eða breyta síðu skaltu smella á %{manage_pages}."
-        body2: "Þú getur endurnefnt hvaða hluta sem er með því að smella á „Endurnefna“, endurraðað hlutum með því að smella á „Færa til...“, eða eytt hlutum með því að smella á „Eyða“ í sprettiglugganum."
-      sections: 
-        body1: "Hlutar eru skráðir vinstra megin í glugganum (%{showme1}). Hver hluti getur haft margar síður inni í honum. Til að skipuleggja eða breyta hluta skaltu smella á %{manage_sections}."
-        body2: "Þú getur endurnefnt hvaða hluta sem er með því að smella á „Endurnefna“, endurraðað hlutum með því að smella á „Færa til...“, eða eytt hlutum með því að smella á „Eyða“ í sprettiglugganum."
-      settings: 
-        body: "Til að breyta stillingum ePortfolio skaltu smella á tengilinn „Stillingar ePortfolio“ (%{showme}). Þú getur breytt heiti safnsins og hverjir sjá það. Einkasöfn eru bara sýnileg þeim sem þú veitir aðgang."
-      submissions: 
-        body1: "Þú hefur tekið eftir að neðst á síðunni er listi yfir nýleg skil frá námshópunum þínum (%{showme}). Þú getur bætt við skilum á nýjar síður á fljótlegan hátt í safninu þínu frá þessari síðu. Smelltu bara á skilin sem þú vilt bæta við og þá opnast einfaldur textagluggi."
-        body2: "Frábært! Til að ljúka við skilin skaltu velja hvaða hluta þú vilt bæta við og gefa síðunni nafn.  Þegar þú hefur smellt á \"Bæta við síðu\" ferðu á nýju síðuna og getur breytt henni meira ef þú vilt."
-  eportfolios_f6dc4579: ePortfolios
-  eportfolios_legacy_38b70d54: "ePortfolios (eldri útgáfa)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolio verða lögð niður"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "Útflutningur ePub"
   epub_exports_3822c3f8: "ePub útflutningur"
@@ -15017,10 +14703,6 @@ is:
   failed_to_create_page_76bba4d7: "Ekki tókst að búa til síðu"
   failed_to_create_rate_limit_setting_f5edf2ec: "Tókst ekki að búa til stillingu fyrir takmörkun hraða"
   failed_to_create_section_94e3dc58: "Ekki tókst að búa til hluta"
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: "Ekki tókst að búa til tímabundna innritunarrpörun"
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: "Ekki tókst að búa til tímabundna innritunarpörun vegna óþekktrar villu"
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "Ekki tókst að búa til tímabundna innritun, vinsamlegast reyndu aftur"
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "Mistókst að búa til tímabundna innritun, vinsamlegast reyndu aftur"
   failed_to_create_to_do_item_please_try_again_38b4b19: "Ekki tókst að búa til verkefnalista. Reyndu aftur."
   failed_to_create_webhook_b766cf5c: "Tókst ekki að mynda vefkrók"
   failed_to_cross_list_section_4162b0b3: "Mistókst að fléttulista hluta"
@@ -15050,8 +14732,6 @@ is:
   failed_to_delete_role_label_27959de3: "Ekki tókst að eyða hlutverki %{label}"
   failed_to_delete_section_152a9f09: "Ekki tókst að eyða hluta"
   failed_to_delete_selected_pages_26fa87db: "Ekki tókst að eyða völdum síðum"
-  failed_to_delete_temporary_enrollment_a448a32a: "Ekki tókst að eyða tímabundinni innritun"
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: "Ekki tókst að eyða tímabundinni innritun vegna óþekktrar villu"
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "Ekki tókst að eyða völdu atriði. Reyndu aftur."
   failed_to_delete_to_do_64edff49: "Mistókst að eyða verkefni"
   failed_to_download_jwks_from_url_7401e843: "Ekki tókst að sækja JWKS frá %{url}"
@@ -15076,14 +14756,11 @@ is:
   failed_to_fetch_matching_products_2c135237: "Tókst ekki að sækja samsvarandi vörur"
   failed_to_fetch_migration_issues_data_a896da98: "Mistókst að sækja gögn um útgáfur afritunar."
   failed_to_fetch_quizzes_6a469b90: "Ekki tókst að ná í próf"
-  failed_to_fetch_temporary_enrollment_data_9422003: "Mistókst að sækja tímabundin innritunarrgögn"
   failed_to_gather_and_compress_files_7fab00aa: "Mistókst að sækja og þjappa skrár."
   failed_to_generate_alt_text_a7d0e8ef: "Mistókst að búa til annan texta."
   failed_to_generate_criteria_2cc9e8a7: "Ekki tókst að mynda viðmið"
   failed_to_get_image_4129d48c: "Ekki tókst að sækja mynd"
   failed_to_get_new_activity_17e7ec7c: "Mistókst að sækja nýja virkni"
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: "Ekki tókst að fá tímabundnar innritanir fyrir veitanda"
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: "Ekki tókst að fá tímabundnar innritanir fyrir viðtakanda"
   failed_to_ignore_assignment_46565fa3: "Tókst ekki að hunsa verkefni"
   failed_to_import_media_objects_4c1fcb4f: "Ekki tókst að flytja inn miðlahluti"
   failed_to_import_some_lti_resource_links_ab124c3f: "Ekki tókst að flytja inn nokkra LTI-tilfangatengla"
@@ -15125,8 +14802,6 @@ is:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "Ekki tókst að hlaða inn CSP upplýsingum, prufaðu að endurglæða síðuna."
   failed_to_load_discovery_page_configuration_please_fea58cbd: "Mistókst að hlaða stillingu uppgötvunarsíðu. Lokaðu og reyndu aftur."
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "Mistókst að hlaða skjalavinnsluforritum: %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "Ekki tókst að hlaða ePortfolio síðum"
-  failed_to_load_eportfolio_sections_45b98e4: "Ekki tókst að hlaða ePortfolio hlutum"
   failed_to_load_events_in_important_dates_2195b227: "Tókst ekki að hlaða viðburði í mikilvægar dagsetningar."
   failed_to_load_external_feeds_7ac8411d: "Ekki tókst að hlaða inn ytri streymum"
   failed_to_load_folder_data_6008cdcc: "Tókst ekki að hlaða möppugögnum."
@@ -15199,8 +14874,6 @@ is:
   failed_to_retrieve_folder_information_7eebdc0c: "Ekki tókst að sækja upplýsingar um möppu"
   failed_to_retrieve_history_67e65267: "Mistókst að sækja feril"
   failed_to_retrieve_page_list_a425e67e: "Ekki tókst að sækja síðulista"
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: "Ekki tókst að búa til tímabundna innritunarpörun vegna óþekktrar villu"
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: "Ekki tókst að sækja tímabundna innritunarrpörun"
   failed_to_revert_account_please_try_again_6ef1f42c: "Ekki tókst að afturkalla reikning. Reyndu aftur."
   failed_to_revert_sub_account_please_try_again_5451d2ef: "Ekki tókst að snúa við undirreikningi. Reyndu aftur."
   failed_to_save_ai_experience_error_ae7e1de2: "Mistókst að vista gervigreindarupplifun: %{error}"
@@ -15257,7 +14930,6 @@ is:
   failed_to_update_missing_submission_policy_setting_95fbc669: "Mistókst að uppfæra stillingar fyrir stefnu varðandi vantar skil."
   failed_to_update_page_23766e21: "Ekki tókst að uppfæra síðu"
   failed_to_update_permission_33c493f: "Ekki tókst að uppfæra leyfi"
-  failed_to_update_portfolio_be886af7: "Ekki tókst að uppfæra eignasafn"
   failed_to_update_publication_date_83c5b171: "Mistókst að uppfæra birtingardag"
   failed_to_update_rate_limit_setting_84699fff: "Tókst ekki að uppfæra stillingu fyrir takmörkun hraða"
   failed_to_update_remediation_status_4f55598f: "Mistókst að uppfæra stöðu úrbóta"
@@ -15608,9 +15280,6 @@ is:
       bookmark_search: "Bókamerkjaleit: %{service_name}"
   find_8d605019: Finna
   find_a_course_94301b4d: "Finna námskeið"
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "Finndu móttakanda tímabundinna innritana"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "Finndu viðtakanda tímabundinna innritana frá %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "Finndu framsalshafa tímabundinna innritana frá %{name}"
   find_an_existing_grading_scheme_d836ea: "Finna fyrirliggjandi einkunnakvarða"
   find_an_outcome_919328e6: "Finna niðurstöðu"
   find_and_replace_rce_plugin_23b67e6c: "Finna og skipta út RCE viðbót"
@@ -15635,8 +15304,6 @@ is:
       find_outcome: "Finna niðurstöðu"
   find_outcome_746cc57e: "Finna niðurstöðu"
   find_questions_4930b38f: "Finna spurningar"
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "Finndu viðtakanda/viðtakendur tímabundinna innritana frá %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "Finndu viðtakendur tímabundinna innritana"
   find_role_7a6fb821: "Finna hlutverk"
   find_rubric_98ba2ce: "Finna matskvarða"
   find_training_resources_and_more_help_f148612c: "Finnur þjálfunarefni og meiri hjálp"
@@ -15683,9 +15350,7 @@ is:
       þegar umboðsflæði afkóðar SAMLRequest breytur. Án þessarar lagfæringar, plúsmerki
       í base64-kóðuðum gögnum eru þau túlkuð sem bil, sem veldur SAML2::CorruptMessage villum.
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "Lagar reglubeitingu sem vantar til að setja færslur inn í einkunnabókarsögu fyrir hver skil sem merkt eru sem vantar."
-  flagged_as_possible_spam_ebbc4683: "Merkt mögulegt amaefni"
   flags_ce30e8e3: Merki
-  flags_new_eportfolio_content_matching_specific_key_a66af560: "Merkir nýtt ePortfolio efni sem passar við tiltekin lykilorð sem mögulegt amaefni, og gerir stjórnendum kleift að annað hvort staðfesta merkinguna á ePortfolio-unum eða merkja þær öruggar."
   flags_tab_updates_c4c209f1: "Uppfærslur merkjaflipa"
   flash_6afbf65a: Flash
   flash_ab3ad95e: flass
@@ -19533,7 +19198,6 @@ is:
   learner_passport_prototype_1c3446b3: "Frumgerð Vegabréfs nemanda"
   learner_passport_prototype_r2_98517178: "Frumgerð vegabréfs nemanda R2"
   learner_preview_562438f0: "Forskoðun nemenda"
-  learning_agent_button_5b3f09c8: "Hnappur fyrir Learning Agent"
   learning_analytics_beta_view_46deb4c8: "Námsgreiningar (Beta) - skoða"
   learning_design_7a7cac04: Námshönnun
   learning_design_7dd0a932: Námshönnun
@@ -19841,7 +19505,6 @@ is:
   list_of_observers_for_student_name_807daf97: "Listi yfir áhorfendur fyrir %{student_name}"
   list_of_pages_9ff8fb4c: "Listi yfir síður"
   list_of_pseudonyms_to_get_report_for_af38e1c6: "Listi af dulnefnum til að fá skýrslu fyrir"
-  list_of_sections_for_eportfolio_32b7de2e: "Skrá hluta fyrir %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: "Listi af nemendum og áhorfendum"
   list_of_the_currently_attainable_trophies_959b2518: "Listi yfir fáanlega bikara"
   list_structure_c06aa051: "Uppbygging lista"
@@ -19957,8 +19620,6 @@ is:
   loading_document_processing_apps_9baa554e: "Hleður skjalavinnsluforritum: "
   loading_enrollment_form_2af5d9d3: "Hleður inn skráningareyðublaði"
   loading_enrollments_4fe0d951: "Hleður Innritunum"
-  loading_eportfolio_pages_2d306be2: "Hleður ePortfolio síðum"
-  loading_eportfolio_sections_a273b6c0: "Hleður ePortfolio hlutum"
   loading_external_tool_d839042c: "Hleður ytra tæki"
   loading_f99d93d4: …Sæki
   loading_feature_options_82e07ee4: "Hleður valkostum eiginleika"
@@ -20483,8 +20144,6 @@ is:
   manage_lti_8fcdc6ba: "Stjórna LTI"
   manage_module_name_dfe16816: "Stjórna %{module_name}"
   manage_name_7f55f792: "Stjórna %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "Stjórna tímabundnum innritunarveitendum %{name}"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "Stjórna tímabundnum innritunarviðtakendum %{name}"
   manage_options_for_name_83278ad0: "Stjórna valkostum fyrir %{name}"
   manage_pages_4d2adeb6: "Stjórna síðum"
   manage_profile_pictures_40c958ce: "Umsjón með upplýsingamyndum"
@@ -20501,9 +20160,6 @@ is:
   manage_subject_coursecontext_2328e1ff: "Stjórna Efni: %{courseContext}"
   manage_subject_f9835769: "Stjórna viðfangsefni"
   manage_tags_51a9d0fd: "Halda utan um merki"
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "Stjórna veitendum tímabundnum innritunar fyrir %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "Stjórna viðtakendum tímabundinnar innritunar fyrir %{name}"
-  manage_temporary_enrollments_4c4f21ef: "Stjórna tímabundnum innritunum"
   manage_update_23de23a1: "Umsjón með uppfærslu"
   manage_update_for_toolname_f8e3b2fb: "Umsjón með uppfærslu fyrir %{toolName}"
   manage_usage_rights_c5a8c216: "Umsjón með notkunarréttindum"
@@ -20545,8 +20201,6 @@ is:
   mark_as_public_3657dec: "Merkja sem almennt"
   mark_as_read_47ec83dd: "Merkja sem lesið"
   mark_as_read_e7de2ce3: "Merkja sem lesið"
-  mark_as_safe_c01fea35: "Merkja öruggt"
-  mark_as_spam_9c613d87: "Merkja amaefni"
   mark_as_unread_4a413c41: "Merkja sem ólesið"
   mark_as_unread_4ded3977: "Merkja sem ólesið"
   mark_done_9d81bcd9: "Merkja sem lokið"
@@ -20559,10 +20213,6 @@ is:
   mark_title_as_incomplete_71140b5e: "Merkja %{title} sem ólokið"
   mark_title_as_read_5e567e94: "Merkja %{title} sem lesið"
   mark_title_as_unread_6cad1599: "Merkja %{title} sem ólesið"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'Merkt sem öruggt': Stjórnandi hefur farið yfir þetta ePortfolio og merkt það öruggt. Það er sýnilegt upphaflegum ætluðum áhorfendum."
-  marked_as_safe_f7f953df: "Merkt sem öruggt"
-  marked_as_spam_ab87846d: "Merkt sem amaefni"
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'Merkt sem amaefni': Stjórnandi hefur farið yfir þetta ePortfolio og merkt það amaefni. Aðeins upphaflegur höfundur og stjórnendur sjá það."
   marked_done_9fd646f: "Merkja sem lokið"
   marked_incomplete_1bfc7235: "Merkt ólokið"
   masquerade_as_name_8bb004c5: "Dyljast sem %{name}"
@@ -23227,7 +22877,6 @@ is:
   name_is_currently_status_9065c996: "*nafn* er **staða** eins og er."
   name_is_locked_click_to_unlock_7aad9928: "%{name} er læst. Smelltu til að aflæsa"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} er læst. Smelltu til að aflæsa."
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} er tilbúin(n) til að fá úthlutað tímabundnum innritunum."
   name_is_required_4341f774: "Þarf nafn"
   name_is_required_ba379522: "Þarf nafn"
   name_is_required_cec146b: "Heiti er nauðsynlegt."
@@ -23260,8 +22909,6 @@ is:
   name_removed_1db8aca8: "%{name} fjarlægt"
   name_reply_to_topic_65235b4a: "%{name} (Svar við efni)"
   name_required_replies_cc3fc744: "%{name} (Áskilin svör)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "Tímabundin innritunaraðilar %{name}"
-  name_s_temporary_enrollment_recipients_2af382a9: "Tímabundið innritun viðtakendur %{name}"
   name_selected_843590e9: "%{name} valið"
   name_successfully_moved_to_foldername_90eec95f: "%{name} fært í %{folderName}."
   name_template_8bfc30ec: "%{name} sniðmát"
@@ -23317,8 +22964,6 @@ is:
   needs_grading_9143d47c: "Þarfnast einkunnargjafar"
   needs_review_39ceb97a: "Þarfnast mats"
   needs_review_3e62bc4c: "Þarfnast mats"
-  needs_review_flagged_as_possible_spam_233657fb: "Þarf yfirferð: merkt sem mögulegt amaefni"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'Þarf yfirferð: merkt sem mögulegt amaefni': Kerfi Instructure hafa einangrað þetta ePortfolio mögulegt amaefni, og stjórnandi þarf að fara yfir það. Aðeins upphaflegur höfundur og stjórnendur sjá það."
   negative_points_fda45730: "Neikvæðir punktar"
   nepali_911f1072: Nepalska
   netherlands_31_63e4f1b9: "Holland (+31)"
@@ -23815,7 +23460,6 @@ is:
   no_teacher_interaction_de8d91bc: "Engin samskipti við kennara"
   no_template_accounts_in_this_region_5e84955d: "Engir sniðmátareikningar á þessu svæði"
   no_template_selected_f59e797: "Ekkert sniðmát valið"
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "Engin tímabundin innritun, smelltu til að búa til eina"
   no_terms_eab5ee7b: "Engir skilmálar"
   no_text_8ecc1274: "Enginn texti"
   no_time_limit_for_long_running_conferences_d49fdfad: "Engin tímamörk (fyrir langar ráðstefnur)"
@@ -24634,8 +24278,6 @@ is:
   only_csv_files_are_supported_e1ad5270: "Aðeins CSV-skrár eru studdar."
   only_graders_can_like_fe2a2f09: "Aðeins matsaðilar geta líkað við"
   only_impact_if_enrollments_selected_676f3bf8: "(Aðeins áhrif ef innritanir eru valdar)"
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "Taka aðeins með ePortfolios frá notendum með engar innritanir"
-  only_include_eportfolios_that_have_been_removed_da40532c: "Taka aðeins með ePortfolios sem hafa verið fjarlægð"
   only_most_recent_grading_period_shown_f1ad6458: "*Aðeins nýjasta einkunnatímabil sýnt."
   only_needed_if_enrollments_selected_ee620ce3: "Þarf eingöngu ef innritanir eru valdar"
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "aðeins ObserverEnrollments mega hafa associated_user_id"
@@ -24655,7 +24297,6 @@ is:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "Aðeins „tid+oid“, „sub“ eða „oid“ er stutt með „microsoft“ notanda"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: "Eingöngu gripir án einkunna sem eru fallnir á tíma"
   only_us_mobile_numbers_are_supported_7ce4295d: "Farsímanúmer í BNA eru aðeins studd."
-  only_users_with_no_enrollments_c636e6f9: "Eingöngu notendur með engar innritanir"
   oops_something_went_wrong_importing_name_d382cac1: "Úbbs! Eitthvað kom upp á við innflutning „%{name}“"
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "Úps! Eitthvað fór úrskeiðis við að klóna jöfnun á „%{originalAssignmentName}“"
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "Úps! Eitthvað fór úrskeiðis við að klóna jöfnun á „%{original_assignment_name}“"
@@ -25141,11 +24782,6 @@ is:
   package_export_from_d6e2b073: "Pakkaútflutningur frá"
   page_50c4823d: Síða
   page_bulk_deleting_74860a80: "Magneyðsla síðu"
-  page_comment: 
-    default_user_name: Nafnlaus
-  page_comments: 
-    errors: 
-      create_failed: "Ekki tókst að búa til athugasemd"
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: "Efni síðunnar er sent til líkansins til að búa til námsefni."
   page_duration_7b562e65: "Lengd síðu"
   page_editor_9023aaa1: Síðuritill
@@ -25567,9 +25203,6 @@ is:
     send_messages: "Senda skilaboð til einstakra námskeiðsmeðlima"
     send_messages_all: "Senda öllum námshópnum skilaboð"
     share_banks_with_subaccounts: "Deila atriðabönkum með undirreikningum"
-    temporary_enrollments_add: "Bæta við tímabundnum innritunum"
-    temporary_enrollments_delete: "Eyða tímabundnum innritunum"
-    temporary_enrollments_edit: "Breyta tímabundnum innritunum"
     undelete_courses: "Hætta við eyðingu námskeiða"
     unified_tool_id_bulk_load: "Sameinað tólaauðkenni, fjöldahleðsla (endapunktur þjónustunotanda)"
     users_facilitators: "Notendur - Leiðbeinendur"
@@ -26448,31 +26081,11 @@ is:
   pointsprefix_points_pointsinputvalue_out_of_totalp_c3cc9125: "%{pointsPrefix} Punktar %{pointsInputValue} af %{totalPointsValue}"
   poland_48_e77cc14d: "Pólland (+48)"
   polish_4cf2ecaf: Pólska
-  poll_sessions_516c4c26: Könnunarlotur
-  pollchoices_f1cd038c: PollChoices
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: "Þarf námskeið."
-      validations: 
-        section_belongs_to_course: "Þessi námskeiðshluti tilheyrir ekki núverandi námskeiði."
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: "Þessi valkostur könnunar tilheyrir ekki núverandi könnun."
-        poll_is_published: "Þessi könnunarlota er ekki opin fyrir skil."
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: "aðeins hægt að skila eitt val í hverri könnunarstund."
-  polls_d8096fb7: Kannanir
-  pollsubmissions_ce0ef4d: PollSubmissions
   poor_1150a0f8: Lélegt
   poor_score_715306e2: "Léleg einkunn"
   pop_up_message_content_60c9e87c: "Efni í skilaboðasprettiglugga"
   popover_dialog_example_f949d4ac: "Dæmi um sprettivalkost"
   port_75f69d1: Flytja
-  portfolio_name_f0750b27: "Heiti eignasafns"
   portuguese_9c212cf4: Portúgalska
   portuguese_brazil_6bbcfe6e: "Portúgalska (Brasilía)"
   portuguese_portugal_36d33e6c: "Portúgalska (Portúgal)"
@@ -27034,7 +26647,6 @@ is:
   provider_attribute_b1cad655: Veitandaeiginleiki
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "Þjónustuveita framfylgir MFA *Þegar þú skráir þig inn í gegnum þessa þjónustuveitu mun Canvas beinlínis sleppa MFA framfylgd. Þetta ætti aðeins að nota ef veitan hefur þegar tryggt MFA fyrir SSO inn á Canvas.*"
   provider_icon_5064fa6e: Veitandatákn
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "Veitandi tímabundinnar innritunar, smelltu til að breyta"
   provides_a_button_which_navigates_straight_to_the__5891d96a: "Veitir hnapp sem stýrir beint á byggja skjáinn í þrípunktavalmyndinni fyrir ný próf atriði á námsefninssíðunni."
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "Veitir hnapp sem stýrir beint á byggja skjáinn í þrípunktavalmyndinni fyrir ný próf atriði á námsefninssíðunni, verkefnasíðunni og prófasíðunni."
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "Veitir fána á þróunarlyklinum til að styðja Innihalda færibreytur á API beiðnum"
@@ -28766,7 +28378,6 @@ is:
       other: "%{count} hlutar"
   recipient_is_required_b827adc4: "Móttakandi er áskilinn"
   recipient_name_93fa7115: "Nafn móttakanda"
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "Viðtakandi tímabundinnar innritunar, smelltu til að breyta"
   recipients_a69b5e55: "Viðtakendur:"
   recipients_restricted_by_role_22c4c843: "Viðtakendur takmarkaðir eftir hlutverki"
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "Viðtakendur: Nemendur sem hafa ekki tekið þátt í hóp"
@@ -29587,9 +29198,6 @@ is:
       manage_site_settings: "Stjórna stillingum vefsvæðis og viðbótar"
       manage_storage_quotas: "Umsjón með geymslukvótum"
       manage_students: "Fjarlægja/Bæta við nemendum í námskeiðið"
-      manage_temp_enroll_add: "Bæta við tímabundnum innritunum"
-      manage_temp_enroll_delete: "Eyða tímabundnum innritunum"
-      manage_temp_enroll_edit: "Breyta tímabundnum innritunum"
       manage_user_logins: "Breyta innskráningarupplýsingum fyrir notendur"
       manage_user_notes: "Umsjón með færslum í kennaradagál"
       manage_user_observers: "Stjórna skoðendum fyrir notendur"
@@ -29608,9 +29216,6 @@ is:
       send_messages_all: "Senda öllum námshópnum skilaboð"
       share_banks_with_subaccounts: "Deila atriðabönkum með undirreikningum"
       suspend_accounts: "Loka reikningum"
-      temporary_enrollments_add: "Bæta við tímabundnum innritunum"
-      temporary_enrollments_delete: "Eyða tímabundnum innritunum"
-      temporary_enrollments_edit: "Breyta tímabundnum innritunum"
       undelete_courses: "Hætta við eyðingu námskeiða"
       view_all_grades: "Skoða allar einkunnir"
       view_analytics: "Greiningar - skoða síður"
@@ -31753,7 +31358,6 @@ is:
   show_a_checkbox_that_optionally_lets_an_account_ad_6446ebfb: |-
       Sýna gátreit sem leyfir reikningsstjóra að velja að birta námskeið
       sjálfvirkt eftir tengingu og samstillingu við blueprint námskeið
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "Sýna tilkynningu um úreltingu á síðum ePortfolio fyrir notendur í reikningum þar sem ePortfolio eru virkjuð"
   show_a_list_of_recently_visited_pages_in_the_canva_8a2a37e7: "Sýna lista yfir nýlega heimsóttar síður í almennu yfirliti Canvas"
   show_accessibility_checker_notifications_while_edi_a7cb6449: "Sýna tilkynningar Aðgengisprófunar meðan á breytingum stendur."
   show_account_calendar_for_name_c79359a0: "Sýndu dagatal fyrir %{name}"
@@ -31849,8 +31453,6 @@ is:
   show_only_disabled_calendars_cb8e2bdc: "Sýna aðeins óvirk dagatöl"
   show_only_enabled_calendars_8caef0df: "Sýna aðeins virk dagatöl"
   show_only_public_courses_517ad255: "Sýna eingöngu opinber námskeið"
-  show_only_temporary_enrollment_providers_f25e70b9: "Sýna aðeins veitendur tímabundinnar innritunar"
-  show_only_temporary_enrollment_recipients_620b3174: "Sýna aðeins viðtakendur tímabundinnar innritunar"
   show_originality_report_to_students_be22f5ee: "Sýna námsmönnum frumleikaskýrslu"
   show_outcome_distribution_a2c0d80: "Sýna dreifingu niðurstaðna"
   show_outcome_information_db2c0c3f: "Sýna upplýsingar niðurstaðna"
@@ -33390,7 +32992,6 @@ is:
     course_paces: Námskeiðshröðun
     course_settings: "Stillingar námskeiðs"
     discussions: Umræður
-    eportfolios: ePortfolios
     files: Skrár
     grades: Einkunnir
     groups: Hópar
@@ -33509,25 +33110,7 @@ is:
   template_name_fba74b9c: "Nafn sniðs"
   template_quick_look_734f92bc: "Snið: Flýtiskoðun"
   templates_4ca13d07: Snið
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "Innrita notanda tímabundið í námskeið. Þessi tímabundna innritun er pöruð við aðra innritun innan námskeiðsins."
-  temporarily_enroll_name_8acb66ce: "Innrita %{name} tímabundið"
   temporary_9c54e959: "Tímabundið:"
-  temporary_active_94fbe167: "tímabundið - virkt"
-  temporary_completed_983c2f4b: "tímabundið - lokið"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "Tímabundin innritun %{enrollmentType} fyrir %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: "Tímabundnir tenglar innritunarvalkosts"
-  temporary_enrollment_pairings_56f35f5c: "Pörun tímabundinna innritana"
-  temporary_enrollment_status_5df96f90: "Staða tímabundinnar innritunar"
-  temporary_enrollment_was_successfully_created_78b48a7a: "Tímabundin innritun var stofnuð."
-  temporary_enrollment_was_successfully_updated_9ea3705a: "Tímabundin innritun var uppfærð."
-  temporary_enrollments_add_373181b7: "Tímabundnar innritanir - bæta við"
-  temporary_enrollments_delete_52ffaae4: "Tímabundnar innritanir - eyða"
-  temporary_enrollments_edit_67c01325: "Tímabundnar innritanir - breyta"
-  temporary_enrollments_f0937c5a: "Tímabundnar innritanir"
-  temporary_enrollments_were_successfully_created_7e0f3178: "Tímabundnar innritanir voru stofnaðar."
-  temporary_future_170e2ced: "tímabundið - framtíð"
-  temporary_inactive_3ff93d03: "tímabundið - óvirkt"
-  temporary_rolename_c67d0df4: "Tímabundið: %{roleName}"
   tenant_d2a41f78: "Tengdur notandi"
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Tengdur notandi ekki til staðar eða samstilling óvirk. Athugaðu samrstillingar Microsoft samstillingar fyrir námskeiðið og reikninginn."
   tenant_name_e174f404: "Nafn tengds notanda"
@@ -33929,7 +33512,6 @@ is:
   the_entry_was_successfully_marked_as_read_2b1f714: "Færslan var merkt sem lesin."
   the_entry_was_successfully_marked_as_unread_177d264: "Færslan var merkt sem ólesin."
   the_entry_was_successfully_updated_e6eb3b86: "Færslan hefur verið uppfærð."
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "Stefnt er að því að úrelda eiginleikann ePortfolio. Við mælum með að flytja út eða flytja allt mikilvægt efni. Fylgstu með væntanlegum útgáfuyfirlýsingum varðandi tímalínur og valkosti."
   the_error_stack_trace_if_there_is_one_b7e008a1: "Villustæðuslóð ef hún er til"
   the_event_was_successfully_created_31326d98: "Viðburðurinn var stofnaður"
   the_event_was_successfully_updated_45944cd7: "Viðburðurinn var uppfærður"
@@ -34187,7 +33769,6 @@ is:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: "Villa kom upp við samstillingu og ekki var hægt að klára hana"
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "Ekki var hægt að virkja samstillingu við SIS-stillingu fyrir verkefni \"%{assignment_name}“ án skilafrests."
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "Ekki var hægt að búa liðið til af því að Microsoft hópurinn hefur enga eigendur. Þetta getur verið tilfallandi villa: vinsamlega reyndu aftur að samstilla. og ef vandamálið heldur áfram, hafðu samband við þjónustuver."
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: "Notandinn sem er innritaður tímabundið getur aðeins skoðað og tekið þátt í námskeiði milli upphafs- og lokadagsetninga sem voru valdar þegar tímabundin skráning var gerð."
   the_term_for_export_data_5aad7a0a: "Önnin fyrir útflutningsgögn"
   the_term_for_grade_export_data_d55a6be7: "Önnin fyrir útflutningsgögn einkunna"
   the_term_has_ended_for_this_course_f0ab367: "Önninni er lokið fyrir þetta námskeið"
@@ -34216,7 +33797,6 @@ is:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "Vefslóðin sem notandi með nægilegar aðgangsheimildir gæti notað til að dyljast sem tilkynnandi á sömu síðu í því skyni að reyna að endurgera vandamálið"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "Vefslóð síðunnar sem notandi var á þegar villan var tilkynnt"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "Vefslóðin sem send var inn vantar eða er ógild."
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: "Notandinn hér að neðan er tilbúinn til að fá úthlutað tímabundnar innritanir."
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "Notandinn getur strax endurnýjað auðkenningu sína til að fá aðgang að Canvas ef hann hefur gild skilríki. Þessi aðgerð er óafturkræf. Notandinn þarf að endurheimta allar samþættingar hverja fyrir sig til að endurheimta aðgang. "
   the_user_found_matches_the_provider_please_search__60e29949: "Notandinn sem fannst passar við veitandan. Leitaðu að nýjum notanda viðtakanda."
   the_user_found_matches_the_provider_please_search__7a2c46b8: "Notandinn sem fannst passar við veitandann. Vinsamlegast leitaðu að öðrum notanda."
@@ -34345,7 +33925,6 @@ is:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: "Villa við athugun á stöðu áætlunar birtingar."
   there_was_an_error_creating_a_new_filter_e93bb765: "Villa kom upp við að búa til nýja síu."
   there_was_an_error_creating_the_folder_please_try__64f0160d: "Villa kom upp við að búa til möppuna. Reyndu aftur."
-  there_was_an_error_creating_your_eportfolio_dd83d926: "Villa kom upp við að búa til ePortfolio."
   there_was_an_error_deleting_appname_14c734ab: "Villa kom upp við að eyða „%{appName}“"
   there_was_an_error_deleting_name_aa3050e5: "Villa kom upp við að eyða \"%{name}\"."
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "Villa kom upp við að eyða undantekningunni. Ef villan heldur áfram, vinsamlegast hafðu samband við þjónustuborð."
@@ -34632,10 +34211,6 @@ is:
   this_endpoint_only_works_for_differentiation_tags_befab24e: "Þessi endapunktur virkar aðeins fyrir aðgreind merki."
   this_endpoint_requires_a_post_request_7007a8dd: "Þessi endapunktur krefst POST beiðni"
   this_environment_is_currently_being_updated_with_a_235f1875: "Verið er að uppfæra þennan vettvang með afriti af nýjustu framleiðslugögnum. Komdu aftur síðar."
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "Þessi ePortfolio var merkt mögulegt amaefni. Þar til stjórnandi hefur farið yfir hana verður hún aðeins sýnileg þér. Hafðu samband við stjórnanda ef þú hefur einhverjar spurningar."
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "Þessi ePortfolio var einangruð sem mögulegt amaefni. Núna er hún aðeins sýnileg stjórnendum og höfundi. Ef þú ert viss um að efnið sé ekki amaefni, getur þú merkt hana örugga. Annars getur þú staðfest hana sem amaefni."
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "Þessi ePortfolio var merkt sem amaefni og aðeins þú sérð hana. Hafðu samband við stjórnanda ef þú hefur einhverjar spurningar."
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "Þessi ePortfolio var einangruð sem amaefni. Núna er hún aðeins sýnileg stjórnendum og höfundi. Ef þú ert viss um að efnið sé ekki amaefni, getur þú merkt hana örugga."
   this_event_b437db90: "Þessi viðburður"
   this_exception_inherits_the_parent_s_availability__f0c9426: "Þessi undantekning erfir tiltækileika yfirhóps og hefur engin áhrif."
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "Þessi eiginleiki bætir upphaf-, lok- og lokunaradagsetningum einkunnatímabila við einkunnatímabilssíuna."
@@ -35002,7 +34577,6 @@ is:
   this_report_gives_information_about_api_requests_t_6d59d572: "Þessi skýrsla veitir upplýsingar um API-beiðnir sem eru ekki með haus fulltrúa notanda. Þessum beiðnum er nú lokað í Beta-útgáfunni og framfylgd í Test og Production er væntanleg innan skamms - sjá *API breytingaskrá* fyrir dagsetningar."
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "Þessi skýrsla lýsir ítarlegri þjónustubeiðni (DSR) varðandi Canvas LMS. Tilgangur þessa skjals er að veita yfirgripsmikið yfirlit yfir beiðnina og tryggja að allir hlutaðeigandi hagsmunaaðilar hafi skýran skilning á þáttum og umfangi skýrslunnar."
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "Þessi skýrsla veitir lista yfir alla lykla framleiðanda sem stofnunin hefur aðgang að. Þessa lykla er annaðhvort hægt að setja upp beint á rótarreikninginn sem skýrslan er keyrð af eða hægt er að erfa þá frá foreldrisrótarreikningum. Lyklar framleiðanda geta ýmist verið API eða LTI lyklar."
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "Þessi skýrsla gefur upp alla virka ePortfolios fyrir núverandi stofnun. Veldu að öðrum kosti „Taka aðeins með ePortfolios frá notendum með engar innritanir“ til að takmarka umfang ePortfolio-niðurstaðna einungis við þá notendur með engar innritanir. Þú getur einnig keyrt skýrsluna með „Taka með eydda hluti“ til að taka aðeins ePortfolios með sem hafa verið fjarlægð."
   this_report_provides_transparency_regarding_instru_6f9e227e: "Þessi skýrsla veitir gagnsæi varðandi aðgang starfsmanna Instructure að reikningnum. Veiting aðgangs gerir starfsmanni Instructure kleift að fá aðgang að reikningnum í takmarkaðan tíma (t.d. þegar hann styður reikninginn eða bregst við atviki). Ef veiting rennur út verða starfsmenn að endurnýja veitinguna sína áður en þeir fá aðgang að reikningnum í gegnum notendaviðmótið eða API."
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "Þessi skýrsla sýnir allar lærdómsniðurstöður sem eru til innan þessa reiknings. Csv-skráin sem kemur út úr þessu verður með eina röð fyrir hverja niðurstöðu, og sýnir upplýsingar um alla tengda eiginleika með hverri niðurstöðu."
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -35108,7 +34682,6 @@ is:
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: "Þessi notandi hefur enn ekki þegið boð á námskeiðið"
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: "Þessi notandi hefur ekki aðgang að námskeiðinu eins og er"
   this_user_is_currently_not_able_to_access_the_cour_b17d5df1: "\"Þessi notandi hefur ekki aðgang að námskeiðinu eins og er\""
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: "Þessi notandi er tilbúinn til að fá úthlutað tímabundnum innritunum."
   this_user_performed_actions_while_anonymous_was_of_2f3c1de1: "Þessi notandi framkvæmdi aðgerðir á meðan slökkt var á nafnleysi"
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "Síðasta virkni notandans á námskeiðinu var %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: "Síðuskoðanir þessa notanda eru ekki tiltækar til útflutnings."
@@ -36924,7 +36497,6 @@ is:
   update_rating_6d29c2ef: "Uppfæra mat"
   update_report_7623967f: "Uppfæra skýrslu"
   update_settings_9b422d0f: "Uppfæra stillingar"
-  update_settings_for_portfolioname_1e2d7e97: "Uppfæra stillingar fyrir %{portfolioName}"
   update_summary_d6b180ff: Uppfærsluyfirlit
   update_the_assignment_submission_type_launch_butto_bf130d86: "Uppfærðu ræsingarhnappinn fyrir skil verkefnis"
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -36970,7 +36542,6 @@ is:
   updating_app_9d772fe4: "Uppfærir forrit"
   updating_avatar_5c194b5c: "Uppfærir gengil"
   updating_discussion_failed_aadb2d35: "Uppfærsla á umræðum tókst ekki"
-  updating_eportfolio_settings_e0bf211f: "Uppfærir ePortfolio-stillingar"
   updating_page_a12b22e9: "Uppfærir síðu"
   updating_password_82362751: "Uppfærir lykilorð..."
   updating_publication_date_62cc1622: "Að uppfæra birtingardagsetningu"
@@ -37457,7 +37028,6 @@ is:
   username_could_not_be_found_6c3e8383: "Notandanafn fannst ekki"
   username_is_required_b2706c6b: "Notandanafns er krafist."
   username_must_be_max_characters_or_fewer_60fb777f: "Notandanafn verður að vera %{max} stafir eða færri."
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "%{userName}Tímabundin innritun %{enrollmentType}"
   username_saved_successfully_9303974f: "*%{userName}* vistun tókst!"
   username_saved_successfully_they_should_receive_an_877e31e: "*%{userName}* vistun tókst! Þau ættu að fá staðfestingu með tölvupósti fljótlega."
   users: 
@@ -37719,7 +37289,6 @@ is:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: "Notendur geta nú stillt sjálfgefna skiladaga fyrir námskeið til að vera í mínútum"
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: "Notendur geta samt sem áður endurraðað og falið sérsniðna tengla án þessarar heimildar."
   users_can_still_rearrange_custom_links_without_thi_9179a68: "Notendur geta samt sem áður endurraðað sérsniðnum tenglum án þessarar heimildar."
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "Notendur geta innritað annan notanda tímabundið í námskeið. Úthlutaður notandi er fjarlægður úr námskeiðinu þegar innritun rennur út."
   users_create_dsr_export_9b00fc85: "Notendur - búa til DSR-útflutning"
   users_d1b60cb0: Notendur
   users_designers_22195c6f: "Notendur - Hönnuðir"
@@ -37741,7 +37310,6 @@ is:
   users_successfully_added_to_the_course_fc06253: "Notendum var bætt við námskeiðið."
   users_tas_27117894: "Notendur - Aðstoðarkennarar"
   users_teachers_a5d5d1af: "Notendur - Kennarar"
-  users_temporary_enrollments_88c4b8da: "Notendur - Tímabundnar innritanir"
   users_view_list_861c7a3f: "Notendur - skoða lista"
   users_view_login_ids_a2e6a85: "Notendur - skoða innskráningarauðkenni"
   users_view_primary_email_address_14f4978f: "Notendur - skoða aðal netföng"

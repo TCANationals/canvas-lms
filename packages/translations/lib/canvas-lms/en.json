@@ -314,9 +314,6 @@
     "Close": "Close",
     "show": "show"
   },
-  "lti_asset_reports_for_student": {
-    "Document Processors": "Document Processors"
-  },
   "media_immersive_view": {
     "Go Back to Course": "Go Back to Course",
     "There is no transcript yet.": "There is no transcript yet.",
@@ -372,9 +369,6 @@
     "Study Tools": "Study Tools",
     "Study tools": "Study tools",
     "US": "US"
-  },
-  "submissions": {
-    "Document Processors:": "Document Processors:"
   },
   "submit_online_url_assignment": {
     "A valid URL is required": "A valid URL is required",

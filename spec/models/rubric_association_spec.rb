@@ -40,21 +40,8 @@ describe RubricAssociation do
       # Create the assignment
       @assignment = @course.assignments.create!(
         title: "Test Assignment",
-        peer_reviews: true,
         submission_types: "online_text_entry"
       )
-    end
-
-    it "re-aligns peer review assessments to use the new rubric when the rubric is changed on the assignment" do
-      @assignment.assign_peer_review(@student_1, @student_2)
-      @assignment.assign_peer_review(@student_2, @student_1)
-      original_rubric = @course.rubrics.create! { |r| r.user = @teacher }
-      ra_params = rubric_association_params_for_assignment(@assignment, use_for_grading: "1")
-      RubricAssociation.generate(@teacher, original_rubric, @course, ra_params.dup)
-      new_rubric = @course.rubrics.create! { |r| r.user = @teacher }
-      rubric_association = RubricAssociation.generate(@teacher, new_rubric, @course, ra_params.dup)
-      assessment_request = Submission.find_by(user: @student_1, assignment: @assignment).assessment_requests.first
-      expect(assessment_request.rubric_association_id).to eq rubric_association.id
     end
 
     it "disable use_for_grading if hide_points enabled" do
@@ -85,99 +72,12 @@ describe RubricAssociation do
       expect(rubric_assoc.hide_score_total).to be false
     end
 
-    context "when a peer-review assignment has been completed AFTER rubric created" do
-      before do
-        # Create the rubric
-        @rubric = @course.rubrics.create! { |r| r.user = @teacher }
-
-        ra_params = rubric_association_params_for_assignment(@assignment)
-        @rubric_assoc = RubricAssociation.generate(@teacher, @rubric, @course, ra_params)
-
-        # students complete it
-        @assignment.submit_homework(@student_1, submission_type: "online_text_entry", body: "Finished first")
-        @assignment.submit_homework(@student_2, submission_type: "online_text_entry", body: "Finished second")
-      end
-
-      context "and students are assigned to peer review" do
-        before do
-          # Assign students to peer review
-          @assignment.assign_peer_review(@student_1, @student_2)
-          @assignment.assign_peer_review(@student_2, @student_1)
-        end
-
-        it "has 2 assessment_requests" do
-          expect(@rubric_assoc.assessment_requests.count).to eq 2
-        end
-      end
-    end
-
-    context "when a peer-review assignment has been completed BEFORE rubric created" do
-      before do
-        # students complete it
-        @assignment.submit_homework(@student_1, submission_type: "online_text_entry", body: "Finished first")
-        @assignment.submit_homework(@student_2, submission_type: "online_text_entry", body: "Finished second")
-      end
-
-      context "and students are assigned to peer review" do
-        before do
-          # Assign students to peer review
-          @assignment.assign_peer_review(@student_1, @student_2)
-          @assignment.assign_peer_review(@student_2, @student_1)
-        end
-
-        context "and a rubric is created" do
-          before do
-            @rubric = @course.rubrics.create! { |r| r.user = @teacher }
-            ra_params = rubric_association_params_for_assignment(@assignment)
-            @rubric_assoc = RubricAssociation.generate(@teacher, @rubric, @course, ra_params)
-          end
-
-          it "has 2 assessment_requests" do
-            expect(@rubric_assoc.assessment_requests.count).to eq 2
-          end
-        end
-      end
-    end
-
-    describe "#update_alignments" do
-      it "does nothing if it is not associated to an assignment" do
-        rubric = @course.rubrics.create!
-        ra = RubricAssociation.create!(
-          rubric:,
-          association_object: @course,
-          context: @course,
-          purpose: "bookmark"
-        )
-        expect(LearningOutcome).not_to receive(:update_alignments)
-        ra.update_alignments
-      end
-
-      it "aligns the outcome to the assignment when created and remove when destroyed" do
-        assignment = @course.assignments.create!(
-          title: "Test Assignment",
-          peer_reviews: true,
-          submission_types: "online_text_entry"
-        )
-        outcome_with_rubric
-        ra = @rubric.rubric_associations.create!(
-          association_object: assignment,
-          context: @course,
-          purpose: "grading"
-        )
-        expect(assignment.reload.learning_outcome_alignments.count).to eq 1
-
-        ra.destroy
-        expect(assignment.reload.learning_outcome_alignments.count).to eq 0
-      end
-    end
-
     it "does not delete assessments when an association is destroyed" do
       assignment = @course.assignments.create!(
         title: "Test Assignment",
-        peer_reviews: true,
         submission_types: "online_text_entry"
       )
-      outcome_with_rubric
+      rubric_model(context: @course, points_possible: 10)
       ra = @rubric.rubric_associations.create!(
         association_object: assignment,
         context: @course,
@@ -197,43 +97,7 @@ describe RubricAssociation do
 
       expect(assess).not_to be_nil
       ra.destroy
-      expect(assess.reload).not_to be_nil
-    end
-
-    it "does not delete assessment requests when an association is destroyed" do
-      submission_student = student_in_course(active_all: true, course: @course).user
-      review_student = student_in_course(active_all: true, course: @course).user
-      assignment = @course.assignments.create!
-      submission = assignment.find_or_create_submission(submission_student)
-      assessor_submission = assignment.find_or_create_submission(review_student)
-      outcome_with_rubric
-      ra = @rubric.rubric_associations.create!(
-        association_object: assignment,
-        context: @course,
-        purpose: "grading"
-      )
-      request = AssessmentRequest.create!(user: submission_student,
-                                          asset: submission,
-                                          assessor_asset: assessor_submission,
-                                          assessor: review_student,
-                                          rubric_association: ra)
-      expect(request).not_to be_nil
-      ra.destroy
-      expect(request.reload).not_to be_nil
-    end
-
-    it "softs delete learning outcome results when an association is replaced" do
-      student_in_course(active_all: true)
-      outcome_with_rubric
-      assessment = rubric_assessment_model(purpose: "grading", rubric: @rubric, user: @student)
-      expect(assessment.learning_outcome_results.length).to eq 1
-
-      result = assessment.learning_outcome_results.first
-      expect(result).to be_active
-
-      # associate copy
-      rubric_association_model(purpose: "grading", rubric: @rubric, association_object: @rubric_association.association_object)
-      expect(result.reload).to be_deleted
+      expect(assess.reload.data.first).to include(criterion_id: "crit1", points: 5)
     end
 
     it "lets account admins without manage_courses_admin do things" do
@@ -261,7 +125,7 @@ describe RubricAssociation do
       user_session(@user)
       @account = @user.account
       @rubric = @account.rubrics.build
-      rubric_params = ActiveSupport::HashWithIndifferentAccess.new({ "title" => "Some Rubric", "criteria" => { "0" => { "learning_outcome_id" => "", "ratings" => { "0" => { "points" => "5", "id" => "blank", "description" => "Full Marks" }, "1" => { "points" => "0", "id" => "blank_2", "description" => "No Marks" } }, "points" => "5", "long_description" => "", "id" => "", "description" => "Description of criterion" } }, "points_possible" => "5", "free_form_criterion_comments" => "0" })
+      rubric_params = ActiveSupport::HashWithIndifferentAccess.new({ "title" => "Some Rubric", "criteria" => { "0" => { "ratings" => { "0" => { "points" => "5", "id" => "blank", "description" => "Full Marks" }, "1" => { "points" => "0", "id" => "blank_2", "description" => "No Marks" } }, "points" => "5", "long_description" => "", "id" => "", "description" => "Description of criterion" } }, "points_possible" => "5", "free_form_criterion_comments" => "0" })
       rubric_association_params = ActiveSupport::HashWithIndifferentAccess.new({ association_object: @account, hide_score_total: "0", use_for_grading: "0", purpose: "bookmark" })
       # 8864: the below raised a MethodNotFound error by trying to call @account.submissions
       expect { @rubric.update_with_association(@user, rubric_params, @account, rubric_association_params) }.not_to raise_error
@@ -272,10 +136,70 @@ describe RubricAssociation do
     it "does not try to link to assessments" do
       course_with_teacher(active_all: true)
       @rubric = @course.rubrics.build
-      rubric_params = ActiveSupport::HashWithIndifferentAccess.new({ "title" => "Some Rubric", "criteria" => { "0" => { "learning_outcome_id" => "", "ratings" => { "0" => { "points" => "5", "id" => "blank", "description" => "Full Marks" }, "1" => { "points" => "0", "id" => "blank_2", "description" => "No Marks" } }, "points" => "5", "long_description" => "", "id" => "", "description" => "Description of criterion" } }, "points_possible" => "5", "free_form_criterion_comments" => "0" })
+      rubric_params = ActiveSupport::HashWithIndifferentAccess.new({ "title" => "Some Rubric", "criteria" => { "0" => { "ratings" => { "0" => { "points" => "5", "id" => "blank", "description" => "Full Marks" }, "1" => { "points" => "0", "id" => "blank_2", "description" => "No Marks" } }, "points" => "5", "long_description" => "", "id" => "", "description" => "Description of criterion" } }, "points_possible" => "5", "free_form_criterion_comments" => "0" })
       rubric_association_params = ActiveSupport::HashWithIndifferentAccess.new({ association_object: @course, hide_score_total: "0", use_for_grading: "0", purpose: "bookmark" })
       expect_any_instantiation_of(@course).not_to receive(:submissions)
       @rubric.update_with_association(@user, rubric_params, @course, rubric_association_params)
+    end
+  end
+
+  describe "standalone reference ratings" do
+    before :once do
+      course_with_teacher(active_all: true)
+      @student = student_in_course(course: @course, active_all: true).user
+      @assignment = @course.assignments.create!(title: "Contest", points_possible: 20)
+    end
+
+    let(:reference) do
+      { id: "ref", description: "Checklist", ignore_for_scoring: "1",
+        ratings: { "0" => { id: "ready", description: "Ready", points: 10 } } }
+    end
+
+    def attach_rubric(criteria)
+      rubric = @course.rubrics.build(user: @teacher)
+      rubric.update_with_association(@teacher,
+                                     { title: "Contest rubric", criteria: },
+                                     @course,
+                                     rubric_association_params_for_assignment(@assignment))
+    end
+
+    def assess(association, ratings)
+      association.assess(user: @student,
+                         assessor: @teacher,
+                         artifact: @assignment.find_or_create_submission(@student),
+                         assessment: ratings.merge(assessment_type: "grading")).reload
+    end
+
+    it "keeps the assignment maximum and manual grade when saving and reopening a reference rating" do
+      @assignment.grade_student(@student, score: 17, grader: @teacher)
+      association = attach_rubric("0" => reference)
+      expect(association.reload.use_for_grading).to be true
+      expect(association.rubric.points_possible).to eq 0
+      expect(@assignment.reload.points_possible).to eq 20
+
+      assessment = assess(association, criterion_ref: { rating_id: "ready", points: 10, comments: "Checked" })
+      expect(assessment.data.first).to include(id: "ready", points: 10, comments: "Checked", ignore_for_scoring: true)
+      expect(assessment.score).to be_nil
+      expect(assessment.artifact.score).to eq 17
+    end
+
+    it "keeps a manual grade until scored input is supplied, including an explicit zero" do
+      scored = { id: "work", description: "Accuracy", ignore_for_scoring: "0",
+                 ratings: { "0" => { id: "correct", description: "Correct", points: 5 } } }
+      association = attach_rubric("0" => reference, "1" => scored)
+      expect(@assignment.reload.points_possible).to eq 5
+      @assignment.grade_student(@student, score: 4, grader: @teacher)
+      ratings = { criterion_ref: { rating_id: "ready", points: 10 } }
+      assessment = assess(association, ratings)
+      expect(assessment.artifact.score).to eq 4
+
+      [3, 0].each do |points|
+        updated = assess(association, ratings.merge(criterion_work: { points: }))
+        expect(updated.id).to eq assessment.id
+        expect(updated.score).to eq points
+        expect(updated.artifact.score).to eq points
+        expect(updated.data.first[:id]).to eq "ready"
+      end
     end
   end
 
@@ -307,6 +231,46 @@ describe RubricAssociation do
     end
     let(:submission) { assignment.submit_homework(student) }
     let(:assessment_params) { { assessment_type: "grading", criterion_stuff: { points: 1 } } }
+
+    it "keeps a self assessment private to the submitter on a team assignment" do
+      teammate = student_in_course(course:, active_all: true).user
+      category = course.group_categories.create!(name: "Teams")
+      team = category.groups.create!(context: course, name: "Team")
+      team.add_user(student)
+      team.add_user(teammate)
+      assignment.update!(group_category: category, grade_group_students_individually: false)
+      own_submission = assignment.find_or_create_submission(student)
+      assessment = rubric_association.assess(user: student, assessor: student, artifact: own_submission,
+                                             assessment: assessment_params.merge(assessment_type: "self_assessment"))
+
+      expect(assessment).to be_persisted
+      expect(rubric_association.rubric_assessments.pluck(:user_id)).to eq([student.id])
+      expect(own_submission.reload.score).to be_nil
+    end
+
+    it "prevents a stale manual override from replacing a new rubric grade" do
+      initial = submission.grading_revision
+      rubric_association.assess(user: student, assessor: first_teacher, artifact: submission,
+                                grading_revision: initial, assessment: assessment_params)
+      expect do
+        assignment.grade_student(student, grader: second_teacher, score: 0, grading_revision: initial)
+      end.to raise_error(Submission::StaleGradingRevision)
+      expect(submission.reload.score).to eq(1)
+      assignment.grade_student(student, grader: second_teacher, score: 0, grading_revision: submission.grading_revision)
+      expect(submission.reload.score).to eq(0)
+    end
+
+    it "checks a judge's preloaded submission against a concurrent manual override" do
+      draft = Submission.find(submission.id)
+      initial = draft.grading_revision
+      assignment.grade_student(student, score: 0, grader: first_teacher)
+      expect do
+        rubric_association.assess(user: student, assessor: second_teacher, artifact: draft,
+                                  grading_revision: initial, assessment: assessment_params)
+      end.to raise_error(Submission::StaleGradingRevision)
+      expect(submission.reload.score).to eq(0)
+      expect(rubric_association.rubric_assessments).to be_empty
+    end
 
     it "updates the assessor/grader if the second assessor is different than the first" do
       rubric_association.assess(user: student,
@@ -341,122 +305,6 @@ describe RubricAssociation do
                                              assessment: assessment_params)
       expect(assessment.data[0][:id]).to eq "blank"
       expect(assessment.data[0][:description]).to eq "Full Marks"
-    end
-  end
-
-  describe "#generate" do
-    let(:course) { Course.create! }
-    let(:teacher) { course.enroll_teacher(User.create!, active_all: true).user }
-    let(:assignment) { course.assignments.create!(anonymous_grading: true) }
-    let(:rubric) { Rubric.create!(title: "hi", context: course) }
-
-    describe "AnonymousOrModerationEvent creation for auditable assignments" do
-      context "when the assignment has a prior grading rubric" do
-        let(:old_rubric) { Rubric.create!(title: "zzz", context: course) }
-        let(:last_updated_event) { AnonymousOrModerationEvent.where(event_type: "rubric_updated").last }
-
-        before do
-          RubricAssociation.generate(
-            teacher,
-            old_rubric,
-            course,
-            association_object: assignment,
-            purpose: "grading"
-          )
-          assignment.reload
-        end
-
-        it "does not record a rubric_updated event when no updating_user present" do
-          ra = old_rubric.rubric_associations.last
-          ra.update!(updating_user: nil)
-          expect { ra.update!(skip_updating_points_possible: true) }.not_to change { AnonymousOrModerationEvent.count }
-        end
-
-        it "records a rubric_updated event for the assignment" do
-          expect do
-            RubricAssociation.generate(teacher, rubric, course, association_object: assignment, purpose: "grading")
-          end.to change {
-            AnonymousOrModerationEvent.where(event_type: "rubric_updated", assignment:).count
-          }.by(1)
-        end
-
-        it "includes the ID of the removed rubric in the payload" do
-          RubricAssociation.generate(teacher, rubric, course, association_object: assignment, purpose: "grading")
-          expect(last_updated_event.payload["id"].first).to eq old_rubric.id
-        end
-
-        it "includes the ID of the added rubric in the payload" do
-          RubricAssociation.generate(teacher, rubric, course, association_object: assignment, purpose: "grading")
-          expect(last_updated_event.payload["id"].second).to eq rubric.id
-        end
-
-        it "includes the updating user on the event" do
-          rubric.update_with_association(teacher, {}, course, association_object: assignment, purpose: "grading")
-          expect(last_updated_event.user_id).to eq teacher.id
-        end
-
-        it "includes the associated assignment on the event" do
-          rubric.update_with_association(teacher, {}, course, association_object: assignment, purpose: "grading")
-          expect(last_updated_event.assignment_id).to eq assignment.id
-        end
-      end
-
-      context "when the assignment has no prior grading rubric" do
-        let(:last_created_event) { AnonymousOrModerationEvent.where(event_type: "rubric_created").last }
-
-        it "records a rubric_created event for the assignment" do
-          expect do
-            rubric.update_with_association(teacher, {}, course, association_object: assignment, purpose: "grading")
-          end.to change {
-            AnonymousOrModerationEvent.where(event_type: "rubric_created", assignment:).count
-          }.by(1)
-        end
-
-        it "includes the ID of the added rubric in the payload" do
-          rubric.update_with_association(teacher, {}, course, association_object: assignment, purpose: "grading")
-          expect(last_created_event.payload["id"]).to eq rubric.id
-        end
-
-        it "includes the updating user on the event" do
-          rubric.update_with_association(teacher, {}, course, association_object: assignment, purpose: "grading")
-          expect(last_created_event.user_id).to eq teacher.id
-        end
-
-        it "includes the associated assignment on the event" do
-          rubric.update_with_association(teacher, {}, course, association_object: assignment, purpose: "grading")
-          expect(last_created_event.assignment_id).to eq assignment.id
-        end
-      end
-    end
-  end
-
-  describe "#auditable?" do
-    let(:course) { Course.create! }
-    let(:teacher) { course.enroll_teacher(User.create!, active_all: true).user }
-    let(:rubric) { Rubric.create!(title: "hi", context: course) }
-
-    it "is auditable when assignment is auditable" do
-      assignment = course.assignments.create!(name: "anonymous", anonymous_grading: true)
-      ra = RubricAssociation.generate(
-        teacher,
-        rubric,
-        course,
-        association_object: assignment,
-        purpose: "grading"
-      )
-      expect(ra).to be_auditable
-    end
-
-    it "is not auditable when assignment is not auditable" do
-      assignment = course.assignments.create!(name: "plain")
-      ra = RubricAssociation.generate(
-        teacher,
-        rubric,
-        course,
-        association_object: assignment,
-        purpose: "grading"
-      )
-      expect(ra).not_to be_auditable
     end
   end
 

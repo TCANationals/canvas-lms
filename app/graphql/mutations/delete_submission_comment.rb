@@ -30,7 +30,6 @@ class Mutations::DeleteSubmissionComment < Mutations::BaseMutation
 
     response = {}
     if submission_comment&.grants_right?(current_user, :delete)
-      submission_comment.updating_user = @current_user
       submission_comment.destroy
 
       response[:submission_comment] = submission_comment

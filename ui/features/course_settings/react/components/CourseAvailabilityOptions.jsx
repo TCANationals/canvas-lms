@@ -88,7 +88,7 @@ export default function CourseAvailabilityOptions({canManage, viewPastLocked, vi
           wrappers: [`<strong>$1</strong>`],
         })
       : I18n.t(
-          'Course participation is limited to *course* start and end dates. Any section dates created in the course may override course dates.',
+          'Course participation is limited to *course* start and end dates.',
           {
             wrappers: [`<strong>$1</strong>`],
           },
@@ -158,14 +158,6 @@ export default function CourseAvailabilityOptions({canManage, viewPastLocked, vi
           weight="light"
           dangerouslySetInnerHTML={{__html: participationExplanationText()}}
         />
-
-        {ENV.COURSE_PACES_ENABLED && (
-          <Text size="small" weight="light">
-            {I18n.t(
-              'Changing the course participation will republish all course pacing with any new dates.',
-            )}
-          </Text>
-        )}
 
         <>
           <Flex direction="column" display="inline-flex">

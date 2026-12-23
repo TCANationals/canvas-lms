@@ -43,7 +43,6 @@ export const translateRubricQueryResponse = (fields: RubricQueryResponse): Rubri
     unassessed: fields.unassessed ?? true,
     workflowState: fields.workflowState ?? 'active',
     freeFormCriterionComments: fields.freeFormCriterionComments ?? false,
-    hideOutcomeResults: fields.rubricAssociationForContext?.hideOutcomeResults ?? false,
     hideScoreTotal: fields.rubricAssociationForContext?.hideScoreTotal ?? false,
     useForGrading: fields.rubricAssociationForContext?.useForGrading ?? false,
     canUpdateRubric: fields.canUpdateRubric ?? false,
@@ -66,7 +65,6 @@ export const translateRubricData = (
     unassessed: rubric.unassessed ?? true,
     workflowState: rubric.workflowState ?? 'active',
     freeFormCriterionComments: rubric.freeFormCriterionComments ?? false,
-    hideOutcomeResults: rubricAssociation.hideOutcomeResults ?? false,
     hideScoreTotal: rubricAssociation.hideScoreTotal ?? false,
     useForGrading: rubricAssociation.useForGrading ?? false,
     rubricAssociationId: rubricAssociation.id,
@@ -88,10 +86,6 @@ export const reorder = ({list, startIndex, endIndex}: ReorderProps) => {
   result.splice(endIndex, 0, removed)
 
   return result
-}
-
-export const stripPTags = (htmlString: string) => {
-  return htmlString?.replace(/^<p>(.*)<\/p>$/, '$1')
 }
 
 // This function was ported over from the legacy rubric editing code - ui/shared/rubrics/jquery/edit_rubric.jsx
@@ -140,7 +134,6 @@ export const defaultRubricForm: RubricFormProps = {
   unassessed: true,
   workflowState: 'active',
   freeFormCriterionComments: false,
-  hideOutcomeResults: false,
   hideScoreTotal: false,
   useForGrading: false,
   canUpdateRubric: false,

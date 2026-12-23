@@ -35,29 +35,20 @@ module Types
     end
   end
 
-  Noop = Struct.new(:id)
-
-  class NoopType < ApplicationObjectType
-    graphql_name "Noop"
-
-    description "A descriptive tag that doesn't link the assignment to a set"
-
-    field :_id, ID, method: :id, null: false
-  end
 
   class AssignmentOverrideSetUnion < BaseUnion
     graphql_name "AssignmentOverrideSet"
 
     description "Objects that can be assigned overridden dates"
 
-    possible_types SectionType, GroupType, AdhocStudentsType, NoopType, CourseType
+    possible_types SectionType, GroupType, AdhocStudentsType, CourseType
 
     def self.resolve_type(obj, _)
       case obj
       when CourseSection then SectionType
       when Group then GroupType
       when Course then CourseType
-      when Noop then NoopType
+
       when AssignmentOverride then AdhocStudentsType
       end
     end
@@ -68,9 +59,6 @@ module Types
 
     implements Interfaces::TimestampInterface
 
-    # IDs could be nil since DiscussionTopicSectionVisibilities are not persisted
-    # So we use expect null IDs instead of implementing Interfaces::LegacyIDInterface
-    # and GraphQL::Types::Relay::Node
     field :_id, ID, "legacy canvas id", method: :id, null: true
     field :id, ID, resolver_method: :default_global_id, null: true
 
@@ -93,8 +81,7 @@ module Types
       case override.set_type
       when "ADHOC"
         override
-      when "Noop"
-        Noop.new(override.set_id)
+
       else
         load_association(:set)
       end
@@ -111,10 +98,6 @@ module Types
       load_association(:context_module)
     end
 
-    # GraphQL::Types::Relay::Node uses Types::Relay::NodeBehaviors#default_global_id
-    # to resolve the id field. For non-persisted overrides, the ones that we use
-    # for representing DiscussionTopicSectionVisibility with dummy objects, we get
-    # the same id for all, so we need to add this validation instead.
     def default_global_id
       if object.id.nil?
         nil

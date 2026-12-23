@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {AlertManagerContext} from '@instructure/platform-alerts'
+import {AlertManagerContext} from '@canvas/alerts'
 import {useScope as createI18nScope} from '@canvas/i18n'
 import React, {useContext, useEffect} from 'react'
 import {uniqBy, orderBy} from 'es-toolkit/compat'
@@ -40,23 +40,18 @@ interface Submission {
   grade?: string | null
   gradeHidden: boolean
   gradingStatus?: 'needs_grading' | 'excused' | 'needs_review' | 'graded' | null | string
-  gradedAnonymously?: boolean | null
   hideGradeFromStudent?: boolean
   latePolicyStatus?: string | null
   mediaObject?: any
-  originalityData?: any
-  resourceLinkLookupUuid?: string | null
   state: string
   sticker?: string | null
   submissionDraft?: any
   submissionStatus?: string | null
   submissionType?: string | null
   submittedAt?: string | null
-  turnitinData?: any[] | null
   feedbackForCurrentAttempt: boolean
   unreadCommentCount: number
   url?: string | null
-  assignedAssessments?: any[] | number | null
   proxySubmitter?: string | null
   score?: number | null
 }

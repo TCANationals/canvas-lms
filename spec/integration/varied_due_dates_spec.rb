@@ -32,13 +32,6 @@ describe "varied due dates" do
     )
   end
 
-  def assert_todo_due_date(response, expected)
-    doc = Nokogiri::HTML5(response.body)
-    expect(doc.at_css("#right-side .to-do-list").text).to include(
-      expected.is_a?(String) ? expected : datetime_string(expected)
-    )
-  end
-
   def assert_recent_feedback_due_date(response, expected)
     doc = Nokogiri::HTML5(response.body)
     expect(doc.at_css("#right-side .recent_feedback .event a .event-details").text).to include(
@@ -88,31 +81,6 @@ describe "varied due dates" do
                                   })
   end
 
-  def create_teacher_todo_assignment
-    @teacher_todo_assignment = @course.assignments.create!(
-      title: "Teacher Todo",
-      due_at: @course_due_date,
-      submission_types: "online_text_entry"
-    )
-    create_override_for(@teacher_todo_assignment, @section_due_date)
-    @submission = @teacher_todo_assignment.submit_homework(@student1, {
-                                                             submission_type: "online_text_entry",
-                                                             body: "canvas ate my homework"
-                                                           })
-    @submission.save!
-  end
-
-  def create_student_todo_assignment
-    @student_todo_course_due_at = 1.day.from_now
-    @student_todo_section_due_at = 2.days.from_now
-    @student_todo_assignment = @course.assignments.create!(
-      title: "Student Todo",
-      due_at: @student_todo_course_due_at,
-      submission_types: "online_text_entry"
-    )
-    @student_todo_override = create_override_for(@student_todo_assignment, @student_todo_section_due_at)
-  end
-
   def create_coming_up_assignment
     @assignment = @course.assignments.create!(
       title: "Test Assignment",
@@ -144,12 +112,6 @@ describe "varied due dates" do
         assert_coming_up_due_date wrap_partial(response), multiple_due_dates
       end
 
-      it "shows multiple due dates in 'todo'" do
-        create_teacher_todo_assignment
-        user_session(@teacher)
-        get "/dashboard-sidebar"
-        assert_todo_due_date wrap_partial(response), multiple_due_dates
-      end
     end
   end
 end

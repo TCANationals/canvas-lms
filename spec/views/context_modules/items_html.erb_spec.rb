@@ -78,14 +78,6 @@ describe "context_modules/items_html" do
       subject
     end
 
-    it "should not call module item conditional next rendering" do
-      expect(view)
-        .not_to receive(:render)
-        .with(partial: "context_modules/module_item_conditional_next", **non_call_render_params)
-
-      subject
-    end
-
     it "should not call process_module_items_data" do
       expect_any_instance_of(ContextModulesHelper).not_to receive(:process_module_items_data)
 
@@ -94,17 +86,13 @@ describe "context_modules/items_html" do
   end
 
   context "when module is given" do
-    let(:items_restrictions_mock) { [true] }
     let(:item_mock) { instance_double(Assignment, id: 1) }
-    let(:item_data_mock) { { show_cyoe_placeholder: false } }
+    let(:item_data_mock) { {} }
     let(:mock_module_data) do
       {
         items: [item_mock],
         items_data: {
           item_mock.id => item_data_mock
-        },
-        items_restrictions: {
-          item_mock.id => items_restrictions_mock
         }
       }
     end
@@ -113,7 +101,6 @@ describe "context_modules/items_html" do
         object: item_mock,
         as: :module_item,
         locals: {
-          item_restrictions: items_restrictions_mock,
           completion_criteria: context_module.completion_requirements,
           item_data: item_data_mock,
           viewable: can_view
@@ -148,31 +135,10 @@ describe "context_modules/items_html" do
     end
 
     context "when the module_data[:items] is empty" do
-      let(:mock_module_data) { { items: [], items_data: {}, items_restrictions: {} } }
+      let(:mock_module_data) { { items: [], items_data: {} } }
 
       it "should not call module item rendering" do
         expect(view).not_to receive(:render).with(partial: "context_modules/module_item_next", **non_call_render_params)
-
-        subject
-      end
-    end
-
-    it "should not call module item conditional next rendering" do
-      expect(view)
-        .not_to receive(:render)
-        .with(partial: "context_modules/module_item_conditional_next", **non_call_render_params)
-
-      subject
-    end
-
-    context "when the item_data[:show_cyoe_placeholder] is true in item_data" do
-      let(:item_data_mock) { { show_cyoe_placeholder: true } }
-
-      it "should call module item rendering with proper params" do
-        expect(view)
-          .to receive(:render)
-          .with(partial: "context_modules/module_item_conditional_next", **expected_params)
-          .and_return("")
 
         subject
       end

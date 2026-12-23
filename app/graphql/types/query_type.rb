@@ -80,33 +80,16 @@ module Types
                "a graphql or legacy id",
                required: false,
                prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("Assignment")
-      argument :include_types,
-               [Types::AssignmentTypeEnum],
-               "Types of assignments to include. Defaults to [ASSIGNMENT] for backward compatibility. " \
-               "Note: This parameter is ignored when using sisId lookup.",
-               required: false,
-               default_value: ["Assignment"]
       argument :sis_id, String, "an id from the original SIS system", required: false
     end
-    def assignment(id: nil, sis_id: nil, include_types: ["Assignment"])
+    def assignment(id: nil, sis_id: nil)
       raise GraphQL::ExecutionError, "Must specify exactly one of id or sisId" if (id && sis_id) || !(id || sis_id)
 
       if id
-        GraphQLNodeLoader.load("AbstractAssignment", { id:, include_types: }, context)
+        GraphQLNodeLoader.load("Assignment", id, context)
       elsif sis_id
         GraphQLNodeLoader.load("AssignmentBySis", sis_id, context)
       end
-    end
-
-    field :peer_review_sub_assignment, Types::PeerReviewSubAssignmentType, null: true do
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("PeerReviewSubAssignment")
-    end
-    def peer_review_sub_assignment(id:)
-      GraphQLNodeLoader.load("PeerReviewSubAssignment", id, context)
     end
 
     field :assignment_group, Types::AssignmentGroupType, null: true do
@@ -199,19 +182,11 @@ module Types
                required: true,
                prepare: GraphQLHelpers.relay_or_legacy_ids_prepare_func("Course")
       argument :enrollment_types, [String], "Filter by enrollment types (TeacherEnrollment, TaEnrollment)", required: false
-      argument :observed_user_id, ID, "ID of the observed user", required: false
     end
-    def course_instructors_connection(course_ids:, observed_user_id: nil, enrollment_types: nil, **_args)
+    def course_instructors_connection(course_ids:, enrollment_types: nil, **_args)
       return [] unless current_user
 
-      user_course_ids = if observed_user_id.present?
-                          observed_user = User.find_by(id: observed_user_id)
-                          return [] unless observed_user
-
-                          current_user.cached_course_ids_for_observed_user(observed_user).map(&:to_s)
-                        else
-                          current_user.participating_course_ids.map(&:to_s)
-                        end
+      user_course_ids = current_user.participating_course_ids.map(&:to_s)
 
       course_ids = if course_ids.blank?
                      user_course_ids
@@ -289,54 +264,6 @@ module Types
       Canvas::DynamoDB::DatabaseBuilder.from_config(:auditors)
     end
 
-    field :outcome_calculation_method, Types::OutcomeCalculationMethodType, null: true do
-      description "OutcomeCalculationMethod"
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("OutcomeCalculationMethod")
-    end
-    def outcome_calculation_method(id:)
-      GraphQLNodeLoader.load("OutcomeCalculationMethod", id, context)
-    end
-
-    field :outcome_proficiency, Types::OutcomeProficiencyType, null: true do
-      description "OutcomeProficiency"
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("OutcomeProficiency")
-    end
-    def outcome_proficiency(id:)
-      GraphQLNodeLoader.load("OutcomeProficiency", id, context)
-    end
-
-    field :learning_outcome_group, Types::LearningOutcomeGroupType, null: true do
-      description "LearningOutcomeGroup"
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("LearningOutcomeGroup")
-    end
-    def learning_outcome_group(id:)
-      GraphQLNodeLoader.load("LearningOutcomeGroup", id, context)
-    end
-
-    field :learning_outcome, Types::LearningOutcomeType, null: true do
-      description "LearningOutcome"
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("LearningOutcome")
-    end
-    def learning_outcome(id:)
-      GraphQLNodeLoader.load("LearningOutcome", id, context)
-    end
-
     field :internal_setting, Types::InternalSettingType, null: true do
       description "Retrieves a single internal setting by its ID or name"
       argument :id,
@@ -363,38 +290,6 @@ module Types
       Setting.all
     end
 
-    field :account_notifications, [Types::AccountNotificationType], null: false do
-      description "Account notifications for the current user"
-      argument :account_id, ID, "Account ID to fetch notifications for", required: false
-    end
-    def account_notifications(account_id: nil)
-      return [] unless context[:current_user]
-
-      account = if account_id
-                  Account.find_by(id: account_id)
-                else
-                  # Use root account from domain
-                  context[:domain_root_account]
-                end
-
-      return [] unless account
-
-      AccountNotification.for_user_and_account(context[:current_user], account)
-    end
-
-    field :enrollment_invitations, [Types::EnrollmentType], null: false do
-      description "Pending enrollment invitations for the current user"
-      argument :include_enrollment_uuid, String, required: false
-    end
-    def enrollment_invitations(include_enrollment_uuid: nil)
-      return [] unless context[:current_user]
-
-      context[:current_user].cached_invitations(
-        include_enrollment_uuid:,
-        preload_course: true
-      )
-    end
-
     field :rubric, Types::RubricType, null: true do
       description "Rubric"
       argument :id,
@@ -419,31 +314,6 @@ module Types
       GraphQLNodeLoader.load("Folder", id, context)
     end
 
-    field :my_inbox_settings, Types::InboxSettingsType, null: true
-    def my_inbox_settings
-      GraphQLNodeLoader.load("MyInboxSettings", context[:current_user].id.to_s, context) if context[:current_user]
-    end
 
-    field :institutional_tag, Types::InstitutionalTagType, null: true do
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("InstitutionalTag")
-    end
-    def institutional_tag(id:)
-      GraphQLNodeLoader.load("InstitutionalTag", id, context)
-    end
-
-    field :institutional_tag_category, Types::InstitutionalTagCategoryType, null: true do
-      argument :id,
-               ID,
-               "a graphql or legacy id",
-               required: true,
-               prepare: GraphQLHelpers.relay_or_legacy_id_prepare_func("InstitutionalTagCategory")
-    end
-    def institutional_tag_category(id:)
-      GraphQLNodeLoader.load("InstitutionalTagCategory", id, context)
-    end
   end
 end

@@ -70,7 +70,6 @@ describe('DueDateTokenWrapper', () => {
         {course_section_id: '6', name: 'Qux'},
         {group_id: '1', name: 'Reading Group One'},
         {group_id: '2', name: 'Reading Group Two'},
-        {noop_id: '1', name: 'Mastery Paths'},
       ],
       handleTokenAdd: vi.fn(),
       handleTokenRemove: vi.fn(),

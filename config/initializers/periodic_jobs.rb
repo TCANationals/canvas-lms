@@ -54,18 +54,12 @@ class PeriodicJobs
 
     Shard.with_each_shard(Shard.in_current_region, exception: error_callback) do
       current_shard = Shard.current(connection_class)
-      strand = "#{klass}.#{method}:#{current_shard.database_server.id}"
-      # TODO: allow this to work with redis jobs
-      next if Delayed::Job == Delayed::Backend::ActiveRecord::Job && Delayed::Job.where(strand:, shard_id: current_shard.id, locked_by: nil).exists?
-
-      dj_params = {
-        strand:,
-        priority: 40
-      }
-      dj_params[:run_at] = compute_run_at(jitter:, local_offset:)
-
+      # A future run_at must not block a database strand. Coalesce pending
+      # ticks atomically per shard, including concurrent scheduler passes.
+      singleton = "periodic:#{klass}.#{method}:#{current_shard.database_server.id}:#{current_shard.id}"
+      run_at = compute_run_at(jitter:, local_offset:)
       current_shard.activate do
-        klass.delay(**dj_params).__send__(method, *)
+        klass.delay(singleton:, run_at:, priority: 40, on_conflict: :loose).__send__(method, *)
       end
     end
   end
@@ -111,17 +105,6 @@ Rails.configuration.after_initialize do
     with_each_shard_by_database(SessionPersistenceToken, :delete_expired, persistence_token_expire_after, local_offset: true)
   end
 
-  Delayed::Periodic.cron "ExternalFeedAggregator.process", "*/30 * * * *" do
-    with_each_shard_by_database(ExternalFeedAggregator, :process)
-  end
-
-  Delayed::Periodic.cron "SummaryMessageConsolidator.process", "*/15 * * * *" do
-    with_each_shard_by_database(SummaryMessageConsolidator, :process)
-  end
-
-  Delayed::Periodic.cron "Reporting::CountsReport.process", "0 11 * * 0" do
-    with_each_shard_by_database(Reporting::CountsReport, :process_shard)
-  end
 
   Delayed::Periodic.cron "Account.update_all_update_account_associations", "0 10 * * 0" do
     with_each_shard_by_database(Account, :update_all_update_account_associations)
@@ -159,10 +142,6 @@ Rails.configuration.after_initialize do
   end
 
   # Process at 5:30 am local time
-  Delayed::Periodic.cron "Alerts::DelayedAlertSender.process", "30 5 * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Alerts::DelayedAlertSender, :process, local_offset: true)
-  end
-
   Delayed::Periodic.cron "Attachment.do_notifications", "*/10 * * * *", priority: Delayed::LOW_PRIORITY do
     with_each_shard_by_database(Attachment, :do_notifications)
   end
@@ -181,36 +160,12 @@ Rails.configuration.after_initialize do
     end
   end
 
-  Delayed::Periodic.cron "Ignore.cleanup", "45 23 * * *" do
-    with_each_shard_by_database(Ignore, :cleanup, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "DelayedMessageScrubber.scrub_all", "0 1 * * *" do
-    with_each_shard_by_database(DelayedMessageScrubber, :scrub, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "ConversationBatchScrubber.scrub_all", "0 2 * * *" do
-    with_each_shard_by_database(ConversationBatchScrubber, :scrub, local_offset: true)
-  end
 
   Delayed::Periodic.cron "BounceNotificationProcessor.process", "*/5 * * * *" do
     DatabaseServer.send_in_each_region(
       BounceNotificationProcessor,
       :process,
       { run_current_region_asynchronously: true }
-    )
-  end
-
-  Delayed::Periodic.cron "YoutubeMigrationService.process_stuck_scans", "*/30 * * * *" do
-    with_each_shard_by_database(YoutubeMigrationService, :process_stuck_scans)
-  end
-
-  Delayed::Periodic.cron "NotificationFailureProcessor.process", "*/5 * * * *" do
-    DatabaseServer.send_in_each_region(
-      NotificationFailureProcessor,
-      :process,
-      { run_current_region_asynchronously: true,
-        singleton: "NotificationFailureProcessor.process" }
     )
   end
 
@@ -274,30 +229,6 @@ Rails.configuration.after_initialize do
     end
   end
 
-  Delayed::Periodic.cron "AuthenticationProvider::OpenIDConnect::DiscoveryRefresher.refresh_providers", "15 1 * * *" do
-    with_each_shard_by_database(AuthenticationProvider::OpenIDConnect::DiscoveryRefresher, :refresh_providers, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "AuthenticationProvider::OpenIDConnect::JwksRefresher.refresh_providers", "25 1,13 * * *" do
-    with_each_shard_by_database(AuthenticationProvider::OpenIDConnect::JwksRefresher, :refresh_providers, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "AuthenticationProvider::LDAP.ensure_tls_cert_validity", "30 0 * * *" do
-    with_each_shard_by_database(AuthenticationProvider::LDAP, :ensure_tls_cert_validity, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "SisBatchError.cleanup_old_errors", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(SisBatchError, :cleanup_old_errors)
-  end
-
-  Delayed::Periodic.cron "AccountReport.delete_old_rows_and_runners", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(AccountReport, :delete_old_rows_and_runners)
-  end
-
-  Delayed::Periodic.cron "SisBatchRollBackData.cleanup_expired_data", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(SisBatchRollBackData, :cleanup_expired_data)
-  end
-
   Delayed::Periodic.cron "EnrollmentState.recalculate_expired_states", "*/5 * * * *", priority: Delayed::LOW_PRIORITY do
     with_each_shard_by_database(EnrollmentState, :recalculate_expired_states)
   end
@@ -308,38 +239,6 @@ Rails.configuration.after_initialize do
 
   Delayed::Periodic.cron "ConcludedGradingStandardSetter.preserve_grading_standard_inheritance", "*/5 * * * *", priority: Delayed::LOW_PRIORITY do
     with_each_shard_by_database(ConcludedGradingStandardSetter, :preserve_grading_standard_inheritance)
-  end
-
-  Delayed::Periodic.cron "Assignment.clean_up_duplicating_assignments", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Assignment, :clean_up_duplicating_assignments)
-  end
-
-  Delayed::Periodic.cron "Assignment.clean_up_cloning_alignments", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Assignment, :clean_up_cloning_alignments)
-  end
-
-  Delayed::Periodic.cron "Assignment.clean_up_importing_assignments", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Assignment, :clean_up_importing_assignments)
-  end
-
-  Delayed::Periodic.cron "Assignment.clean_up_migrating_assignments", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(Assignment, :clean_up_migrating_assignments)
-  end
-
-  Delayed::Periodic.cron "ObserverAlert.clean_up_old_alerts", "0 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(ObserverAlert, :clean_up_old_alerts)
-  end
-
-  Delayed::Periodic.cron "ObserverAlert.create_assignment_missing_alerts", "*/15 * * * *", priority: Delayed::LOW_PRIORITY do
-    with_each_shard_by_database(ObserverAlert, :create_assignment_missing_alerts)
-  end
-
-  Delayed::Periodic.cron "Lti::KeyStorage.rotate_keys", "0 0 1 * *", priority: Delayed::LOW_PRIORITY do
-    Lti::KeyStorage.rotate_keys
-  end
-
-  Delayed::Periodic.cron "Canvas::OAuth::KeyStorage.rotate_keys", "0 0 1 * *", priority: Delayed::LOW_PRIORITY do
-    Canvas::OAuth::KeyStorage.rotate_keys
   end
 
   Delayed::Periodic.cron "CanvasSecurity::ServicesJwt::KeyStorage.rotate_keys", "0 0 1 * *", priority: Delayed::LOW_PRIORITY do
@@ -356,14 +255,6 @@ Rails.configuration.after_initialize do
 
   Delayed::Periodic.cron "BrandConfigReconciler.process", "0 3 * * 6", priority: Delayed::LOWER_PRIORITY do
     with_each_shard_by_database(BrandConfigReconciler, :process, local_offset: true)
-  end
-
-  Delayed::Periodic.cron "Assignment.disable_post_to_sis_if_grading_period_closed", "*/5 * * * *", priority: Delayed::LOWER_PRIORITY do
-    with_each_shard_by_database(Assignment, :disable_post_to_sis_if_grading_period_closed)
-  end
-
-  Delayed::Periodic.cron "ScheduledSmartAlert.queue_current_jobs", "5 * * * *" do
-    with_each_shard_by_database(ScheduledSmartAlert, :queue_current_jobs)
   end
 
   Delayed::Periodic.cron "Course.sync_with_homeroom", "5 0 * * *" do
@@ -387,15 +278,6 @@ Rails.configuration.after_initialize do
                                            singleton: "HaStore.validate_consul_event"
                                          })
     end
-  end
-
-  Delayed::Periodic.cron "Canvas::LiveEvents#heartbeat", "*/1 * * * *" do
-    DatabaseServer.send_in_each_region(
-      Canvas::LiveEvents,
-      :heartbeat,
-      { run_current_region_asynchronously: true,
-        singleton: "Canvas::LiveEvents#heartbeat" }
-    )
   end
 
   Delayed::Periodic.cron "ScheduledPost#process_scheduled_posts", "*/30 * * * *" do

@@ -47,7 +47,7 @@ export default function Link(props) {
   const publishedMsg = published ? formatMessage('published') : formatMessage('unpublished')
 
   function linkAttrsFromDoc() {
-    const canPreview = isPreviewable(props.content_type)
+    const canPreview = isPreviewable(content_type, filename)
     const clazz = classnames('instructure_file_link', {
       instructure_scribd_file: canPreview,
       inline_disabled: true,

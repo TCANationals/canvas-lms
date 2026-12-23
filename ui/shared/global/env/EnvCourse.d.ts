@@ -16,7 +16,21 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {Course} from '../../../features/course_paces/react/shared/types'
+interface Course {
+  readonly id: string
+  readonly name: string
+  readonly start_at: string
+  readonly end_at: string
+  readonly created_at: string
+  readonly time_zone?: string
+  readonly default_view?: 'feed' | 'wiki' | 'modules' | 'assignments' | 'syllabus' | null
+  readonly is_student?: boolean
+  readonly is_instructor?: boolean
+  readonly front_page_title?: string
+  readonly pages_url?: string
+  readonly course_student_count?: string
+  readonly max_variants_per_tag_category?: number
+}
 
 export type EnvCourse = EnvCourseCommon & Partial<EnvCourseCommon>
 
@@ -67,47 +81,8 @@ export interface EnvCourseSettings {
    */
   COURSE_ROOT_URL: string
 
-  /**
-   * Example: https://school.instructure.com/search/recipients"
-   */
-  SEARCH_URL: string
-
-  /**
-   *
-   */
-  CONTEXTS: {
-    courses: Record<
-      string,
-      {
-        id: string
-        url: string
-        name: string
-        type: string
-        term: unknown | null
-        state: string
-        available: boolean
-        default_section_id: string
-        permissions: Record<string, boolean>
-      }
-    >
-    groups: Record<string, object>
-    sections: Record<
-      string,
-      {
-        id: string
-        name: string
-        type: string
-        term: unknown | null
-        state: string
-        parent: {
-          course: number
-        }
-        context_name: string
-      }
-    >
-  }
   USER_PARAMS: {
-    include: Array<'email' | 'enrollments' | 'locked' | 'observed_users' | string>
+    include: Array<'email' | 'enrollments' | 'locked' | string>
   }
   PERMISSIONS: {
     can_manage_courses: boolean
@@ -126,37 +101,13 @@ export interface EnvCourseSettings {
     manage_course_navigation: boolean
 
     manage_course_feature_options: boolean
-
-    add_tool_manually: boolean
-    edit_tool_manually: boolean
-    delete_tool_manually: boolean
   }
-  APP_CENTER: {
-    enabled: boolean
-  }
-
-  /**
-   * Example: "/courses/119048/lti/tool_proxy_registration",
-   */
-  LTI_LAUNCH_URL: string
-
-  /**
-   * Example: "https://school.instructure.com/courses/119048/external_tools",
-   */
-  EXTERNAL_TOOLS_CREATE_URL: string
-
-  /**
-   * Example: "https://school.instructure.com/api/lti/courses/119048/developer_keys/:developer_key_id/tool_configuration",
-   */
-  TOOL_CONFIGURATION_SHOW_URL: string
-  MEMBERSHIP_SERVICE_FEATURE_FLAG_ENABLED: boolean
   /**
    * Example: "/courses/119048"
    */
   CONTEXT_BASE_URL: string
 
   COURSE_COLOR: false | string
-  PUBLISHING_ENABLED: boolean
   COURSE_COLORS_ENABLED: boolean
   COURSE_VISIBILITY_OPTION_DESCRIPTIONS: {
     course: string
@@ -176,30 +127,8 @@ export interface EnvCourseSettings {
   RESTRICT_STUDENT_FUTURE_VIEW_LOCKED: false
   RESTRICT_QUANTITATIVE_DATA: false
   PREVENT_COURSE_AVAILABILITY_EDITING_BY_TEACHERS: unknown | null
-  MANUAL_MSFT_SYNC_COOLDOWN: number
-  MSFT_SYNC_ENABLED: boolean
-  MSFT_SYNC_CAN_BYPASS_COOLDOWN: boolean
-  MSFT_SYNC_MAX_ENROLLMENT_MEMBERS: number
-  MSFT_SYNC_MAX_ENROLLMENT_OWNERS: number
-  COURSE_PACES_ENABLED: false
 
   NEW_USER_TUTORIALS?: {
     is_enabled: boolean
   }
-
-  IS_MASTER_COURSE: boolean
-  /**
-   * Example: Cannot have a blueprint course with students
-   */
-  DISABLED_BLUEPRINT_MESSAGE: string
-
-  BLUEPRINT_RESTRICTIONS: {
-    content: boolean
-  }
-
-  USE_BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: boolean
-  BLUEPRINT_RESTRICTIONS_BY_OBJECT_TYPE: Record<string, boolean>
-
-  SHOW_ANNOUNCEMENTS?: boolean | null
-  ANNOUNCEMENT_LIMIT?: number | null
 }

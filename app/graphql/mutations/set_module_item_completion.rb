@@ -19,7 +19,6 @@
 #
 
 class Mutations::SetModuleItemCompletion < Mutations::BaseMutation
-  include PlannerApiHelper
 
   graphql_name "SetModuleItemCompletion"
 
@@ -49,16 +48,10 @@ class Mutations::SetModuleItemCompletion < Mutations::BaseMutation
       progression.uncomplete_requirement(module_item.id)
       progression.evaluate
     end
-    sync_planner_completion(module_item.content, current_user, input[:done]) if planner_enabled?
 
     { module_item: }
   rescue ActiveRecord::RecordNotFound
     raise GraphQL::ExecutionError, "not found"
   end
 
-  private
-
-  def planner_enabled?
-    current_user.present? && current_user.has_student_enrollment?
-  end
 end

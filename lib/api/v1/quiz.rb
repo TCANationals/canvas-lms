@@ -32,7 +32,6 @@ module Api::V1::Quiz
       hide_correct_answers_at
       ip_filter
       lock_at
-      lockdown_browser_monitor_data
       locked
       one_question_at_a_time
       one_time_results
@@ -40,9 +39,6 @@ module Api::V1::Quiz
       points_possible
       published
       quiz_type
-      require_lockdown_browser
-      require_lockdown_browser_for_results
-      require_lockdown_browser_monitor
       scoring_policy
       show_correct_answers
       show_correct_answers_at
@@ -63,9 +59,6 @@ module Api::V1::Quiz
       options[:description_formatter] = description_formatter(context, user, preloaded_attachments)
     end
     DatesOverridable.preload_override_data_for_objects(quizzes)
-    if context.grants_right?(user, session, :manage_assignments_edit)
-      options[:master_course_status] = setup_master_course_restrictions(quizzes, context)
-    end
 
     quizzes.map do |quiz|
       quiz_json(quiz, context, user, session, options)

@@ -73,12 +73,10 @@
         <xs:element name="filter_speed_grader_by_student_group" type="xs:boolean" minOccurs="0"/>
         <xs:element name="allow_student_forum_attachments" type="xs:boolean" minOccurs="0"/>
         <xs:element name="default_wiki_editing_roles" type="xs:string" minOccurs="0"/>
-        <xs:element name="allow_student_organized_groups" type="xs:boolean" minOccurs="0"/>
         <xs:element name="show_all_discussion_entries" type="xs:boolean" minOccurs="0"/>
         <xs:element name="open_enrollment" type="xs:boolean" minOccurs="0"/>
         <xs:element name="allow_wiki_comments" type="xs:boolean" minOccurs="0"/>
         <xs:element name="self_enrollment" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="turnitin_comments" type="xs:string" minOccurs="0"/>
         <xs:element name="locale" type="xs:string" minOccurs="0"/>
         <xs:element name="hide_final_grade" type="xs:boolean" minOccurs="0"/>
         <xs:element name="grading_standard_enabled" type="xs:boolean" minOccurs="0"/>
@@ -86,9 +84,7 @@
         <xs:element name="grading_standard_id" type="optional_integer" minOccurs="0"/>
         <xs:element name="storage_quota" type="optional_float" minOccurs="0"/>
         <xs:element name="lock_all_announcements" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="horizon_course" type="xs:boolean" minOccurs="0"/>
         <xs:element name="content_library" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="career_learning_library_only" type="xs:boolean" minOccurs="0"/>
         <xs:element name="public_syllabus" type="xs:boolean" minOccurs="0"/>
         <xs:element name="files_visibility" type="xs:string" minOccurs="0"/>
         <xs:element name="hide_distribution_graphs" type="xs:boolean" minOccurs="0"/>
@@ -152,7 +148,6 @@
         <xs:element name="root_account_uuid" type="xs:string" minOccurs="0"/>
         <xs:element name="default_post_policy" type="postPolicyType" minOccurs="0"/>
         <xs:element name="late_policy" type="latePolicyType" minOccurs="0"/>
-        <xs:element name="enable_course_paces" type="xs:boolean" minOccurs="0"/>
         <xs:element name="conditional_release" type="xs:boolean" minOccurs="0"/>
       </xs:all>
       <xs:attribute name="identifier" type="xs:ID" use="required"/>
@@ -167,7 +162,6 @@
       <xs:element name="due_at" type="optional_dateTime" minOccurs="0"/>
       <xs:element name="lock_at" type="optional_dateTime" minOccurs="0"/>
       <xs:element name="unlock_at" type="optional_dateTime" minOccurs="0"/>
-      <xs:element name="peer_reviews_due_at" type="optional_dateTime" minOccurs="0"/>
       <xs:element name="all_day_date" type="xs:date" minOccurs="0"/>
       <xs:element name="assignment_group_identifierref" type="xs:string" minOccurs="0"/>
       <xs:element name="grading_standard_identifierref" type="xs:string" minOccurs="0"/>
@@ -188,31 +182,10 @@
       <xs:element name="all_day" type="xs:boolean" minOccurs="0"/>
       <xs:element name="submission_types" type="xs:string" minOccurs="0"/>
       <xs:element name="position" type="optional_integer" minOccurs="0"/>
-      <xs:element name="turnitin_enabled" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="turnitin_settings" type="xs:string" minOccurs="0"/>
-      <xs:element name="vericite_enabled" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="peer_review_count" type="optional_integer" minOccurs="0"/>
-      <xs:element name="peer_reviews_assigned" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="peer_reviews" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="intra_group_peer_reviews" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="automatic_peer_reviews" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="anonymous_peer_reviews" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="moderated_grading" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="grader_count" type="optional_integer" minOccurs="0"/>
-      <xs:element name="grader_comments_visible_to_graders" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="anonymous_grading" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="graders_anonymous_to_graders" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="grader_names_visible_to_final_grader" type="xs:boolean" minOccurs="0"/>
       <xs:element name="anonymous_instructor_annotations" type="xs:boolean" minOccurs="0"/>
       <xs:element name="has_group_category" type="xs:boolean" minOccurs="0"/>
       <xs:element name="group_category" type="xs:string" minOccurs="0"/>
       <xs:element name="grade_group_students_individually" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="external_tool_identifierref" type="xs:string" minOccurs="0"/>
-      <xs:element name="external_tool_external_identifier" type="xs:string" minOccurs="0"/>
-      <xs:element name="external_tool_url" type="xs:string" minOccurs="0"/>
-      <xs:element name="external_tool_new_tab" type="xs:boolean" minOccurs="0"/>
-      <xs:element name="external_tool_data_json" type="xs:string" minOccurs="0"/>
-      <xs:element name="external_tool_link_settings_json" type="xs:string" minOccurs="0"/>
       <xs:element name="freeze_on_copy" type="xs:boolean" minOccurs="0"/>
       <xs:element name="module_locked" type="xs:boolean" minOccurs="0"/>
       <xs:element name="muted" type="xs:boolean" minOccurs="0"/>
@@ -221,14 +194,6 @@
       <xs:element name="only_visible_to_overrides" type="xs:boolean" minOccurs="0"/>
       <xs:element name="post_to_sis" type="xs:boolean" minOccurs="0"/>
       <xs:element name="allowed_attempts" type="optional_integer" minOccurs="0"/>
-      <xs:element name="similarity_detection_tool" minOccurs="0">
-        <xs:complexType>
-          <xs:attribute  name="resource_type_code" type="xs:string" use="required"/>
-          <xs:attribute  name="vendor_code" type="xs:string" use="required"/>
-          <xs:attribute  name="product_code" type="xs:string" use="required"/>
-          <xs:attribute  name="visibility" type="xs:string" />
-        </xs:complexType>
-      </xs:element>
       <xs:element name="saved_rubric_comments" minOccurs="0">
         <xs:complexType>
           <xs:sequence minOccurs="0" maxOccurs="unbounded">
@@ -260,25 +225,6 @@
         </xs:complexType>
       </xs:element>
       <xs:element name="post_policy" type="postPolicyType" minOccurs="0"/>
-      <xs:element name="line_items" minOccurs="0">
-        <xs:complexType>
-          <xs:sequence minOccurs="0" maxOccurs="unbounded">
-            <xs:element name="line_item">
-              <xs:complexType>
-                <xs:all>
-                  <xs:element name="coupled" type="xs:boolean" minOccurs="1"/>
-                  <xs:element name="tag" type="xs:string" minOccurs="0"/>
-                  <xs:element name="resource_id" type="xs:string" minOccurs="0"/>
-                  <xs:element name="extensions" type="xs:string" minOccurs="0"/>
-                  <xs:element name="client_id" type="xs:ID" minOccurs="0"/>
-                  <xs:element name="label" type="xs:string" minOccurs="0"/>
-                  <xs:element name="score_maximum" type="xs:float" minOccurs="0"/>
-                </xs:all>
-              </xs:complexType>
-            </xs:element>
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
       <xs:element name="annotatable_attachment_migration_id" type="xs:ID" minOccurs="0"/>
       <xs:element name="sub_assignments" minOccurs="0">
         <xs:complexType>
@@ -288,30 +234,6 @@
             </xs:sequence>
             <xs:sequence/>
           </xs:choice>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="lti_context_id" type="xs:string" minOccurs="0"/>
-      <xs:element name="asset_processors" minOccurs="0">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="asset_processor" maxOccurs="unbounded">
-              <xs:complexType>
-                <xs:all>
-                  <xs:element name="url" type="xs:string"/>
-                  <xs:element name="title" type="xs:string" minOccurs="0"/>
-                  <xs:element name="text" type="xs:string" minOccurs="0"/>
-                  <xs:element name="custom" type="xs:string" minOccurs="0"/>
-                  <xs:element name="icon" type="xs:string" minOccurs="0"/>
-                  <xs:element name="window" type="xs:string" minOccurs="0"/>
-                  <xs:element name="iframe" type="xs:string" minOccurs="0"/>
-                  <xs:element name="report" type="xs:string" minOccurs="0"/>
-                  <xs:element name="context_external_tool_global_id" type="xs:integer"/>
-                  <xs:element name="context_external_tool_url" type="xs:string" />
-                </xs:all>
-                <xs:attribute name="identifier" type="xs:ID" use="required"/>
-              </xs:complexType>
-            </xs:element>
-          </xs:sequence>
         </xs:complexType>
       </xs:element>
     </xs:all>
@@ -345,7 +267,6 @@
         <xs:element name="position" type="optional_integer" minOccurs="0"/>
         <xs:element name="pinned" type="xs:boolean" minOccurs="0"/>
         <xs:element name="require_initial_post" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="external_feed_identifierref" type="xs:string" minOccurs="0"/>
         <xs:element name="attachment_identifierref" type="xs:string" minOccurs="0"/>
         <xs:element name="workflow_state" type="xs:string" minOccurs="0"/>
         <xs:element name="has_group_category" type="xs:boolean" minOccurs="0"/>
@@ -365,7 +286,6 @@
         <xs:element name="sort_order_locked" type="xs:boolean" minOccurs="0"/>
         <xs:element name="expanded" type="xs:boolean" minOccurs="0"/>
         <xs:element name="expanded_locked" type="xs:boolean" minOccurs="0"/>
-        <xs:element name="todo_date" type="optional_dateTime" minOccurs="0"/>
         <xs:element name="publish_at" type="optional_dateTime" minOccurs="0"/>
         <xs:element name="reply_to_entry_required_count" minOccurs="0">
           <xs:simpleType>
@@ -439,13 +359,11 @@
                           <xs:element name="content_type" type="xs:string" minOccurs="1"/>
                           <xs:element name="title" type="xs:string" minOccurs="1"/>
                           <xs:element name="identifierref" type="xs:string" minOccurs="0"/>
-                          <xs:element name="global_identifierref" type="xs:string" minOccurs="0"/>
                           <xs:element name="url" type="xs:string" minOccurs="0"/>
                           <xs:element name="position" type="optional_integer" minOccurs="0"/>
                           <xs:element name="indent" type="optional_integer" minOccurs="0"/>
                           <xs:element name="workflow_state" type="xs:string" minOccurs="0"/>
                           <xs:element name="new_tab" type="xs:string" minOccurs="0"/>
-                          <xs:element name="link_settings_json" type="xs:string" minOccurs="0"/>
                         </xs:all>
                         <xs:attribute name="identifier" type="xs:ID" use="required"/>
                       </xs:complexType>
@@ -470,90 +388,6 @@
                     </xs:element>
                   </xs:sequence>
                 </xs:complexType>
-              </xs:element>
-            </xs:all>
-            <xs:attribute name="identifier" type="xs:ID" use="required"/>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
-
-  <xs:element name="course_paces">
-    <xs:complexType>
-      <xs:sequence minOccurs="0" maxOccurs="unbounded">
-        <xs:element name="course_pace">
-          <xs:complexType>
-            <xs:all minOccurs="0">
-              <xs:element name="workflow_state" type="xs:string" minOccurs="0"/>
-              <xs:element name="start_date" type="xs:date" minOccurs="0"/>
-              <xs:element name="end_date" type="xs:date" minOccurs="0"/>
-              <xs:element name="published_at" type="xs:dateTime" minOccurs="0"/>
-              <xs:element name="exclude_weekends" type="xs:boolean" minOccurs="0"/>
-              <xs:element name="selected_days_to_skip">
-                <xs:complexType>
-                  <xs:sequence>
-                    <xs:element name="day_of_week" type="xs:string" maxOccurs="7"/>
-                  </xs:sequence>
-                </xs:complexType>
-              </xs:element>
-              <xs:element name="hard_end_dates" type="xs:boolean" minOccurs="0"/>
-              <xs:element name="time_to_complete_calendar_days" type="xs:integer" minOccurs="0"/>
-              <xs:element name="module_items" minOccurs="0">
-                <xs:complexType>
-                  <xs:sequence minOccurs="0" maxOccurs="unbounded">
-                    <xs:element name="module_item">
-                      <xs:complexType>
-                        <xs:all minOccurs="0">
-                          <xs:element name="duration" type="xs:integer" minOccurs="1"/>
-                          <xs:element name="module_item_identifierref" type="xs:string" minOccurs="0"/>
-                        </xs:all>
-                      </xs:complexType>
-                    </xs:element>
-                  </xs:sequence>
-                </xs:complexType>
-              </xs:element>
-            </xs:all>
-            <xs:attribute name="identifier" type="xs:ID" use="required"/>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
-
-  <xs:element name="externalFeeds">
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element name="externalFeed" minOccurs="0" maxOccurs="unbounded">
-          <xs:complexType>
-            <xs:all minOccurs="0">
-              <xs:element name="url" type="xs:anyURI" minOccurs="1"/>
-              <xs:element name="title" type="xs:string" minOccurs="0"/>
-              <xs:element name="header_match" type="xs:string" minOccurs="0"/>
-              <xs:element name="purpose" minOccurs="0" default="announcements">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:enumeration value="announcements"/>
-                    <!--<xs:enumeration value="calendar"/>-->
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:element>
-              <xs:element name="feed_type" minOccurs="0">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:enumeration value="rss/atom"/>
-                    <!--<xs:enumeration value="ical"/>-->
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:element>
-              <xs:element name="verbosity" minOccurs="1" default="full">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:enumeration value="full"/>
-                    <xs:enumeration value="truncate"/>
-                    <xs:enumeration value="link_only"/>
-                  </xs:restriction>
-                </xs:simpleType>
               </xs:element>
             </xs:all>
             <xs:attribute name="identifier" type="xs:ID" use="required"/>
@@ -770,54 +604,6 @@
     </xs:complexType>
   </xs:element>
 
-  <xs:element name="externalTools">
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element name="externalTool" minOccurs="0" maxOccurs="unbounded">
-          <xs:complexType>
-            <xs:all minOccurs="0">
-              <xs:element name="title" type="xs:string" minOccurs="0"/>
-              <xs:element name="url" type="xs:anyURI" minOccurs="0"/>
-              <xs:element name="description" type="xs:string" minOccurs="0"/>
-              <xs:element name="domain" type="xs:string" minOccurs="0"/>
-
-              <xs:element name="privacy_level" minOccurs="1" default="anonymous">
-                <xs:simpleType>
-                  <xs:restriction base="xs:string">
-                    <xs:enumeration value="name_only"/>
-                    <xs:enumeration value="public"/>
-                    <xs:enumeration value="anonymous"/>
-                  </xs:restriction>
-                </xs:simpleType>
-              </xs:element>
-
-            </xs:all>
-            <xs:attribute name="identifier" type="xs:ID" use="required"/>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
-
-  <xs:element name="lti_context_controls" type="lti_context_controls_type"/>
-  <xs:complexType name="lti_context_controls_type">
-    <xs:choice  minOccurs="0" maxOccurs="unbounded">
-      <xs:element name="lti_context_control">
-        <xs:complexType>
-          <xs:all minOccurs="0" maxOccurs="1">
-            <xs:element name="available" type="xs:boolean" minOccurs="1"/>
-            <!--
-              Migration ID of the deployment (context external tool) that this control is associated with.
-              Only controls whose associated tool is also being exported will be included in the export.
-            -->
-            <xs:element name="deployment_migration_id" type="xs:string" minOccurs="1"/>
-          </xs:all>
-          <xs:attribute name="identifier" type="xs:ID" use="required"/>
-        </xs:complexType>
-      </xs:element>
-    </xs:choice>
-  </xs:complexType>
-
   <xs:element name="quiz">
     <xs:complexType>
       <xs:all minOccurs="0" maxOccurs="1">
@@ -896,30 +682,6 @@
 
       </xs:all>
       <xs:attribute name="identifier" type="xs:ID" use="required"/>
-    </xs:complexType>
-  </xs:element>
-
-  <xs:element name="events">
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element name="event" minOccurs="0" maxOccurs="unbounded">
-          <xs:complexType>
-            <xs:all minOccurs="0">
-              <xs:element name="title" type="xs:string" minOccurs="0"/>
-              <xs:element name="description" type="xs:string" minOccurs="0"/>
-              <xs:element name="start_at" type="optional_dateTime" minOccurs="0"/>
-              <xs:element name="end_at" type="optional_dateTime" minOccurs="0"/>
-              <xs:element name="all_day_date" type="xs:date" minOccurs="0"/>
-              <xs:element name="all_day" type="xs:boolean" minOccurs="0"/>
-              <xs:element name="rrule" type="xs:string" minOccurs="0"/>
-              <xs:element name="series_uuid" type="xs:string" minOccurs="0"/>
-              <xs:element name="series_head" type="xs:boolean" minOccurs="0"/>
-              <xs:element name="blackout_date" type="xs:boolean" minOccurs="0"/>
-            </xs:all>
-            <xs:attribute name="identifier" type="xs:ID" use="required"/>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
     </xs:complexType>
   </xs:element>
 
@@ -1030,45 +792,6 @@
       <xs:element name="late_submission_minimum_percent" type="optional_float" minOccurs="0"/>
     </xs:all>
   </xs:complexType>
-
-  <xs:complexType name="blueprint_restriction">
-    <xs:attribute name="content_type" type="xs:string" use="required"/>
-    <xs:attribute name="content" type="xs:boolean" use="optional"/>
-    <xs:attribute name="points" type="xs:boolean" use="optional"/>
-    <xs:attribute name="due_dates" type="xs:boolean" use="optional"/>
-    <xs:attribute name="availability_dates" type="xs:boolean" use="optional"/>
-    <xs:attribute name="state" type="xs:boolean" use="optional"/>
-  </xs:complexType>
-
-  <xs:element name="blueprint_settings">
-    <xs:complexType>
-      <xs:all>
-        <xs:element name="use_default_restrictions_by_type" type="xs:boolean"/>
-        <xs:element name="restrictions">
-          <xs:complexType>
-            <xs:sequence>
-              <xs:element name="restriction" type="blueprint_restriction" minOccurs="0" maxOccurs="unbounded"/>
-            </xs:sequence>
-          </xs:complexType>
-        </xs:element>
-        <xs:element name="restricted_items">
-          <xs:complexType>
-            <xs:sequence>
-              <xs:element name="item" minOccurs="0" maxOccurs="unbounded">
-                <xs:complexType>
-                  <xs:all>
-                    <xs:element name="use_default_restrictions" type="xs:boolean"/>
-                    <xs:element name="restriction" type="blueprint_restriction"/>
-                  </xs:all>
-                  <xs:attribute name="identifierref" type="xs:ID" use="required"/>
-                </xs:complexType>
-              </xs:element>
-            </xs:sequence>
-          </xs:complexType>
-        </xs:element>
-      </xs:all>
-    </xs:complexType>
-  </xs:element>
 
   <xs:element name="context_info">
     <xs:complexType>

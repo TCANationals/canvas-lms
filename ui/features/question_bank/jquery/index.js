@@ -26,7 +26,7 @@ import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.instructure_forms' /* formSubmit, getFormData, formErrors */
 import 'jqueryui/dialog'
 import '@canvas/jquery/jquery.instructure_misc_helpers' /* replaceTags */
-import '@canvas/jquery/jquery.instructure_misc_plugins' /* confirmDelete, showIf, .dim */
+import '@canvas/jquery/jquery.instructure_misc_plugins' /* confirmDelete, showIf */
 import '@canvas/jquery-keycodes'
 import '@canvas/loading-image'
 import '@canvas/util/templateData'
@@ -34,100 +34,7 @@ import replaceTags from '@canvas/util/replaceTags'
 
 const I18n = createI18nScope('question_bank')
 
-export function updateAlignments(alignments) {
-  $('.add_outcome_text')
-    .text(I18n.t('updating_outcomes', 'Updating Outcomes...'))
-    .prop('disabled', true)
-  const params = {}
-  for (const idx in alignments) {
-    const alignment = alignments[idx]
-    params['assessment_question_bank[alignments][' + alignment[0] + ']'] = alignment[1]
-  }
-  if (alignments.length === 0) {
-    params['assessment_question_bank[alignments]'] = ''
-  }
-  const url = $('.edit_bank_link:last').attr('href')
-  $.ajaxJSON(
-    url,
-    'PUT',
-    params,
-    data => {
-      const alignments = data.assessment_question_bank.learning_outcome_alignments.sort((a, b) => {
-        const a_name = (
-          (a.content_tag &&
-            a.content_tag.learning_outcome &&
-            a.content_tag.learning_outcome.short_description) ||
-          'none'
-        ).toLowerCase()
-        const b_name = (
-          (b.content_tag &&
-            b.content_tag.learning_outcome &&
-            b.content_tag.learning_outcome.short_description) ||
-          'none'
-        ).toLowerCase()
-        if (a_name < b_name) {
-          return -1
-        } else if (a_name > b_name) {
-          return 1
-        } else {
-          return 0
-        }
-      })
-      $('.add_outcome_text')
-        .text(I18n.t('align_outcomes', 'Align Outcomes'))
-        .prop('disabled', false)
-      const $outcomes = $('#aligned_outcomes_list')
-      $outcomes.find('.outcome:not(.blank)').remove()
-      const $template = $outcomes.find('.blank:first').clone(true).removeClass('blank')
-      for (const idx in alignments) {
-        const alignment = alignments[idx].content_tag
-        const outcome = {
-          short_description: alignment.learning_outcome.short_description,
-          mastery_threshold: Math.round(alignment.mastery_score * 10000) / 100.0,
-        }
-        const $outcome = $template.clone(true)
-        $outcome.attr('data-id', alignment.learning_outcome_id)
-        $outcome.fillTemplateData({
-          data: outcome,
-        })
-        $outcomes.append($outcome.show())
-      }
-    },
-    _data => {
-      $('.add_outcome_text')
-        .text(I18n.t('update_outcomes_fail', 'Updating Outcomes Failed'))
-        .prop('disabled', false)
-    },
-  )
-}
-
-export function attachPageEvents(_e) {
-  $('#aligned_outcomes_list').on('click', '.delete_outcome_link', function (event) {
-    event.preventDefault()
-    const result = window.confirm(
-        I18n.t(
-          'remove_outcome_from_bank',
-          'Are you sure you want to remove this outcome from the bank?',
-        ),
-      ),
-      $outcome = $(event.target).parents('.outcome'),
-      alignments = [],
-      outcome_id = $outcome.data('id')
-
-    if (result) {
-      $outcome.dim()
-      $('#aligned_outcomes_list .outcome:not(.blank)').each(function () {
-        const id = $(this).attr('data-id')
-        const pct =
-          $(this).getTemplateData({textValues: ['mastery_threshold']}).mastery_threshold / 100
-        if (id != outcome_id) {
-          alignments.push([id, pct])
-        }
-      })
-      updateAlignments(alignments)
-    }
-  })
-
+export function attachPageEvents() {
   if ($('#more_questions').length > 0) {
     $('.display_question .move').remove()
     const url = replaceTags($('#bank_urls .more_questions_url').attr('href'), 'page', 1)

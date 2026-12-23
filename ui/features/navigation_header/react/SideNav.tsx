@@ -16,7 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import React, {useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useState} from 'react'
+import React, {useCallback, useEffect, useLayoutEffect, useReducer, useState} from 'react'
 import {SideNavBar} from '@instructure/ui-side-nav-bar'
 import {Badge} from '@instructure/ui-badge'
 import {CloseButton} from '@instructure/ui-buttons'
@@ -27,15 +27,12 @@ import {Avatar} from '@instructure/ui-avatar'
 import {Img} from '@instructure/ui-img'
 import {
   IconAdminLine,
-  IconCalendarMonthLine,
   IconCanvasLogoSolid,
   IconClockLine,
   IconCoursesLine,
   IconDashboardLine,
-  IconExternalLinkLine,
   IconFolderLine,
   IconHomeLine,
-  IconInboxLine,
   IconInfoLine,
   IconLifePreserverLine,
   IconQuestionLine,
@@ -45,18 +42,14 @@ import {AccessibleContent, ScreenReaderContent} from '@instructure/ui-a11y-conte
 import {useScope as createI18nScope} from '@canvas/i18n'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getUnreadCount} from './queries/unreadCountQuery'
-import type {ExternalTool} from './utils'
 import {
-  filterAndProcessTools,
   getActiveItem,
   getTrayLabel,
   getTrayPortal,
   sideNavReducer,
 } from './utils'
 import {getSettingAsync, setSetting} from '@canvas/settings-query/react/settingsQuery'
-import {SVGIcon} from '@instructure/ui-svg-images'
-import {sessionStoragePersister} from '@instructure/platform-query'
-import {useBroadcastQuery} from '@instructure/platform-query/broadcast'
+import {sessionStoragePersister} from '@canvas/query'
 
 const I18n = createI18nScope('sidenav')
 
@@ -82,15 +75,11 @@ const initialState = {
   selectedNavItem: defaultActiveItem,
   previousSelectedNavItem: defaultActiveItem,
 }
-interface ISideNav {
-  externalTools?: Array<ExternalTool>
-}
 
-const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
+const SideNav: React.FC = () => {
   const [collapseSideNav, setCollapseSideNav] = useState(window.ENV.SETTINGS.collapse_global_nav)
   const [state, dispatch] = useReducer(sideNavReducer, initialState)
   const {isTrayOpen, activeTray, selectedNavItem, previousSelectedNavItem} = state
-  const processedTools = useMemo(() => filterAndProcessTools(externalTools), [externalTools])
 
   const {mutate: setCollapseGlobalNav} = useMutation({
     mutationFn: setSetting,
@@ -168,32 +157,6 @@ const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
     persister: sessionStoragePersister.persisterFn,
   })
 
-  const {data: unreadContentSharesCount} = useQuery({
-    queryKey: ['unread_count', 'content_shares'],
-    queryFn: getUnreadCount,
-    staleTime: 60 * 60 * 1000, // 1 hour
-    enabled: countsEnabled && ENV.CAN_VIEW_CONTENT_SHARES,
-    refetchOnWindowFocus: true,
-    persister: sessionStoragePersister.persisterFn,
-  })
-
-  useBroadcastQuery({
-    queryKey: ['unread_count', 'content_shares'],
-  })
-
-  const {data: unreadConversationsCount} = useQuery({
-    queryKey: ['unread_count', 'conversations'],
-    queryFn: getUnreadCount,
-    staleTime: 2 * 60 * 1000, // two minutes
-    enabled: countsEnabled && !ENV.current_user_disabled_inbox,
-    persister: sessionStoragePersister.persisterFn,
-    refetchOnWindowFocus: true,
-  })
-
-  useBroadcastQuery({
-    queryKey: ['unread_count', 'conversations'],
-  })
-
   const {data: unreadReleaseNotesCount} = useQuery({
     queryKey: ['unread_count', 'release_notes'],
     queryFn: getUnreadCount,
@@ -266,42 +229,21 @@ const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
           <SideNavBar.Item
             id="profile-tray"
             icon={
-              <Badge
-                count={unreadContentSharesCount}
-                formatOutput={(count: string) =>
-                  (unreadContentSharesCount || 0) > 0 ? (
-                    <AccessibleContent
-                      alt={I18n.t(
-                        {
-                          one: 'One unread share.',
-                          other: '%{count} unread shares.',
-                        },
-                        {count},
-                      )}
-                    >
-                      {count}
-                    </AccessibleContent>
-                  ) : (
-                    ''
-                  )
-                }
-              >
-                <Avatar
-                  id="user-avatar"
-                  name={window.ENV.current_user.display_name}
-                  size={collapseSideNav ? 'x-small' : 'small'}
-                  src={window.ENV.current_user.avatar_image_url}
-                  data-testid="sidenav-user-avatar"
-                  showBorder="always"
-                  frameBorder={4}
-                  themeOverride={{
-                    background: 'transparent',
-                    borderColor: '#ffffff',
-                    borderWidthSmall: '2px',
-                    borderWidthMedium: '2px',
-                  }}
-                />
-              </Badge>
+              <Avatar
+                id="user-avatar"
+                name={window.ENV.current_user.display_name}
+                size={collapseSideNav ? 'x-small' : 'small'}
+                src={window.ENV.current_user.avatar_image_url}
+                data-testid="sidenav-user-avatar"
+                showBorder="always"
+                frameBorder={4}
+                themeOverride={{
+                  background: 'transparent',
+                  borderColor: '#ffffff',
+                  borderWidthSmall: '2px',
+                  borderWidthMedium: '2px',
+                }}
+              />
             }
             label={I18n.t('Account')}
             href="/profile/settings"
@@ -362,55 +304,6 @@ const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
             minimized={collapseSideNav}
           />
           <SideNavBar.Item
-            id="calendar-tray"
-            icon={<IconCalendarMonthLine />}
-            label={I18n.t('Calendar')}
-            href="/calendar"
-            onClick={() => handleActiveTray('calendar')}
-            selected={selectedNavItem === 'calendar'}
-            data-selected={selectedNavItem === 'calendar'}
-            themeOverride={{
-              fontWeight: 400,
-            }}
-            minimized={collapseSideNav}
-          />
-          <SideNavBar.Item
-            id="conversations-tray"
-            icon={
-              <Badge
-                count={unreadConversationsCount}
-                formatOutput={(count: string) =>
-                  (unreadConversationsCount || 0) > 0 ? (
-                    <AccessibleContent
-                      alt={I18n.t(
-                        {
-                          one: 'One unread message.',
-                          other: '%{count} unread messages.',
-                        },
-                        {count},
-                      )}
-                    >
-                      {count}
-                    </AccessibleContent>
-                  ) : (
-                    ''
-                  )
-                }
-              >
-                <IconInboxLine />
-              </Badge>
-            }
-            label={I18n.t('Inbox')}
-            href="/conversations"
-            onClick={() => handleActiveTray('conversations')}
-            selected={selectedNavItem === 'conversations'}
-            data-selected={selectedNavItem === 'conversations'}
-            themeOverride={{
-              fontWeight: 400,
-            }}
-            minimized={collapseSideNav}
-          />
-          <SideNavBar.Item
             id="history-tray"
             icon={<IconClockLine />}
             label={I18n.t('History')}
@@ -426,37 +319,6 @@ const SideNav: React.FC<ISideNav> = ({externalTools = []}) => {
             }}
             minimized={collapseSideNav}
           />
-
-          {processedTools.map(tool => {
-            let toolHref = tool.href?.toString() || '#'
-            if (!tool.href?.includes('toolId')) {
-              toolHref += `&toolId=${tool.toolId}`
-            }
-            return (
-              <SideNavBar.Item
-                key={tool.toolId}
-                id={`${tool.toolId}-external-tool-tray`}
-                icon={
-                  tool.svgPath ? (
-                    <SVGIcon viewBox="0 0 64 64" src={tool.svgPath} title="svg-external-tool" />
-                  ) : tool.toolImg ? (
-                    <Img width="26px" height="26px" src={tool.toolImg} alt="" />
-                  ) : (
-                    <IconExternalLinkLine data-testid="IconExternalLinkLine" size="small" />
-                  )
-                }
-                label={tool.label}
-                href={toolHref}
-                onClick={() => handleActiveTray(tool.toolId)}
-                selected={selectedNavItem === tool.toolId}
-                data-selected={selectedNavItem === tool.toolId}
-                themeOverride={{
-                  fontWeight: 400,
-                }}
-                minimized={collapseSideNav}
-              />
-            )
-          })}
 
           <SideNavBar.Item
             id="help-tray"

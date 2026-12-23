@@ -24,7 +24,7 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import {intersection, map, each, find} from 'es-toolkit/compat'
 import '@canvas/jquery/jquery.instructure_misc_plugins'
 
-const I18n = createI18nScope('external_toolsgradingStandardCollection')
+const I18n = createI18nScope('gradingStandardCollection')
 
 class GradingStandardCollection extends React.Component {
   state = {standards: null}

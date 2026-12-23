@@ -42,20 +42,12 @@ import {rubricRow} from './AssignmentTableRows/RubricRow'
 
 const I18n = createI18nScope('grade_summary')
 
-// @ts-expect-error
-function createHeaders(showDocumentProcessors) {
+function createHeaders() {
   return [
     {key: 'name', value: I18n.t('Name'), id: nanoid(), alignment: 'start', width: '30%'},
     {key: 'dueAt', value: I18n.t('Due Date'), id: nanoid(), alignment: 'start', width: '20%'},
     {key: 'status', value: I18n.t('Status'), id: nanoid(), alignment: 'center', width: '15%'},
     {key: 'score', value: I18n.t('Score'), id: nanoid(), alignment: 'center', width: '10%'},
-    {
-      key: 'assetReports',
-      value: showDocumentProcessors ? I18n.t('Document Processors') : '',
-      id: nanoid(),
-      alignment: 'start',
-      width: showDocumentProcessors ? null : '0',
-    },
   ]
 }
 
@@ -74,20 +66,6 @@ const getCurrentOrFinalGrade = (
   } else {
     return current
   }
-}
-
-// Returns true if there if the assignment has at least one asset processor,
-// and if the assetReportsConnection.nodes is present (empty array counts as
-// present for determining whether to show the column -- see
-// AssetProcessorReportHelper#raw_asset_reports)
-// @ts-expect-error
-function assignmentHasDocumentProcessorsDataToShow(assignment) {
-  const assignmentHasProcessors = !!assignment.ltiAssetProcessorsConnection?.nodes?.length
-  const assignmentHasMaybeEmptyAssetReports = assignment.submissionsConnection?.nodes?.some(
-    // @ts-expect-error
-    sub => !!sub?.ltiAssetReportsConnection?.nodes,
-  )
-  return assignmentHasProcessors && assignmentHasMaybeEmptyAssetReports
 }
 
 const AssignmentTable = ({
@@ -117,7 +95,6 @@ const AssignmentTable = ({
       queryData?.relevantGradingPeriodGroup,
       queryData?.assignmentGroupsConnection?.nodes,
       filteredAssignments(assignmentsData, calculateOnlyGradedAssignments, activeWhatIfScores),
-      calculateOnlyGradedAssignments,
       queryData?.applyGroupWeights,
       activeWhatIfScores,
     ),
@@ -126,17 +103,13 @@ const AssignmentTable = ({
   const overrideGrade =
     queryData?.usersConnection?.nodes[0]?.enrollments[0]?.grades?.overrideGrade || null
 
-  const showDocumentProcessors = assignmentsData?.assignments?.some(
-    assignmentHasDocumentProcessorsDataToShow,
-  )
-  const headers = createHeaders(showDocumentProcessors)
+  const headers = createHeaders()
 
   useEffect(() => {
     const grades = calculateCourseGrade(
       queryData?.relevantGradingPeriodGroup,
       queryData?.assignmentGroupsConnection?.nodes,
       filteredAssignments(assignmentsData, calculateOnlyGradedAssignments, activeWhatIfScores),
-      calculateOnlyGradedAssignments,
       queryData?.applyGroupWeights,
       activeWhatIfScores,
     )
@@ -189,7 +162,6 @@ const AssignmentTable = ({
               id={header.id}
               // @ts-expect-error TS7 migration
               textAlign={header.alignment}
-              // @ts-expect-error TS7 migration
               width={header.width}
             >
               {header.value}
@@ -225,7 +197,6 @@ const AssignmentTable = ({
                 openRubricDetailIds,
                 setActiveWhatIfScores,
                 activeWhatIfScores,
-                showDocumentProcessors,
               ),
               // @ts-expect-error
               openAssignmentDetailIds.includes(modifiedAssignment._id) &&

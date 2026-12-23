@@ -19,15 +19,14 @@
 import {gql} from '@apollo/client'
 import qs from 'qs'
 import {executeQuery} from '@canvas/graphql'
-import type {RubricFormProps, GenerateCriteriaFormProps} from '../types/RubricForm'
-import type {CanvasProgress} from '@canvas/progress/ProgressHelpers'
-import type {Rubric, RubricAssociation, RubricCriterion} from '@canvas/rubrics/react/types/rubric'
+import type {RubricFormProps} from '../types/RubricForm'
+import type {Rubric, RubricAssociation} from '@canvas/rubrics/react/types/rubric'
 import {
   mapRubricAssociationUnderscoredKeysToCamelCase,
   mapRubricUnderscoredKeysToCamelCase,
   decodeHTML,
 } from '@canvas/rubrics/react/utils'
-import {getCookie} from '@instructure/platform-get-cookie'
+import {getCookie} from '@canvas/get-cookie'
 import {
   SharedAccountRubricQueryQuery,
   SharedCourseRubricQueryQuery,
@@ -43,7 +42,6 @@ const RUBRIC_FORM_RUBRIC_FRAGMENT = gql`
       associationType
       hidePoints
       hideScoreTotal
-      hideOutcomeResults
       id: _id
       useForGrading
     }
@@ -62,13 +60,7 @@ const RUBRIC_FORM_RUBRIC_FRAGMENT = gql`
         points
         id: _id
       }
-      outcome {
-        displayName
-        title
-      }
-      learningOutcomeId
       ignoreForScoring
-      masteryPoints
       points
       longDescription
       description
@@ -171,7 +163,6 @@ export const saveRubric = async (
     ratingOrder,
     buttonDisplay,
     workflowState,
-    hideOutcomeResults,
     hideScoreTotal,
     useForGrading,
     rubricAssociationId,
@@ -193,25 +184,15 @@ export const saveRubric = async (
      * remove all <br/> from the longDescription because the backend
      * html sanitization will escape any <br/> tags
      */
-    const longDescription = criterion.outcome
-      ? criterion.longDescription
-      : // unescape any escaped html entities
-        decodeHTML(criterion.longDescription?.replace(/<br\/>/g, '') ?? '')
+    const longDescription = decodeHTML(criterion.longDescription?.replace(/<br\/>/g, '') ?? '')
 
     return {
       id: criterion.id,
       description: criterion.description,
       long_description: longDescription,
       points: criterion.points,
-      outcome: {
-        display_name: criterion.outcome?.displayName,
-        title: criterion.outcome?.title,
-      },
-      learning_outcome_id: criterion.learningOutcomeId,
       ignore_for_scoring: criterion.ignoreForScoring,
-      mastery_points: criterion.masteryPoints,
       criterion_use_range: criterion.criterionUseRange,
-      generated: criterion.isGenerated,
       ratings: criterion.ratings.map(rating => ({
         description: rating.description,
         long_description: rating.longDescription,
@@ -261,7 +242,6 @@ export const saveRubric = async (
         association_type: rubric.associationType,
         purpose: rubric.associationType === 'Assignment' ? 'grading' : 'bookmark',
         hide_points: hidePoints ? 1 : 0,
-        hide_outcome_results: hideOutcomeResults ? 1 : 0,
         hide_score_total: hideScoreTotal ? 1 : 0,
         use_for_grading: useForGrading ? 1 : 0,
       },
@@ -293,108 +273,4 @@ export const saveRubric = async (
         }
       : undefined,
   }
-}
-
-export const generateCriteria = async (
-  courseId: string,
-  assignmentId: string,
-  generateCriteriaProps: GenerateCriteriaFormProps,
-): Promise<CanvasProgress> => {
-  const url = `/courses/${courseId}/rubrics/llm_criteria`
-  const method = 'POST'
-
-  const response = await fetch(url, {
-    method,
-    headers: {
-      'X-CSRF-Token': getCookie('_csrf_token') ?? '',
-      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-    },
-    body: qs.stringify({
-      _method: method,
-      rubric_association: {
-        association_id: assignmentId,
-        association_type: 'Assignment',
-      },
-      generate_options: {
-        criteria_count: generateCriteriaProps.criteriaCount,
-        rating_count: generateCriteriaProps.ratingCount,
-        total_points: generateCriteriaProps.totalPoints,
-        use_range: generateCriteriaProps.useRange,
-        additional_prompt_info: generateCriteriaProps.additionalPromptInfo,
-        grade_level: generateCriteriaProps.gradeLevel,
-        standard: generateCriteriaProps.standard,
-      },
-    }),
-  })
-
-  if (!response.ok) {
-    throw new Error(`Failed to generate criteria: ${response.statusText}`)
-  }
-
-  const progress: CanvasProgress = await response.json()
-  return progress
-}
-
-export const regenerateCriteria = async (
-  courseId: string,
-  assignmentId: string,
-  criteriaForRegeneration: RubricCriterion[],
-  additionalPrompt: string,
-  criterionId?: string,
-  generateFormOptions?: Partial<GenerateCriteriaFormProps>,
-): Promise<CanvasProgress> => {
-  const url = `/courses/${courseId}/rubrics/llm_regenerate_criteria`
-  const method = 'POST'
-
-  const response = await fetch(url, {
-    method,
-    headers: {
-      'X-CSRF-Token': getCookie('_csrf_token') ?? '',
-      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-    },
-    body: qs.stringify({
-      _method: method,
-      rubric_association: {
-        association_id: assignmentId,
-        association_type: 'Assignment',
-      },
-      criteria: criteriaForRegeneration.map(criterion => ({
-        id: criterion.id,
-        description: criterion.description,
-        long_description: criterion.longDescription,
-        points: criterion.points,
-        criterion_use_range: criterion.criterionUseRange,
-        learning_outcome_id: criterion.learningOutcomeId,
-        ignore_for_scoring: criterion.ignoreForScoring,
-        mastery_points: criterion.masteryPoints,
-        generated: criterion.isGenerated,
-        ratings: criterion.ratings.map(rating => ({
-          id: rating.id,
-          criterion_id: criterion.id,
-          description: rating.description,
-          long_description: rating.longDescription,
-          points: rating.points,
-        })),
-      })),
-      generate_options: {
-        criteria_count: generateFormOptions?.criteriaCount,
-        rating_count: generateFormOptions?.ratingCount,
-        total_points: generateFormOptions?.totalPoints,
-        use_range: generateFormOptions?.useRange,
-        grade_level: generateFormOptions?.gradeLevel,
-        standard: generateFormOptions?.standard,
-      },
-      regenerate_options: {
-        criterion_id: criterionId,
-        additional_user_prompt: additionalPrompt,
-      },
-    }),
-  })
-
-  if (!response.ok) {
-    throw new Error(`Failed to regenerate criteria: ${response.statusText}`)
-  }
-
-  const progress: CanvasProgress = await response.json()
-  return progress
 }

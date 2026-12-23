@@ -61,14 +61,6 @@ function standardAssignmentResponse() {
           lock_at: '2020-04-11T00:00:00Z',
           can_edit: true,
         },
-        {
-          id: 'override_1',
-          title: '2 students',
-          unlock_at: '2020-03-29T00:00:00Z',
-          due_at: '2020-03-30T00:00:00Z',
-          lock_at: '2020-04-21T00:00:00Z',
-          can_edit: true,
-        },
       ],
     },
     {
@@ -144,13 +136,12 @@ describe('Assignment Bulk Edit - Save Multiple', () => {
     tzInTest.restore()
   })
 
-  it('can save multiple assignments and overrides', async () => {
+  it('can save multiple common schedules', async () => {
     const {getByText, getAllByLabelText} = await renderBulkEditAndWait()
     const dueAtDate = '2020-04-01'
     const dueAtMoment = moment.tz(dueAtDate, 'Asia/Tokyo')
     changeAndBlurInput(getAllByLabelText('Due At')[0], dueAtDate)
     changeAndBlurInput(getAllByLabelText('Due At')[1], dueAtDate)
-    changeAndBlurInput(getAllByLabelText('Due At')[2], dueAtDate)
     fireEvent.click(getByText('Save'))
     await flushPromises()
     const body = capturedRequests[0].body
@@ -161,10 +152,6 @@ describe('Assignment Bulk Edit - Save Multiple', () => {
           {
             base: true,
             due_at: '2020-04-01T14:59:59.999Z', // The UTC time of day was preserved
-          },
-          {
-            id: 'override_1',
-            due_at: '2020-04-01T14:59:59.999Z',
           },
         ],
       },

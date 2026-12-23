@@ -33,7 +33,7 @@ import {
   resolvePostAssignmentGradesStatus,
 } from './Api'
 import {isPostable} from '@canvas/grading/SubmissionHelper'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 const I18n = createI18nScope('post_grades_tray')
 
@@ -96,7 +96,7 @@ export default class PostAssignmentGradesTray extends PureComponent {
   }
 
   async onPostClick() {
-    const {assignment, containerName, selectedSectionIds} = this.state
+    const {assignment, selectedSectionIds} = this.state
     const options = {gradedOnly: this.state.postType === GRADED}
     let postRequest
     let successMessage
@@ -140,12 +140,10 @@ export default class PostAssignmentGradesTray extends PureComponent {
       this.dismiss()
       this.state.onPosted(postedSubmissionInfo)
 
-      if (!assignment.anonymousGrading || containerName !== 'SPEED_GRADER') {
-        showFlashAlert({
-          message: successMessage,
-          type: 'success',
-        })
-      }
+      showFlashAlert({
+        message: successMessage,
+        type: 'success',
+      })
     } catch (error) {
       showFlashAlert({
         message: I18n.t('There was a problem posting assignment grades.'),
@@ -172,7 +170,6 @@ export default class PostAssignmentGradesTray extends PureComponent {
   render() {
     const {
       assignment,
-      containerName,
       onExited,
       open,
       postBySections,
@@ -213,9 +210,7 @@ export default class PostAssignmentGradesTray extends PureComponent {
         </View>
 
         <Layout
-          assignment={assignment}
           dismiss={this.dismiss}
-          containerName={containerName}
           onPostClick={this.onPostClick}
           postBySections={postBySections}
           postBySectionsChanged={this.postBySectionsChanged}

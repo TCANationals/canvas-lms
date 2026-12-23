@@ -16,110 +16,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import $ from 'jquery'
 import SpeedgraderHelpers from '../speed_grader_helpers'
-import {
-  setupIsAnonymous,
-  setupAnonymizableId,
-  setupAnonymizableUserId,
-  setupAnonymizableStudentId,
-  setupAnonymizableAuthorId,
-} from '../speed_grader.utils'
-
-describe('SpeedGrader', () => {
-  let container
-
-  beforeEach(() => {
-    container = document.createElement('div')
-    document.body.appendChild(container)
-    container.innerHTML = `
-      <a id="assignment_submission_default_url" href="http://www.default.com"></a>
-      <a id="assignment_submission_originality_report_url" href="http://www.report.com"></a>
-    `
-  })
-
-  afterEach(() => {
-    container.remove()
-  })
-
-  test('setupIsAnonymous is available on main object', () => {
-    expect(setupIsAnonymous).toBe(setupIsAnonymous)
-  })
-
-  test('setupAnonymizableId is available on main object', () => {
-    expect(setupAnonymizableId).toBe(setupAnonymizableId)
-  })
-
-  test('setupAnonymizableUserId is available on main object', () => {
-    expect(setupAnonymizableUserId).toBe(setupAnonymizableUserId)
-  })
-
-  test('setupAnonymizableStudentId is available on main object', () => {
-    expect(setupAnonymizableStudentId).toBe(setupAnonymizableStudentId)
-  })
-
-  test('setupAnonymizableAuthorId is available on main object', () => {
-    expect(setupAnonymizableAuthorId).toBe(setupAnonymizableAuthorId)
-  })
-
-  test('populateTurnitin sets correct URL for OriginalityReports', () => {
-    const submission = {
-      id: '7',
-      anonymous_id: 'zxcvb',
-      grade: null,
-      score: null,
-      submitted_at: '2016-11-29T22:29:44Z',
-      assignment_id: '52',
-      user_id: '2',
-      submission_type: 'online_upload',
-      workflow_state: 'submitted',
-      updated_at: '2016-11-29T22:29:44Z',
-      grade_matches_current_submission: true,
-      graded_at: null,
-      turnitin_data: {
-        attachment_103: {
-          similarity_score: 0.8,
-          state: 'acceptable',
-          report_url: 'http://www.thebrickfan.com',
-          status: 'scored',
-        },
-      },
-      excused: null,
-      versioned_attachments: [
-        {
-          attachment: {
-            id: '103',
-            context_id: '2',
-            context_type: 'User',
-            size: null,
-            content_type: 'text/rtf',
-            filename: '1480456390_119__Untitled.rtf',
-            display_name: 'Untitled-2.rtf',
-            workflow_state: 'pending_upload',
-            viewed_at: null,
-            view_inline_ping_url: '/assignments/52/files/103/inline_view',
-            mime_class: 'doc',
-            currently_locked: false,
-            canvadoc_url: null,
-            provisional_crocodoc_url: null,
-          },
-        },
-      ],
-      late: false,
-      external_tool_url: null,
-      has_originality_report: true,
-    }
-    const reportContainer = document.querySelector('#assignment_submission_originality_report_url')
-    const defaultContainer = document.querySelector('#assignment_submission_default_url')
-    const container_ = SpeedgraderHelpers.urlContainer(
-      submission,
-      defaultContainer,
-      reportContainer,
-    )
-    expect(container_).toBe(reportContainer)
-  })
-})
-
 describe('SpeedgraderHelpers#buildIframe', () => {
   const buildIframe = SpeedgraderHelpers.buildIframe
 
@@ -293,15 +190,6 @@ describe('SpeedgraderHelpers#classNameBasedOnStudent', () => {
     })
   })
 
-  test('returns graded for not_gradeable', () => {
-    student.submission_state = 'not_gradeable'
-    const state = SpeedgraderHelpers.classNameBasedOnStudent(student)
-    expect(state).toEqual({
-      raw: 'not_gradeable',
-      formatted: 'graded',
-    })
-  })
-
   test("returns 'not submitted' for not_submitted", () => {
     student.submission_state = 'not_submitted'
     const state = SpeedgraderHelpers.classNameBasedOnStudent(student)
@@ -331,123 +219,36 @@ describe('SpeedgraderHelpers#submissionState', () => {
   test('returns graded if grade matches current submission', () => {
     student.submission.grade_matches_current_submission = true
     student.submission.grade = 10
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('graded')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('graded')
   })
 
   test("returns resubmitted if grade doesn't match current submission", () => {
     student.submission.grade = 10
     student.submission.grade_matches_current_submission = false
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('resubmitted')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('resubmitted')
   })
 
   test('returns not submitted if submission.workflow_state is unsubmitted', () => {
     student.submission.workflow_state = 'unsubmitted'
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('not_submitted')
-  })
-
-  test("returns not_gradeable if provisional_grader and student doesn't need provision grade", () => {
-    student.submission.workflow_state = 'submitted'
-    student.submission.submitted_at = '2016-10-13 12:22:39'
-    student.submission.provisional_grade_id = null
-    student.needs_provisional_grade = false
-    expect(SpeedgraderHelpers.submissionState(student, 'provisional_grader')).toBe('not_gradeable')
-  })
-
-  test("returns not_gradeable if moderator and student doesn't need provision grade", () => {
-    student.submission.workflow_state = 'submitted'
-    student.submission.submitted_at = '2016-10-13 12:22:39'
-    student.submission.provisional_grade_id = null
-    student.needs_provisional_grade = false
-    expect(SpeedgraderHelpers.submissionState(student, 'moderator')).toBe('not_gradeable')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('not_submitted')
   })
 
   test('returns not_graded if submitted but no grade', () => {
     student.submission.workflow_state = 'submitted'
     student.submission.submitted_at = '2016-10-13 12:22:39'
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('not_graded')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('not_graded')
   })
 
   test('returns not_graded if pending_review', () => {
     student.submission.workflow_state = 'pending_review'
     student.submission.submitted_at = '2016-10-13 12:22:39'
     student.submission.grade = 123
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('not_graded')
-  })
-
-  test('returns graded if final_provisional_grade.grade exists', () => {
-    student.submission.submitted_at = '2016-10-13 12:22:39'
-    student.submission.final_provisional_grade = {grade: 123}
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('graded')
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('not_graded')
   })
 
   test('returns graded if submission excused', () => {
     student.submission.submitted_at = '2016-10-13 12:22:39'
     student.submission.excused = true
-    expect(SpeedgraderHelpers.submissionState(student, 'teacher')).toBe('graded')
-  })
-})
-
-describe('SpeedgraderHelpers#plagiarismResubmitHandler', () => {
-  let resubmitButton
-  let mockReloadPage
-  let mockAjaxJSON
-
-  beforeEach(() => {
-    resubmitButton = document.createElement('button')
-    resubmitButton.id = 'resubmit-button'
-    resubmitButton.textContent = 'Click Here'
-    document.body.appendChild(resubmitButton)
-    mockReloadPage = vi.spyOn(SpeedgraderHelpers, 'reloadPage').mockImplementation(() => {})
-    mockAjaxJSON = vi.fn()
-    $.ajaxJSON = mockAjaxJSON
-  })
-
-  afterEach(() => {
-    resubmitButton.remove()
-    mockReloadPage.mockRestore()
-    delete $.ajaxJSON
-  })
-
-  test("prevents the button's default action and starts resubmission", () => {
-    const preventDefault = vi.fn()
-    const event = {
-      preventDefault,
-      target: resubmitButton,
-    }
-    SpeedgraderHelpers.plagiarismResubmitHandler(event, 'http://www.test.com')
-    expect(preventDefault).toHaveBeenCalled()
-    expect(resubmitButton).toBeDisabled()
-    expect(resubmitButton.textContent).toBe('Resubmitting...')
-    expect(mockAjaxJSON).toHaveBeenCalledWith(
-      'http://www.test.com',
-      'POST',
-      {},
-      expect.any(Function),
-    )
-  })
-
-  test('reloads the page after successful resubmission', () => {
-    const event = {
-      preventDefault: vi.fn(),
-      target: resubmitButton,
-    }
-    SpeedgraderHelpers.plagiarismResubmitHandler(event, 'http://www.test.com')
-    const callback = mockAjaxJSON.mock.calls[0][3]
-    callback()
-    expect(mockReloadPage).toHaveBeenCalled()
-  })
-})
-
-describe('SpeedGraderHelpers.resourceLinkLookupUuidParam', () => {
-  test('returns an empty string when submission resource_link_lookup_uuid does not exists', () => {
-    const submission = {}
-    expect(SpeedgraderHelpers.resourceLinkLookupUuidParam(submission)).toBe('')
-  })
-
-  test('returns resource_link_lookup_uuid param when submission resource_link_lookup_uuid exists', () => {
-    const submission = {resource_link_lookup_uuid: 'test-uuid'}
-    expect(SpeedgraderHelpers.resourceLinkLookupUuidParam(submission)).toBe(
-      '&resource_link_lookup_uuid=test-uuid',
-    )
+    expect(SpeedgraderHelpers.submissionState(student)).toBe('graded')
   })
 })

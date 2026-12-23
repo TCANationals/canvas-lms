@@ -17,19 +17,17 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 
 module DashboardCommon
-  def dashboard_observer_setup
+  def dashboard_course_setup
     @course1 = course_factory(active_all: true, course_name: "Course 1")
     @course2 = course_factory(active_all: true, course_name: "Course 2")
 
     @teacher = user_factory(active_all: true, name: "Teacher")
     @student1 = user_factory(active_all: true, name: "Student 1")
     @student2 = user_factory(active_all: true, name: "Student 2")
-    @observer = user_factory(active_all: true, name: "Observer")
 
     @course1.enroll_teacher(@teacher, enrollment_state: :active)
     @course2.enroll_teacher(@teacher, enrollment_state: :active)
     @course1.enroll_student(@student1, enrollment_state: :active)
     @course2.enroll_student(@student2, enrollment_state: :active)
-    @course1.enroll_user(@observer, "ObserverEnrollment", associated_user_id: @student1.id, enrollment_state: :active)
   end
 end

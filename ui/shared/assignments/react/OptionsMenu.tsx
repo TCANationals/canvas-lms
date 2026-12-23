@@ -17,16 +17,15 @@
  */
 
 import {useMutation} from '@apollo/client'
-import {showFlashError} from '@instructure/platform-alerts'
+import {showFlashError} from '@canvas/alerts'
 import {SET_WORKFLOW} from '@canvas/assignments/graphql/teacher/Mutations'
 import ItemAssignToTray from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToTray'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import DownloadSubmissionsModal from '@canvas/download-submissions-modal'
 import {useScope as createI18nScope} from '@canvas/i18n'
-import useBoolean from '@canvas/outcomes/react/hooks/useBoolean'
+import useBoolean from '@canvas/util/react/hooks/useBoolean'
 import {assignLocation} from '@canvas/util/globalUtils'
-import {BREAKPOINTS, type Breakpoints} from '@instructure/platform-with-breakpoints'
+import {BREAKPOINTS, type Breakpoints} from '@canvas/with-breakpoints'
 import {Button, IconButton} from '@instructure/ui-buttons'
 import {
   IconCommonsLine,
@@ -59,7 +58,6 @@ const OptionsMenu = ({
   const [setWorkFlowState] = useMutation(SET_WORKFLOW)
   const [menuWidth, setMenuWidth] = useState(window.innerWidth)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
-  const [sendToModal, setSendToModalOpen, setSendToModalClose] = useBoolean(false)
   const [copyToTray, setCopyToTrayOpen, setCopyToTrayClose] = useBoolean(false)
   const [assignToTray, setAssignToTrayOpen, setAssignToTrayClose] = useBoolean(false)
   const [
@@ -67,7 +65,6 @@ const OptionsMenu = ({
     setDownloadSubmissionsModalOpen,
     setDownloadSubmissionsModalClose,
   ] = useBoolean(false)
-  const peerReviewLink = `/courses/${assignment.course?.lid}/assignments/${assignment?.lid}/peer_reviews`
   const editLink = `/courses/${assignment.course?.lid}/assignments/${assignment?.lid}/edit`
   const speedgraderLink = `/courses/${assignment.course?.lid}/gradebook/speed_grader?assignment_id=${assignment?.lid}`
   const isSavedView = type === ASSIGNMENT_VIEW_TYPES.SAVED
@@ -179,19 +176,6 @@ const OptionsMenu = ({
             <View margin="0 0 0 x-small">{I18n.t('Re-Upload Submissions')}</View>
           </Menu.Item>
         )}
-        {isSavedView && assignment.peerReviews?.enabled && (
-          <Menu.Item value="Peer Review" href={peerReviewLink} data-testid="peer-review-option">
-            <IconUserLine size="x-small" />
-            <View margin="0 0 0 x-small">{I18n.t('Peer Review')}</View>
-          </Menu.Item>
-        )}
-        {isSavedView && (
-          // @ts-expect-error
-          <Menu.Item value="Send To" onClick={setSendToModalOpen} data-testid="send-to-option">
-            <IconUserLine size="x-small" />
-            <View margin="0 0 0 x-small">{I18n.t('Send To')}</View>
-          </Menu.Item>
-        )}
         {isSavedView && (
           // @ts-expect-error
           <Menu.Item value="Copy To" onClick={setCopyToTrayOpen} data-testid="copy-to-option">
@@ -240,18 +224,6 @@ const OptionsMenu = ({
             onDismiss={() => {
               // @ts-expect-error
               setCopyToTrayClose()
-              buttonRef.current?.focus()
-            }}
-          />
-          {/* @ts-expect-error */}
-          <DirectShareUserModal
-            data-testid="send-to-modal"
-            open={sendToModal}
-            sourceCourseId={assignment.course?.lid}
-            contentShare={{content_type: 'assignment', content_id: assignment?.lid}}
-            onDismiss={() => {
-              // @ts-expect-error
-              setSendToModalClose()
               buttonRef.current?.focus()
             }}
           />

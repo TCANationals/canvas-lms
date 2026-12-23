@@ -26,12 +26,10 @@ describe ContentMigration do
       @copy_from.assignments.create!(name: "assignment", description: "foo")
       @copy_from.announcements.create!(title: "announcement", message: "bar")
       @copy_from.discussion_topics.create!(title: "discussion", message: "baz")
-      @copy_from.calendar_events.create!(title: "event", description: "splat", start_at: 1.day.from_now)
 
       Notification.create!(name: "Assignment Created", category: "TestImmediately")
       Notification.create!(name: "New Announcement", category: "TestImmediately")
       Notification.create!(name: "New Discussion Topic", category: "TestImmediately")
-      Notification.create!(name: "New Event Created", category: "TestImmediately")
 
       student_in_course(course: @copy_to, active_all: true)
       communication_channel(@student, active_all: true)
@@ -52,8 +50,7 @@ describe ContentMigration do
 
       expect(@student.messages.pluck(:notification_name)).to match_array(["New Announcement",
                                                                           "New Discussion Topic",
-                                                                          "Assignment Created",
-                                                                          "New Event Created"])
+                                                                          "Assignment Created"])
     end
   end
 end

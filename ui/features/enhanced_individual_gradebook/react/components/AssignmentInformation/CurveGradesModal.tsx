@@ -29,7 +29,6 @@ import {
   mapToSubmissionGradeChange,
   isInPastGradingPeriodAndNotAdmin,
 } from '../../../utils/gradebookUtils'
-import {assignmentHasCheckpoints} from '../../../utils/gradeInputUtils'
 import type {Submission} from '../../../../../api.d'
 
 async function loadCurveGradesDialog() {
@@ -92,7 +91,7 @@ export function CurveGradesModal({assignment, contextUrl, submissions, handleGra
   return (
     <Button
       disabled={
-        isInPastGradingPeriodAndNotAdmin(assignment) || assignmentHasCheckpoints(assignment)
+        isInPastGradingPeriodAndNotAdmin(assignment)
       }
       color="secondary"
       onClick={showDialog}

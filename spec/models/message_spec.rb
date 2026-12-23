@@ -26,8 +26,8 @@ describe Message do
       allow(HostUrl).to receive(:protocol).and_return("https")
       au = AccountUser.create(account: account_model)
       msg = generate_message(:account_user_notification, :email, au)
-      template = msg.get_template("alert.email.erb")
-      expect(template).to match(/An alert has been triggered/)
+      template = msg.get_template("forgot_password.email.erb")
+      expect(template).to include("confirm_change_password_url")
     end
   end
 
@@ -68,35 +68,6 @@ describe Message do
       msg = generate_message(:account_user_notification, :email, @au)
       expect(msg.html_body.scan('<html dir="ltr" lang="en">').length).to eq 1
       expect(msg.html_body.index("<!DOCTYPE")).to eq 0
-    end
-
-    it "uses slack template if present" do
-      @au = AccountUser.create(account: account_model)
-      course_with_student
-      alert = @course.alerts.create!(recipients: [:student],
-                                     criteria: [
-                                       criterion_type: "Interaction",
-                                       threshold: 7
-                                     ])
-      mock_template = "slack template"
-      expect_any_instance_of(Message).to receive(:get_template).with("alert.slack.erb").and_return(mock_template)
-      msg = generate_message(:alert, :slack, alert)
-      expect(msg.body).to eq mock_template
-    end
-
-    it "smses template if no slack template present" do
-      @au = AccountUser.create(account: account_model)
-      course_with_student
-      alert = @course.alerts.create!(recipients: [:student],
-                                     criteria: [
-                                       criterion_type: "Interaction",
-                                       threshold: 7
-                                     ])
-      mock_template = "sms template"
-      expect_any_instance_of(Message).to receive(:get_template).with("alert.slack.erb").and_return(nil)
-      expect_any_instance_of(Message).to receive(:get_template).with("alert.sms.erb").and_return(mock_template)
-      msg = generate_message(:alert, :slack, alert)
-      expect(msg.body).to eq mock_template
     end
 
     it "does not html escape the subject" do
@@ -141,22 +112,6 @@ describe Message do
       Time.zone = original_time_zone
     end
 
-    it "does not html escape the user_name" do
-      course_with_teacher
-      @teacher.name = "For some reason my parent's gave me a name with an apostrophe"
-      @teacher.save!
-
-      student1 = student_in_course.user
-      student2 = student_in_course.user
-      conversation = @teacher.initiate_conversation([student1], false)
-
-      conversation.add_message("some message")
-      event = conversation.add_participants([student2])
-      msg = generate_message(:added_to_conversation, :email, event)
-
-      expect(msg.subject).to include(@teacher.name)
-    end
-
     it "displays a custom logo when configured" do
       account = account_model
       account.settings[:email_logo] = "awesomelogo.jpg"
@@ -193,87 +148,6 @@ describe Message do
 
       it "applies nickname to asset.context" do
         check_message(:assignment_changed, @course.assignments.create!)
-      end
-    end
-  end
-
-  describe "#author_avatar_url" do
-    context "discussion entry and discussion_topic is anonymous" do
-      it "returns correct url" do
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        message_model(context: @discussion_entry)
-
-        expect(@topic).to be_anonymous
-        expect(@message.author_avatar_url).to eq("https://canvas.instructure.com/images/messages/avatar-50.png")
-      end
-    end
-  end
-
-  describe "#author_short_name" do
-    context "discussion entry and discussion_topic is anonymous" do
-      it "returns discussion entry author_name" do
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        message_model(context: @discussion_entry)
-
-        expect(@topic).to be_anonymous
-        expect(@message.author_short_name).to eq(@discussion_entry.author_name)
-      end
-    end
-  end
-
-  describe "#infer_from_name" do
-    context "discussion entry and discussion_topic is anonymous" do
-      it "returns discussion entry author_name" do
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        message_model(context: @discussion_entry)
-
-        expect(@topic).to be_anonymous
-        expect(@message.from_name).to eq(@discussion_entry.author_name)
-      end
-
-      it "returns root account outgoing_email_default_name if message is inside a summary notification" do
-        account = Account.default
-        account.settings[:outgoing_email_default_name] = "The Root Account Default Name"
-        account.save!
-        expect(account.reload.settings[:outgoing_email_default_name]).to eq "The Root Account Default Name"
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        notification_model(name: "Summaries", category: "Summaries")
-        message_model(context: @discussion_entry, notification_id: @notification.id, notification_name: "Summaries")
-        expect(@topic).to be_anonymous
-        expect(@message.from_name).to eq "The Root Account Default Name"
-      end
-
-      it "returns HostUrl outgoing_email_default_name if message is inside a summary notification" do
-        HostUrl.outgoing_email_default_name = "The Host Url Default Name"
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        notification_model(name: "Summaries", category: "Summaries")
-        message_model(context: @discussion_entry, notification_id: @notification.id, notification_name: "Summaries")
-        expect(@topic).to be_anonymous
-        expect(@message.from_name).to eq "The Host Url Default Name"
-      end
-    end
-  end
-
-  describe "#author_email_address" do
-    context "discussion entry and discussion_topic is anonymous" do
-      it "returns nil" do
-        discussion_topic_model
-        @topic.update(anonymous_state: "full_anonymity")
-        @discussion_entry = @topic.discussion_entries.create!(user: user_model)
-        message_model(context: @discussion_entry)
-
-        expect(@topic).to be_anonymous
-        expect(@message.author_email_address).to be_nil
       end
     end
   end
@@ -352,7 +226,7 @@ describe Message do
 
   describe "#deliver" do
     it "does not deliver if canceled" do
-      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
+      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email", notification_name: "Forgot Password")
       @message.cancel
       expect(@message).not_to receive(:deliver_via_email)
       expect(Mailer).not_to receive(:create_message)
@@ -361,46 +235,31 @@ describe Message do
     end
 
     it "logs errors and raise based on error type" do
-      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
+      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email", notification_name: "Forgot Password")
       expect(Mailer).to receive(:create_message).and_raise("something went wrong")
       expect(ErrorReport).to receive(:log_exception)
       expect { @message.deliver }.to raise_exception("something went wrong")
 
-      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
+      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email", notification_name: "Forgot Password")
       expect(Mailer).to receive(:create_message).and_raise(Timeout::Error.new)
       expect(ErrorReport).not_to receive(:log_exception)
       expect { @message.deliver }.to raise_exception(Timeout::Error)
 
-      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
+      message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email", notification_name: "Forgot Password")
       expect(Mailer).to receive(:create_message).and_raise("450 recipient address rejected")
       expect(ErrorReport).not_to receive(:log_exception)
       expect(@message.deliver).to be false
     end
 
-    describe "with notification service" do
-      before do
-        message_model(dispatch_at: Time.zone.now, workflow_state: "staged", to: "somebody", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
-        @user.account.enable_feature!(:notification_service)
-      end
-
-      it "enqueues to sqs when notification service is enabled" do
-        expect(@message).to receive(:enqueue_to_sqs).and_return(true)
-        @message.deliver
-      end
-
-      it "sends each target through the notification service" do
-        expect(Services::NotificationService).to receive(:process).once
-        @message.deliver
-        expect(@message.workflow_state).to eq "sent"
-      end
-
-      it "sets transmission error on error" do
-        error_string = "flagrant error"
-        expect(Services::NotificationService).to receive(:process).and_raise(error_string)
-
-        expect { @message.deliver }.to raise_error(error_string)
-        expect(@message.workflow_state).to eq "staged"
-        expect(@message.transmission_errors).to include(error_string)
+    it "cancels stale queued notifications without sending to any transport" do
+      expect(Mailer).not_to receive(:create_message)
+      recipient = user_factory(active_all: true)
+      %w[email push slack sms].each do |path|
+        message = message_model(user: recipient, notification_name: "Submission Graded", path_type: path,
+                                workflow_state: "staged", dispatch_at: 1.second.ago, to: "recipient@example.com")
+        expect(message.state).to eq :staged
+        message.deliver
+        expect(message.reload.state).to eq :cancelled
       end
     end
 
@@ -410,6 +269,7 @@ describe Message do
                                 to: "somebody",
                                 updated_at: Time.now.utc - 11.minutes,
                                 user: nil,
+                                notification_name: "Forgot Password",
                                 path_type: "email"
                               })
       message.workflow_state = "staged"
@@ -423,7 +283,7 @@ describe Message do
       allow(InstStatsd::Statsd).to receive(:increment)
       account = account_model
       @message = message_model(dispatch_at: 1.second.ago,
-                               notification_name: "my_name",
+                               notification_name: "Forgot Password",
                                workflow_state: "staged",
                                to: "somebody",
                                updated_at: Time.now.utc - 11.minutes,
@@ -433,10 +293,10 @@ describe Message do
       expect(@message).to receive(:dispatch).and_return(true)
       @message.deliver
       expect(InstStatsd::Statsd).to have_received(:distributed_increment).with(
-        "message.deliver.email.my_name",
+        "message.deliver.email.Forgot Password",
         {
           short_stat: "message.deliver",
-          tags: { path_type: "email", notification_name: "my_name" }
+          tags: { path_type: "email", notification_name: "Forgot Password" }
         }
       )
 
@@ -449,137 +309,11 @@ describe Message do
       )
     end
 
-    describe "#enqueue_to_sqs" do
-      it "sets transmission error with no targets" do
-        message_model(dispatch_at: Time.zone.now, to: "somebody", workflow_state: "staged", updated_at: Time.now.utc - 11.minutes, user: user_factory, path_type: "email")
-        expect(@message).to receive(:notification_targets).and_return([])
-
-        @message.enqueue_to_sqs
-        expect(@message.workflow_state).to eq "transmission_error"
-      end
-    end
-
-    context "push" do
-      before :once do
-        user_model
-      end
-
-      it "deletes unreachable push endpoints" do
-        ne = instance_double(NotificationEndpoint)
-        expect(ne).to receive(:push_json).and_return(false)
-        expect(ne).to receive(:destroy)
-        expect(@user).to receive(:notification_endpoints).and_return([ne])
-
-        message_model(notification_name: "Assignment Created",
-                      dispatch_at: Time.zone.now,
-                      workflow_state: "staged",
-                      to: "somebody",
-                      updated_at: Time.now.utc - 11.minutes,
-                      path_type: "push",
-                      user: @user)
-        @message.deliver
-      end
-
-      it "delivers to each of a user's push endpoints" do
-        ne = instance_double(NotificationEndpoint)
-        expect(ne).to receive(:push_json).twice.and_return(true)
-        expect(ne).not_to receive(:destroy)
-        expect(@user).to receive(:notification_endpoints).and_return([ne, ne])
-
-        message_model(notification_name: "Assignment Created",
-                      dispatch_at: Time.zone.now,
-                      workflow_state: "staged",
-                      to: "somebody",
-                      updated_at: Time.now.utc - 11.minutes,
-                      path_type: "push",
-                      user: @user)
-        @message.deliver
-      end
-
-      context "with the reduce_push_notifications settings" do
-        it "allows whitelisted notification types" do
-          message_model(
-            dispatch_at: Time.zone.now,
-            workflow_state: "staged",
-            updated_at: Time.now.utc - 11.minutes,
-            path_type: "push",
-            notification_name: "Assignment Created",
-            user: @user
-          )
-          expect(@message).to receive(:deliver_via_push)
-          @message.deliver
-        end
-
-        it "does not deliver notification types not on the whitelist" do
-          message_model(
-            dispatch_at: Time.zone.now,
-            workflow_state: "staged",
-            updated_at: Time.now.utc - 11.minutes,
-            path_type: "push",
-            notification_name: "New Wiki Page",
-            user: @user
-          )
-          expect(@message).not_to receive(:deliver_via_push)
-          @message.deliver
-        end
-      end
-
-      context "with the enable_push_notifications account setting disabled" do
-        before do
-          account = Account.default
-          account.settings[:enable_push_notifications] = false
-        end
-
-        after do
-          account = Account.default
-          account.settings[:enable_push_notifications] = true
-        end
-
-        it "does not deliver notifications" do
-          message_model(
-            dispatch_at: Time.zone.now,
-            workflow_state: "staged",
-            updated_at: Time.now.utc - 11.minutes,
-            path_type: "push",
-            notification_name: "New Wiki Page",
-            user: @user
-          )
-          expect(@message).not_to receive(:deliver_via_push)
-          @message.deliver
-        end
-      end
-    end
-
-    context "SMS" do
-      before :once do
-        user_model
-      end
-
-      it "doesn't allow sms notification" do
-        message_model(
-          dispatch_at: Time.zone.now,
-          workflow_state: "staged",
-          to: "+18015550100",
-          updated_at: Time.now.utc - 11.minutes,
-          path_type: "sms",
-          notification_name: "Assignment Graded",
-          user: @user
-        )
-        expect(@message).not_to receive(:deliver_via_sms)
-        @message.deliver
-      end
-    end
   end
 
   describe "contextual messages" do
     let(:user1) { user_model(short_name: "David Brin") }
-    let(:user2) { user_model(short_name: "Gareth Cutestory") }
     let(:course) { course_model }
-
-    def build_conversation_message
-      conversation = user1.initiate_conversation([user2])
-      conversation.add_message("Some Long Message")
-    end
 
     def build_submission
       assignment = course.assignments.new(title: "some assignment")
@@ -621,37 +355,12 @@ describe Message do
         expect(message.root_account).to eq Account.default
       end
 
-      it "pulls the reply_to_name from the asset if there is one" do
-        with_reply_to_name = build_conversation_message
-        without_reply_to_name = course_model
-        expect(message_model(context: without_reply_to_name)
-          .reply_to_name).to be_nil
-        reply_to_message = message_model(context: with_reply_to_name,
-                                         notification_name: "Conversation Message")
-        expect(reply_to_message.reply_to_name).to eq "#{user1.short_name} via Canvas Notifications"
-      end
-
       describe ":from_name" do
-        it "pulls from the assets directly, if possible" do
-          convo_message = build_conversation_message
-          message = message_model(context: convo_message, notification_name: "Conversation Message")
-          expect(message.from_name).to eq user1.short_name
-        end
-
         it "pulls from the asset's context, if possible" do
           assign = assignment_model
           notification = Notification.create(name: "Assignment Changed")
           message = message_model(context: assign, notification:)
           expect(message.from_name).to eq assign.context.name
-        end
-
-        it "uses the root_account override if there is one" do
-          account = Account.default
-          account.settings[:outgoing_email_default_name] = "OutgoingName"
-          account.save!
-          expect(account.reload.settings[:outgoing_email_default_name]).to eq "OutgoingName"
-          message = message_model(context: course_model)
-          expect(message.from_name).to eq "OutgoingName"
         end
 
         it "uses the default host url if the asset context wont override it" do
@@ -667,37 +376,20 @@ describe Message do
           expect(message.from_name).to eq "nickname"
         end
 
-        it "uses a course appointment group if exists" do
-          @account = Account.create!
-          @account.settings[:allow_invitation_previews] = false
-          @account.save!
-          course_with_student(account: @account, active_all: true, name: "Unnamed Course")
-          cat = @course.group_categories.create(name: "teh category")
-          ag = appointment_group_model(contexts: [@course], sub_context: cat)
-          assign = assignment_model
-          @course.offer!
-          user = user_model(preferences: { course_nicknames: { assign.context.id => "test_course" } })
-          user.register!
-          enroll = @course.enroll_user(user)
-          enroll.accept!
-          notification = Notification.create(name: "Assignment Group Published")
-          message = message_model(context: ag, notification:, user:)
-          expect(message.from_name).to eq "Unnamed Course"
-        end
       end
     end
 
     describe "#translate" do
       it "works with an explicit key" do
         message = message_model
-        message.get_template("new_discussion_entry.email.erb") # populate @i18n_scope
+        message.get_template("assignment_created.email.erb") # populate @i18n_scope
         message = message.translate(:key, "value %{link}", link: "hi")
         expect(message).to eq "value hi"
       end
 
       it "works with an implicit key" do
         message = message_model
-        message.get_template("new_discussion_entry.email.erb") # populate @i18n_scope
+        message.get_template("assignment_created.email.erb") # populate @i18n_scope
         message = message.translate("value %{link}", link: "hi")
         expect(message).to eq "value hi"
       end
@@ -710,12 +402,11 @@ describe Message do
         @shard2.activate do
           @c = Course.create!(account: Account.create!)
           @a = @c.assignments.create!
-          @announcement = @c.announcements.create!(message: "<p>added assignment</p>\r\n<p><a title=\"assa\" href=\"/courses/#{@c.id}/assignments/#{@a.id}\"title</a></p>", title: "title")
         end
         @shard1.activate do
           @shard1_account = Account.create!(name: "new acct")
           expect_any_instance_of(Message).to receive(:link_root_account).at_least(:once).and_return(@shard1_account)
-          message = generate_message("New Announcement", "email", @announcement)
+          message = generate_message("Assignment Created", "email", @a)
           parts = message.body.split("/courses/").second.split("/assignments/")
           expect(parts.first.split("~")).to eq [@shard2.id.to_s, @c.local_id.to_s]
           expect(parts.last.split(")").first.split("~")).to eq [@shard2.id.to_s, @a.local_id.to_s]
@@ -727,8 +418,7 @@ describe Message do
   describe "author interface" do
     let(:user) { user_model(short_name: "Jon Stewart", email: "jon@example.com") }
     let(:authorless_message) { message_model(context: course_model(account: Account.default), context_type: "Account", context_id: Account.default.id) }
-    let(:conversation_participant) { user.initiate_conversation([user_model], nil, context_type: "Account", context_id: Account.default.id) }
-    let(:convo_message) { conversation_participant.add_message("Message!!!", root_account_id: Account.default.id) }
+    let(:comment) { submission_model(course:).submission_comments.create!(author: user, comment: "Feedback") }
     let(:course) { course_model(account: Account.default) }
 
     it "loads attributes from a user owned asset" do
@@ -746,7 +436,7 @@ describe Message do
       account = Account.default
       account.settings[:author_email_in_notifications] = true
       account.save!
-      message = Message.create!(context: convo_message)
+      message = Message.create!(context: comment)
       expect(message.author_short_name).to eq user.short_name
       expect(message.author_email_address).to eq user.email
       expect(message.author_avatar_url).to match "http://localhost/images/messages/avatar-50.png"
@@ -756,7 +446,7 @@ describe Message do
       account = Account.default
       account.settings[:author_email_in_notifications] = false
       account.save!
-      message = Message.create!(context: convo_message)
+      message = Message.create!(context: comment)
       expect(message.author_short_name).to eq user.short_name
       expect(message.author_email_address).to be_nil
       expect(message.author_avatar_url).to match "http://localhost/images/messages/avatar-50.png"
@@ -774,21 +464,21 @@ describe Message do
     it "uses an absolute url for avatar src" do
       user.avatar_image_url = user.avatar_path
       user.save!
-      message = Message.new(context: convo_message)
+      message = Message.new(context: comment)
       expect(message.author_avatar_url).to eq "#{HostUrl.protocol}://#{HostUrl.context_host(user.account)}#{user.avatar_path}"
     end
 
     it "encodes a user's avatar_url when just a path" do
       user.avatar_image_url = "path with spaces"
       user.save!
-      message = Message.new(context: convo_message)
+      message = Message.new(context: comment)
       expect(message.author_avatar_url).to eq "#{HostUrl.protocol}://#{HostUrl.context_host(user.account)}/path%20with%20spaces"
     end
 
     it "encodes a user's avatar_url when a url" do
       user.avatar_image_url = "http://localhost/path with spaces"
       user.save!
-      message = Message.new(context: convo_message)
+      message = Message.new(context: comment)
       expect(message.author_avatar_url).to eq "http://localhost/path%20with%20spaces"
     end
 
@@ -798,7 +488,7 @@ describe Message do
       end
 
       it "uses the root account if there is one" do
-        message = Message.new(context: convo_message)
+        message = Message.new(context: comment)
         message.root_account_id = Account.default.id
         expect(message.author_account).to eq Account.default
       end
@@ -807,9 +497,7 @@ describe Message do
         acct = Account.new
         allow(User).to receive(:find).and_return(user)
         allow(user).to receive(:account).and_return(acct)
-        conversation_message = ConversationMessage.new
-        conversation_message.author_id = user.id
-        message = Message.new(context: conversation_message)
+        message = Message.new(context: SubmissionComment.new(author_id: user.id))
         expect(message.author_account).to eq acct
       end
     end
@@ -820,7 +508,7 @@ describe Message do
       end
 
       it "is true when the avatars service is enabled" do
-        message = Message.new(context: convo_message)
+        message = Message.new(context: comment)
         message.root_account_id = Account.default.id
         acct = Account.default
         allow(Account).to receive(:find).and_return(acct)
@@ -850,14 +538,7 @@ describe Message do
       message = Message.new(context: sub)
       expect(message.context_context).to eq sub.assignment.context
     end
-
-    it "finds context for a discussion" do
-      dt = discussion_topic_model
-      message = Message.new(context: dt)
-      expect(message.context_context).to eq dt.context
-    end
   end
-
   describe "Message.in_partition" do
     let(:partition) { { "created_at" => Time.zone.local(2020, 8, 25) } }
 
@@ -886,25 +567,4 @@ describe Message do
     end
   end
 
-  describe ".infer_feature_account" do
-    it "is the root account for the message when available" do
-      ra = account_model
-      message = Message.new(root_account: ra)
-      expect(message.send(:infer_feature_account)).to eq(ra)
-    end
-
-    it "is the user's account if the RA is a dummy account" do
-      Account.ensure_dummy_root_account
-      root_account = Account.find(0)
-      user_account = Account.default
-      user = user_model
-      message = Message.new(root_account_id: root_account.id, user:)
-      expect(message.send(:infer_feature_account)).to eq(user_account)
-    end
-
-    it "falls back to siteadmin" do
-      message = Message.new(root_account_id: nil, user_id: nil)
-      expect(message.send(:infer_feature_account)).to eq(Account.site_admin)
-    end
-  end
 end

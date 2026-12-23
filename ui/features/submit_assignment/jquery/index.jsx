@@ -21,10 +21,7 @@
 import {useScope as createI18nScope} from '@canvas/i18n'
 import $ from 'jquery'
 import axios from '@canvas/axios'
-import HomeworkSubmissionLtiContainer from '../backbone/HomeworkSubmissionLtiContainer'
 import RichContentEditor from '@canvas/rce/RichContentEditor'
-import SimilarityPledge from '@canvas/assignments/react/SimilarityPledge'
-import {recordEulaAgreement} from './helper'
 import '@canvas/rails-flash-notifications'
 import '@canvas/jquery/jquery.ajaxJSON'
 import '@canvas/jquery/jquery.tree'
@@ -66,50 +63,14 @@ ready(function () {
   let shouldShowUrlError = false
   let errorRoot = null
 
-  // variables for turnitin pledge validation
-  const PLEDGE_TYPES = {
-    TEXT: 'text_entry',
-    UPLOAD: 'online_upload',
-  }
-  let shouldShowTextPledgeError = false
-  let shouldShowUploadPledgeError = false
-  const pledgeRoots = {}
-
-  const setShouldShowPledgeError = (type, shouldShow) => {
-    switch (type) {
-      case PLEDGE_TYPES.TEXT:
-        shouldShowTextPledgeError = shouldShow
-        break
-      case PLEDGE_TYPES.UPLOAD:
-        shouldShowUploadPledgeError = shouldShow
-        break
-      default:
-        break
-    }
-  }
-
-  const getShouldShowPledgeError = type => {
-    switch (type) {
-      case PLEDGE_TYPES.TEXT:
-        return shouldShowTextPledgeError
-      case PLEDGE_TYPES.UPLOAD:
-        return shouldShowUploadPledgeError
-      default:
-        break
-    }
-  }
-
   const submissionForm = $('.submit_assignment_form')
 
-  const homeworkSubmissionLtiContainer = new HomeworkSubmissionLtiContainer()
 
   // Add screen reader message for student annotation assignments
   const accessibilityAlert = I18n.t(
     'The student annotation tab includes the document for the assignment. Tabs with additional submission types may also be available.',
   )
   const alertMount = () => document.getElementById('annotated-screenreader-alert')
-  const textPledgeMount = document.getElementById('turnitin_pledge_container_text_entry')
-  const uploadPledgeMount = document.getElementById('turnitin_pledge_container_online_upload')
 
   if (alertMount()) {
     legacyRender(
@@ -119,47 +80,6 @@ ready(function () {
       alertMount(),
     )
   }
-
-  const renderPledge = (mount, type) => {
-    const eulaUrl = mount.dataset.eulaurl
-    const pledgeText = mount.dataset.pledge
-    const element = (
-      <SimilarityPledge
-        setShouldShowPledgeError={setShouldShowPledgeError}
-        getShouldShowPledgeError={getShouldShowPledgeError}
-        eulaUrl={eulaUrl}
-        pledgeText={pledgeText}
-        type={type}
-      />
-    )
-    if (pledgeRoots[type]) {
-      rerender(pledgeRoots[type], element)
-    } else {
-      pledgeRoots[type] = render(element, mount)
-    }
-  }
-
-  const checkPledgeCheck = (checkbox, type) => {
-    if (checkbox && !checkbox.checked) {
-      switch (type) {
-        case PLEDGE_TYPES.TEXT:
-          shouldShowTextPledgeError = true
-          break
-        case PLEDGE_TYPES.UPLOAD:
-          shouldShowUploadPledgeError = true
-          break
-        default:
-          break
-      }
-      // focus the checkbox to trigger the error
-      checkbox.focus()
-      return false
-    }
-    return true
-  }
-
-  if (textPledgeMount) renderPledge(textPledgeMount, PLEDGE_TYPES.TEXT)
-  if (uploadPledgeMount) renderPledge(uploadPledgeMount, PLEDGE_TYPES.UPLOAD)
 
   const getShouldShowUrlError = () => shouldShowUrlError
   const setShouldShowUrlError = value => (shouldShowUrlError = value)
@@ -310,9 +230,6 @@ ready(function () {
       const parser = new DOMParser()
 
       if ($(this).is('#submit_online_text_entry_form')) {
-        const textPledgeCheckbox = document.querySelector(
-          '#turnitin_pledge_container_text_entry [name="turnitin_pledge"]',
-        )
         const textEntryFormData = $(this).getFormData()
         const doc = parser.parseFromString(textEntryFormData['submission[body]'], 'text/html')
         const otherTags = doc.querySelectorAll('*:not(p):not(html):not(head):not(body)')
@@ -355,7 +272,6 @@ ready(function () {
               errorRoot = render(errorElement, errorsContainer)
             }
           })
-          checkPledgeCheck(textPledgeCheckbox, PLEDGE_TYPES.TEXT)
           document
             .querySelectorAll('iframe#submission_body_ifr.tox-edit-area__iframe')
             .forEach(function (iframe) {
@@ -363,8 +279,6 @@ ready(function () {
               iframeBody.focus()
             })
           return false
-        } else {
-          if (!checkPledgeCheck(textPledgeCheckbox, PLEDGE_TYPES.TEXT)) return false
         }
       }
 
@@ -417,13 +331,9 @@ ready(function () {
         }
 
         const fileDrop = findEmptyFileDrop()
-        const uploadPledgeCheckbox = document.querySelector(
-          '#turnitin_pledge_container_online_upload [name="turnitin_pledge"]',
-        )
         // warn user if they haven't uploaded any files
         if (fileElements.length === 0 && uploadedAttachmentIds === '') {
           setShouldShowFileRequiredError(true)
-          checkPledgeCheck(uploadPledgeCheckbox, PLEDGE_TYPES.UPLOAD)
           fileDrop?.focus()
           reenableSubmitButton(this)
           return false
@@ -460,10 +370,6 @@ ready(function () {
           }
         }
 
-        if (!checkPledgeCheck(uploadPledgeCheckbox, PLEDGE_TYPES.UPLOAD)) {
-          reenableSubmitButton(this)
-          return false
-        }
         $.ajaxJSONPreparedFiles.call(this, {
           handle_files(attachments, data) {
             const ids = (data['submission[attachment_ids]'] || '')
@@ -533,10 +439,6 @@ ready(function () {
     }
   })
 
-  $('input.turnitin_pledge').click(e => {
-    recordEulaAgreement('#eula_agreement_timestamp', e.target.checked)
-  })
-
   function showSubmissionContent() {
     const el = $('#submit_assignment')
     el.show()
@@ -596,14 +498,6 @@ ready(function () {
 
   function createSubmitAssignmentTabs() {
     $('#submit_assignment_tabs').tabs({
-      beforeActivate(event, ui) {
-        // determine if this is an external tool
-        const $tabLink = ui.newTab.children('a:first-child')
-        if ($tabLink.hasClass('external-tool')) {
-          const externalToolId = $tabLink.data('id')
-          homeworkSubmissionLtiContainer.embedLtiLaunch(externalToolId)
-        }
-      },
       activate(event, ui) {
         if (ui.newTab.find('a').hasClass('submit_online_text_entry_option')) {
           const $el = $('#submit_online_text_entry_form textarea:first')
@@ -613,11 +507,6 @@ ready(function () {
               resourceType: 'assignment.submission',
             })
           }
-        }
-
-        const $tabLink = ui.newTab.children('a:first-child')
-        if ($tabLink.hasClass('external-tool')) {
-          $tabLink.trigger('click')
         }
       },
       create(event, ui) {
@@ -767,12 +656,12 @@ ready(function () {
   const annotatedDocumentSubmission = $('.annotated-document-submission')
   if (ENV.SUBMISSION_ID && annotatedDocumentSubmission.length) {
     return axios
-      .post('/api/v1/canvadoc_session', {
+      .post('/submission_documents', {
         submission_attempt: 'draft',
         submission_id: ENV.SUBMISSION_ID,
       })
       .then(result => {
-        $(annotatedDocumentSubmission).attr('src', result.data.canvadocs_session_url)
+        $(annotatedDocumentSubmission).attr('src', result.data.document_preview_url)
       })
       .catch(error => {
         annotatedDocumentSubmission.replaceWith(

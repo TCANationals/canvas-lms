@@ -154,26 +154,6 @@ const ListItems: ListItem[] = [
     iconClass: 'icon-home',
   },
   {
-    key: 'course_calendar',
-    get complete() {
-      // @ts-expect-error - ENV.COURSE_WIZARD not typed in GlobalEnv
-      return !ENV.COURSE_WIZARD.checklist_states.calendar_event_step
-    },
-    get title() {
-      return I18n.t('Add Course Calendar Events')
-    },
-    get text() {
-      return I18n.t(
-        "Here's a great chance to get to know the calendar and add any non-assignment events you might have to the course. Don't worry, we'll help you through it.",
-      )
-    },
-    get url() {
-      // @ts-expect-error - ENV.COURSE_WIZARD not typed in GlobalEnv
-      return ENV.COURSE_WIZARD.urls.course_calendar
-    },
-    iconClass: 'icon-calendar-month',
-  },
-  {
     key: 'add_tas',
     get complete() {
       // @ts-expect-error - ENV.COURSE_WIZARD not typed in GlobalEnv
@@ -184,7 +164,7 @@ const ListItems: ListItem[] = [
     },
     get text() {
       return I18n.t(
-        'You may want to assign some TAs to help you with the course.  TAs can grade student submissions, help moderate the discussions and even update due dates and assignment details for you.',
+        'You may want to assign some TAs to help you with the course.  TAs can grade student submissions and update due dates and assignment details for you.',
       )
     },
     get url() {

@@ -30,11 +30,8 @@ import {deletePages} from '../../react/apiClient'
 import {showConfirmDelete} from '../../react/ConfirmDeleteModal'
 import StickyHeaderMixin from '@canvas/wiki/backbone/views/StickyHeaderMixin'
 import splitAssetString from '@canvas/util/splitAssetString'
-import ContentTypeExternalToolTray from '@canvas/trays/react/ContentTypeExternalToolTray'
 import DirectShareCourseTray from '@canvas/direct-sharing/react/components/DirectShareCourseTray'
-import DirectShareUserModal from '@canvas/direct-sharing/react/components/DirectShareUserModal'
 import '@canvas/jquery/jquery.disableWhileLoading'
-import {ltiState} from '@canvas/lti/jquery/messages'
 import ItemAssignToManager from '@canvas/context-modules/differentiated-modules/react/Item/ItemAssignToManager'
 import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
@@ -54,7 +51,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
         'click .new_block_editor_page': 'openBlockEditor',
         'keyclick .new_block_editor_page': 'openBlockEditor',
         'click .header-row a[data-sort-field]': 'sort',
-        'click .header-bar-right .menu_tool_link': 'openExternalTool',
         'click .pages-mobile-header a[data-sort-mobile-field]': 'sortBySelect',
       },
 
@@ -62,9 +58,7 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
         '.no-pages': '$noPages',
         '.no-pages a:first-child': '$noPagesLink',
         '.header-row a[data-sort-field]': '$sortHeaders',
-        '#external-tool-mount-point': '$externalToolMountPoint',
         '#copy-to-mount-point': '$copyToMountPoint',
-        '#send-to-mount-point': '$sendToMountPoint',
         '#assign-to-mount-point': '$assignToMountPoint',
       },
     })
@@ -84,8 +78,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
 
     // Poor man's dependency injection just so we can stub out the react components
     this.DirectShareCourseTray = DirectShareCourseTray
-    this.DirectShareUserModal = DirectShareUserModal
-    this.ContentTypeExternalToolTray = ContentTypeExternalToolTray
 
     if (!this.WIKI_RIGHTS) this.WIKI_RIGHTS = {}
 
@@ -93,16 +85,12 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
     this.itemViewOptions.indexView = this
     this.itemViewOptions.collection = this.collection
     this.itemViewOptions.WIKI_RIGHTS = this.WIKI_RIGHTS
-    this.itemViewOptions.collectionHasTodoDate = this.collectionHasTodoDate
     this.focusAfterRenderSelector = null
 
-    this.contextAssetString = options != null ? options.contextAssetString : undefined
     if (this.contextAssetString) {
       ;[this.contextName, this.contextId] = Array.from(splitAssetString(this.contextAssetString))
     }
 
-    this.wikiIndexPlacements = options != null ? options.wikiIndexPlacements : []
-    if (!this.wikiIndexPlacements) this.wikiIndexPlacements = []
 
     this.itemViewOptions.contextName = this.contextName
 
@@ -313,44 +301,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
     })
   }
 
-  openExternalTool(ev) {
-    if (ev != null) {
-      ev.preventDefault()
-    }
-    const tool = this.wikiIndexPlacements.find(t => t.id === ev.target.dataset.toolId)
-    this.setExternalToolTray(tool, $('.al-trigger')[0])
-  }
-
-  reloadPage() {
-    window.location.reload()
-  }
-
-  setExternalToolTray(tool, returnFocusTo) {
-    const handleDismiss = () => {
-      this.setExternalToolTray(null)
-      returnFocusTo.focus()
-      if (ltiState?.tray?.refreshOnClose) {
-        this.reloadPage()
-      }
-    }
-
-    const {ContentTypeExternalToolTray: ExternalToolTray} = this
-
-    legacyRender(
-      <ExternalToolTray
-        tool={tool}
-        placement="wiki_index_menu"
-        acceptedResourceTypes={['page']}
-        targetResourceType="page"
-        allowItemSelection={false}
-        selectableItems={[]}
-        onDismiss={handleDismiss}
-        open={tool !== null}
-      />,
-      this.$externalToolMountPoint[0],
-    )
-  }
-
   setCopyToItem(newCopyToItem, returnFocusTo) {
     const handleDismiss = () => {
       this.setCopyToItem(null)
@@ -369,28 +319,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
         onDismiss={handleDismiss}
       />,
       this.$copyToMountPoint[0],
-    )
-  }
-
-  setSendToItem(newSendToItem, returnFocusTo) {
-    const handleDismiss = () => {
-      this.setSendToItem(null)
-      // focus still gets mucked up even with shouldReturnFocus={false}, so set it later.
-      setTimeout(() => returnFocusTo.focus(), 100)
-    }
-
-    const pageId = newSendToItem?.id
-    const {DirectShareUserModal: UserModal} = this
-
-    legacyRender(
-      <UserModal
-        open={newSendToItem !== null}
-        courseId={ENV.COURSE_ID}
-        contentShare={{content_type: 'page', content_id: pageId}}
-        shouldReturnFocus={false}
-        onDismiss={handleDismiss}
-      />,
-      this.$sendToMountPoint[0],
     )
   }
 
@@ -424,10 +352,6 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
     )
   }
 
-  collectionHasTodoDate() {
-    return !!this.collection.find(m => m.has('todo_date'))
-  }
-
   toJSON() {
     const json = super.toJSON(...arguments)
     json.CAN = {
@@ -443,14 +367,10 @@ export default class WikiPageIndexView extends PaginatedCollectionView {
 
     json.fetched = !!this.fetched
     json.fetchedLast = !!this.fetchedLast
-    json.collectionHasTodoDate = this.collectionHasTodoDate()
-    json.hasWikiIndexPlacements = this.wikiIndexPlacements.length > 0
-    json.wikiIndexPlacements = this.wikiIndexPlacements
 
     json.block_editor_is_preferred = window.ENV.text_editor_preference === 'block_editor'
     json.rce_is_preferred = window.ENV.text_editor_preference === 'rce'
     json.no_preferred_editor = !json.block_editor_is_preferred && !json.rce_is_preferred
-
     json.block_editor =
       ENV.EDITOR_FEATURE === 'block_editor' || ENV.EDITOR_FEATURE === 'block_content_editor'
     return json

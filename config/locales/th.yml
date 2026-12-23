@@ -1122,10 +1122,6 @@ th:
         bryan_engagement: 
           enrollment_term_ids: 
             field: "ID เทอมที่ลงทะเบียน"
-    eportfolio_moderation: 
-      eportfolio_moderation_crumb: "การควบคุม EPortfolio"
-      page_title: "การควบคุม EPortfolio"
-      title: "การควบคุม EPortfolio"
     excelsior_activity_report_csv_parameters: 
       account_reports: 
         excelsior: 
@@ -1496,7 +1492,6 @@ th:
         enable_alerts: "การแจ้งเตือน (เบต้า)"
         enable_content_a11y_checker: ระบบตรวจสอบสิทธิ์สืบค้นเนื้อหา
         enable_course_catalog: "แสดงรายชื่อบทเรียนที่ค้นหาได้ในบัญชีรากนี้พร้อมกับหมายเหตุกำกับ “รวมบทเรียนนี้ในดัชนีบทเรียนสาธารณะ”"
-        enable_eportfolios: ePortfolio
         enable_fullstory: "อนุญาตการตรวจย้อนผ่าน FullStory"
         enable_google_analytics: "อนุญาตการตรวจย้อนผ่าน Google Analytics"
         enable_inbox_auto_response: เปิดใช้งานการตอบกลับอัตโนมัติสำหรับกล่องจดหมาย
@@ -2232,7 +2227,6 @@ th:
   add_recipient_ff135ed7: เพิ่มผู้รับ
   add_recipient_s_by_42f57d3a: เพิ่มผู้รับจาก
   add_remove_in_courses_d65aaee3: "เพิ่ม / ลบในบทเรียน"
-  add_remove_or_rearrange_sections_for_this_portfoli_4628320a: "เพิ่ม ลบ หรือจัดเรียงกลุ่มย่อยสำหรับพอร์ตโฟลิโอนี้ใหม่"
   add_requirement_357585bc: เพิ่มเงื่อนไข
   add_role_3dc4d273: เพิ่มบทบาท
   add_row_action_a84eadc1: เพิ่มการดำเนินการสำหรับแถว
@@ -2392,8 +2386,6 @@ th:
   administration_nickname_f45ea9a3: "ชื่อเล่นผู้ดูแลระบบ:"
   administrative_links_816228e2: ลิงค์จัดการ
   administrator_f325c186: ผู้ดูแลระบบ
-  administrators_and_author_only_flagged_as_possible_42345cba: "ผู้ดูแลระบบและผู้จัดทำเท่านั้น (กำกับว่าอาจเป็นข้อมูลขยะ)"
-  administrators_and_author_only_marked_as_spam_184becce: "ผู้ดูแลระบบและผู้จัดทำเท่านั้น (กำกับว่าเป็นข้อมูลขยะ)"
   admins_3e1dce15: ผู้ดูแลระบบ
   admins_add_remove_26811ce5: "ผู้ดูแลระบบ - เพิ่ม / ลบ"
   advanced_36b35b8: ขั้นสูง
@@ -3176,7 +3168,6 @@ th:
   allows_user_to_view_the_course_statistics_button_i_f44b2c7a: "อนุญาตให้ผู้ใช้ดูปุ่ม สถิติบทเรียน ในค่าปรับตั้งสำหรับบทเรียน"
   allows_user_to_view_the_delete_this_course_button_92a4c832: "อนุญาตให้ผู้ใช้ดูปุ่ม ลบบทเรียนนี้"
   allows_user_to_view_the_discussions_link_in_course_80ab2fca: อนุญาตให้ผู้ใช้ดูลิงค์การพูดคุยในส่วนการสืบค้นเนื้อหาบทเรียน
-  allows_user_to_view_the_eportfolio_moderation_page_5a6be051: "อนุญาตให้ผู้ใช้ดูหน้า การควบคุม ePortfolio และจัดการข้อมูลขยะของ ePortfolio"
   allows_user_to_view_the_faculty_journal_link_in_gl_e3fd6889: อนุญาตให้ผู้ใช้ดูลิงค์บันทึกสำหรับวิชาในส่วนการสืบค้นเนื้อหาส่วนกลาง
   allows_user_to_view_the_group_home_pages_of_all_st_b463b0f9: อนุญาตให้ผู้ใช้ดูหน้าหลักของกลุ่มสำหรับกลุ่มผู้เรียนทั้งหมด
   allows_user_to_view_the_new_announcement_button_in_4f1a0a2b: "อนุญาตให้ผู้ใช้ดูปุ่ม ประกาศ ที่หน้าหลัก"
@@ -3203,11 +3194,8 @@ th:
   allows_users_to_access_interact_with_and_use_the_a_f42f7655: "ผู้ใช้สามารถสืบค้น มีปฏิสัมพันธ์และใช้ Ask Your Data จาก Intelligent Insights"
   allows_users_to_access_the_ask_your_data_feature_o_b90c942d: "ผู้ใช้สามารถใช้งาน Ask Your Data จาก Intelligent Insights"
   allows_users_to_add_a_friendly_description_to_outc_7acf6286: อนุญาตให้ผู้ใช้เพิ่มรายละเอียดที่เป็นมิตรไปยังผลลัพธ์สำหรับผู้เรียนและมุมมองสำหรับผู้ปกครองในสมุดบันทึกเกรดความเชี่ยวชาญด้านการเรียนรู้
-  allows_users_to_add_a_temporary_enrollment_with_a__22f73d4: "อนุญาตให้ผู้ใช้เพิ่มการลงทะเบียนชั่วคราวพร้อมลงวันที่เริ่มต้น วันที่สิ้นสุดและบทบาท"
   allows_users_to_add_lti_tools_with_conference_sele_c38545ab: "อนุญาตให้ผู้ใช้เพิ่มเครื่องมือ LTI พร้อมประเภทการจัดวาง conference_selection"
   allows_users_to_archive_outcomes_and_outcome_group_313b6b4e: ผู้ใช้สามารถจัดเก็บผลลัพธ์และกลุ่มผลลัพธ์ที่ไม่ได้ใช้งานแยกไว้เฉพาะ
-  allows_users_to_delete_a_temporary_enrollment_7fd33cdd: อนุญาตให้ผู้ใช้ลบการลงทะเบียนชั่วคราว
-  allows_users_to_edit_an_existing_temporary_enrollm_b3543354: อนุญาตให้ผู้ใช้แก้ไขการลงทะเบียนชั่วคราวในปัจจุบัน
   allows_users_to_enable_the_launch_speedgrader_filt_7e1b442: "อนุญาตให้ผู้ใช้เปิดใช้งานตัวเลือก “เรียกใช้ SpeedGrader ที่คัดกรองจากกลุ่มผู้เรียน” สำหรับหน้าค่าปรับตั้งบทเรียน ขณะใช้งานและเลือกกลุ่มผู้เรียนไว้ในสมดบันทึกเกรดใหม่ SpeedGrader จะโหลดเฉพาะผู้เรียนในกลุ่มที่เลือก"
   allows_users_to_enable_the_rolling_transcript_for__fc94d9e1: "ผู้ใช้สามารถเปิดดูบทพูดเรียลไทม์สำหรับมีเดียจาก Canvas และแจ้งขอคำบรรยายสำหรับมีเดียที่เพิ่มไปยังเนื้อหา RCE"
   allows_users_to_import_groups_in_a_course_a8b5c73e: ผู้ใช้สามารถนำเข้ากลุ่มในบทเรียน
@@ -4001,13 +3989,6 @@ th:
   assign_module_to_individuals_or_sections_bd638c03: กำหนดหน่วยการเรียนสำหรับบุคคลหรือกลุ่มย่อย
   assign_reviews_3fb2932a: กำหนดความคิดเห็น
   assign_reviews_on_date_7e48ec50: กำหนดการพิจารณาในวันที่
-  assign_temporary_enrollments_bdaaa58a: จัดสรรการลงทะเบียนชั่วคราว
-  assign_temporary_enrollments_to_count_users_5da4f30d: 
-    one: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ %{recipient}"
-    other: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ผู้ใช้ %{count} ราย"
-    zero: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ %{recipient}"
-  assign_temporary_enrollments_to_name_e8b43c5c: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ %{name}"
-  assign_temporary_enrollments_to_recipient_b25cb6be: "จัดสรรการลงทะเบียนชั่วคราวให้แก่ %{recipient}"
   assign_this_assignment_ac3ca379: มอบหมายภารกิจนี้
   assign_this_module_a4685e57: จัดสรรหน่วยการเรียนนี้
   assign_this_quiz_e7d789f: จัดสรรแบบทดสอบนี้
@@ -5205,11 +5186,8 @@ th:
   bold_34b9d97e: หนา
   bolivia_591_9b8a7a5c: "โบลิเวีย (+591)"
   bookmark_bank_46d729be: "บุ๊กมาร์ก %{bank}"
-  bookmark_id_4dbb3ed3: "ID บุ๊กมาร์ก"
   bookmark_service: 
     default_title: ไม่มีชื่อ
-  bookmarks_5b5b81c9: บุ๊กมาร์ก
-  bookmarks_saved_by_the_subject_in_canvas_f5e34460: "บุ๊กมาร์กที่บันทึกจากวิชาใน Canvas"
   boone_assignment_submission_87d53fc0: "ผลงานจัดส่งภารกิจของ Boone"
   border_5b08b06d: ขอบ
   bosnian_6603d3e6: บอสเนีย
@@ -5900,7 +5878,6 @@ th:
   canceling_this_attempt_will_permanently_delete_any_21ce850c: "การยกเลิกการดำเนินการนี้เป็นการลบงานที่ดำเนินการที่เกี่ยวข้องกันนี้ไปอย่างถาวร ต้องการดำเนินการต่อและลบงานของคุณหรือไม่"
   cancelled_move_of_item_6fc9a757: "ยกเลิกการเคลื่อนย้าย %{item}"
   cannot_access_group_in_concluded_course_90a8db52: ไม่สามารถสืบค้นกลุ่มในบทเรียนที่สรุป
-  cannot_add_a_temporary_enrollment_to_a_concluded_c_459a44fa: ไม่สามารถเพิ่มการลงทะเบียนชั่วคราวไปยังบทเรียนที่สรุปแล้ว
   cannot_add_role_name_name_already_in_use_a523639c: "ไม่สามารถเพิ่มชื่อบทบาท %{name}: ถูกใช้อยู่แล้ว"
   cannot_add_section_to_a_non_section_specific_discu_d2a7f263: ไม่สามารถเพิ่มกลุ่มย่อยไปยังการพูดคุยที่ไม่เฉพาะสำหรับกลุ่มย่อยใดโดยเฉพาะ
   cannot_autograde_at_this_time_a146ad9d: ไม่สามารถให้เกรดอัตโนมัติในเวลานี้
@@ -5931,7 +5908,6 @@ th:
   cannot_change_the_due_date_of_an_override_in_a_clo_4b3a4dcd: ไม่สามารถแก้ไขวันครบกำหนดของส่วนการบอกล้างในระยะเวลาการให้เกรดที่สรุปไปแล้ว
   cannot_change_the_due_date_to_a_date_within_a_clos_61eb0951: ไม่สามารถแก้ไขวันครบกำหนดไปยังวันที่ภายในระยะเวลาการให้เกรดที่สรุปแล้ว
   cannot_change_the_due_date_when_due_in_a_closed_gr_965b99cb: ไม่สามารถแก้ไขวันครบกำหนดหากวันครบกำหนดอยู่ในระยะเวลาการให้เกรดที่สรุปไปแล้ว
-  cannot_create_a_temporary_enrollment_with_an_inact_c471bfbe: ไม่สามารถจัดทำส่วนการลงทะเบียนชั่วคราวที่มีบทบาทที่ไม่ใช้งาน
   cannot_create_an_appointment_group_for_a_canvas_ca_bd4feea5: "ไม่สามารถจัดทำกลุ่มภารกิจสำหรับบทเรียน Canvas Career"
   cannot_create_an_appointment_group_for_a_concluded_f4da02e3: ไม่สามารถจัดทำกลุ่มนัดหมายสำหรับบทเรียนที่สรุปไปแล้ว
   cannot_create_an_appointment_group_for_a_horizon_c_7b07de9f: "ไม่สามารถจัดทำกลุ่มนัดหมายสำหรับบทเรียน Horizon"
@@ -6836,7 +6812,6 @@ th:
   collapse_threads_ef7ca000: ย่อชุดข้อความ
   collapse_tutorial_tray_66ee7dc1: ย่อถาดข้อมูลแนะนำ
   collapsed_510aa02a: ย่อแล้ว
-  collecting_eportfolio_resources_this_may_take_a_wh_7a3466bf: "การรวบรวมข้อมูลเกี่ยวกับ ePortfolio อาจต้องใช้เวลาสักครู่หากคุณมีไฟล์เป็นจำนวนมากใน ePortfolio ของคุณ"
   collection_of_responsive_improvements_throughout_c_dedfe6dc: "ชุดการปรับปรุงการตอบสนองการทำงานต่าง ๆ ใน Canvas"
   colombia_57_c6c75620: "โคลอมเบีย (+57)"
   color_a363e1b0: สี
@@ -7273,7 +7248,6 @@ th:
   configure_tool_app_3b1bb50b: "กำหนดค่าแอพ %{tool} หรือไม่"
   configure_toolname_app_651371be: "กำหนดค่าแอพ %{toolName}"
   confirm_6556b3a6: ยืนยัน
-  confirm_as_spam_2f8b7105: ยืนยันว่าเป็นข้อมูลขยะ
   confirm_changes_fe60b7ff: ยืนยันการเปลี่ยนแปลง
   confirm_communication_channel_81c48d08: ยืนยันช่องทางการสื่อสาร
   confirm_contact_method_29d6fe4b: ยืนยันวิธีการติดต่อ
@@ -8553,16 +8527,9 @@ th:
     other: "การเปลี่ยนแปลงที่ไม่ได้บันทึก %{count} รายการ"
   count_unsynced_changes_1fc147e5: "%{count} การเปลี่ยนแปลงที่ไม่ได้ซิงค์"
   count_users_374d6e47: "(%{count} ผู้ใช้)"
-  count_users_are_ready_to_be_assigned_temporary_enr_b2eccee: 
-    one: ผู้ใช้หนึ่งรายพร้อมรับการจัดสรรส่วนการลงทะเบียนชั่วคราว
-    other: "ผู้ใช้ %{count} รายพร้อมรับการจัดสรรส่วนการลงทะเบียนชั่วคราว"
-    zero: "ไม่มีผู้ใช้ที่พร้อม เลือกผู้ใช้จากสำเนาด้านล่าง"
   count_users_available_e7f67e76: 
     one: "1 ผู้ใช้ที่มี"
     other: "%{count} ผู้ใช้ที่มี"
-  count_users_will_receive_temporary_enrollments_fro_6603cb6c: 
-    one: "%{enroll} จะได้รับแจ้งการลงทะเบียนชั่วคราวจาก %{user}"
-    other: "ผู้ใช้ %{count} รายจะได้รับข้อมูลการลงทะเบียนชั่วคราวจาก %{user}"
   count_weeks_11fbd2dc: 
     one: "1 สัปดาห์"
     other: "%{count} สัปดาห์"
@@ -9457,16 +9424,12 @@ th:
   create_a_parent_account_d2234b14: จัดทำบัญชีพ่อแม่ผู้ปกครอง
   create_a_student_account_1d21a00: จัดทำบัญชีผู้เรียน
   create_a_teacher_account_212622b9: จัดทำบัญชีผู้สอน
-  create_a_temporary_enrollment_167f05f1: จัดทำการลงทะเบียนชั่วคราว
-  create_a_temporary_enrollment_43de562a: จัดทำการลงทะเบียนชั่วคราว
-  create_a_temporary_enrollment_for_name_2c9828f7: "จัดทำรายการลงทะเบียนชั่วคราวสำหรับ %{name}"
   create_account_263ec6: จัดทำบัญชีผู้ใช้
   create_ai_experience_940a7936: "จัดทำ AI Experience"
   create_ai_rubric_93a23236: "จัดทำเกณฑ์การให้คะแนน AI (AI Rubric)"
   create_allocation_rules_for_peer_reviews_821e718c: จัดทำกฎการจัดสรรรสำหรับความคิดเห็นจากผู้เกี่ยวข้อง
   create_an_account_b6439234: จัดทำบัญชีผู้ใช้
   create_an_ba36d171: จัดทำ
-  create_an_eportfolio_1841e34a: "จัดทำ ePortfolio"
   create_and_edit_line_items_cacad0fa: จัดทำและแก้ไขรายการในบรรทัด
   create_and_edit_scores_4177662c: จัดทำและแก้ไขคะแนน
   create_announcement_668ed3bd: จัดทำประกาศ
@@ -9541,10 +9504,6 @@ th:
   create_subject_86de5618: จัดทำวิชา
   create_tag_b0b3d96f: จัดทำหมายเหตุกำกับ
   create_teacher_account_a7ea06e7: จัดทำบัญชีผู้สอน
-  create_temporary_enrollment_3d4eaa33: จัดทำการลงทะเบียนชั่วคราว
-  create_temporary_enrollment_68eff9e8: จัดทำส่วนการลงทะเบียนชั่วคราว
-  create_temporary_enrollment_based_on_name_5291381e: "จัดทำส่วนการลงทะเบียนชั่วคราวอิงกับ %{name}"
-  create_temporary_enrollment_pairing_for_name_33086b8b: "จัดทำการเข้าคู่การลงทะเทียนชั่วคราวสำหรับ %{name}"
   create_theme_based_on_40651ed3: จัดทำธีมอ้างอิงกับ
   create_update_delete_ab4ba2f4: "จัดทำ / อัพเดต / ลบ"
   create_update_delete_view_245d1ed: "จัดทำ / อัพเดต / ลบ / ดู"
@@ -9579,7 +9538,6 @@ th:
   creating_a_group_is_not_yet_handled_by_the_new_ass_3360471d: "การจัดทำกลุ่มยังไม่มีการจัดการโดยโครงสร้างภารกิจใหม่ ไปยังเพจภารกิจเดิมหรือไม่"
   creating_a_submission_export_will_allow_you_to_dow_b4b1a658: "การจัดทำส่วนการส่งออกผลงานจัดส่งจะทำให้คุณสามารถดาวน์โหลดไฟล์ zip สำหรับการจัดส่งภารกิจทั้งหมดของคุณในบทเรียนทั้งหมดในปัจจุบันและในอดีตของคุณ นี่เป็นอาจไฟล์ใหญ่ และต้องใช้เวลา คุณสามารถออกจากเพจนี้และกลับมาภายหลัง"
   creating_conference_95b59116: กำลังจัดทำการประชุม
-  creating_eportfolio_1df183f3: "กำลังจัดทำ ePortfolio"
   creating_folder_fcac662b: กำลังจัดทำโฟลเดอร์
   creating_key_8a026e61: กำลังจัดทำคีย์
   creating_new_course_62cd27bb: กำลังจัดทำบทเรียนใหม่...
@@ -9633,7 +9591,6 @@ th:
     copy_course: คัดลอกบทเรียน
     developer_keys: คีย์สำหรับผู้พัฒนา
     discussions: การพูดคุย
-    eportfolio_welcome: "ยินดีต้อนรับสู่ ePortfolio ของคุณ"
     error_reports: รายงานข้อผิดพลาด
     files: ไฟล์
     grades: เกรด
@@ -10304,7 +10261,6 @@ th:
       การลบไฟล์จัดส่งโดยปกติจะดำเนินการก็ต่อเมื่อผู้เรียนโพสต์ข้อมูลที่ไม่เหมาะสมหรือข้อมูลส่วนตัว
       
       การดำเนินการนี้ไม่สามารถยกเลิกได้ แน่ใจว่าต้องการลบ %{file} หรือไม่
-  deleting_a_user_will_destroy_all_of_their_eportfol_7f9ff34a: "การลบผู้ใช้เป็นการทิ้ง ePortfolio ของคนเหล่านี้ทั้งหมด หรือสามารถกำกับ ePortfolio แยกกันเป็น “ข้อมูลขยะ” หรือ “ปลอดภัย” เพื่อแก้ไขการแสดงผล"
   deleting_allocations_4a3b4f82: กำลังลบส่วนการจัดสรรกับระบบภายนอก
   deleting_app_9b50f706: กำลังลบแอพ
   deleting_assignment_22d5851d: กำลังลบภารกิจ
@@ -10911,7 +10867,6 @@ th:
   displayname_loading_in_progress_2be325fd: "%{displayName} กำลังโหลด"
   displayname_loading_pending_3aa2723e: "%{displayName} รอการโหลด"
   displayname_loading_success_8177d735: "%{displayName} โหลดเสร็จสิ้น"
-  displays_a_button_to_launch_the_learning_agent_in__27abfa89: "แสดงปุ่มเพื่อเรียกใช้ ระบบตัวแทนการเรียนรู้ (Learning Agent) ในแท็บแยก"
   displays_a_survey_link_for_discussion_translate_an_87959f5c: "แสดงลิงค์แบบสอบถามสำหรับ แปลส่วนการพูดคุย (Discussion Translate) และ ข้อมูลที่น่าสนใจเกี่ยวกับการพูดคุย (Discussion Insights)"
   displays_confetti_for_teachers_that_run_the_link_v_2d55dfc0: |-
       แสดงความยินดีสำหรับผู้สอนที่เรียกใช้ระบบตรวจสอบลิงค์
@@ -11851,7 +11806,6 @@ th:
   enhances_the_readability_of_text_for_users_with_dy_9caf549b: ช่วยเพิ่มความสะดวกในการอ่านข้อความสำหรับผู้ใช้ที่มีภาวะบกพร่องในการเรียนรู้
   enroll_in_a_course_301c4edd: ลงทะเบียนบทเรียน
   enroll_in_subject_9c1f1c18: ลงทะเบียนวิชา
-  enroll_will_receive_temporary_enrollments_from_use_f0aa66a2: "%{enroll} จะได้รับแจ้งการลงทะเบียนชั่วคราวจาก %{user}"
   enrolled_a6a517cd: ลงทะเบียนแล้ว
   enrolled_as_272da3b9: ลงทะเบียนเป็น
   enrolled_as_enrollment_type_a008e44a: "ลงทะเบียนเป็น: %{enrollment_type}"
@@ -11996,20 +11950,14 @@ th:
   enter_the_areas_or_topics_you_want_the_summary_to__a4769216: กรอกประเด็นหรือหัวข้อที่้ต้องการเน้นย้ำข้อมูลสรุป
   enter_the_date_you_would_like_to_navigate_to_a712de47: กรอกวันที่ที่ต้องการเข้าไป
   enter_the_description_91ececc1: กรอกรายละเอียด
-  enter_the_email_address_of_the_user_you_would_like_92112560: กรอกอีเมลแอดเดรสของผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว
-  enter_the_email_addresses_of_the_users_you_would_l_dc8b239a: กรอกอีเมลแอดเดรสของผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว
   enter_the_email_addresses_of_the_users_you_would_l_f76448a6: "กรอกอีเมลแอดเดรสของผู้ใช้ที่คุณต้องการเพิ่ม คั่นด้วยจุลภาคหรือการเคาะเว้นบรรทัด"
   enter_the_grade_41d5c97d: กรอกเกรด
   enter_the_high_water_mark_value_optional_2308ae75: "กรอกค่าลายน้ำที่สูง (เผื่อเลือก)"
   enter_the_identifier_for_the_rate_limit_e_g_utid_c_348fb150: "กรอกรหัสสำหรับการกำหนดข้อจำกัด (เช่น UTID, ID ไคลเอนท์)"
-  enter_the_login_id_of_the_user_you_would_like_to_t_46938400: "กรอก ID ล็อกอินสำหรับผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว"
   enter_the_login_ids_of_the_users_you_would_like_to_502fcbc5: "กรอก ID ล็อกอินของผู้ใช้ที่ต้องการเพิ่ม คั่นด้วยจุลภาคหรือการเคาะเว้นบรรทัด"
-  enter_the_login_ids_of_the_users_you_would_like_to_dbfad417: "กรอก ID ล็อกอินสำหรับผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว"
   enter_the_name_c86bd140: กรอกชื่อ
   enter_the_outflow_rate_value_optional_9da2c6f9: "กรอกค่าการติดต่อขาออก (เผื่อเลือก)"
-  enter_the_sis_id_of_the_user_you_would_like_to_tem_efab1e87: "กรอก SIS ID ของผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว"
   enter_the_sis_ids_of_the_users_you_would_like_to_a_25e441f1: "กรอก SIS ID ของผู้ใช้ที่คุณต้องการเพิ่ม คั่นด้วยจุลภาคหรือการเคาะเว้นบรรทัด"
-  enter_the_sis_ids_of_the_users_you_would_like_to_t_18e5d3f6: "กรอก SIS ID ของผู้ใช้ที่คุณต้องการลงทะเบียนชั่วคราว"
   enter_the_title_for_your_ai_experience_36d96509: "กรอกชื่อสำหรับส่วนการทำงาน AI ของคุณ"
   enter_url_e8bb8a33: "กรอก URL"
   enter_user_id_e36217a2: "กรอก ID ผู้ใช้"
@@ -12028,268 +11976,6 @@ th:
   environment_68aed6d3: การลงทะเบียน
   environment_confirmation_2f5e2438: การยืนยันองค์ประกอบแวดล้อม
   environment_confirmation_for_featureoption_839839c6: "การยืนยันองค์ประกอบแวดล้อม (Environment Confirmation) สำหรับ %{featureOption}"
-  eportfolio: 
-    buttons: 
-      done_editing: แก้ไขเสร็จสิ้น
-      manage_sections: จัดการกลุ่มย่อย
-    confirm_delete_message: แน่ใจว่าต้องการลบข้อความนี้หรือไม่
-    confirm_delete_page: ลบหน้านี้และเนื้อหาภายในหรือไม่
-    confirm_delete_section: ลบกลุ่มย่อยนี้และเพจภายในทั้งหมดหรือไม่
-    default_description: "นี่เป็นผลงานจัดส่งสำหรับ %{assignment} ของฉันสำหรับ %{course}"
-    eportfolio_settings: "ค่าปรับตั้ง ePortfolio"
-    errors: 
-      compiling: "มีข้อผิดพลาดในการเรียบเรียง ePortfolio ของคุณ  กรุณาลองใหม่อีกครั้งเมื่อผ่านไปครู่หนึ่ง"
-      missing_file: กรุณาเลือกไฟล์
-      name_required: ต้องระบุชื่อ
-      name_too_long: ชื่อยาวเกินไป
-      section_name_invalid: ชื่อกลุ่มย่อยไม่ถูกต้อง
-      section_name_too_long: ชื่อกลุ่มย่อยยาวเกินไป
-      upload_failed: อัพโหลดล้มเหลว
-    first_category: หน้าหลัก
-    first_entry: 
-      content: "ยังไม่ได้กรอกข้อมูลใด ๆ"
-      title: ยินดีต้อนรับ
-    titles: 
-      add_submission: เพิ่มเพจสำหรับผลงานจัดส่ง
-      download_eportfolio: "ดาวน์โหลด ePortfolio"
-      section_list: "ลากเพื่อจัดเรียง คลิกเพื่อแก้ไข"
-  eportfolio_3c009f9c: ePortfolio
-  eportfolio_categories: 
-    default_name: เพจใหม่
-    errors: 
-      missing_page: ไม่พบหน้าเพจดังกล่าว
-  eportfolio_category: 
-    default_section: ชื่อหัวข้อ
-  eportfolio_deprecation_notice_be0d441e: "ประกาศแจ้งการเสื่อมค่าของ ePortfolio"
-  eportfolio_entries: 
-    errors: 
-      not_found: ไม่พบ
-    notices: 
-      missing_page: ไม่พบหน้าเพจดังกล่าว
-  eportfolio_entry: 
-    atom_author: "รายการ ePortfolio"
-    click_through: คลิกเพื่อดูเนื้อหาในเพจ
-    default_content: ยังไม่ได้เพิ่มเนื้อหา
-    default_name: ชื่อเพจ
-  eportfolio_id_c69233c1: eportfolio_id
-  eportfolio_moderation_73848a00: "การควบคุม EPortfolio"
-  eportfolio_moderation_feb0ffd3: "การควบคุม ePortfolio"
-  eportfolio_moderation_legacy_8aba311: "การควบคุมเนื้อหา ePortfolio (แบบเดิม)"
-  eportfolio_name_fd4b9e13: eportfolio_name
-  eportfolio_report_140b417f: "รายงาน ePortfolio"
-  eportfolio_settings_75ba1f9a: "ค่าปรับตั้ง ePortfolio"
-  eportfolios: 
-    _page_section: 
-      section_types: 
-        attachment: การอัพโหลดภาพ/ไฟล์
-        html: HTML/เนื้อหาผนวก
-        rich_text: "เนื้อหา Rich Text"
-        submission: ผลงานจัดส่งสำหรับบทเรียน
-    crumb: ePortfolio
-    edit_link_text: "%{edit_icon} แก้ไขหน้าเพจนี้"
-    eportfolio: 
-      entry_count: 
-        one: "*1* เพจ"
-        other: "*%{count}* เพจ"
-      updated_at: "อัพเดตล่าสุด %{updated_at}"
-    help_link_text: "%{help_icon} ฉันจะต้องทำอย่างไร..."
-    manage_pages_link_text: กำหนดโครงสร้าง/จัดการเพจ
-    manage_sections_link_text: กำหนดโครงสร้างกลุ่มย่อย
-    notices: 
-      created: "จัดทำ ePortfolio เสร็จสิ้น"
-      deleted: "ลบ ePortfolio เสร็จสิ้น"
-      updated: "อัพเดต ePortfolio เสร็จสิ้น"
-      zipping: "กำลัง zip ไฟล์..."
-    page_list: 
-      buttons: 
-        done_editing: แก้ไขเสร็จสิ้น
-      headers: 
-        page_list: เพจสำหรับกลุ่มย่อยนี้
-      links: 
-        add_page: เพิ่มเพจอื่น
-      titles: 
-        manage_pages: "เพิ่ม ลบหรือจัดเรียงเพจใหม่สำหรับกลุ่มย่อยนี้"
-    page_section: 
-      links: 
-        download_attachment: "คลิกที่นี่เพื่อดาวน์โหลด *%{attachment}*"
-      rich_text: 
-        default_content: "ยังไม่ได้กรอกข้อมูลใด ๆ"
-      section_types: 
-        attachment: การอัพโหลดภาพ/ไฟล์
-        html: HTML/เนื้อหาผนวก
-        rich_text: "เนื้อหา Rich Text"
-        submission: ผลงานจัดส่งสำหรับบทเรียน
-      titles: 
-        delete_section: ลบกลุ่มย่อยนี้
-        move_section: ลากเพื่อจัดเรียงกลุ่มย่อยใหม่
-    page_section_static: 
-      headers: 
-        submission: "ผลงานจัดส่งของผู้เรียนสำหรับ %{assignment}, จัดทำเมื่อ %{created_date}"
-      links: 
-        download_attachment: "คลิกที่นี่เพื่อดาวน์โหลด *%{attachment}*"
-        submission_url: "ดู URL ที่จัดส่งสำหรับภารกิจนี้"
-      not_rendered: "เคยมีผลงานจัดส่งที่นี่ แต่เราไม่พบอีกต่อไปหรือผลงานไม่รองรับประเภทการจัดส่งสำหรับส่งออก"
-      rich_text: 
-        default_content: "ยังไม่ได้กรอกข้อมูลใด ๆ"
-    show: 
-      add_submission: "จัดทำเพจใหม่สำหรับผลงานจัดส่งนี้ ให้เลือกกลุ่มย่อยแล้วกรอกชื่อของเพจใหม่"
-      attachment_count: 
-        one: "1 เอกสารแนบ"
-        other: "%{count} เอกสารแนบ"
-      buttons: 
-        add_comment: เพิ่มความเห็น
-        add_page: เพิ่มหน้า
-        delete: "ลบ ePortfolio"
-        keep_editing: แก้ไขต่อไป
-        preview: แสดงตัวอย่าง
-        save_page: บันทึกเพจ
-        select_submission: เลือกผลงานจัดส่ง
-        update_eportfolio: "อัพเดต ePortfolio"
-        upload_file: เลือก/อัพโหลดไฟล์
-      current_pages: เพจปัจจุบัน
-      delete_confirm: 
-        one: "ปัจจุบันคุณมี 1 เพจใน ePortfolio นี้ แน่ใจว่าต้องการลบ ePortfolio ทั้งหมดหรือไม่"
-        other: "ปัจจุบันคุณมี %{count} เพจใน ePortfolio นี้ แน่ใจว่าต้องการลบ ePortfolio ทั้งหมดหรือไม่"
-      headers: 
-        add_content: เพิ่มเนื้อหา
-        export_progress: "กำลังรวบรวมทรัพยากรข้อมูล ePortfolio อาจต้องใช้เวลาสักครู่หากคุณมีไฟล์เป็นจำนวนมากใน ePortfolio ของคุณ"
-        private_eportfolio: "ePortfolio ของคุณเป็นแบบส่วนตัว"
-        public_eportfolio: "ePortfolio ของคุณเป็นแบบสาธารณะ"
-        recent_submissions: ผลงานจัดส่งล่าสุด
-        welcome: "ยินดีต้อนรับสู่ ePortfolio ของคุณ"
-      headings: 
-        page_comments: ความเห็นสำหรับเพจ
-      labels: 
-        add_comment: เพิ่มความเห็นใหม่
-        allow_comments: อนุญาตให้แสดงความเห็นในเพจนี้
-        choose_submission: เลือกการจัดส่งภารกิจเพื่อผนวกเข้ากับเพจนี้
-        eportfolio_name: "ชื่อ ePortfolio"
-        file_select: เลือกไฟล์เพื่อรวมไว้ในเพจนี้
-        file_upload: หรืออัพโหลดไฟล์ใหม่
-        html_content: "คัดลอกและวางรหัส HTML ของคุณในช่องด้านล่าง"
-        loading_submission: กำลังโหลดผลงานจัดส่ง
-        make_public: เปิดเป็นสาธารณะ
-        page_name: ชื่อเพจ
-        section: หัวข้อ
-        show_comments: แสดงความเห็นแบบสาธารณะ
-        uploading_file: กำลังอัพโหลด
-      links: 
-        back: กลับไปทีแผงข้อมูลพอร์ตโฟลิโอ
-        choose_submission: ผลงานจัดส่งสำหรับบทเรียน
-        delete: "ลบ ePortfolio นี้"
-        download_eportfolio: "ดาวน์โหลดเนื้อหาของ ePortfolio นี้เป็นไฟล์ zip"
-        download_file: "คลิกที่นี่เพื่อดาวน์โหลด %{filename}"
-        file_uload: การอัพโหลดภาพ/ไฟล์
-        html_content: HTML/เนื้อหาผนวก
-        portfolio: "ไปที่ ePortfolio จริง"
-        rich_content: "เนื้อหา Rich Text"
-        share: "คัดลอกและแชร์ลิงค์นี้เพื่อให้บุคคลอื่นสามารถสืบค้น ePortfolio ส่วนตัวของคุณ:"
-        view_original: ดูไฟล์ต้นฉบับ
-        wizard: ตัวช่วยเริ่มดำเนินการ
-      login_required: คุณจะต้อง*ล็อกอิน*เพื่อแสดงความเห็นในเพจนี้
-      new_section: กลุ่มย่อยใหม่
-      no_comments: ไม่มีความเห็น
-      no_files: ไม่มีไฟล์ที่อัพโหลด
-      no_submissions: ไม่พบผลงานจัดส่ง
-      private_comments: "ตอนนี้เฉพาะคุณเท่านั้นที่สามารถดูความเห็นสำหรับเพจนี้ คุณสามารถตั้งค่าความเป็นเป็นสาธารณะหากต้องการโดย*แก้ไขค่าปรับตั้งสำหรับเพจนี้*"
-      private_eportfolio: "ซึ่งหมายความว่าบุคคลอื่น ๆ จะไม่เห็นข้อมูลนี้หรือดูได้หากไม่ได้รับสิทธิ์อนุญาต คุณสามารถเปิดดูได้เนื่องจากเป็นพอร์ตโฟลิโอของคุณ แต่หากต้องการให้ทุกคนเห็น คุณจะต้องคัดลอกและแชร์ลิงค์พิเศษต่อไปนี้เพื่อให้บุคคลอื่นสามารถเข้าไปยังพอร์ตโฟลิโอของคุณ"
-      public_eportfolio: "ซึ่งหมายความว่าทุกคนที่ทราบที่อยู่ของพอร์ตโฟลิโอของคุณจะสามารถเปิดดูได้ คุณสามารถกำหนดค่าพอร์ตโฟลิโอเป็นส่วนตัวโดย*ปรับค่าพอร์ตโฟลิโอของคุณ*"
-      recent_submissions: "คลิกที่ผลงานจัดส่งเพื่อเพิ่มไปยังเพจใหม่ใน ePortfolio ของคุณ"
-      titles: 
-        already_used: ผลงานจัดส่งนี้รวมอยู่ในพอร์ตโฟลิโอของคุณแล้ว
-        view_submission: ดูผลงานจัดส่ง
-      welcome: "หากนี่เป็นครั้งแรกของคุณที่นี่ คุณอาจต้องเรียกใช้ตัวช่วยดำเนินการและพิจารณาว่าจะเริ่มต้นให้ดีที่สุดได้อย่างไร หรือสามารถเพิ่มผลงานจัดส่งล่าสุดอย่างรวดเร็วหรือข้ามไปที่พอร์ตโฟลิโอ"
-      write_only_comments: "ความเห็นนสำหรับเพจนี้เป็นส่วนตัว คุณสามารถแสดงความเห็น แต่เฉพาะเจ้าของพอร์ตโฟลิโอเท่านั้นที่จะเห็นได้"
-    show_me: แสดงให้ฉัน
-    static_page: 
-      created_with_canvas: "จัดทำผ่าน Canvas"
-      links: 
-        skip_navigation: ข้ามส่วนการสืบค้น
-      logo: โลโก้
-    title: "ฟีด %{portfolio_name}"
-    titles: 
-      feed: "ฟีด Atom ePortfolio"
-    user_index: 
-      buttons: 
-        add_eportfolio: "จัดทำ ePortfolio"
-      defaults: 
-        eportfolio_name: พอร์ตโฟลิโอของฉัน
-      headers: 
-        add_eportfolio: "จัดทำ ePortfolio"
-        eportfolios: ePortfolio
-        my_eportfolios: "ePortfolio ของฉัน"
-        what: "ePortfolio คืออะไร"
-      labels: 
-        eportfolio_name: "ชื่อ ePortfolio"
-        make_public: เปิดเป็นสาธารณะ
-      links: 
-        create: "จัดทำ ePortfolio"
-      page_title: "ePortfolio ของฉัน"
-      what: 
-        details: |-
-            ePortfolio ใช้สำหรับจัดแสดงและพูดคุยเกี่ยวกับผลงานจัดส่ง
-            ที่สำคัญและประสบการณ์ที่เกิดขึ้นระหว่างกระบวนการเรียนรู้
-            ของคุณ คุณสามารถใช้ ePortfolio เพื่อ: 
-            
-            * แสดงเอกสารที่คุณภาคภูมิใจที่ไม่ได้อยากให้แค่ผู้สอนเห็น
-            * พูดคุยเกี่ยวกับแง่คิดต่าง ๆ และการทำงานเกี่ยวกับผลงานจัดส่งในชั้นเรียนของคุณ
-            * รวบรวมข้อมูลเบื้องต้นเกี่ยวกับประสบการณ์ในการเรียนรู้ของคุณในภาพรวม
-            * แชร์ผลงานของคุณกับเพื่อน ๆ และนายจ้างในอนาคต เป็นต้น
-            
-            ePortfolio สามารถตั้งเป็นสาธารณะให้ทุกคนเห็นหรือเป็นส่วนตัวให้เฉพาะคนที่คุณ
-            อนุญาตเท่านั้นเห็น โดยสามารถแก้ไขค่าปรับตั้งนี้ได้ทุกเมื่อ
-            
-            พร้อมหรือยัง
-        details1: |-
-            ePortfolio ใช้สำหรับจัดแสดงและพูดคุยเกี่ยวกับผลงานจัดส่ง
-            ที่สำคัญและประสบการณ์ที่เกิดขึ้นระหว่างกระบวนการเรียนรู้
-            ของคุณ คุณสามารถใช้ ePortfolio เพื่อ: 
-            
-            * แสดงเอกสารที่คุณภาคภูมิใจที่ไม่ได้อยากให้แค่ผู้สอนเห็น
-            * พูดคุยเกี่ยวกับแง่คิดต่าง ๆ และการทำงานเกี่ยวกับผลงานจัดส่งในชั้นเรียนของคุณ
-            * รวบรวมข้อมูลเบื้องต้นเกี่ยวกับประสบการณ์ในการเรียนรู้ของคุณในภาพรวม
-            * แชร์ผลงานของคุณกับเพื่อน ๆ และนายจ้างในอนาคต เป็นต้น
-            
-            ePortfolio สามารถตั้งเป็นสาธารณะให้ทุกคนเห็นหรือเป็นส่วนตัวให้เฉพาะคนที่คุณ
-            อนุญาตเท่านั้นเห็น โดยสามารถแก้ไขค่าปรับตั้งนี้ได้ทุกเมื่อ
-            
-            พร้อมหรือยัง คลิกที่ปุ่ม
-    wizard_box: 
-      finish: 
-        body: "พร้อมหรือยัง คุณสามารถกลับมาที่ตัวช่วยดำเนินการนี้ได้จากทุกเพจเมื่อต้องการโดยคลิกที่ลิงค์ \"%{help_link_text}\" นี้"
-      headers: 
-        finish: เริ่มกันเลย
-        getting_started: กำลังเริ่มดำเนินการ
-        instructions: "การใช้ ePortfolio"
-        introduction: เกริ่นนำ
-        page_content: เนื้อหาในเพจ
-        pages: เพจของกลุ่มย่อย
-        sections: หัวข้อในพอร์ตโฟลิโอ
-        settings: "ค่าปรับตั้ง ePortfolio"
-        submissions: กำลังเพิ่มผลงานจัดส่ง
-      introduction: 
-        body: "ePortfolio ใช้สำหรับสาธิตผลงานของคุณ โดยแบ่งเป็นหัวข้อและเพจต่าง ๆ รายการหัวข้อจะอยู่ทางด้านซ้ายของหน้าต่าง (%{showme1}) แต่ละหัวข้อจะมีอยู่หลายเพจ ทางด้านขวาของหน้าต่าง (%{showme2})"
-      links: 
-        portfolio: ดูพอร์ตโฟลิโอ
-      page_content: 
-        body1: "เนื้อหาที่คุณเห็นในเพจจะเหมือนกันกับเนื้อหาที่ผู้เยี่ยมชมคนอื่น ๆ เห็น แก้ไขเนื้อหานี้โดยคลิกที่ลิงค์ \"%{edit_link_text}\" (%{showme}) จากนั้นหน้าเพจจะเปลี่ยนเป็นโหมดแก้ไข"
-        body2: "คุณกำลังทำการแก้ไขอยู่ตอนนี้! เปลี่ยนชื่อเพจหรือเปลี่ยนตัวเลือกการแสดงความเห็น (%{showme1}) ตามที่ต้องการ คุณสามารถบันทึก แสดงตัวอย่าง หรือยกเลิกการเปลี่ยนแปลงของคุณได้ทุกเมื่อโดยคลิกที่ปุ่มนี้ทางด้านขวา (%{showme2})"
-        body3: "เนื้อหาจะแบ่งเป็นหัวข้อย่อย ๆ โดยจะมีกรอบแบบประจุดล้อมรอบ คุณสามารถลบหรือแก้ไขเนื้อหาสำหรับหัวข้อย่อยโดยคลิกที่ไอคอน %{edit_icon} หรือ %{delete_icon} ที่มุมด้านบนขวาของหัวข้อย่อย"
-        body4: "เพิ่มหัวข้อย่อยใหม่ โดยค้นหาและคลิกที่ประเภทเนื้อหาที่ต้องการเพิ่มจากรายการตัวเลือกทางด้านขวาของเพจ (%{showme})"
-      pages: 
-        body1: "หัวข้อต่าง ๆ จะมีเพจอยู่หลายเพจ คุณสามารถดูรายการเพจต่าง ๆ สำหรับหัวข้อปัจจุบันทางด้านขวาของหน้าต่าง (%{showme1}) กำหนดโครงสร้างหรือแก้ไขเพจ โดยคลิกที่ %{manage_pages}"
-        body2: "คุณสามารถเปลี่ยนชื่อกลุ่มย่อยโดยคลิกที่ \"เปลี่ยนชื่อ\" จัดเรียงกลุ่มย่อยใหม่โดยคลิกที่ \"ย้ายไปที่...\" หรือลบกลุ่มย่อยโดยคลิก \"ลบ\" ในเมนูป๊อปอัพ"
-      sections: 
-        body1: "หัวข้อจะแสดงอยู่ทางด้านซ้ายของหน้าต่าง (%{showme1}) แต่ละหัวข้อจะมีเพจหลายเพจอยู่ภายใน กำหนดโครงสร้างหรือแก้ไขกลุ่มย่อย โดยคลิกที่ %{manage_sections}"
-        body2: "คุณสามารถเปลี่ยนชื่อกลุ่มย่อยโดยคลิกที่ \"เปลี่ยนชื่อ\" จัดเรียงกลุ่มย่อยใหม่โดยคลิกที่ \"ย้ายไปที่...\" หรือลบกลุ่มย่อยโดยคลิก \"ลบ\" ในเมนูป๊อปอัพ"
-      settings: 
-        body: "แก้ไขค่าปรับตั้งสำหรับ ePortfolio ของคุณโดยคลิกที่ลิงค์ “ค่าปรับตั้ง ePortfolio” (%{showme}) คุณสามารถเปลี่ยนชื่อพอร์ตโฟลิโอและแก้ไขว่าจะกำหนดเป็นสาธารณะหรือส่วนตัว พอร์ตโฟลิโอส่วนตัวจะแสดงเฉพาะกับผู้ที่คุณให้อนุญาตเท่านั้น"
-      submissions: 
-        body1: "คุณอาจพบว่าด้านล่างของเพจนี้เป็นรายการผลงานจัดส่งล่าสุดจากชั้นเรียนของคุณ (%{showme}) คุณสามารถเพิ่มผลงานจัดส่งได้อย่างรวดเร็วไปยังเพจใหม่ในพอร์ตโฟลิโอของคุณจากเพจนี้ เพียงแค่คลิกผลงานจัดส่งที่คุณต้องการเพิ่ม จากนั้นกล่องโต้ตอบพื้นฐานจะปรากฏขึ้นมา"
-        body2: "ดีเลย! สิ้นสุดการเพิ่มผลงานจัดส่งโดยคุณจะต้องเลือกว่าหัวข้อใดที่คุณต้องการเพิ่ม จากนั้นกำหนดชื่อของเพจ หลังจากคลิก “เพิ่มเพจ” คุณจะถูกนำไปยังเพจใหม่เพื่อแก้ไขรายละเอียดเพิ่มเติมที่คุณต้องการ"
-  eportfolios_f6dc4579: ePortfolio
-  eportfolios_legacy_38b70d54: "ePortfolios (แบบเดิม)"
-  eportfolios_will_be_sunset_fef453e7: "ePortfolio จะมีการเสื่อมค่า"
   eps_81bd3fbf: EPS
   epub_exporting_f5592ff2: "การส่งออก ePub"
   epub_exports_3822c3f8: "ผลงานส่งออก ePub"
@@ -12900,10 +12586,6 @@ th:
   failed_to_create_page_76bba4d7: ไม่สามารถจัดทำเพจได้
   failed_to_create_rate_limit_setting_f5edf2ec: ไม่สามารถจัดทำค่าปรับตั้งการกำหนดข้อจำกัด
   failed_to_create_section_94e3dc58: ไม่สามารถจัดทำกลุ่มย่อยได้
-  failed_to_create_temporary_enrollment_pairing_617dd0c3: ไม่สามารถจัดทำคู่การลงทะเบียนชั่วคราว
-  failed_to_create_temporary_enrollment_pairing_due__a2bf61a: ไม่สามารถจัดทำคู่การลงทะเบียนชั่วคราวเนื่องจากข้อผิดพลาดที่ไม่ทราบ
-  failed_to_create_temporary_enrollment_please_try_a_4d765613: "ไม่สามารถจัดทำส่วนการลงทะเบียนชั่วคราว กรุณาลองใหม่อีกครั้งในภายหลัง"
-  failed_to_create_temporary_enrollment_please_try_a_ad6fefb0: "ไม่สามารถจัดทำรายการลงทะเบียนชั่วคราวได้ กรุณาลองใหม่อีกครั้ง"
   failed_to_create_to_do_item_please_try_again_38b4b19: "ไม่สามารถจัดทำรายการสิ่งที่ต้องทำ กรุณาลองใหม่อีกครั้งในภายหลัง"
   failed_to_cross_list_section_4162b0b3: ไม่สามารถอ้างอิงโยงกลุ่มย่อยได้
   failed_to_de_cross_list_section_fb549318: ไม่สามารถยกเลิกการแสดงรายการโยงกลุ่มย่อย
@@ -12932,8 +12614,6 @@ th:
   failed_to_delete_role_label_27959de3: "ไม่สามารถลบบทบาท %{label}"
   failed_to_delete_section_152a9f09: ไม่สามารถลบกลุ่มย่อยได้
   failed_to_delete_selected_pages_26fa87db: ไม่สามารถลบเพจที่เลือก
-  failed_to_delete_temporary_enrollment_a448a32a: ไม่สามารถลบส่วนการลงทะเบียนชั่วคราว
-  failed_to_delete_temporary_enrollment_due_to_an_un_45295b0f: ไม่สามารถลบส่วนการลงทะเบียนชั่วคราวเนื่องจากข้อผิดพลาดที่ไม่ทราบ
   failed_to_delete_the_selected_item_please_try_agai_7de90099: "ไม่สามารถลบรายการที่เลือก กรุณาลองใหม่อีกครั้งในภายหลัง"
   failed_to_delete_to_do_64edff49: ไม่สามารถลบรายการสิ่งที่ต้องทำ
   failed_to_download_jwks_from_url_7401e843: "ไม่สามารถดาวน์โหลด JWKS จาก %{url}"
@@ -12957,14 +12637,11 @@ th:
   failed_to_fetch_matching_products_2c135237: ไม่สามารถสืบค้นผลิตภัณฑ์ที่ตรงกัน
   failed_to_fetch_migration_issues_data_a896da98: ไม่สามารถสืบค้นข้อมูลปัญหาการโอนย้าย
   failed_to_fetch_quizzes_6a469b90: ไม่สามารถสืบค้นแบบทดสอบได้
-  failed_to_fetch_temporary_enrollment_data_9422003: ไม่สามารถสืบค้นข้อมูลการลงทะเบียนชั่วคราว
   failed_to_gather_and_compress_files_7fab00aa: ไม่สามารถรวบรวมและบีบอัดไฟล์
   failed_to_generate_alt_text_a7d0e8ef: ไม่สามารถจัดทำข้อความเผื่อเลือก
   failed_to_generate_criteria_2cc9e8a7: ไม่สามารถจัดทำเกณฑ์พิจารณา
   failed_to_get_image_4129d48c: ไม่สามารถสืบค้นภาพ
   failed_to_get_new_activity_17e7ec7c: ไม่สามารถสืบค้นกิจกรรมใหม่
-  failed_to_get_temporary_enrollments_for_provider_617a73ea: ไม่สามารถสืบค้นส่วนการลงทะเบียนชั่วคราวสำหรับผู้จัดหา
-  failed_to_get_temporary_enrollments_for_recipient_1baf62d3: ไม่สามารถสืบค้นส่วนการลงทะเบียนชั่วคราวสำหรับผู้รับ
   failed_to_ignore_assignment_46565fa3: ไม่สามารถละเว้นภารกิจได้
   failed_to_import_media_objects_4c1fcb4f: ไม่สามารถนำเข้าออบเจคต์สื่อ
   failed_to_import_some_lti_resource_links_ab124c3f: "ไม่สามารถนำเข้าลิงค์ทรัพยากร LTI บางส่วน"
@@ -13002,8 +12679,6 @@ th:
   failed_to_load_csp_information_try_refreshing_the__4a056997: "ไม่สามารถโหลดข้อมูล CSP ลองรีเฟรชหน้าเพจ"
   failed_to_load_discovery_page_configuration_please_fea58cbd: "ไม่สามารถโหลดการกำหนดค่าเพจการตรวจค้น กรุณาปิดแล้วลองใหม่อีกครั้ง"
   failed_to_load_document_processing_apps_errormsg_6014a1f6: "ไม่สามารถโหลดแอพประมวลผลเอกสาร %{errorMsg}"
-  failed_to_load_eportfolio_pages_fd6eb835: "ไม่สามารถโหลดเพจ ePortfolio ได้"
-  failed_to_load_eportfolio_sections_45b98e4: "ไม่สามารถโหลดกลุ่มย่อยของ ePortfolio ได้"
   failed_to_load_events_in_important_dates_2195b227: ไม่สามารถโหลดกิจกรรมในวันที่ที่สำคัญ
   failed_to_load_external_feeds_7ac8411d: ไม่สามารถโหลดฟีดจากภายนอก
   failed_to_load_folder_data_6008cdcc: ไม่สามารถโหลดข้อมูลโฟลเดอร์
@@ -13072,8 +12747,6 @@ th:
   failed_to_retrieve_folder_information_7eebdc0c: ไม่สามารถเรียกค้นข้อมูลโฟลเดอร์
   failed_to_retrieve_history_67e65267: ไม่สามารถเรียกค้นประวัติได้
   failed_to_retrieve_page_list_a425e67e: "ไม่สามารถเรียกค้นรายการเพจ (Page List)"
-  failed_to_retrieve_temporary_enrollment_pairing_du_fc18a97b: ไม่สามารถเรียกค้นคู่การลงทะเบียนชั่วคราวเนื่องจากข้อผิดพลาดที่ไม่ทราบ
-  failed_to_retrieve_temporary_enrollment_pairing_ecb274d: ไม่สามารถเรียกค้นคู่การลงทะเบียนชั่วคราว
   failed_to_revert_account_please_try_again_6ef1f42c: "ไม่สามารถย้อนคืนบัญชีผู้ใช้ กรุณาลองใหม่อีกครั้งในภายหลัง"
   failed_to_revert_sub_account_please_try_again_5451d2ef: "ไม่สามารถย้อนคืนบัญชีย่อย กรุณาลองใหม่อีกครั้งในภายหลัง"
   failed_to_save_ai_experience_error_ae7e1de2: "ไม่สามารถบันทึก AI Experience: %{error}"
@@ -13129,7 +12802,6 @@ th:
   failed_to_update_missing_submission_policy_setting_95fbc669: ไม่สามารถอัพเดตค่าปรับตั้งนโยบายการจัดส่งที่ขาดหาย
   failed_to_update_page_23766e21: ไม่สามารถอัพเดตเพจได้
   failed_to_update_permission_33c493f: ไม่สามารถอัพเดตสิทธิ์อนุญาต
-  failed_to_update_portfolio_be886af7: ไม่สามารถอัพเดตพอร์ตโฟลิโอ
   failed_to_update_publication_date_83c5b171: ไม่สามารถอัพโหลดวันที่เผยแพร่ได้
   failed_to_update_rate_limit_setting_84699fff: ไม่สามารถอัพเดตค่าปรับตั้งการกำหนดข้อจำกัด
   failed_to_update_remediation_status_4f55598f: ไม่สามารถอัพเดตสถานะการแก้ไขได้
@@ -13441,9 +13113,6 @@ th:
       bookmark_search: "ค้นหาบุ๊กมาร์ก: %{service_name}"
   find_8d605019: ค้นหา
   find_a_course_94301b4d: ค้นหาบทเรียน
-  find_a_recipient_of_temporary_enrollments_fcc649c9: "ค้นหาผู้รับของส่วนการลงทะเบียนชั่วคราว (Temporary Enrollments)"
-  find_a_recipient_of_temporary_enrollments_from_nam_3451f654: "ค้นหาผู้รับส่วนการลงทะเบียนชั่วคราวจาก %{name}"
-  find_an_assignee_of_temporary_enrollments_from_nam_ba08bb2b: "ค้นหาผู้รับมอบการลงทะเบียนชั่วคราวจาก %{name}"
   find_an_existing_grading_scheme_d836ea: ค้นหารูปแบบการให้เกรดที่มีอยู่
   find_an_outcome_919328e6: ค้นหาผลลัพธ์
   find_and_replace_rce_plugin_23b67e6c: "ค้นหาและแทนที่ปลั๊กอิน RCE"
@@ -13468,8 +13137,6 @@ th:
       find_outcome: ค้นหาผลลัพธ์
   find_outcome_746cc57e: ค้นหาผลลัพธ์
   find_questions_4930b38f: ค้นหาคำถาม
-  find_recipient_s_of_temporary_enrollments_from_nam_a42e5260: "ค้นหาผู้รับการลงทะเบียนชั่วคราวจาก %{name}"
-  find_recipients_of_temporary_enrollments_697dbc3a: "ค้นหาผู้รับจาก การลงทะเบียนชั่วคราว (Temporary Enrollment)"
   find_role_7a6fb821: ค้นหาบทบาท
   find_rubric_98ba2ce: ค้นหาเกณฑ์การให้คะแนน
   find_training_resources_and_more_help_f148612c: ค้นหาข้อมูลการฝึกอบรมและความช่วยเหลือเพิ่มเติม
@@ -13513,7 +13180,6 @@ th:
       หากกระบวนการของพรอกซี่มีการถอดรหัสพารามิเตอร์ SAMLRequest หากไม่มีการแก้ไขนี้ เครื่องหมายบวก
       ในข้อมูลเข้ารหัส base64 จะถูกตีความเป็นเคาะว่าง ทำให้เกิดข้อผิดพลาดกับ SAML2::CorruptMessage
   fixes_the_missing_policy_applicator_to_insert_reco_dedabe12: "แก้ไขตัวปรับใช้นโยบายที่ขาดหายเพื่อแทรกระเบียนข้อมูลไปยังประวัติของสมุดบันทึกเกรด (Gradebook History) สำหรับผลงานจัดส่งแต่ละชุดที่กำกับว่าขาดหาย"
-  flagged_as_possible_spam_ebbc4683: กำกับว่าอาจเป็นข้อมูลขยะ
   flags_ce30e8e3: หมายเหตุกำกับ
   flags_tab_updates_c4c209f1: การอัพเดตแท็บหมายเหตุกำกับ
   flash_6afbf65a: แฟลช
@@ -16753,7 +16419,6 @@ th:
   learner_passport_prototype_1c3446b3: ต้นแบบพาสปอร์ตของผู้เรียน
   learner_passport_prototype_r2_98517178: "Learner Passport Prototype R2"
   learner_preview_562438f0: แสดงตัวอย่างผู้เรียน
-  learning_agent_button_5b3f09c8: ปุ่มระบบตัวแทนการเรียนรู้
   learning_design_7a7cac04: รูปแบบการเรียนรู้
   learning_design_7dd0a932: รูปแบบการเรียนรู้
   learning_mastery_5fc34276: ความเชี่ยวชาญด้านการเรียนรู้
@@ -17051,7 +16716,6 @@ th:
   list_of_observers_for_student_name_807daf97: "รายการผู้สังเกตการณ์สำหรับ %{student_name}"
   list_of_pages_9ff8fb4c: รายชื่อเพจ
   list_of_pseudonyms_to_get_report_for_af38e1c6: รายการนามแฝงเพื่อรับรายงาน
-  list_of_sections_for_eportfolio_32b7de2e: "รายการกลุ่มย่อยสำหรับ %{eportfolio}"
   list_of_students_and_observers_f7f1a58a: รายชื่อผู้เรียนและผู้สังเกตการณ์
   list_structure_c06aa051: โครงสร้างรายการ
   list_structure_fixed_b600f264: กำหนดโครงสร้างรายการแล้ว
@@ -17159,8 +16823,6 @@ th:
   loading_document_processing_apps_9baa554e: กำลังโหลดแอพประมวลผลเอกสาร
   loading_enrollment_form_2af5d9d3: กำลังโหลดแบบฟอร์มลงทะเบียน
   loading_enrollments_4fe0d951: กำลังโหลดการลงทะเบียน
-  loading_eportfolio_pages_2d306be2: "กำลังโหลดเพจ ePortfolio"
-  loading_eportfolio_sections_a273b6c0: "กำลังโหลดกลุ่มย่อยของ ePortfolio"
   loading_external_tool_d839042c: กำลังโหลดเครื่องมือจากภายนอก
   loading_f99d93d4: "...กำลังโหลด"
   loading_feature_options_82e07ee4: กำลังโหลดตัวเลือกคุณสมบัติการใช้งาน
@@ -17659,8 +17321,6 @@ th:
   manage_lti_8fcdc6ba: "จัดการ LTI"
   manage_module_name_dfe16816: "จัดการ %{module_name}"
   manage_name_7f55f792: "จัดการ %{name}"
-  manage_name_s_temporary_enrollment_providers_dcae7962: "จัดการผู้จัดบริการลงทะเบียนชั่วคราวของ %{name}"
-  manage_name_s_temporary_enrollment_recipients_e4eca781: "จัดการผู้รับสำหรับการลงทะเบียนชั่วคราวของ %{name}"
   manage_options_for_name_83278ad0: "จัดการตัวเลือกสำหรับ %{name}"
   manage_pages_4d2adeb6: จัดการเพจ
   manage_profile_pictures_40c958ce: จัดการภาพโพรไฟล์
@@ -17676,9 +17336,6 @@ th:
   manage_subject_coursecontext_2328e1ff: "จัดการวิชา: %{courseContext}"
   manage_subject_f9835769: จัดการวิชา
   manage_tags_51a9d0fd: จัดการแท็กเฉพาะ
-  manage_temporary_enrollment_providers_for_name_eb2a6f43: "จัดการผู้จัดการลงทะเบียนชั่วคราวสำหรับ %{name}"
-  manage_temporary_enrollment_recipients_for_name_61dd34d4: "จัดการผู้รับการลงทะเบียนชั่วคราวสำหรับ %{name}"
-  manage_temporary_enrollments_4c4f21ef: จัดการการลงทะเบียนชั่วคราว
   manage_update_23de23a1: จัดการการอัพเดต
   manage_update_for_toolname_f8e3b2fb: "จัดการการอัพเดตสำหรับ %{toolName}"
   manage_usage_rights_c5a8c216: จัดการสิทธิ์การใช้งาน
@@ -17718,8 +17375,6 @@ th:
   mark_as_public_3657dec: กำกับเป็นข้อมูลสาธารณะ
   mark_as_read_47ec83dd: กำกับว่าอ่านแล้ว
   mark_as_read_e7de2ce3: กำกับว่าอ่านแล้ว
-  mark_as_safe_c01fea35: กำกับว่าปลอดภัย
-  mark_as_spam_9c613d87: กำกับว่าเป็นข้อมูลขยะ
   mark_as_unread_4a413c41: กำกับว่ายังไม่ได้อ่าน
   mark_as_unread_4ded3977: กำลังว่าไม่ได้อ่าน
   mark_done_9d81bcd9: กำกับว่าเสร็จสิ้น
@@ -17730,10 +17385,6 @@ th:
   mark_title_as_incomplete_71140b5e: "กำกับ %{title} ว่าไม่เสร็จสิ้น"
   mark_title_as_read_5e567e94: "กำกับ %{title} ว่าอ่านแล้ว"
   mark_title_as_unread_6cad1599: "กำกับ %{title} ว่ายังไม่ได้อ่าน"
-  marked_as_safe_an_administrator_has_reviewed_this__4f57f42e: "'กำกับว่าปลอดภัย’: ผู้ดูแลระบบพิจารณา ePortfolio นี้และกำกับว่าปลอดภัยแล้ว ข้อมูลจะแสดงไว้สำหรับกลุ่มเป้าหมายดั้งเดิม"
-  marked_as_safe_f7f953df: กำกับว่าปลอดภัย
-  marked_as_spam_ab87846d: กำกับว่าเป็นข้อมูลขยะแล้ว
-  marked_as_spam_an_administrator_has_reviewed_this__9af72a8b: "'กำกับว่าเป็นข้อมูลขยะแล้ว’: ผู้ดูแลระบบพิจารณา ePortfolio นี้และกำกับว่าเป็นข้อมูลขยะแล้ว แสดงเฉพาะกับผู้จัดทำและผู้ดูแลระบบเดิม"
   marked_done_9fd646f: กำกับว่าเสร็จสิ้นแล้ว
   marked_incomplete_1bfc7235: กำกับแล้วว่าไม่เสร็จสิ้น
   master_lock_590266b6: ล็อคตัวแม่
@@ -20197,7 +19848,6 @@ th:
   name_is_currently_status_9065c996: "*ชื่อ*ปัจจุบันอยู่ใน**สถานะ**"
   name_is_locked_click_to_unlock_7aad9928: "%{name} ถูกล็อคอยู่ คลิกเพื่อปลดล็อค"
   name_is_locked_click_to_unlock_bbebf03e: "%{name} ถูกล็อคอยู่ คลิกเพื่อปลดล็อค"
-  name_is_ready_to_be_assigned_temporary_enrollments_f39a6cf6: "%{name} พร้อมสำหรับการจัดสรรการลงทะเบียนชั่วคราวแล้ว"
   name_is_required_4341f774: ต้องระบุชื่อ
   name_is_required_ba379522: ต้องระบุชื่อ
   name_is_required_cec146b: ต้องระบุชื่อ
@@ -20227,8 +19877,6 @@ th:
   name_removed_1db8aca8: "ลบ %{name} แล้ว"
   name_reply_to_topic_65235b4a: "%{name} (ตอบกลับไปยังหัวข้อ)"
   name_required_replies_cc3fc744: "%{name} (การตอบกลับที่กำหนด)"
-  name_s_temporary_enrollment_providers_b8dbe61e: "ผู้ให้บริการลงทะเบียนชั่วคราวของ %{name}"
-  name_s_temporary_enrollment_recipients_2af382a9: "ผู้รับลงทะเบียนชั่วคราวของ %{name}"
   name_selected_843590e9: "%{name} ถูกเลือกไว้"
   name_successfully_moved_to_foldername_90eec95f: "%{name} ย้ายไปยัง %{folderName} เสร็จสิ้น"
   name_template_8bfc30ec: "แม่แบบ %{name}"
@@ -20284,8 +19932,6 @@ th:
   needs_grading_9143d47c: ต้องให้เกรด
   needs_review_39ceb97a: ต้องมีการพิจารณา
   needs_review_3e62bc4c: ต้องมีการพิจารณา
-  needs_review_flagged_as_possible_spam_233657fb: "ต้องมีการพิจารณา: กำกับว่าอาจเป็นข้อมูลขยะ"
-  needs_review_flagged_as_possible_spam_instructure__5fb1dd92: "'ต้องมีการพิจารณา: กำกับว่าอาจเป็นข้อมูลขยะ’: ระบบของ Instructure พบว่า ePortfolio นี้อาจเป็นข้อมูลขยะ และจะต้องมีการพิจารณาโดยผู้ดูแลระบบ แสดงเฉพาะกับผู้จัดทำและผู้ดูแลระบบเดิม"
   negative_points_fda45730: คะแนนเป็นลบ
   nepali_911f1072: เนปาล
   netherlands_31_63e4f1b9: "เนเธอร์แลนด์ (+31)"
@@ -20755,7 +20401,6 @@ th:
   no_teacher_interaction_de8d91bc: ไม่มีการโต้ตอบของผู้สอน
   no_template_accounts_in_this_region_5e84955d: ไม่มีบัญชีแม่แบบในพื้นที่นี้
   no_template_selected_f59e797: ไม่มีแม่แบบที่เลือกไว้
-  no_temporary_enrollment_click_to_create_one_a6bafdf4: "ไม่มีการลงทะเบียนชั่วคราว คลิกเพื่อจัดทำ"
   no_terms_eab5ee7b: ไม่มีเทอม
   no_text_8ecc1274: ไม่มีข้อความ
   no_time_limit_for_long_running_conferences_d49fdfad: "ไม่มีจำกัดเวลา (สำหรับการประชุมต่อเนื่องเป็นเวลานาน)"
@@ -21500,8 +21145,6 @@ th:
   only_csv_files_are_supported_e1ad5270: "รองรับเฉพาะไฟล์ CSV"
   only_graders_can_like_fe2a2f09: เฉพาะผู้ให้เกรดที่กดไลค์ได้
   only_impact_if_enrollments_selected_676f3bf8: (เฉพาะในกรณีที่เลือกส่วนการลงทะเบียนไว้)
-  only_include_eportfolios_from_users_with_no_enroll_b1e26f4c: "รวมเฉพาะ ePortfolio จากผู้ใช้ที่ไม่มีการลงทะเบียน"
-  only_include_eportfolios_that_have_been_removed_da40532c: "รวมเฉพาะ ePortfolio ที่ถูกลบไปแล้ว"
   only_most_recent_grading_period_shown_f1ad6458: "*เฉพาะระยะเวลาการให้เกรดล่าสุดที่จัดแสดง"
   only_needed_if_enrollments_selected_ee620ce3: ดำเนินการเฉพาะหากเลือกการลงทะเบียนไว้
   only_observerenrollments_may_have_an_associated_us_b2f78f8e: "เฉพาะ ObserverEnrollments ที่มี associated_user_id"
@@ -21521,7 +21164,6 @@ th:
   only_tid_oid_sub_or_oid_are_supported_with_the_mic_d678f375: "เฉพาะ \"tid+oid\", \"sub\" หรือ \"oid\" ที่รองรับกับ \"microsoft\" tenant"
   only_ungraded_artifacts_that_are_past_due_eab9a83a: เฉพาะผลงานที่ไม่ได้ให้เกรดที่เกินกำหหนด
   only_us_mobile_numbers_are_supported_7ce4295d: "รองรับเฉพาะเบอร์มือถือใน US"
-  only_users_with_no_enrollments_c636e6f9: เฉพาะผู้ใช้ที่ไม่มีการลงทะเบียน
   oops_something_went_wrong_importing_name_d382cac1: "อุ๊ปส์! มีบางอย่างผิดพลาดขณะนำเข้า \"%{name}\""
   oops_something_went_wrong_with_cloning_alignments__c4adcc07: "อุ๊ปส์! มีบางอย่างผิดพลาดในการโคลนการมอบหมาย \"%{originalAssignmentName}\""
   oops_something_went_wrong_with_cloning_alignments__e9e242ea: "อุ๊ปส์! มีบางอย่างผิดพลาดในการโคลนการมอบหมาย \"%{original_assignment_name}\""
@@ -21920,11 +21562,6 @@ th:
   package_error: "มีข้อผิดพลาดในการระบุประเภทแพคเกจ: %{error}"
   package_export_from_d6e2b073: ส่งออกแพคเกจจาก
   page_50c4823d: หน้าเพจ
-  page_comment: 
-    default_user_name: ไม่เปิดเผยตัว
-  page_comments: 
-    errors: 
-      create_failed: จัดทำความเห็นล้มเหลว
   page_content_is_sent_to_the_model_to_generate_stud_354ea807: เนื้อหาเพจถูกจัดส่งไปยังตัวแบบเพื่อจัดทำสื่อการเรียนรู้
   page_duration_7b562e65: ระยะเวลาสำหรับเพจ
   page_editor_9023aaa1: ระบบแก้ไขเพจ
@@ -22325,9 +21962,6 @@ th:
     send_messages: ส่งข้อความไปยังสมาชิกในบทเรียนแต่ละราย
     send_messages_all: ส่งข้อความไปยังชั้นเรียนทั้งหมด
     share_banks_with_subaccounts: แชร์แถวรายการกับบัญชีย่อย
-    temporary_enrollments_add: เพิ่มการลงทะเบียนชั่วคราว
-    temporary_enrollments_delete: ลบการลงทะเบียนชั่วคราว
-    temporary_enrollments_edit: แก้ไขการลงทะเบียนชั่วคราว
     undelete_courses: ยกเลิกการลบบทเรียน
     unified_tool_id_bulk_load: "โหลดรวม ID เครื่องมือแบบบูรณาการ (ปลายทางผู้ใช้บริการ)"
     users_facilitators: "ผู้ใช้ - ผู้จัดกิจกรรม"
@@ -23151,31 +22785,11 @@ th:
   pointsprefix_points_pointsinputvalue_out_of_totalp_c3cc9125: "%{pointsPrefix} คะแนน %{pointsInputValue} จาก %{totalPointsValue}"
   poland_48_e77cc14d: "โปแลนด์ (+48)"
   polish_4cf2ecaf: โปแลนด์
-  poll_sessions_516c4c26: ส่วนการสำรวจความเห็น
-  pollchoices_f1cd038c: ตัวเลือกแบบสำรวจ
-  polling: 
-    poll_sessions: 
-      errors: 
-        course_required: ต้องมีบทเรียน
-      validations: 
-        section_belongs_to_course: กลุ่มย่อยของบทเรียนดังกล่าวไม่ได้เป็นของบทเรียนในปัจจุบัน
-    poll_submissions: 
-      validations: 
-        poll_choice_belongs_to_poll: ตัวเลือกโพลล์ดังกล่าวไม่ได้เป็นของโพลล์ในปัจจุบัน
-        poll_is_published: ส่วนทำรายการของโพลล์ไม่ได้เปิดสำหรับการจัดส่ง
-  polling/poll_submission: 
-    polling: 
-      poll_submissions: 
-        validations: 
-          user_and_poll_session_uniqueness: จัดส่งได้หนึ่งตัวเลือกต่อส่วนทำรายการของโพล์เท่านั้น
-  polls_d8096fb7: แบบสำรวจ
-  pollsubmissions_ce0ef4d: การจัดส่งแบบสำรวจ
   poor_1150a0f8: ไม่ดี
   poor_score_715306e2: คะแนนไม่ดี
   pop_up_message_content_60c9e87c: เนื้อหาข้อความป๊อปอัพ
   popover_dialog_example_f949d4ac: ตัวอย่างกล่องโต้ตอบป๊อปโอเวอร์
   port_75f69d1: พอร์ต
-  portfolio_name_f0750b27: ชื่อพอร์ตโฟลิโอ
   portuguese_9c212cf4: โปรตุเกส
   portuguese_brazil_6bbcfe6e: "โปรตุเกส (บราซิล)"
   portuguese_portugal_36d33e6c: "โปรตุเกส (โปรตุเกส)"
@@ -23669,7 +23283,6 @@ th:
   provider_attribute_b1cad655: คุณลักษณะของผู้ให้บริการ
   provider_enforces_mfa_when_logging_in_through_this_54adcd1d: "ผู้ให้บริการบังคับใช้ MFA *ขณะล็อกอินผ่านผู้ให้บรริการนี้ Canvas จะข้ามการใช้ MFA กรณีนี้ควรใช้ก็ต่อเมื่อผู้ให้บริการมีการรับประกัน MFA ก่อนทำ SSO เข้าสู่ Canvas*"
   provider_icon_5064fa6e: ไอคอนผู้ให้บริการ
-  provider_of_temporary_enrollment_click_to_edit_44c04b85: "ผู้ให้บริการลงทะเบียนชั่วคราว คลิกเพื่อแก้ไข"
   provides_a_button_which_navigates_straight_to_the__5891d96a: จัดหาปุ่มเพื่อสืบค้นไปยังหน้าจอการจัดทำในเมนูเคบับสำหรับรายการแบบทดสอบใหม่จากเพจหน่วยการเรียน
   provides_a_button_which_navigates_straight_to_the__ec46e3b7: "จัดหาปุ่มเพื่อสืบค้นไปยังหน้าจอการจัดทำ (Build) ในเมนูเคบับสำหรับรายการแบบทดสอบใหม่ (New Quizzes) จากเพจหน่วยการเรียน (Module) ภารกิจ (Assignments) และ แบบทดสอบ (Quizzes)"
   provides_a_flag_on_the_developer_key_to_support_in_3abeae8f: "ระบุหมายเหตุกำกับที่คีย์สำหรับผู้พัฒนาระบบ (Developer Key) เพื่อรองรับคำขอ รวมพารามิเตอร์ใน API"
@@ -25228,7 +24841,6 @@ th:
       other: "%{count} กลุ่มย่อย"
   recipient_is_required_b827adc4: ต้องระบุผู้รับ
   recipient_name_93fa7115: ชื่อผู้รับ
-  recipient_of_temporary_enrollment_click_to_edit_88614233: "ผู้รับลงทะเบียนชั่วคราว คลิกเพื่อแก้ไข"
   recipients_a69b5e55: "ผู้รับ:"
   recipients_restricted_by_role_22c4c843: จำกัดผู้รับตามบทบาท
   recipients_students_who_have_not_joined_a_group_a0c6a3c: "ผู้รับ: ผู้เรียนที่ไม่ได้เข้าร่วมกลุ่ม"
@@ -25997,9 +25609,6 @@ th:
       manage_site_settings: จัดการค่าปรับตั้งทั้งไซต์และปลั๊กอิน
       manage_storage_quotas: จัดการโควต้าพื้นที่จัดเก็บ
       manage_students: เพิ่ม/ลบผู้เรียนสำหรับบทเรียน
-      manage_temp_enroll_add: เพิ่มการลงทะเบียนชั่วคราว
-      manage_temp_enroll_delete: ลบการลงทะเบียนชั่วคราว
-      manage_temp_enroll_edit: แก้ไขการลงทะเบียนชั่วคราว
       manage_user_logins: แก้ไขรายละเอียดล็อกอินสำหรับผู้ใช้
       manage_user_notes: จัดการรายการบันทึกสำหรับวิชา
       manage_user_observers: จัดการผู้สังเกตการณ์สำหรับผู้ใช้
@@ -26018,9 +25627,6 @@ th:
       send_messages_all: ส่งข้อความไปยังชั้นเรียนทั้งหมด
       share_banks_with_subaccounts: แชร์แถวรายการกับบัญชีย่อย
       suspend_accounts: ระงับบัญชี
-      temporary_enrollments_add: เพิ่มการลงทะเบียนชั่วคราว
-      temporary_enrollments_delete: ลบการลงทะเบียนชั่วคราว
-      temporary_enrollments_edit: แก้ไขการลงทะเบียนชั่วคราว
       undelete_courses: ยกเลิกการลบบทเรียน
       view_all_grades: ดูเกรดทั้งหมด
       view_analytics: "ข้อมูลวิเคราะห์ - ดูเพจ"
@@ -27837,7 +27443,6 @@ th:
   should_review_b76862c3: ควรพิจารณา
   should_review_subject_a2a0f405: "ควรพิจารณา %{subject}"
   show_76c0ed1c: แสดง
-  show_a_deprecation_notice_on_eportfolio_pages_to_u_da201a1b: "แสดงประกาศแจ้งการเสื่อมสภาพในเพจ ePortfolio กับผู้ใช้ในบัญชีผู้ใช้ที่เปิดใช้ ePortfolio ไว้"
   show_accessibility_checker_notifications_while_edi_a7cb6449: แสดงการแจ้งข้อมูลระบบตรวจสอบการใช้งานขณะแก้ไข
   show_account_calendar_for_name_c79359a0: "แสดงปฏิทินบัญชีผู้ใช้สำหรับ %{name}"
   show_account_navigation_menu_d97270a9: แสดงเมนูสืบค้นเนื้อหาบัญชีผู้ใช้
@@ -27925,8 +27530,6 @@ th:
   show_only_disabled_calendars_cb8e2bdc: แสดงเฉพาะปฏิทินที่ปิดใช้งาน
   show_only_enabled_calendars_8caef0df: แสดงเฉพาะปฏิทินที่เปิดใช้งาน
   show_only_public_courses_517ad255: แสดงเฉพาะบทเรียนสาธารณะ
-  show_only_temporary_enrollment_providers_f25e70b9: แสดงเฉพาะผู้ให้บริการลงทะเบียนชั่วคราว
-  show_only_temporary_enrollment_recipients_620b3174: แสดงเฉพาะผู้รับลงทะเบียนชั่วคราว
   show_outcome_distribution_a2c0d80: แสดงการกระจายผลลัพธ์
   show_outcome_information_db2c0c3f: แสดงข้อมูลผลลัพธ์
   show_outcomes_statistics_3c2b34eb: แสดงสถิติผลลัพธ์
@@ -29355,7 +28958,6 @@ th:
     conferences: การประชุม
     course_paces: "Course Pacing"
     discussions: การพูดคุย
-    eportfolios: ePortfolio
     files: ไฟล์
     grades: เกรด
     groups: กลุ่ม
@@ -29467,25 +29069,7 @@ th:
   template_name_fba74b9c: ชื่อแม่แบบ
   template_quick_look_734f92bc: "แม่แบบ: เปิดดูเร่งด่วน"
   templates_4ca13d07: แม่แบบ
-  temporarily_enroll_a_user_into_a_course_this_tempo_990488f8: "ลงทะเบียนผู้ใช้ชั่วคราวไปยังบทเรียน การลงทะเบียนชั่วคราวนี้จะถูกเข้าคู่กับการลงทะเบียนอื่นภายในบทเรียนดังกล่าว"
-  temporarily_enroll_name_8acb66ce: "การลงทะเบียนชั่วคราว %{name}"
   temporary_9c54e959: "ชั่วคราว:"
-  temporary_active_94fbe167: "ชั่วคราว - ใช้งาน"
-  temporary_completed_983c2f4b: "ชั่วคราว - เสร็จสิ้น"
-  temporary_enrollment_enrollmenttype_for_username_a5410ed7: "การลงทะเบียนชั่วคราว %{enrollmentType} สำหรับ %{userName}"
-  temporary_enrollment_option_links_eb9b8b2e: ลิงค์ตัวเลือกการลงทะเบียนชั่วคราว
-  temporary_enrollment_pairings_56f35f5c: การจับคู่การลงทะเบียนชั่วคราว
-  temporary_enrollment_status_5df96f90: สถานะการลงทะเบียนชั่วคราว
-  temporary_enrollment_was_successfully_created_78b48a7a: จัดทำการลงทะเบียนชั่วคราวเสร็จสิ้น
-  temporary_enrollment_was_successfully_updated_9ea3705a: อัพเดตรายการลงทะเบียนชั่วคราวเสร็จสิ้น
-  temporary_enrollments_add_373181b7: "การลงทะเบียนชั่วคราว - เพิ่ม"
-  temporary_enrollments_delete_52ffaae4: "การลงทะเบียนชั่วคราว - ลบ"
-  temporary_enrollments_edit_67c01325: "การลงทะเบียนชั่วคราว - แก้ไข"
-  temporary_enrollments_f0937c5a: การลงทะเบียนชั่วคราว
-  temporary_enrollments_were_successfully_created_7e0f3178: จัดทำส่วนการลงทะเบียนชั่วคราวแล้ว
-  temporary_future_170e2ced: "ชั่วคราว - อนาคต"
-  temporary_inactive_3ff93d03: "ชั่วคราว - ไม่ได้ใช้งาน"
-  temporary_rolename_c67d0df4: "ชั่วคราว: %{roleName}"
   tenant_d2a41f78: Tenant
   tenant_missing_or_sync_disabled_check_the_microsof_7ac198e5: "Tenant ไม่มีอยู่หรือปิดการซิงค์ไว้ ตรวจสอบค่าการผสานรวมของ Microsoft Sync สำหรับบทเรียนและบัญชีผู้ใช้"
   tenant_name_e174f404: "ชื่อ Tenant"
@@ -29857,7 +29441,6 @@ th:
   the_ending_date_range_for_the_courses_to_report_on_99e0ea8f: ช่วงวันที่สิ้นสุดสำหรับบทเรียนที่จะแจ้ง
   the_enrollment_code_is_invalid_9ed796ab: รหัสลงทะเบียนไม่ถูกต้อง
   the_enrollment_type_to_include_in_the_report_accep_46835059: "ประเภทการลงทะเบียนที่จะรวมอยู่ในรายงาน ค่าที่ยอมรับได้คือ 'StudentEnrollment', 'TeacherEnrollment', 'TaEnrollment', 'DesignerEnrollment' และ 'ObserverEnrollment' หากถูกละเว้นไว้ ประเภทการลงทะเบียนทั้งหมดจะถูกแจ้งกลับ"
-  the_eportfolios_feature_is_planned_for_deprecation_e6fdc57: "ePortfolio มีกำหนดการเสื่อมสภาพ เราขอแนะนำให้ส่งออกหรือโอนย้ายเนื้อหาที่สำคัญ ๆ กรุณารับชมหมายเหตุชี้แจงการเผยแพร่ที่จะมีขึ้นสำหรับกรอบเวลาและทางเลือกต่าง ๆ"
   the_error_stack_trace_if_there_is_one_b7e008a1: "เส้นทางสแต็คข้อผิดพลาด หากมี"
   the_event_was_successfully_created_31326d98: จัดทำกิจกรรมเสร็จสิ้น
   the_event_was_successfully_updated_45944cd7: อัพเดตกิจกรรมเสร็จสิ้น
@@ -30085,7 +29668,6 @@ th:
   the_sync_encountered_an_error_and_did_not_complete_538790b9: การซิงค์เกิดข้อผิดพลาดและดำเนินการไม่เสร็จสิ้น
   the_sync_to_sis_setting_could_not_be_enabled_for_t_b2be4b66: "ค่าปรับตั้ง ซิงค์ไป SIS ไม่สามารถเปิดใช้งานได้สำหรับภารกิจ \"%{assignment_name}\" โดยไม่มีวันครบกำหนด"
   the_team_could_be_not_be_created_because_the_micro_1b5d2bea: "ไม่ควรจัดทำทีมเนื่องจากกลุ่มของ Microsoft ไม่มีผู้ดูแล อาจเป็นข้อผิดพลาดเพียงชั่วคราว: กรุณาซิงค์อีกครั้ง หากยังเกิดปัญหาอยู่ กรุณาติดต่อฝ่ายบริการ"
-  the_temporarily_enrolled_user_can_only_view_and_pa_a5bf0184: ผู้ใช้ที่ลงทะเบียนชั่วคราวจะสามารถดูและเข้าร่วมบทเรียนได้ระหว่างวันที่เริ่มต้นและสิ้นสุดที่เราเลือกไว้ขณะทำการลงทะเบียนชั่วคราวเท่านั้น
   the_term_for_export_data_5aad7a0a: เทอมสำหรับข้อมูลส่งออก
   the_term_for_grade_export_data_d55a6be7: เทอมสำหรับข้อมูลส่งออกเกรด
   the_term_id_to_report_on_4479d2fc: "Id เทอมสำหรับแจ้ง"
@@ -30112,7 +29694,6 @@ th:
   the_url_a_sufficiently_priviledged_user_could_use__e6b02c56: "Url ที่มีสิทธิพิเศษเพียงพอสามารถใช้การสวมบทบาทในฐานะผู้ใช้ที่แจ้งข้อมูลในเพจเดียวกันเพื่อลองหรือจำลองปัญหาซ้ำ"
   the_url_of_the_page_the_user_was_on_when_they_repo_11dfa92f: "URL ของเพจที่ผู้ใช้เข้าไปขณะแจ้งข้อผิดพลาด"
   the_url_submission_is_missing_or_invalid_9e4d7a78: "ไม่มีการส่ง URL หรือข้อมูลไม่ถูกต้อง"
-  the_user_below_is_ready_to_be_assigned_temporary_e_fd6bb909: ผู้ใช้ด้านล่างนี้พร้อมสำหรับการลงทะเบียนชั่วคราวที่จัดสรร
   the_user_can_immediately_re_authenticate_to_access_a7fbf25c: "ผู้ใช้สามารถตรวจรับรองใหม่ได้ทันทีเพื่อเข้าใช้งาน Canvas อีกครั้งหากมีข้อมูลล็อกอินที่ถูกต้อง การดำเนินการนี้ไม่สามารถยกเลิกได้ ส่วนประสานการทำงานทั้งหมดจะต้องผ่านการรับรองใหม่แยกกันโดยผู้ใช้เพื่อกู้คืนการใช้งาน "
   the_user_found_matches_the_provider_please_search__60e29949: "พบผู้ใช้ที่ตรงกับผู้ให้บริการ กรุณาค้นหาผู้ใช้ที่เป็นผู้รับใหม่"
   the_user_found_matches_the_provider_please_search__7a2c46b8: "พบผู้ใช้ที่ตรงกับผู้ให้บริการ กรุณาค้นหาผู้ใช้อื่น"
@@ -30233,7 +29814,6 @@ th:
   there_was_an_error_checking_plan_publishing_status_e7edfd25: มีข้อผิดพลาดในการตรวจสอบสถานะการเผยแพร่แผนงาน
   there_was_an_error_creating_a_new_filter_e93bb765: มีข้อผิดพลาดในการจัดทำตัวกรองใหม่
   there_was_an_error_creating_the_folder_please_try__64f0160d: "มีข้อผิดพลาดในการสร้างโฟลเดอร์ กรุณาลองใหม่อีกครั้งในภายหลัง"
-  there_was_an_error_creating_your_eportfolio_dd83d926: "มีปัญหาในการจัดทำ ePortfolio ของคุณ"
   there_was_an_error_deleting_appname_14c734ab: "มีข้อผิดพลาดในการลบ “%{appName}”"
   there_was_an_error_deleting_name_aa3050e5: "มีข้อผิดพลาดในการลบ \"%{name}\""
   there_was_an_error_deleting_the_exception_if_the_e_fc8af08d: "มีข้อผิดพลาดในการลบข้อยกเว้น หากยังเกิดข้อผิดพลาดอยู่ กรุณาติดต่อฝ่ายบริการ"
@@ -30489,10 +30069,6 @@ th:
   this_endpoint_only_works_for_differentiation_tags_befab24e: ปลายทางนี้ใช้ได้สำหรับแท็กเฉพาะเท่านั้น
   this_endpoint_requires_a_post_request_7007a8dd: "เครื่องปลายทางนี้ต้องใช้คำขอ POST"
   this_environment_is_currently_being_updated_with_a_235f1875: "ส่วนการทำงานนี้ปัจจุบันกำลังอัพเดตด้วยสำเนาข้อมูลการทำงานล่าสุด กรุณาตรวจสอบอีกครั้งในภายหลัง"
-  this_eportfolio_has_been_flagged_as_possible_spam__d1285994: "ePortfolio นี้ถูกกำกับว่าอาจเป็นข้อมูลขยะ จนกว่าจะมีการพิจารณาโดยผู้ดูแลระบบ คุณเท่านั้นที่จะเห็นข้อมูลนี้ กรุณาติดต่อผู้ดูแลระบบหากมีข้อสงสัยใด ๆ"
-  this_eportfolio_has_been_identified_as_possible_sp_b5eb6605: "ePortfolio นี้ถูกระบุว่าอาจเป็นข้อมูลขยะ ปัจจุบันจะแสดงเฉพาะกับผู้ดูแลระบบและผู้จัดทำเท่านั้น หากแน่ใจว่าไม่ใช่ข้อมูลขยะ คุณสามารถกำกับว่าเป็นข้อมูลที่ปลอดภัย หรือสามารถยืนยันว่าเป็นข้อมูลขยะได้"
-  this_eportfolio_has_been_identified_as_spam_and_is_8430467: "ePortfolio นี้ถูกระบุว่าเป็นข้อมูลขยะ และแสดงไว้กับคุณเท่านั้น กรุณาติดต่อผู้ดูแลระบบหากมีข้อสงสัยใด ๆ"
-  this_eportfolio_has_been_identified_as_spam_it_is__f927947b: "ePortfolio นี้ถูกระบุว่าเป็นข้อมูลขยะ ปัจจุบันจะแสดงเฉพาะกับผู้ดูแลระบบและผู้จัดทำเท่านั้น หากแน่ใจว่าไม่ใช่ข้อมูลขยะ คุณสามารถกำกับว่าเป็นข้อมูลที่ปลอดภัย"
   this_event_b437db90: กิจกรรมนี้
   this_exception_inherits_the_parent_s_availability__f0c9426: "ข้อยกเว้นนี้รับช่วงความพร้อมมาจากต้นทางและไม่มีผลลัพธ์ใด ๆ"
   this_feature_adds_the_start_end_and_close_dates_of_221c79cc: "คุณสมบัตินี้เป็นการเพิ่มวันที่เริ่มต้น สิ้นสุดและสรุประยะเวลาการให้เกรดไปยังตัวกรองระยะเวลาการให้เกรด"
@@ -30784,7 +30360,6 @@ th:
   this_report_gives_information_about_api_requests_t_6d59d572: "รายงานนี้แจ้งข้อมูลเกี่ยวกับคำขอ AI ที่ไม่มีหัวเรื่อง ผู้ใช้-ตัวแทน (User-Agent) คำขอเหล่านี้ปัจจุบันถูกบล็อคในเวอร์ชั่นเบต้า (Beta) กำลังจะมีการปรับใช้ในเวอร์ชั่น ทดลองใช้ (Test) และเวอร์ชั่นใช้งานจริง (Production) ดูกรอบเวลาได้จาก *บันทึกประวัติการแก้ไข API (API Change Log)*"
   this_report_outlines_a_detailed_service_request_ds_10f35d01: "รายงานนี้ระบุคำขอรับบริการอย่างละเอียด (DSR) ที่เกี่ยวกับ Canvas LMS เป้าหมายของเอกสารนี้คือเพื่อระบุรายละเอียดในภาพรวมเกี่ยวกับคำขอ เพื่อให้แน่ใจว่าผู้มีส่วนเกี่ยวข้องทั้งหมดมีความเข้าใจที่ชัดเจนเกี่ยวกับส่วนประกอบต่าง ๆ และขอบเขตของรายงานข้อมูล"
   this_report_provides_a_list_of_all_developer_keys__dd2bfadf: "รายงานชุดนี้ระบุคีย์สำหรับผู้พัฒนาทั้งหมดสำหรับสถาบัน คีย์เหล่านี้สามารถติดตั้งโดยตรงในบัญชีรากที่เรียกใช้รายงาน หรือสามารถรับช่วงจากบัญชีรากต้นทาง คีย์สำหรับผู้พัฒนาเป็นคีย์ API หรือ LTI ก็ได้"
-  this_report_provides_all_active_eportfolios_for_th_f7432621: "รายงานนี้ประกอบไปด้วย ePortfolio ใช้งานทั้งหมดสำหรับสถาบันในปัจจุบัน หรือสามารถเลือก “รวมเฉพาะ ePortfolio จากผู้ใช้ที่ไม่มีการลงทะเบียน” เพื่อจำกัด ePortfolio ที่เชื่อมโยงเฉพาะกับผู้ใช้ที่ไม่มีการลงทะเบียน นอกจากนี้คุณยังสามารถเรียกใช้รายงานจากคำสั่ง “รวมออบเจคต์ที่ลบแล้ว” เพื่อให้ครอบคลุมเฉพาะ ePortfolio ที่ถูกลบไปแล้ว"
   this_report_provides_transparency_regarding_instru_6f9e227e: "รายงานนี้ช่วยให้เกิดความโปร่งในเกี่ยวกับการใช้งานบัญชีผู้ใช้ของพนักงาน Instructure การให้อนุญาตใช้งานจะทำให้พนักงานของ Instructure สามารถใช้งานบัญชีผู้ใช้ภายในระยะเวลาที่กำหนด (เช่น ขณะที่ให้บริการเกี่ยวกับบัญชีผู้ใช้หรือตอบกลับสถานการณ์ใด ๆ) เมื่อครบกำหนดการให้อนุญาต พนักงานจะต้องต่ออายุการให้อนุญาตก่อนที่จะใช้งานบัญชีผู้ใช้ผ่านอินเทอเฟซผู้ใช้หรือ API"
   this_report_shows_all_learning_outcomes_that_exist_e77bd04b: "รายงานนี้จะแสดงผลการเรียนรู้ทั้งหมดที่มีอยู่ภายในบัญชีผู้ใช้นี้ ไฟล์ csv ที่ได้จะมีหนึ่งแถวต่อผลลัพธ์ และจะแสดงรายละเอียดของคุณลักษณะที่เชื่อมโยงทั้งหมดสำหรับแต่ละผลลัพธ์"
   this_report_shows_all_the_activity_from_users_enro_46394fa6: |-
@@ -30881,7 +30456,6 @@ th:
   this_user_has_not_generated_any_access_tokens_f7325ae6: "ผู้ใช้นี้ไม่ได้จัดทำชุดข้อมูลการใช้งานใด ๆ"
   this_user_has_not_yet_accepted_the_invitation_to_t_7aef5391: ผู้ใช้รายนี้ยังไม่ได้ตอบรับคำเชิญสำหรับบทเรียน
   this_user_is_currently_not_able_to_access_the_cour_39cabed1: ผู้ใช้นี้ปัจจุบันไม่สามารถเข้าไปยังบทเรียนได้
-  this_user_is_ready_to_be_assigned_temporary_enroll_a83b1ae0: ผู้ใช้นี้พร้อมสำหรับการลงทะเบียนชั่วคราวที่จัดสรร
   this_user_s_last_activity_in_the_course_was_dateti_74d3ac3b: "กิจกรรมล่าสุดของผู้ใช้รายนี้ในบทเรียนคือ %{datetime}"
   this_user_s_page_view_data_is_not_available_for_ex_74009a3f: ข้อมูลมุมมองเพจของผู้ใช้นี้ไม่พร้อมส่งออก
   this_user_will_be_created_in_3b2a2b52: "ผู้ใช้นี้จะถูกจัดทำใน:"
@@ -32264,7 +31838,6 @@ th:
   update_rating_6d29c2ef: อัพเดตคะแนน
   update_report_7623967f: อัพเดตรายงาน
   update_settings_9b422d0f: อัพเดตค่าปรับตั้ง
-  update_settings_for_portfolioname_1e2d7e97: "อัพเดตค่าปรับตั้งสำหรับ %{portfolioName}"
   update_summary_d6b180ff: สรุปข้อมูลอัพเดต
   update_the_assignment_submission_type_launch_butto_bf130d86: ปุ่มอัพเดตการเรียกใช้ประเภทการจัดส่งภารกิจ
   update_the_look_of_all_tools_using_the_submission__368b06c: |-
@@ -32299,7 +31872,6 @@ th:
   updating_app_9d772fe4: กำลังอัพเดตแอพ
   updating_avatar_5c194b5c: กำลังอัพเดตภาพประจำตัว
   updating_discussion_failed_aadb2d35: อัพเดตการพูดคุยล้มเหลว
-  updating_eportfolio_settings_e0bf211f: "กำลังอัพเดตค่าปรับตั้ง ePortfolio"
   updating_page_a12b22e9: กำลังอัพเดตเพจ
   updating_password_82362751: กำลังอัพเดตรหัสผ่าน...
   updating_publication_date_62cc1622: กำลังอัพเดตวันที่เผยแพร่
@@ -32752,7 +32324,6 @@ th:
   username_could_not_be_found_6c3e8383: ไม่พบชื่อผู้ใช้
   username_is_required_b2706c6b: ต้องระบุชื่อผู้ใช้
   username_must_be_max_characters_or_fewer_60fb777f: "ชื่อผู้ใช้จะต้องยาวไม่เกิน %{max} อักขระ"
-  username_s_temporary_enrollment_enrollmenttype_20165bec: "การลงทะเบียนชั่วคราวของ %{userName} %{enrollmentType}"
   username_saved_successfully_9303974f: "บันทึก *%{userName}* เสร็จสิ้น!"
   username_saved_successfully_they_should_receive_an_877e31e: "บันทึก *%{userName}* เสร็จสิ้น! คนเหล่านี้ควรได้รับอีเมลยืนยันในไม่ช้า"
   users: 
@@ -32976,7 +32547,6 @@ th:
   users_can_now_set_the_default_due_date_for_a_cours_875e2615: ตอนนี้ผู้ใช้สามารถกำหนดวันครบกำหนดเริ่มต้นสำหรับบทเรียนเป็นหน่วยนาที
   users_can_still_rearrange_and_hide_custom_links_wi_d1c5938d: ผู้ใช้ยังสามารถจัดเรียงใหม่และซ่อนลิงค์กำหนดเองโดยไม่ต้องอาศัยสิทธิ์อนุญาตนี้
   users_can_still_rearrange_custom_links_without_thi_9179a68: ผู้ใช้ยังสามารถจัดเรียงลิงค์กำหนดเองใหม่โดยไม่ต้องอาศัยสิทธิ์อนุญาตนี้
-  users_can_temporarily_enroll_another_user_in_a_cou_ce9b48ed: "ผู้ใช้สามารถลงทะเบียนผู้ใช้อื่นชั่วคราวไปยังบทเรียน ผู้ใช้ที่กำหนดจะถูกลบจากบทเรียนเมื่อการลงทะเบียนครบกำหนด"
   users_create_dsr_export_9b00fc85: "ผู้ใช้ - จัดทำข้อมูลส่งออก DSR"
   users_d1b60cb0: ผู้ใช้
   users_designers_22195c6f: "ผู้ใช้ - ผู้ออกแบบ"
@@ -32996,7 +32566,6 @@ th:
   users_successfully_added_to_the_course_fc06253: เพิ่มผู้ใช้ไปยังบทเรียนเสร็จสิ้น
   users_tas_27117894: "ผู้ใช้ - TA"
   users_teachers_a5d5d1af: "ผู้ใช้ - ผู้สอน"
-  users_temporary_enrollments_88c4b8da: "ผู้ใช้ - การลงทะเบียนชั่วคราว"
   users_view_list_861c7a3f: "ผู้ใช้ - ดูรายการ"
   users_view_login_ids_a2e6a85: "ผู้ใช้ - ดู ID ล็อกอิน"
   users_view_primary_email_address_14f4978f: "ผู้ใช้ - ดูอีเมลแอดเดรสหลัก"

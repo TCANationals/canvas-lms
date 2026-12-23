@@ -45,15 +45,17 @@ describe ScoreStatisticsGenerator do
     end
   end
 
-  it "queues an update using the appropriate strand / singleton" do
-    delayed_job_args = {
-      n_strand: ["ScoreStatisticsGenerator", @course.global_root_account_id],
-      singleton: "ScoreStatisticsGenerator:#{@course.global_id}",
-    }
+  it "coalesces rapid grade edits into one runnable delayed update" do
+    allow(Rails.env).to receive(:production?).and_return(true)
+    allow(ScoreStatisticsGenerator).to receive(:rand).with(10..130).and_return(130)
+    ScoreStatistic.where(assignment: @assignments).destroy_all
 
-    expect(ScoreStatisticsGenerator).to receive(:delay_if_production).with(hash_including(**delayed_job_args)).and_return(ScoreStatisticsGenerator)
+    2.times { ScoreStatisticsGenerator.update_score_statistics_in_singleton(@course) }
 
-    ScoreStatisticsGenerator.update_score_statistics_in_singleton(@course)
+    jobs = Delayed::Job.where(singleton: "ScoreStatisticsGenerator:#{@course.global_id}")
+    expect(jobs.count).to eq(1)
+    expect(jobs.first.run_at).to be > Time.current
+    expect { jobs.first.invoke_job }.to change { ScoreStatistic.where(assignment: @assignments).count }.from(0).to(2)
   end
 
   it "updates score statistics for all assignments with graded submissions" do

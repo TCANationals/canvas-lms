@@ -24,7 +24,6 @@ import * as imagesActions from '../images'
 import {buildSvg} from '../../../rce/plugins/instructure_icon_maker/svg'
 import {spiedStore} from './utils'
 import Bridge from '../../../bridge'
-import {K5Uploader} from '@instructure/k5uploader'
 import {
   DEFAULT_SETTINGS,
   SVG_TYPE,
@@ -71,26 +70,6 @@ describe('Upload data actions', () => {
       return Promise.resolve({
         folders: [{id: 1, name: 'course files', parentId: null}],
       })
-    },
-
-    mediaServerSession() {
-      return Promise.resolve({
-        ks: 'averylongstring',
-        subp_id: '0',
-        partner_id: '9',
-        uid: '1234_567',
-        serverTime: 1234,
-        kaltura_setting: {
-          uploadUrl: 'url.url.url',
-          entryUrl: 'url.url.url',
-          uiconfUrl: 'url.url.url',
-          partnerData: 'data from our partners',
-        },
-      })
-    },
-
-    uploadMediaToCanvas() {
-      return Promise.resolve({media_object: {media_id: 2}})
     },
 
     preflightUpload: jest.fn().mockResolvedValue(results),
@@ -351,19 +330,7 @@ describe('Upload data actions', () => {
         type: 'video/mov',
       },
     }
-    let k5uploaderstub
-
-    beforeEach(() => {
-      k5uploaderstub = jest
-        .spyOn(K5Uploader.prototype, 'loadUiConf')
-        .mockImplementation(() => 'mock')
-    })
-    afterEach(() => {
-      k5uploaderstub.mockRestore()
-      jest.clearAllMocks()
-    })
-
-    it('uploads directly to notorious/kaltura', () => {
+    it('uploads the recording to local storage', () => {
       const baseState = setupState()
       const store = spiedStore(baseState)
       const {saveMediaRecording} = require('@instructure/canvas-media')

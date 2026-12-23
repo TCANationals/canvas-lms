@@ -29,8 +29,6 @@
   <% active_students = @context.participating_students.where("enrollments.type<>'StudentViewEnrollment'").distinct.count %>
   <% inactive_students = @context.student_enrollments.invited_by_date.distinct.count(:user_id) %>
 
-  <% active_topics =  @context.discussion_topics.active.pluck(:id) %>
-  <% total_topics = active_topics.length %>
   <%
     active_assignments = @context.assignments.active
     assignment_counts_by_type = active_assignments.group(:submission_types).except(:order).count
@@ -44,7 +42,6 @@
       counts
     end
   %>
-  <% total_entries = DiscussionEntry.active.where(:discussion_topic_id => active_topics).count %>
   <% total_assignments = active_assignments.select(&:expects_submission?).length %>
   <% submission_counts = @context.submissions.having_submission.group(:submission_type).except(:order).count %>
   <% total_submissions = submission_counts.values.sum %>
@@ -62,16 +59,6 @@
     <div class="stats" id="tab-totals">
       <h2><%= t('Running Totals') %></h2>
       <table>
-        <tr>
-          <td><%= t('Discussions') %></td>
-          <td><%= total_topics %></td>
-        </tr>
-
-        <tr>
-          <td class="indent"><%= t('Discussion Posts') %></td>
-          <td class="indent"><%= total_entries %></td>
-        </tr>
-
         <tr>
           <td><%= t('Assignments') %></td>
           <td><%= assignment_counts_by_type.values.sum %></td>
@@ -160,12 +147,6 @@
             <td><%= t('Quiz') %></td>
             <td><%= assignment_counts.fetch('online_quiz', 0) %></td>
             <td><%= submission_counts.fetch('online_quiz', 0) %></td>
-          </tr>
-
-          <tr>
-            <td><%= t('Discussion Topic') %></td>
-            <td><%= assignment_counts.fetch('discussion_topic', 0) %></td>
-            <td><%= submission_counts.fetch('discussion_topic', 0) %></td>
           </tr>
 
           <tr>

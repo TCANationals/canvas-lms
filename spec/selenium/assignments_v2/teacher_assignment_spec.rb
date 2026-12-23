@@ -43,7 +43,6 @@ describe "as a teacher" do
           points_possible: 10,
           submission_types: "online_text_entry",
           workflow_state: "published",
-          peer_reviews: true
         )
       end
 
@@ -105,20 +104,6 @@ describe "as a teacher" do
         expect(TeacherViewPageV2.options_button).to be_displayed
       end
 
-      it "redirects to Peer Reviews page when the Peer Review option is clicked" do
-        TeacherViewPageV2.options_button.click
-        TeacherViewPageV2.peer_reviews_option.click
-        expect(driver.current_url).to include(
-          "/courses/#{@course.id}/assignments/#{@assignment.id}/peer_reviews"
-        )
-      end
-
-      it "shows send to modal when Send To option is clicked" do
-        TeacherViewPageV2.options_button.click
-        TeacherViewPageV2.send_to_option.click
-        expect(TeacherViewPageV2.send_to_modal).to be_displayed
-      end
-
       it "shows copy to tray when Copy To option is clicked" do
         TeacherViewPageV2.options_button.click
         TeacherViewPageV2.copy_to_option.click
@@ -156,67 +141,7 @@ describe "as a teacher" do
     end
 
     context "assignment description" do
-      context "without peer review tabs" do
-        before(:once) do
-          @assignment = @course.assignments.create!(
-            name: "assignment with description",
-            description: "<p>This is a detailed assignment description</p>",
-            due_at: 5.days.from_now,
-            points_possible: 10,
-            submission_types: "online_text_entry"
-          )
-        end
 
-        before do
-          user_session(@teacher)
-          TeacherViewPageV2.visit(@course, @assignment)
-          wait_for_ajaximations
-        end
-
-        it "displays assignment description when peer reviews are disabled" do
-          expect(TeacherViewPageV2.assignment_description).to be_displayed
-          expect(TeacherViewPageV2.assignment_description.text).to include("This is a detailed assignment description")
-        end
-
-        it "does not show assignment tabs when peer reviews are disabled" do
-          expect(element_exists?("[data-testid='assignment-tab']")).to be_falsey
-          expect(element_exists?("[data-testid='peer-review-tab']")).to be_falsey
-        end
-      end
-
-      context "with peer review tabs" do
-        before(:once) do
-          @course.enable_feature!(:peer_review_allocation_and_grading)
-          @assignment = @course.assignments.create!(
-            name: "assignment with peer reviews",
-            description: "<p>Description within tabs</p>",
-            due_at: 5.days.from_now,
-            points_possible: 10,
-            submission_types: "online_text_entry",
-            peer_reviews: true
-          )
-          @assignment.create_peer_review_sub_assignment!(
-            peer_reviews: true,
-            peer_review_count: 1
-          )
-        end
-
-        before do
-          user_session(@teacher)
-          TeacherViewPageV2.visit(@course, @assignment)
-          wait_for_ajaximations
-        end
-
-        it "displays assignment and peer review tabs" do
-          expect(TeacherViewPageV2.assignment_tab).to be_displayed
-          expect(TeacherViewPageV2.peer_review_tab).to be_displayed
-        end
-
-        it "displays description in the assignment tab" do
-          expect(TeacherViewPageV2.assignment_description).to be_displayed
-          expect(TeacherViewPageV2.assignment_description.text).to include("Description within tabs")
-        end
-      end
 
       context "with empty description" do
         before(:once) do

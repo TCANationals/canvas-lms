@@ -22,11 +22,10 @@ import axios from 'axios'
 import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {render, within, fireEvent} from '@testing-library/react'
 import {setGradebookOptions, setupCanvasQueries} from './fixtures'
-import {BrowserRouter, Route, Routes} from 'react-router-dom'
+import {BrowserRouter, Route, Routes, useSearchParams} from 'react-router-dom'
 import EnhancedIndividualGradebook from '../EnhancedIndividualGradebook'
 import userSettings from '@canvas/user-settings'
 import {GradebookSortOrder} from '../../../types/gradebook.d'
-import * as ReactRouterDom from 'react-router-dom'
 import {executeApiRequest} from '@canvas/do-fetch-api-effect/apiRequest'
 import fakeENV from '@canvas/test-utils/fakeENV'
 import {type Mocked} from 'vitest'
@@ -54,12 +53,15 @@ const mockUserSettings = (mockGet = true) => {
   return {mockedContextSet}
 }
 
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<{useSearchParams: typeof useSearchParams}>('react-router-dom')
+  return {...actual, useSearchParams: vi.fn(actual.useSearchParams)}
+})
+
 const mockSearchParams = (defaultSearchParams = {}) => {
   const setSearchParamsMock = vi.fn()
   const searchParamsMock = new URLSearchParams(defaultSearchParams)
-  vi
-    .spyOn(ReactRouterDom, 'useSearchParams')
-    .mockReturnValue([searchParamsMock, setSearchParamsMock])
+  vi.mocked(useSearchParams).mockReturnValue([searchParamsMock, setSearchParamsMock])
   return {searchParamsMock, setSearchParamsMock}
 }
 
@@ -84,7 +86,6 @@ describe('Enhanced Individual Gradebook', () => {
 
   afterEach(() => {
     fakeENV.teardown()
-    vi.spyOn(ReactRouterDom, 'useSearchParams').mockClear()
     vi.resetAllMocks()
   })
 

@@ -105,8 +105,7 @@ RSpec.shared_context "lti2_spec_helper", shared_context: :metadata do
           "service_offered" => []
         }
       },
-      lti_version: "1",
-      subscription_id: overrides[:add_subscription_id] && SecureRandom.uuid
+      lti_version: "1"
     )
 
     Lti::ToolProxyBinding.where(context_id: context.id,
@@ -143,7 +142,7 @@ RSpec.shared_context "lti2_spec_helper", shared_context: :metadata do
         "product_info" => {
           "product_version" => "1.0",
           "product_family" => {
-            "code" => "similarity detection reference tool",
+            "code" => "course navigation reference tool",
             "vendor" => {
               "code" => "Instructure.com",
               "vendor_name" => {
@@ -158,12 +157,12 @@ RSpec.shared_context "lti2_spec_helper", shared_context: :metadata do
             "default_value" => "LTI 2.1 tool provider reference implementation"
           },
           "product_name" => {
-            "default_value" => "similarity detection reference tool"
+            "default_value" => "course navigation reference tool"
           }
         }
       },
       "base_url_choice" => [{
-        "default_base_url" => "http://originality.docker",
+        "default_base_url" => "https://tool.example.org",
         "selector" => {
           "applies_to" => ["MessageHandler"]
         }
@@ -173,7 +172,7 @@ RSpec.shared_context "lti2_spec_helper", shared_context: :metadata do
           "code" => "sumbissions"
         },
         "resource_name" => {
-          "default_value" => "Similarity Detection Tool", "key" => ""
+          "default_value" => "Course Navigation Tool", "key" => ""
         },
         "message" => [{
           "message_type" => "basic-lti-launch-request",
@@ -187,33 +186,19 @@ RSpec.shared_context "lti2_spec_helper", shared_context: :metadata do
                                  "code" => "placements"
                                },
                                "resource_name" => {
-                                 "default_value" => "Similarity Detection Tool", "key" => ""
+                                 "default_value" => "Course Navigation Tool", "key" => ""
                                },
                                "message" => [{
                                  "message_type" => "basic-lti-launch-request",
-                                 "path" => "/assignments/configure",
-                                 "enabled_capability" => ["Canvas.placements.similarityDetection"],
-                                 "parameter" => []
-                               }]
-                             },
-                             {
-                               "resource_type" => {
-                                 "code" => "originality_reports"
-                               },
-                               "resource_name" => {
-                                 "default_value" => "Similarity Detection Tool", "key" => ""
-                               },
-                               "message" => [{
-                                 "message_type" => "basic-lti-launch-request",
-                                 "path" => "/originality_report",
-                                 "enabled_capability" => [],
+                                 "path" => "/navigation",
+                                 "enabled_capability" => ["Canvas.placements.userNavigation"],
                                  "parameter" => []
                                }]
                              }],
       "service_offered" => [{
-        "endpoint" => "http://originality.docker/event/submission",
+        "endpoint" => "https://tool.example.org/activity",
         "action" => ["POST"],
-        "@id" => "http://originality.docker/lti/v2/services#vnd.Canvas.SubmissionEvent",
+        "@id" => "https://tool.example.org/lti/v2/services#example.Activity",
         "@type" => "RestService"
       }]
     }
@@ -222,11 +207,8 @@ RSpec.shared_context "lti2_spec_helper", shared_context: :metadata do
     {
       "tp_half_shared_secret" => "shared-secret",
       "tool_service" => [
-        { "service" => "vnd.Canvas.submission",
+        { "service" => "vnd.Canvas.GroupIndex",
           "action" => ["GET"],
-          "@type" => "RestServiceProfile" },
-        { "service" => "vnd.Canvas.OriginalityReport",
-          "action" => %w[GET POST PUT],
           "@type" => "RestServiceProfile" }
       ]
     }

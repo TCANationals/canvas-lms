@@ -49,7 +49,6 @@ describe('RosterUserView', () => {
           'TaEnrollment',
           'DesignerEnrollment',
           'StudentEnrollment',
-          'ObserverEnrollment',
         ],
       },
       course: {id: 1},

@@ -255,71 +255,6 @@ shared_examples "Gradebook editing grades" do |ff_enabled|
     end
   end
 
-  context "checkpoints", :ignore_js_errors do
-    before do
-      Account.site_admin.enable_feature! :discussion_checkpoints
-
-      @due_at = 2.days.from_now
-      @replies_required = 2
-      @checkpointed_discussion = DiscussionTopic.create_graded_topic!(course: @course, title: "checkpointed discussion")
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @checkpointed_discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_TOPIC,
-        dates: [{ type: "everyone", due_at: @due_at }],
-        points_possible: 6
-      )
-      Checkpoints::DiscussionCheckpointCreatorService.call(
-        discussion_topic: @checkpointed_discussion,
-        checkpoint_label: CheckpointLabels::REPLY_TO_ENTRY,
-        dates: [{ type: "everyone", due_at: @due_at }],
-        points_possible: 7,
-        replies_required: @replies_required
-      )
-    end
-
-    it "sets a default grade as expected for type points" do
-      Gradebook.visit(@course)
-      Gradebook.click_assignment_header_menu(@checkpointed_discussion.assignment.id)
-      set_checkpoints_default_grade("1", "3")
-
-      reply_to_topic_checkpoint = @checkpointed_discussion.assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      reply_to_entry_checkpoint = @checkpointed_discussion.assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-
-      reply_to_topic_checkpoint.submissions.each do |submission|
-        expect(submission.grade).to eq "1"
-      end
-
-      reply_to_entry_checkpoint.submissions.each do |submission|
-        expect(submission.grade).to eq "3"
-      end
-    end
-
-    it "sets a default grade as expected for type pass_fail" do
-      @checkpointed_discussion.assignment.update!(grading_type: "pass_fail")
-      @checkpointed_discussion.assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC).update!(grading_type: "pass_fail")
-      @checkpointed_discussion.assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY).update!(grading_type: "pass_fail")
-
-      Gradebook.visit(@course)
-      Gradebook.click_assignment_header_menu(@checkpointed_discussion.assignment.id)
-      set_checkpoints_default_grade_for_pass_fail("Complete", "Incomplete")
-
-      reply_to_topic_checkpoint = @checkpointed_discussion.assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC)
-      reply_to_entry_checkpoint = @checkpointed_discussion.assignment.sub_assignments.find_by(sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY)
-
-      reply_to_topic_checkpoint.submissions.each do |submission|
-        expect(submission.grade).to eq "complete"
-      end
-
-      reply_to_entry_checkpoint.submissions.each do |submission|
-        expect(submission.grade).to eq "incomplete"
-      end
-
-      @checkpointed_discussion.assignment.submissions.each do |submission|
-        expect(submission.grade).to eq "incomplete"
-      end
-    end
-  end
-
   context "with an invalid grade" do
     before :once do
       init_course_with_students 1
@@ -342,42 +277,6 @@ shared_examples "Gradebook editing grades" do |ff_enabled|
     end
   end
 
-  context "for a moderated assignment" do
-    before do
-      # turn on the moderation flag
-      Account.default.enable_feature!(:anonymous_marking)
-
-      now = Time.zone.now
-      # create a moderated assignment
-      @moderated_assignment = @course.assignments.create!(
-        title: "Moderated Assignment",
-        submission_types: "online_text_entry",
-        grader_count: 1,
-        final_grader: @teacher,
-        due_at: 1.week.from_now(now),
-        moderated_grading: true,
-        points_possible: 10
-      )
-
-      user_session(@teacher)
-      Gradebook.visit(@course)
-    end
-
-    it "is not allowed until grades are posted", priority: "1" do
-      Gradebook::Cells.grading_cell(@student_1, @moderated_assignment).click
-      grid_cell = Gradebook::Cells.grid_assignment_row_cell(@student_1, @moderated_assignment)
-      class_attribute_fetched = grid_cell.attribute("class")
-      expect(class_attribute_fetched).to include "Grid__ReadOnlyCell"
-    end
-
-    it "is allowed if grades are posted", priority: "1" do
-      @moderated_assignment.update!(grades_published_at: Time.zone.now)
-      @moderated_assignment.unmute!
-      refresh_page
-      Gradebook::Cells.edit_grade(@student_1, @moderated_assignment, "20,000")
-      expect { Gradebook::Cells.get_grade(@student_1, @moderated_assignment) }.to become "20,000"
-    end
-  end
 
   context "with grading periods" do
     before(:once) do

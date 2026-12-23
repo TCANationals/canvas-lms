@@ -127,23 +127,6 @@ describe UserSearch do
         it { is_expected.not_to include("Tyler Teacher") }
       end
 
-      describe "with the broader role parameter" do
-        let(:users) { UserSearch.for_user_in_context("Tyler", course, student, nil, enrollment_role: "ObserverEnrollment").to_a }
-
-        before do
-          ta = User.create!(name: "Tyler Observer")
-          ObserverEnrollment.create!(user: ta, course:, workflow_state: "active")
-          ta2 = User.create!(name: "Tyler Observer 2")
-          ObserverEnrollment.create!(user: ta2, course:, workflow_state: "active")
-          add_linked_observer(student, ta2)
-        end
-
-        it { is_expected.not_to include("Tyler Observer 2") }
-        it { is_expected.not_to include("Tyler Observer") }
-        it { is_expected.not_to include("Tyler Teacher") }
-        it { is_expected.not_to include("Rose Tyler") }
-      end
-
       describe "with the role name parameter" do
         before do
           newstudent = User.create!(name: "Tyler Student")
@@ -760,7 +743,6 @@ describe UserSearch do
         let(:ta1) { user_model(name: "TA One") }
         let(:student1) { user_model(name: "Student One") }
         let(:student2) { user_model(name: "Student Two") }
-        let(:observer1) { user_model(name: "Observer One") }
         let(:designer1) { user_model(name: "Designer One") }
         let(:section1) { course2.course_sections.create!(name: "A Section") }
         let(:section2) { course2.course_sections.create!(name: "B Section") }
@@ -826,25 +808,6 @@ describe UserSearch do
                 expect(sort_user_ids("last_activity_at", "desc")).to eq [student2.id, student1.id, teacher1.id, ta1.id]
               end
             end
-
-            it "ignores last_activity_at for observers" do
-              ObserverEnrollment
-                .create!(user: observer1, course: course2)
-                .update!(last_activity_at: 1.day.ago)
-              # teacher1 - 1 day ago
-              # student2 - 2 days ago
-              # student1 - 3 days ago
-              # ta1 - none (ta1 ranks before observer1 in ascending order because ta1.id < observer1.id as ta1 was created before observer1)
-              # observer1 - none (even though observer1 has a last_activity_at, it is ignored)
-              expect(sort_user_ids("last_activity_at")).to eq [teacher1.id, student2.id, student1.id, ta1.id, observer1.id]
-
-              # student1 - 3 days ago
-              # student2 - 2 days ago
-              # teacher1 - 1 day ago
-              # observer1 - none (even though observer1 has a last_activity_at, it is ignored)
-              # ta1 - none (ta1 ranks after observer1 in descending order because ta1.id < observer1.id as ta1 was created before observer1)
-              expect(sort_user_ids("last_activity_at", "desc")).to eq [student1.id, student2.id, teacher1.id, observer1.id, ta1.id]
-            end
           end
 
           it "raises an error when context is not a course" do
@@ -902,25 +865,6 @@ describe UserSearch do
               # teacher1 - A Section
               expect(sort_user_ids("section_name", "desc")).to eq [student2.id, student1.id, ta1.id, teacher1.id]
             end
-
-            it "ignores section_name for observers" do
-              # observer1 - A Section
-              ObserverEnrollment.create!(user: observer1, course: course2, course_section: section1)
-
-              # teacher1 - A Section
-              # ta1 - B Section
-              # student1 - C Section
-              # student2 - D Section
-              # observer1 - none (even though observer1 has section_name, it is ignored)
-              expect(sort_user_ids("section_name")).to eq [teacher1.id, ta1.id, student1.id, student2.id, observer1.id]
-
-              # student2 - D Section
-              # student1 - C Section
-              # ta1 - B Section
-              # teacher1 - A Section
-              # observer1 - none (even though observer1 has section_name, it is ignored)
-              expect(sort_user_ids("section_name", "desc")).to eq [student2.id, student1.id, ta1.id, teacher1.id, observer1.id]
-            end
           end
 
           context "multiple values per user" do
@@ -963,7 +907,6 @@ describe UserSearch do
           before do
             # student2 from course to reduce test flakiness (there is no guaranteed order of multiple users with the same role)
             student2.enrollments.first.destroy
-            ObserverEnrollment.create!(user: observer1, course: course2)
             DesignerEnrollment.create!(user: designer1, course: course2)
           end
 
@@ -972,18 +915,16 @@ describe UserSearch do
               # teacher1 - teacher role
               # ta1 - ta role
               # student1 - student role
-              # observer1 - observer role
               # designer1 - designer role
-              expect(sort_user_ids("role")).to eq [teacher1.id, ta1.id, student1.id, observer1.id, designer1.id]
+              expect(sort_user_ids("role")).to eq [teacher1.id, ta1.id, student1.id, designer1.id]
             end
 
             it "sorts by role descending" do
               # designer1 - designer role
-              # observer1 - observer role
               # student1 - student role
               # ta1 - ta role
               # teacher1 - teacher role
-              expect(sort_user_ids("role", "desc")).to eq [designer1.id, observer1.id, student1.id, ta1.id, teacher1.id]
+              expect(sort_user_ids("role", "desc")).to eq [designer1.id, student1.id, ta1.id, teacher1.id]
             end
           end
 
@@ -991,11 +932,9 @@ describe UserSearch do
             before do
               # teacher1 - teacher role, designer role
               # ta1 - ta role, student role
-              # student1 - student role, observer role
-              # observer1 - observer role
+              # student1 - student role
               # designer1 - designer role
               StudentEnrollment.create!(user: ta1, course: course2, course_section: section5)
-              ObserverEnrollment.create!(user: student1, course: course2, course_section: section5)
               DesignerEnrollment.create!(user: teacher1, course: course2, course_section: section5)
             end
 
@@ -1003,19 +942,16 @@ describe UserSearch do
               # teacher1 - teacher role
               # ta1 - ta role
               # student1 - student role
-              # observer1 - observer role
               # designer1 - designer role
-              expect(sort_user_ids("role")).to eq [teacher1.id, ta1.id, student1.id, observer1.id, designer1.id]
+              expect(sort_user_ids("role")).to eq [teacher1.id, ta1.id, student1.id, designer1.id]
             end
 
             it "sorts by role descending" do
               # users with the same role are ordered by their id in the same sort order
               # designer1 - designer role (designer1.id > teacher1.id since designer1 was created after teacher1)
               # teacher1 - designer role
-              # observer1 - observer role (observer1.id > student1.id since observer1 was created after student1)
-              # student1 - observer role
               # ta1 - student role
-              expect(sort_user_ids("role", "desc")).to eq [designer1.id, teacher1.id, observer1.id, student1.id, ta1.id]
+              expect(sort_user_ids("role", "desc")).to eq [designer1.id, teacher1.id, student1.id, ta1.id]
             end
           end
 

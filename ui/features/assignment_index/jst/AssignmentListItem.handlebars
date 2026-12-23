@@ -1,15 +1,11 @@
 <div
   id="assignment_{{id}}"
-  class="ig-row {{#ifAll isTeacher published}}ig-published{{/ifAll}} {{#if is_master_course_master_content}}is-master{{/if}}"
+  class="ig-row {{#ifAll isTeacher published}}ig-published{{/ifAll}}"
   data-item-id="{{labelId}}"
 >
   {{#if isDuplicating}}
     <div class="ig-row__layout">
       {{>ui/shared/spinner/jst/_spinner.handlebars}} {{#t}}Making a copy of "{{originalAssignmentName}}"{{/t}}
-    </div>
-  {{else}} {{#if isCloningAlignment}}
-    <div class="ig-row__layout">
-      {{>ui/shared/spinner/jst/_spinner.handlebars}} {{#t}}Cloning Alignments of "{{originalAssignmentName}}"{{/t}}
     </div>
   {{else}} {{#if failedToDuplicate}}
     <span aria-live="polite" role="alert" aria-atomic="true">{{#t}}Oops! Something went wrong with making a copy of "{{originalAssignmentName}}"{{/t}}</span>
@@ -18,42 +14,10 @@
         <span class="screenreader-only">{{#t}}Retry duplicating "{{originalAssignmentName}}"{{/t}}</span>
         <span aria-hidden="true">{{#t}}Retry{{/t}}</span>
       </button>
-      {{#unless is_master_course_child_content}}
-      <button class="duplicate-failed-cancel btn">
-        <span class="screenreader-only">{{#t}}Cancel duplicating "{{originalAssignmentName}}"{{/t}}</span>
-        <span aria-hidden="true">{{#t}}Cancel{{/t}}</span>
-      </button>
-      {{/unless}}
-    </div>
-  {{else}} {{#if failedToCloneAlignment}}
-    <span aria-live="polite" role="alert" aria-atomic="true">{{#t}}Oops! Something went wrong with cloning alignments of "{{originalAssignmentName}}"{{/t}}</span>
-    <div class="alignment-clone-failed-actions">
-      <button class="alignment-clone-failed-retry btn btn-primary">
-        <span class="screenreader-only">{{#t}}Retry cloning "{{originalAssignmentName}}"{{/t}}</span>
-        <span aria-hidden="true">{{#t}}Retry{{/t}}</span>
-      </button>
-      {{#unless is_master_course_child_content}}
-      <button class="alignment-clone-failed-cancel btn">
-        <span class="screenreader-only">{{#t}}Cancel cloning "{{originalAssignmentName}}"{{/t}}</span>
-        <span aria-hidden="true">{{#t}}Cancel{{/t}}</span>
-      </button>
-      {{/unless}}
-    </div>
-  {{else}} {{#if isMigrating}}
-    <div class="ig-row__layout">
-      {{>ui/shared/spinner/jst/_spinner.handlebars}} {{#t}}Migrating "{{name}}"{{/t}}
-    </div>
-  {{else}} {{#if failedToMigrate}}
-    <span aria-live="polite" role="alert" aria-atomic="true">{{#t}}Oops! Something went wrong with migrating "{{name}}"{{/t}}</span>
-    <div class="migrate-failed-actions">
-      <button class="migrate-failed-retry btn btn-primary">
-        <span class="screenreader-only">{{#t}}Retry migrating "{{name}}"{{/t}}</span>
-        <span aria-hidden="true">{{#t}}Retry{{/t}}</span>
-      </button>
-      <button class="duplicate-failed-cancel btn">
-        <span class="screenreader-only">{{#t}}Cancel migrating "{{name}}"{{/t}}</span>
-        <span aria-hidden="true">{{#t}}Cancel{{/t}}</span>
-      </button>
+    <button class="duplicate-failed-cancel btn">
+      <span class="screenreader-only">{{#t}}Cancel duplicating "{{originalAssignmentName}}"{{/t}}</span>
+      <span aria-hidden="true">{{#t}}Cancel{{/t}}</span>
+    </button>
     </div>
   {{else}} {{#if isImporting}}
     <div class="ig-row__layout">
@@ -77,15 +41,11 @@
     </div>
     {{/if}}
     <div class="ig-type-icon">
-      {{#if isMasteryConnectTool}}
-          <img src="/images/icons/{{#if published}}mc-assignment-pub-v2.svg{{else}}mc-assignment-unpub-v2.svg{{/if}}" alt="Mastery Connect" style="width: 1rem; height: 1rem;"/>
-      {{else}}
-        <i aria-hidden="true" class='icon-{{iconType}}'></i>
-      {{/if}}
+      <i aria-hidden="true" class='icon-{{iconType}}'></i>
       <span class="screenreader-only">{{objectTypeDisplayName}}</span>
     </div>
     <div class="ig-info">
-      <a href="{{htmlUrl}}" class="ig-title" aria-live="polite" {{#if quizzesRespondusEnabled}}target="_blank"{{/if}}>
+      <a href="{{htmlUrl}}" class="ig-title" aria-live="polite">
         {{name}}
       </a>
       <div class="ig-details">
@@ -100,12 +60,6 @@
             </div>
           {{/if}}
         {{/if}}
-        {{#if isCheckpoint}}
-          <div id="assignment_teacher_checkpoint_info_{{id}}"></div>
-        {{/if}}
-        {{#if hasPeerReviewInfo}}
-          <div id="assignment_peer_review_info_{{id}}" class="peer-review-info-container"></div>
-        {{else}}
         {{#if showAvailability}}
         <div class="ig-details__item assignment-date-available" data-view="date-available">
         </div>
@@ -114,7 +68,7 @@
           <div class="ig-details__item assignment-date-due" data-view="date-due">
           </div>
         {{/if}}
-        {{#if (or isCheckpoint restrict_quantitative_data)}}
+        {{#if restrict_quantitative_data}}
           <div class="ig-details__item js-score">
           </div>
         {{else}}
@@ -133,27 +87,12 @@
             </span>
           {{/if}}
         {{/if}}
-        {{/if}}
-        {{#if isMasteryConnectTool}}
-          <div class="ig-details__item mc-objectives">{{externalToolData.objectives}}</div>
-        {{/if}}
       </div>
     </div>
     {{#if canOpenManageOptions}}
       {{#if showSpeedGraderLinkFlag}}
         <div class="ig-admin">
         {{#if canManage}}
-          {{#if cyoe.isTrigger}}
-            <a href="{{htmlEditUrl}}?return_to={{return_to}}#mastery-paths-editor" title="{{#t}}Edit Mastery Paths for {{name}}{{/t}}">{{#t}}Mastery Paths{{/t}}</a>
-          {{/if}}
-          {{#if cyoe.isReleased}}
-            <span class="pill mastery-path-icon" aria-hidden="true" data-tooltip title="{{#t}}Released by Mastery Path: {{cyoe.releasedLabel}}{{/t}}">
-              <i class="icon-mastery-path"></i>{{cyoe.releasedLabel}}
-            </span>
-            <span class="screenreader-only">{{#t}}Released by Mastery Path: {{cyoe.releasedLabel}}{{/t}}</span>
-          {{/if}}
-          <span class="sis-button" data-view="sis-button"></span>
-          <span class="lock-icon" data-view="lock-icon"></span>
           <span class="publish-icon" data-view="publish-icon"></span>
         {{/if}}
         <div class="inline-block">
@@ -189,32 +128,8 @@
                       aria-label="{{#t}}Edit Assignment {{name}}{{/t}}"
                       aria-disabled="true"
                     >{{#t}}Edit{{/t}}</a>
-                    <span class="screenreader-only">{{#t}}You do not have permissions to edit this moderated assignment{{/t}}</span>
+                    <span class="screenreader-only">{{#t}}You do not have permissions to edit this assignment{{/t}}</span>
                   </li>
-                {{/if}}
-                {{#if canShowBuildLink}}
-                  {{#if canEdit}}
-                    <li>
-                      <a
-                        class="icon-quiz"
-                        id="assignment_{{id}}_settings_build_item"
-                        aria-label="{{#t}}Build {{name}}{{/t}}"
-                        data-focus-returns-to="assign_{{id}}_manage_link"
-                        href="{{htmlBuildUrl}}"
-                      >{{#t}}Build{{/t}}</a>
-                    </li>
-                  {{else}}
-                    <li>
-                      <a
-                        class="icon-quiz disabled"
-                        id="assignment_{{id}}_settings_build_item"
-                        aria-label="{{#t}}Build {{name}}{{/t}}"
-                        data-focus-returns-to="assign_{{id}}_manage_link"
-                        href="{{htmlBuildUrl}}"
-                      >{{#t}}Build{{/t}}</a>
-                      <span class="screenreader-only">{{#t}}You do not have permissions to build this moderated assignment{{/t}}</span>
-                    </li>
-                  {{/if}}
                 {{/if}}
                 {{#if showSpeedGraderLink}}
                   <li class="speed-grader-link-container {{#if initialUnpublishedState}}hidden{{/if}}">
@@ -253,30 +168,27 @@
                       data-assignment-name="{{name}}"
                       data-assignment-context-id="{{courseId}}"
                       data-assignment-id="{{id}}"
-                      data-assignment-type="{{item_assignment_type}}"
-                      data-assignment-has-checkpoint="{{isCheckpoint}}"></span>{{#t}}Assign To...{{/t}}</a>
+                      data-assignment-type="{{item_assignment_type}}"></span>{{#t}}Assign To...{{/t}}</a>
                   </li>
                 {{/if}}
             {{/if}}
-            {{#unless is_locked}}
-              <li>
-                {{#if canDelete}}
-                  <a
-                    class="delete_assignment icon-trash"
-                    id="assignment_{{id}}_settings_delete_item"
-                    aria-label="{{#t}}Delete Assignment {{name}}{{/t}}"
-                    data-focus-returns-to="assign_{{id}}_manage_link"
-                  >{{#t "delete"}}Delete{{/t}}</a>
-                {{else}}
-                  <a
-                    class="delete_assignment icon-trash disabled"
-                    id="assignment_{{id}}_settings_delete_item"
-                    aria-label="{{#t}}Delete Assignment {{name}}{{/t}}"
-                    aria-disabled=true
-                  >{{#t "delete"}}Delete{{/t}}</a>
-                {{/if}}
-              </li>
-            {{/unless}}
+            <li>
+              {{#if canDelete}}
+                <a
+                  class="delete_assignment icon-trash"
+                  id="assignment_{{id}}_settings_delete_item"
+                  aria-label="{{#t}}Delete Assignment {{name}}{{/t}}"
+                  data-focus-returns-to="assign_{{id}}_manage_link"
+                >{{#t "delete"}}Delete{{/t}}</a>
+              {{else}}
+                <a
+                  class="delete_assignment icon-trash disabled"
+                  id="assignment_{{id}}_settings_delete_item"
+                  aria-label="{{#t}}Delete Assignment {{name}}{{/t}}"
+                  aria-disabled=true
+                >{{#t "delete"}}Delete{{/t}}</a>
+              {{/if}}
+            </li>
             {{#if canMove}}
                 <li>
                   <a
@@ -299,49 +211,18 @@
             {{#if DIRECT_SHARE_ENABLED}}
               <li>
                 <a
-                    class="send_assignment_to icon-user"
-                    id="assignment_{{id}}_settings_share_user"
-                    aria-label="{{#t}}Send Assignment {{name}} to another user{{/t}}"
-                >{{#t}}Send To...{{/t}}</a>
-              </li>
-              <li>
-                <a
                   class="copy_assignment_to icon-duplicate"
                   id="assignment_{{id}}_settings_copy_to"
                   aria-label="{{#t}}Copy Assignment {{name}} to another course{{/t}}"
                 >{{#t}}Copy To...{{/t}}</a>
               </li>
             {{/if}}
-            {{#if cyoe.isCyoeAble}}
-                <li>
-                  <a
-                    href="{{htmlEditUrl}}?return_to={{return_to}}#mastery-paths-editor"
-                    class="edit_mastery_paths icon-mastery-path"
-                    id="assignment_{{id}}_settings_edit_item_mastery_paths"
-                    aria-label="{{#t}}Edit Assignment {{name}} Mastery Paths{{/t}}"
-                    data-focus-returns-to="assign_{{id}}_manage_link"
-                    title="{{#t}}Edit Mastery Paths for {{name}}{{/t}}"
-                  >{{#t}}Mastery Paths{{/t}}</a>
-                </li>
-                {{/if}}
-            {{#if canManage}}{{>ui/shared/external-tools/jst/_external_tools_menu.handlebars menu_tools}}{{/if}}
           </ul>
         </div>
       </div>
       {{else}}
         <div class="ig-admin">
         {{#if canManage}}
-          {{#if cyoe.isTrigger}}
-            <a href="{{htmlEditUrl}}?return_to={{return_to}}#mastery-paths-editor" title="{{#t}}Edit Mastery Paths for {{name}}{{/t}}">{{#t}}Mastery Paths{{/t}}</a>
-          {{/if}}
-          {{#if cyoe.isReleased}}
-            <span class="pill mastery-path-icon" aria-hidden="true" data-tooltip title="{{#t}}Released by Mastery Path: {{cyoe.releasedLabel}}{{/t}}">
-              <i class="icon-mastery-path"></i>{{cyoe.releasedLabel}}
-            </span>
-            <span class="screenreader-only">{{#t}}Released by Mastery Path: {{cyoe.releasedLabel}}{{/t}}</span>
-          {{/if}}
-          <span class="sis-button" data-view="sis-button"></span>
-          <span class="lock-icon" data-view="lock-icon"></span>
           <span class="publish-icon" data-view="publish-icon"></span>
         {{/if}}
         <div class="inline-block">
@@ -376,32 +257,8 @@
                       aria-label="{{#t}}Edit Assignment {{name}}{{/t}}"
                       aria-disabled="true"
                     >{{#t}}Edit{{/t}}</a>
-                    <span class="screenreader-only">{{#t}}You do not have permissions to edit this moderated assignment{{/t}}</span>
+                    <span class="screenreader-only">{{#t}}You do not have permissions to edit this assignment{{/t}}</span>
                   </li>
-                {{/if}}
-                {{#if canShowBuildLink}}
-                  {{#if canEdit}}
-                    <li>
-                      <a
-                        class="icon-quiz"
-                        id="assignment_{{id}}_settings_build_item"
-                        aria-label="{{#t}}Build {{name}}{{/t}}"
-                        data-focus-returns-to="assign_{{id}}_manage_link"
-                        href="{{htmlBuildUrl}}"
-                      >{{#t}}Build{{/t}}</a>
-                    </li>
-                  {{else}}
-                    <li>
-                      <a
-                        class="icon-quiz disabled"
-                        id="assignment_{{id}}_settings_build_item"
-                        aria-label="{{#t}}Build {{name}}{{/t}}"
-                        data-focus-returns-to="assign_{{id}}_manage_link"
-                        href="{{htmlBuildUrl}}"
-                      >{{#t}}Build{{/t}}</a>
-                      <span class="screenreader-only">{{#t}}You do not have permissions to build this moderated assignment{{/t}}</span>
-                    </li>
-                  {{/if}}
                 {{/if}}
                 {{#if canDuplicate}}
                 <li>
@@ -427,8 +284,7 @@
                       data-assignment-name="{{name}}"
                       data-assignment-context-id="{{courseId}}"
                       data-assignment-id="{{id}}"
-                      data-assignment-type="{{item_assignment_type}}"
-                      data-assignment-has-checkpoint="{{isCheckpoint}}"></span>{{#t}}Assign To...{{/t}}</a>
+                      data-assignment-type="{{item_assignment_type}}"></span>{{#t}}Assign To...{{/t}}</a>
                   </li>
                 {{/if}}
                 {{#if canMove}}
@@ -450,46 +306,25 @@
                   >{{#t}}Move To…{{/t}}</a>
                 </li>
                 {{/if}}
-                {{#if cyoe.isCyoeAble}}
-                <li>
-                  <a
-                    href="{{htmlEditUrl}}?return_to={{return_to}}#mastery-paths-editor"
-                    class="edit_mastery_paths icon-mastery-path"
-                    id="assignment_{{id}}_settings_edit_item_mastery_paths"
-                    aria-label="{{#t}}Edit Assignment {{name}} Mastery Paths{{/t}}"
-                    data-focus-returns-to="assign_{{id}}_manage_link"
-                    title="{{#t}}Edit Mastery Paths for {{name}}{{/t}}"
-                  >{{#t}}Mastery Paths{{/t}}</a>
-                </li>
-                {{/if}}
             {{/if}}
-            {{#unless is_locked}}
-              <li>
-                {{#if canDelete}}
-                  <a
-                    class="delete_assignment icon-trash"
-                    id="assignment_{{id}}_settings_delete_item"
-                    aria-label="{{#t}}Delete Assignment {{name}}{{/t}}"
-                    data-focus-returns-to="assign_{{id}}_manage_link"
-                  >{{#t "delete"}}Delete{{/t}}</a>
-                {{else}}
-                  <a
-                    class="delete_assignment icon-trash disabled"
-                    id="assignment_{{id}}_settings_delete_item"
-                    aria-label="{{#t}}Delete Assignment {{name}}{{/t}}"
-                    aria-disabled=true
-                  >{{#t "delete"}}Delete{{/t}}</a>
-                {{/if}}
-              </li>
-            {{/unless}}
-            {{#if DIRECT_SHARE_ENABLED}}
-              <li>
+            <li>
+              {{#if canDelete}}
                 <a
-                    class="send_assignment_to icon-user"
-                    id="assignment_{{id}}_settings_share_user"
-                    aria-label="{{#t}}Send Assignment {{name}} to another user{{/t}}"
-                >{{#t}}Send To...{{/t}}</a>
-              </li>
+                  class="delete_assignment icon-trash"
+                  id="assignment_{{id}}_settings_delete_item"
+                  aria-label="{{#t}}Delete Assignment {{name}}{{/t}}"
+                  data-focus-returns-to="assign_{{id}}_manage_link"
+                >{{#t "delete"}}Delete{{/t}}</a>
+              {{else}}
+                <a
+                  class="delete_assignment icon-trash disabled"
+                  id="assignment_{{id}}_settings_delete_item"
+                  aria-label="{{#t}}Delete Assignment {{name}}{{/t}}"
+                  aria-disabled=true
+                >{{#t "delete"}}Delete{{/t}}</a>
+              {{/if}}
+            </li>
+            {{#if DIRECT_SHARE_ENABLED}}
               <li>
                 <a
                   class="copy_assignment_to icon-duplicate"
@@ -498,7 +333,6 @@
                 >{{#t}}Copy To...{{/t}}</a>
               </li>
             {{/if}}
-            {{#if canManage}}{{>ui/shared/external-tools/jst/_external_tools_menu.handlebars menu_tools}}{{/if}}
           </ul>
         </div>
       </div>
@@ -506,10 +340,7 @@
     {{/if}}
     </div>
 
-  {{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}{{/if}}
+  {{/if}}{{/if}}{{/if}}{{/if}}
 </div>
-<div id="assignment_student_checkpoints_{{id}}"></div>
-<div id="assignment_student_peer_review_{{id}}">
 <div id="assign-to-mount-point"></div>
 <div id="create-edit-mount-point"></div>
-</div>

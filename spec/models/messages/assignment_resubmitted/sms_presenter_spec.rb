@@ -36,50 +36,16 @@ describe Messages::AssignmentResubmitted::SMSPresenter do
     let(:message) { Message.new(context: submission, user: teacher) }
     let(:presenter) { Messages::AssignmentResubmitted::SMSPresenter.new(message) }
 
-    it "#subject includes the name of the student when the assignment is not anonymously graded" do
+    it "#subject includes the name of the student" do
       expect(presenter.subject).to include("Adam Jones")
-    end
-
-    context "when the assignment is anonymously graded" do
-      before do
-        assignment.update!(anonymous_grading: true)
-      end
-
-      it "#subject excludes the name of the student when grades have not been posted" do
-        assignment.update!(anonymous_grading: true)
-        expect(presenter.subject).not_to include("Adam Jones")
-      end
-
-      it "#subject includes the name of the student when grades have been posted" do
-        submission
-        assignment.unmute!
-        expect(presenter.subject).to include("Adam Jones")
-      end
     end
   end
 
   describe "generated message" do
     let(:message) { generate_message(:assignment_resubmitted, :sms, submission, {}) }
 
-    it "#body includes the name of the student when the assignment is not anonymously graded" do
+    it "#body includes the name of the student" do
       expect(message.body).to include("Adam Jones")
-    end
-
-    context "when the assignment is anonymously graded" do
-      before do
-        assignment.update!(anonymous_grading: true)
-      end
-
-      it "#body excludes the name of the student when grades have not been posted" do
-        assignment.update!(anonymous_grading: true)
-        expect(message.body).not_to include("Adam Jones")
-      end
-
-      it "#body includes the name of the student when grades have been posted" do
-        submission
-        assignment.unmute!
-        expect(message.body).to include("Adam Jones")
-      end
     end
   end
 end

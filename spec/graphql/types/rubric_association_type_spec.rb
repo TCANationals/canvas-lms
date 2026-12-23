@@ -52,12 +52,6 @@ describe Types::RubricAssociationType do
   end
 
   describe "works for the field" do
-    it "hide_outcome_results" do
-      expect(
-        submission_type.resolve("rubricAssessmentsConnection { nodes { rubricAssociation { hideOutcomeResults } } }")
-      ).to eq [rubric_association.hide_outcome_results]
-    end
-
     describe "hide_points" do
       let(:query) { "rubricAssessmentsConnection { nodes { rubricAssociation { hidePoints } } }" }
       let(:query_with_param) { "rubricAssessmentsConnection { nodes { rubricAssociation { hidePoints(checkExtraPermissions: true) } } }" }

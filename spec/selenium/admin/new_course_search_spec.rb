@@ -237,7 +237,7 @@ describe "new account course search" do
     click_add_users_to_course(@course)
 
     expect(add_people_modal).to be_displayed
-    expect(role_options).to match_array(["Student", "Observer", custom_name])
+    expect(role_options).to match_array(["Student", custom_name])
   end
 
   it "shows all admin manageable roles in new enrollment dialog" do
@@ -250,6 +250,6 @@ describe "new account course search" do
     click_add_users_to_course(@course)
 
     expect(add_people_modal).to be_displayed
-    expect(role_options).to match_array([custom_name, "Designer", "Observer", "Student", "TA", "Teacher"])
+    expect(role_options).to match_array([custom_name, "Designer", "Student", "TA", "Teacher"])
   end
 end

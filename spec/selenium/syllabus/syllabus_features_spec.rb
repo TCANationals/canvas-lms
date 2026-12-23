@@ -102,12 +102,6 @@ describe "course syllabus" do
       expect(fln("text_file.txt")["href"]).to include("location=course_syllabus_#{@course.id}")
     end
 
-    it "validates Jump to Today works on the mini calendar", priority: "1" do
-      2.times { f(".next_month_link").click }
-      f(".jump_to_today_link").click
-      expect(f(".mini_month .today")).to have_attribute("id", "mini_day_#{Time.zone.now.strftime("%Y_%m_%d")}")
-    end
-
     it "sets focus to the Jump to Today link after clicking Edit the Description", priority: "2" do
       f(".edit_syllabus_link").click
       check_element_has_focus(f(".jump_to_today_link"))
@@ -120,20 +114,6 @@ describe "course syllabus" do
     it "displays course syllabus", priority: "1" do
       get "/courses/#{public_course.id}/assignments/syllabus"
       expect(f("#course_syllabus")).to be_displayed
-    end
-  end
-
-  context "as a student in a paced course" do
-    before do
-      course_with_student_logged_in
-      @course.enable_course_paces = true
-      @course.save!
-    end
-
-    it "shows the course summary and not the paced course notice" do
-      get "/courses/#{@course.id}/assignments/syllabus"
-      expect(f("table#syllabus")).to be_displayed
-      expect(f("#syllabusContainer")).not_to contain_css(course_pacing_notice_selector)
     end
   end
 end

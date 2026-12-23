@@ -19,15 +19,9 @@
 import clickCallback, {handleUpload} from '../clickCallback'
 import {getAllByLabelText} from '@testing-library/react'
 import FileSizeError from '@instructure/canvas-media/src/shared/FileSizeError'
+import bridge from '../../../../bridge'
 
-const fauxEditor = {
-  settings: {
-    canvas_rce_user_context: {
-      type: 'course',
-      id: '17',
-    },
-  },
-}
+const fauxEditor = {}
 
 describe('handleUpload()', () => {
   let error, uploadData, onUploadComplete, uploadBookmark
@@ -57,6 +51,8 @@ describe('Instructure Media Plugin: clickCallback', () => {
   let trayProps
   beforeEach(() => {
     trayProps = {
+      contextType: 'course',
+      contextId: '17',
       source: {
         initializeCollection() {},
         initializeUpload() {},
@@ -65,13 +61,15 @@ describe('Instructure Media Plugin: clickCallback', () => {
         initializeMedia() {},
       },
     }
+    bridge.trayProps.set(fauxEditor, trayProps)
   })
   afterEach(() => {
+    bridge.trayProps.delete(fauxEditor)
     document.querySelector('.canvas-rce-media-upload').remove()
   })
 
   it('adds the canvas-rce-upload-container element when opened', async () => {
-    await clickCallback(fauxEditor, document, trayProps)
+    await clickCallback(fauxEditor, document)
     expect(document.querySelector('.canvas-rce-media-upload')).toBeTruthy()
   })
 
@@ -79,12 +77,12 @@ describe('Instructure Media Plugin: clickCallback', () => {
     const container = document.createElement('div')
     container.className = 'canvas-rce-upload-container'
     document.body.appendChild(container)
-    await clickCallback(fauxEditor, document, trayProps)
+    await clickCallback(fauxEditor, document)
     expect(document.querySelectorAll('.canvas-rce-media-upload')).toHaveLength(1)
   })
 
   it('opens the UploadMedia modal when called', async () => {
-    await clickCallback(fauxEditor, document, trayProps)
+    await clickCallback(fauxEditor, document)
     expect(
       getAllByLabelText(document, 'Upload Media', {
         selector: '[role="dialog"]',

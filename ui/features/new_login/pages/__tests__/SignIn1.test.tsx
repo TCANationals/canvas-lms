@@ -17,7 +17,6 @@
  */
 
 import React from 'react'
-import {windowPathname} from '@canvas/util/globalUtils'
 import {cleanup, render, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {MemoryRouter, useNavigate} from 'react-router-dom'
@@ -65,7 +64,6 @@ vi.mock('../../services/auth', () => ({
 vi.mock('@canvas/util/globalUtils', async () => ({
   ...(await vi.importActual('@canvas/util/globalUtils')),
   assignLocation: vi.fn(),
-  windowPathname: vi.fn(),
 }))
 
 describe('SignIn', () => {
@@ -104,7 +102,6 @@ describe('SignIn', () => {
 
   describe('login behavior', () => {
     it('calls performSignIn with /login/canvas when on the Canvas login route', async () => {
-      vi.mocked(windowPathname).mockReturnValue('/login/canvas')
       const {getByTestId} = setup()
       const usernameInput = getByTestId('username-input')
       const passwordInput = getByTestId('password-input')
@@ -122,27 +119,7 @@ describe('SignIn', () => {
       })
     })
 
-    it('calls performSignIn with /login/ldap when on the LDAP login route', async () => {
-      vi.mocked(windowPathname).mockReturnValue('/login/ldap')
-      const {getByTestId} = setup()
-      const usernameInput = getByTestId('username-input')
-      const passwordInput = getByTestId('password-input')
-      const loginButton = getByTestId('login-button')
-      await userEvent.type(usernameInput, 'user@example.com')
-      await userEvent.type(passwordInput, 'password123')
-      await userEvent.click(loginButton)
-      await waitFor(() => {
-        expect(performSignIn).toHaveBeenCalledWith(
-          'user@example.com',
-          'password123',
-          false,
-          '/login/ldap',
-        )
-      })
-    })
-
     it('calls performSignIn with a plain username (non-email)', async () => {
-      vi.mocked(windowPathname).mockReturnValue('/login/canvas')
       const {getByTestId} = setup()
       const usernameInput = getByTestId('username-input')
       const passwordInput = getByTestId('password-input')

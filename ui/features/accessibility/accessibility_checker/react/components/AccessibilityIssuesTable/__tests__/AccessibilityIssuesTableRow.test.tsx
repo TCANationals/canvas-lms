@@ -56,12 +56,6 @@ describe('AccessibilityIssuesTableRow', () => {
     expect(screen.getByTestId('issue-row-1')).toBeInTheDocument()
   })
 
-  it('has data-pendo attribute on resource link', () => {
-    renderRow({isSelected: false})
-    const link = screen.getByRole('link', {name: 'Test Page 1'})
-    expect(link).toHaveAttribute('data-pendo', 'navigate-to-resource-url')
-  })
-
   describe('when isSelected is false', () => {
     it('renders a standard table row without an outline style', () => {
       renderRow({isSelected: false})

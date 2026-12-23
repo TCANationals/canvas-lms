@@ -754,7 +754,7 @@
         },
         "isCanvas": false,
         "props": {
-          "iconName": "announcement",
+          "iconName": "briefcase",
           "size": "small"
         },
         "displayName": "Icon",
@@ -772,7 +772,7 @@
         },
         "isCanvas": false,
         "props": {
-          "text": "<h3 style=\"text-align: center;\"><span style=\"color: #454545;\"><strong><span style=\"font-size: 14pt;\">Important Announcements</span></strong></span></h3>",
+          "text": "<h3 style=\"text-align: center;\"><span style=\"color: #454545;\"><strong><span style=\"font-size: 14pt;\">Course Files</span></strong></span></h3>",
           "sizeVariant": "percent"
         },
         "displayName": "Text",
@@ -812,7 +812,7 @@
         },
         "isCanvas": false,
         "props": {
-          "text": "Announcements",
+          "text": "Course Files",
           "href": "",
           "size": "medium",
           "variant": "filled",

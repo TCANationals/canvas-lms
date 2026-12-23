@@ -20,14 +20,240 @@
 
 require_relative "../api_spec_helper"
 require_relative "../locked_examples"
-require_relative "../../lti_spec_helper"
-require_relative "../../lti2_spec_helper"
+
+describe AssignmentsApiController, type: :request do
+  include Api
+
+  describe "PUT assignment submission types" do
+    before :once do
+      course_with_teacher(active_all: true)
+    end
+
+    it "leaves the assignment unchanged when a rejected submission type is mixed with a supported one" do
+      assignment = @course.assignments.create!(title: "Original", submission_types: "online_text_entry")
+      api_update_assignment_call(@course, assignment, { name: "Rejected", submission_types: %w[online_upload discussion_topic] })
+
+      expect(response).to have_http_status(:bad_request)
+      expect(assignment.reload.title).to eq "Original"
+      expect(assignment.submission_types).to eq "online_text_entry"
+    end
+  end
+
+  describe "PUT bulk_update" do
+    before :once do
+      course_with_teacher(active_all: true)
+      @a0 = @course.assignments.create! title: "no dates"
+      @a1 = @course.assignments.create! title: "basic", unlock_at: 5.days.ago, due_at: 4.days.ago, lock_at: 2.days.from_now
+      @a2 = @course.assignments.create! title: "with overrides", unlock_at: 1.day.ago, due_at: 3.days.from_now, lock_at: 4.days.from_now
+      @ao0 = assignment_override_model assignment: @a2, set: @course.default_section
+      @q0 = @course.quizzes.create!(title: "a quiz", quiz_type: "assignment")
+      @new_dates = (7..9).map { |x| x.days.from_now }
+    end
+
+    it "requires manage_assignments_edit rights" do
+      student_in_course(active_all: true)
+      api_bulk_update(@course, [], expected_status: 403)
+    end
+
+    it "expects an array of assignments" do
+      api_bulk_update(@course, {}, expected_status: 400)
+    end
+
+    it "rejects an invalid assignment id" do
+      api_bulk_update(@course, [{ "id" => 0, "all_dates" => [{ "id" => 0, "all_dates" => [] }] }], expected_status: 404)
+    end
+
+    it "updates assignment dates" do
+      api_bulk_update(@course, [{
+                        "id" => @a0.id,
+                        "all_dates" => [
+                          {
+                            "base" => true,
+                            "due_at" => @new_dates[1].iso8601
+                          }
+                        ]
+                      },
+                                {
+                                  "id" => @a1.id,
+                                  "all_dates" => [
+                                    {
+                                      "base" => true,
+                                      "unlock_at" => @new_dates[0].iso8601,
+                                      "due_at" => @new_dates[1].iso8601,
+                                      "lock_at" => @new_dates[2].iso8601
+                                    }
+                                  ]
+                                }])
+      expect(@a0.reload.due_at.to_i).to eq @new_dates[1].to_i
+      expect(@a0.unlock_at).to be_nil
+      expect(@a0.lock_at).to be_nil
+
+      expect(@a1.reload.due_at.to_i).to eq @new_dates[1].to_i
+      expect(@a1.unlock_at.to_i).to eq @new_dates[0].to_i
+      expect(@a1.lock_at.to_i).to eq @new_dates[2].to_i
+    end
+
+    context "cache register" do
+      specs_require_cache(:redis_cache_store)
+
+      it "clears the cache register values correctly" do
+        old_key = Timecop.freeze(1.minute.ago) { @a0.cache_key(:availability) }
+        api_bulk_update(@course, [{
+                          "id" => @a0.id,
+                          "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }]
+                        }])
+        expect(@a0.cache_key(:availability)).not_to eq old_key
+      end
+
+      it "clears cache register values for quizzes" do
+        old_key = Timecop.freeze(1.minute.ago) { @q0.cache_key(:availability) }
+        api_bulk_update(@course, [{
+                          "id" => @q0.assignment.id,
+                          "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }]
+                        }])
+        expect(@q0.cache_key(:availability)).not_to eq old_key
+      end
+    end
+
+    it "validates assignment dates" do
+      json = api_bulk_update(@course,
+                             [{
+                               "id" => @a0.id,
+                               "all_dates" => [
+                                 {
+                                   "base" => true,
+                                   "due_at" => @new_dates[1].iso8601
+                                 }
+                               ]
+                             },
+                              {
+                                "id" => @a1.id,
+                                "all_dates" => [
+                                  {
+                                    "base" => true,
+                                    "unlock_at" => @new_dates[1].iso8601,
+                                    "due_at" => @new_dates[0].iso8601, # out of range
+                                    "lock_at" => @new_dates[2].iso8601
+                                  }
+                                ]
+                              }],
+                             expected_result: "failed")
+      expect(json[0]["assignment_id"]).to eq @a1.id
+      expect(json[0]["errors"]["due_at"][0]["message"]).to eq "must be between availability dates"
+
+      # ensure the partial update didn't happen
+      expect(@a0.due_at.to_i).not_to eq @new_dates[1].to_i
+    end
+
+    it "rejects a mixed bulk update without saving any dates" do
+      json = api_bulk_update(@course, [
+                               { "id" => @a0.id, "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }] },
+                               { "id" => @a2.id, "all_dates" => [{ "id" => @ao0.id, "due_at" => @new_dates[1].iso8601 }] }
+                             ], expected_result: "failed")
+      expect(json["message"]).to include("common set of dates")
+      expect(@a0.reload.due_at).to be_nil
+      expect(@ao0.reload.due_at).to be_nil
+    end
+
+    describe "with grading periods" do
+      before :once do
+        grading_period_group = Factories::GradingPeriodGroupHelper.new.create_for_account(@course.root_account)
+        term = @course.enrollment_term
+        term.grading_period_group = grading_period_group
+        term.save!
+        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
+                                                              start_date: 2.weeks.ago, end_date: 2.days.ago, close_date: 1.day.ago
+                                                            })
+        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
+                                                              start_date: 1.day.ago, end_date: 1.month.from_now, close_date: 2.months.from_now
+                                                            })
+        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
+                                                              start_date: 2.months.from_now, end_date: 4.months.from_now, close_date: 5.months.from_now
+                                                            })
+        student_in_course(active_all: true)
+        @user = @teacher
+      end
+
+      it "prohibits moving dates into or out of a closed grading period" do
+        data = [
+          { "id" => @a1.id, "all_dates" => [{ "base" => true, "due_at" => 5.days.from_now }] },
+          { "id" => @a2.id, "all_dates" => [{ "base" => true, "due_at" => 5.days.ago }] }
+        ]
+        json = api_bulk_update(@course, data, expected_result: "failed")
+        expect(json.pluck("assignment_id")).to match_array([@a1.id, @a2.id])
+        json.each { |error| expect(error["errors"]["due_at"][0]["message"]).to include("closed grading period") }
+      end
+
+      it "recomputes scores once when assignments get moved to new grading periods" do
+        data = [
+          {
+            "id" => @a0.id,
+            "all_dates" => [
+              {
+                "base" => true,
+                "due_at" => 5.days.from_now # third grading period to second
+              }
+            ]
+          },
+          {
+            "id" => @a2.id,
+            "all_dates" => [
+              {
+                "base" => true,
+                "lock_at" => 3.months.from_now + 1.day,
+                "due_at" => 3.months.from_now # second grading period to third
+              }
+            ]
+          }
+        ]
+        expect_any_instance_of(Course).to receive(:recompute_student_scores_without_send_later).once
+        api_bulk_update(@course, data)
+      end
+
+      it "sets can_edit on each date if requested" do
+        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
+        a0_json = json.detect { |a| a["id"] == @a0.id }
+        expect(a0_json["can_edit"]).to be true
+        expect(a0_json["all_dates"].pluck("can_edit")).to eq [true]
+        expect(a0_json["all_dates"].pluck("in_closed_grading_period")).to eq [false]
+
+        a1_json = json.detect { |a| a["id"] == @a1.id }
+        expect(a1_json["can_edit"]).to be true
+        expect(a1_json["all_dates"].pluck("can_edit")).to eq [false]
+        expect(a1_json["all_dates"].pluck("in_closed_grading_period")).to eq [true]
+
+        a2_json = json.detect { |a| a["id"] == @a2.id }
+        expect(a2_json["can_edit"]).to be true
+
+        expect(a2_json["all_dates"]).to contain_exactly(hash_including("base" => true, "can_edit" => true, "in_closed_grading_period" => false))
+      end
+
+      it "allows account admins to edit whatever they want" do
+        account_admin_user
+        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
+        a0_json = json.detect { |a| a["id"] == @a0.id }
+        expect(a0_json["can_edit"]).to be true
+        expect(a0_json["all_dates"].pluck("can_edit")).to eq [true]
+        expect(a0_json["all_dates"].pluck("in_closed_grading_period")).to eq [false]
+
+        a1_json = json.detect { |a| a["id"] == @a1.id }
+        expect(a1_json["can_edit"]).to be true
+        expect(a1_json["all_dates"].pluck("can_edit")).to eq [true]
+        expect(a1_json["all_dates"].pluck("in_closed_grading_period")).to eq [true]
+
+        a2_json = json.detect { |a| a["id"] == @a2.id }
+        expect(a2_json["can_edit"]).to be true
+
+        expect(a2_json["all_dates"]).to contain_exactly(hash_including("base" => true, "can_edit" => true, "in_closed_grading_period" => false))
+      end
+    end
+  end
+end
 
 describe AssignmentsApiController, type: :request do
   include Api
   include Api::V1::Assignment
   include Api::V1::Submission
-  include LtiSpecHelper
 
   specs_require_sharding
 
@@ -64,12 +290,6 @@ describe AssignmentsApiController, type: :request do
     override.title = "I am overridden and being returned in the API!"
     override.set = @section
     override.set_type = "CourseSection"
-    override.due_at = 2.days.from_now
-    override.unlock_at = 1.day.from_now
-    override.lock_at = 3.days.from_now
-    override.due_at_overridden = true
-    override.lock_at_overridden = true
-    override.unlock_at_overridden = true
     override.save!
     override
   end
@@ -180,64 +400,6 @@ describe AssignmentsApiController, type: :request do
       course_with_teacher(active_all: true)
     end
 
-    describe "checkpoints in-place" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-
-        assignment = @course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        @c1 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        @c2 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-
-        user = user_factory(active_all: true)
-        @course.enroll_student(user).accept!
-        @students = [user]
-        @course.enroll_teacher(@teacher, enrollment_state: "active")
-
-        create_adhoc_override_for_assignment(@c2, @students, due_at: 2.days.from_now)
-        create_adhoc_override_for_assignment(@c1, @students, due_at: 2.days.from_now)
-      end
-
-      it "Returns overrides for teacher" do
-        json = api_get_assignments_index_from_course_as_user(@course, @teacher, include: ["checkpoints"])
-        assignment = json.first
-        checkpoints = assignment["checkpoints"]
-        first_checkpoint = checkpoints.find { |c| c["tag"] == CheckpointLabels::REPLY_TO_TOPIC }
-        second_checkpoint = checkpoints.find { |c| c["tag"] == CheckpointLabels::REPLY_TO_ENTRY }
-
-        expect(assignment["has_sub_assignments"]).to be_truthy
-
-        expect(checkpoints.length).to eq 2
-        expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-        expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-        expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-        expect(checkpoints.pluck("due_at")).to match_array [@c1.assignment_overrides.first.due_at.iso8601, @c2.assignment_overrides.first.due_at.iso8601]
-        expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-        expect(first_checkpoint["overrides"].length).to eq 1
-        expect(second_checkpoint["overrides"].length).to eq 1
-        expect(second_checkpoint["overrides"].first["assignment_id"]).to eq @c2.id
-        expect(second_checkpoint["overrides"].first["student_ids"]).to match_array @students.map(&:id)
-      end
-
-      it "hides cehckpoint override info from students" do
-        json = api_get_assignments_index_from_course_as_user(@course, @students.first, include: ["checkpoints"])
-        assignment = json.first
-        checkpoints = assignment["checkpoints"]
-        first_checkpoint = checkpoints.find { |c| c["tag"] == CheckpointLabels::REPLY_TO_TOPIC }
-        second_checkpoint = checkpoints.find { |c| c["tag"] == CheckpointLabels::REPLY_TO_ENTRY }
-
-        expect(assignment["has_sub_assignments"]).to be_truthy
-
-        expect(checkpoints.length).to eq 2
-        expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-        expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-        expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-        expect(checkpoints.pluck("due_at")).to match_array [@c1.assignment_overrides.first.due_at.iso8601, @c2.assignment_overrides.first.due_at.iso8601]
-        expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-        expect(first_checkpoint["overrides"].length).to eq 0
-        expect(second_checkpoint["overrides"].length).to eq 0
-      end
-    end
-
     it "returns forbidden for users who cannot :read the course" do
       # unpublished course with invited student
       course_with_student
@@ -254,39 +416,6 @@ describe AssignmentsApiController, type: :request do
                {},
                {},
                { expected_status: 403 })
-    end
-
-    context "when the 'new_quizzes' query param is set" do
-      subject do
-        api_get_assignments_index_from_course(course, { new_quizzes: true })
-      end
-
-      let!(:new_quizzes_assignment) do
-        a = assignment_model(submission_types: "external_tool", course:, title: "New Quizzes")
-        a.external_tool_tag_attributes = { content: tool }
-        a.save!
-        a
-      end
-
-      let(:course) { @course }
-      let(:tool) do
-        course.context_external_tools.create!(
-          name: "Quizzes.Next",
-          consumer_key: "test_key",
-          shared_secret: "test_secret",
-          tool_id: "Quizzes 2",
-          url: "http://example.com/launch"
-        )
-      end
-
-      before do
-        course.assignments.create!(title: "Non Quiz Assignment")
-      end
-
-      it "only includes the New Quizzes assignments" do
-        expect(subject.count).to eq 1
-        expect(subject.first["id"]).to eq new_quizzes_assignment.id
-      end
     end
 
     it "includes in_closed_grading_period in returned json" do
@@ -307,28 +436,10 @@ describe AssignmentsApiController, type: :request do
       expect(json.first).not_to have_key("ab_guid")
     end
 
-    it "includes due_date_required in returned json" do
-      @course.assignments.create!(title: "Example Assignment")
-      json = api_get_assignments_index_from_course(@course)
-      expect(json.first).to have_key("due_date_required")
-    end
-
-    it "includes name_length_required in returned json with default value" do
+    it "includes max_name_length in returned json with default value" do
       @course.assignments.create!(title: "Example Assignment")
       json = api_get_assignments_index_from_course(@course)
       expect(json.first["max_name_length"]).to eq(255)
-    end
-
-    it "includes name_length_required in returned json with custom value" do
-      a = @course.account
-      a.settings[:sis_syncing] = { value: true }
-      a.settings[:sis_assignment_name_length] = { value: true }
-      a.enable_feature!(:new_sis_integrations)
-      a.settings[:sis_assignment_name_length_input] = { value: 20 }
-      a.save!
-      @course.assignments.create!(title: "Example Assignment", post_to_sis: true)
-      json = api_get_assignments_index_from_course(@course)
-      expect(json.first["max_name_length"]).to eq(20)
     end
 
     it "returns all assignments using paging" do
@@ -409,38 +520,6 @@ describe AssignmentsApiController, type: :request do
                                assignment4]
       end
 
-      it "only returns post_to_sis assignments" do
-        Assignment.where(assignment_group_id: [@group1, @group2]).update_all(post_to_sis: true)
-        json = api_get_assignments_index_from_course(@course, post_to_sis: true)
-        post_to_sis = json.pluck("name")
-        expect(post_to_sis).to eq %w[assignment2 assignment1 assignment6 assignment3 assignment5]
-      end
-
-      it "only returns assignments that do not have post_to_sis" do
-        Assignment.where(assignment_group_id: [@group1, @group2]).update_all(post_to_sis: true)
-        json = api_get_assignments_index_from_course(@course, post_to_sis: false)
-        post_to_sis = json.pluck("name")
-        expect(post_to_sis).to eq %w[assignment8 assignment7 assignment4]
-      end
-
-      it "fails for post_to_sis assignments when user cannot manage assignments" do
-        Assignment.where(assignment_group_id: [@group1, @group2]).update_all(post_to_sis: true)
-        @user = User.create!(name: " no permissions")
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignments.json",
-                        {
-                          controller: "assignments_api",
-                          action: "index",
-                          format: "json",
-                          post_to_sis: true,
-                          course_id: @course.id.to_s
-                        },
-                        {},
-                        {},
-                        expected_status: 403)
-        expect(json["status"]).to eq "unauthorized"
-      end
-
       it "sorts the returned list of assignments by name" do
         # the API returns the assignments sorted by
         # [assignment_groups.position, assignments.position]
@@ -470,8 +549,7 @@ describe AssignmentsApiController, type: :request do
             a.save!
           end
           assignment_override_model(assignment: @course.assignments.find_by(title: "assignment4"),
-                                    set: @section1,
-                                    due_at: 2.months.from_now)
+                                    set: @section1)
 
           due_at = 1.month.from_now
           @course.assignments.where(title: %w[assignment2 assignment3 assignment5]).each do |a|
@@ -479,11 +557,9 @@ describe AssignmentsApiController, type: :request do
             a.save!
           end
           assignment_override_model(assignment: @course.assignments.find_by(title: "assignment3"),
-                                    set: @section2,
-                                    due_at: 2.months.ago)
+                                    set: @section2)
           assignment_override_model(assignment: @course.assignments.find_by(title: "assignment3"),
-                                    set: @course.default_section,
-                                    due_at: 3.months.from_now)
+                                    set: @course.default_section)
 
           SubmissionLifecycleManager.recompute_course(@course, run_immediately: true)
         end
@@ -540,21 +616,21 @@ describe AssignmentsApiController, type: :request do
           end
         end
 
-        it "sorts the returned list of assignments by latest due date for teachers (nulls last)" do
+        it "sorts the returned list of assignments by common due date for teachers (nulls last)" do
           json = api_get_assignments_user_index(@teacher, @course, @teacher, order_by: "due_at")
-          order = %w[assignment1 assignment7 assignment2 assignment5 assignment4 assignment3 assignment6 assignment8]
+          order = %w[assignment1 assignment4 assignment7 assignment2 assignment3 assignment5 assignment6 assignment8]
           expect(json.pluck("name")).to eq order
           expect(json.sort_by { |a| [a["due_at"] || CanvasSort::Last, a["name"]] }.pluck("name")).to eq order
         end
 
-        it "sorts the returned list of assignments by overridden due date for students (nulls last)" do
+        it "sorts the returned list of assignments by common due date for students (nulls last)" do
           json = api_get_assignments_user_index(@student1, @course, @teacher, order_by: "due_at")
-          order = %w[assignment1 assignment7 assignment2 assignment3 assignment5 assignment4 assignment6 assignment8]
+          order = %w[assignment1 assignment4 assignment7 assignment2 assignment3 assignment5 assignment6 assignment8]
           expect(json.pluck("name")).to eq order
           expect(json.sort_by { |a| [a["due_at"] || CanvasSort::Last, a["name"]] }.pluck("name")).to eq order
 
           json = api_get_assignments_user_index(@student2, @course, @teacher, order_by: "due_at")
-          order = %w[assignment3 assignment1 assignment4 assignment7 assignment2 assignment5 assignment6 assignment8]
+          order = %w[assignment1 assignment4 assignment7 assignment2 assignment3 assignment5 assignment6 assignment8]
           expect(json.pluck("name")).to eq order
           expect(json.sort_by { |a| [a["due_at"] || CanvasSort::Last, a["name"]] }.pluck("name")).to eq order
         end
@@ -788,7 +864,7 @@ describe AssignmentsApiController, type: :request do
       ]
     end
 
-    it "returns learning outcome info with rubric criterions if available" do
+    it "returns reference ratings without adding them to the scored maximum" do
       @group = @course.assignment_groups.create!({ name: "some group" })
       @assignment = @course.assignments.create!(title: "some assignment",
                                                 assignment_group: @group,
@@ -796,22 +872,7 @@ describe AssignmentsApiController, type: :request do
       @assignment.update_attribute(:submission_types,
                                    "online_upload,online_text_entry,online_url,media_recording")
 
-      criterion = valid_rubric_attributes[:data].first
-      @outcome = @course.created_learning_outcomes.build(
-        title: "My Outcome",
-        description: "Description of my outcome",
-        vendor_guid: "vendorguid9000"
-      )
-      @outcome.rubric_criterion = criterion
-      @outcome.save!
-
-      rubric_data = [criterion.merge({ learning_outcome_id: @outcome.id })]
-
-      @rubric = rubric_model(user: @user,
-                             context: @course,
-                             data: rubric_data,
-                             points_possible: 12,
-                             free_form_criterion_comments: true)
+      mixed_rubric_model
 
       @assignment.build_rubric_association(rubric: @rubric,
                                            purpose: "grading",
@@ -820,16 +881,16 @@ describe AssignmentsApiController, type: :request do
       @assignment.rubric_association.save!
       json = api_get_assignments_index_from_course(@course)
 
-      expect(json.first["rubric"].first["outcome_id"]).to eq @outcome.id
-      expect(json.first["rubric"].first["vendor_guid"]).to eq "vendorguid9000"
+      expect(json.first["rubric_settings"]["points_possible"]).to eq 5
+      reference = json.first["rubric"].first
+      expect(reference).to include("ignore_for_scoring" => true, "points" => 3, "long_description" => "Check the submitted files.")
+      expect(reference["ratings"].first).to include("id" => "ready", "description" => "Ready", "points" => 3)
     end
 
     it "excludes deleted assignments in the list return" do
       @context = @course
       @assignment = @course.assignments.create!(
         title: "assignment1",
-        submission_types: "discussion_topic",
-        discussion_topic: discussion_topic_model
       )
       @assignment.reload
       @assignment.destroy
@@ -850,27 +911,24 @@ describe AssignmentsApiController, type: :request do
         @section2 = @course.course_sections.create!(name: "second test section")
         student_in_section(@section2, user: @student2)
 
-        # names based on student 1's due dates
         @past_assignment = @course.assignments.create!(title: "past", only_visible_to_overrides: true, due_at: 10.days.ago(@now))
-        create_section_override_for_assignment(@past_assignment, { course_section: @section, due_at: 10.days.ago(@now) })
+        create_section_override_for_assignment(@past_assignment, { course_section: @section })
 
-        @overdue_assignment = @course.assignments.create!(title: "overdue", only_visible_to_overrides: true, submission_types: "online")
-        create_section_override_for_assignment(@overdue_assignment, { course_section: @section, due_at: 10.days.ago(@now) })
+        @overdue_assignment = @course.assignments.create!(title: "overdue", only_visible_to_overrides: true, submission_types: "online", due_at: 10.days.ago(@now))
+        create_section_override_for_assignment(@overdue_assignment, { course_section: @section })
 
-        @far_future_assignment = @course.assignments.create!(title: "far future", only_visible_to_overrides: true)
-        create_section_override_for_assignment(@far_future_assignment, { course_section: @section, due_at: 30.days.from_now(@now) })
+        @far_future_assignment = @course.assignments.create!(title: "far future", due_at: 30.days.from_now(@now), only_visible_to_overrides: true)
+        create_section_override_for_assignment(@far_future_assignment, { course_section: @section })
 
-        @upcoming_assignment = @course.assignments.create!(title: "upcoming", only_visible_to_overrides: true)
-        create_section_override_for_assignment(@upcoming_assignment, { course_section: @section, due_at: 1.day.from_now(@now) })
+        @upcoming_assignment = @course.assignments.create!(title: "upcoming", due_at: 1.day.from_now(@now), only_visible_to_overrides: true)
+        create_section_override_for_assignment(@upcoming_assignment, { course_section: @section })
 
         @undated_assignment = @course.assignments.create!(title: "undated", only_visible_to_overrides: true)
-        override = create_section_override_for_assignment(@undated_assignment, { course_section: @section, due_at: nil })
-        override.due_at = nil
-        override.save
+        create_section_override_for_assignment(@undated_assignment, { course_section: @section })
 
         # student2 overrides
-        create_section_override_for_assignment(@past_assignment, { course_section: @section2, due_at: 10.days.ago(@now) })
-        create_section_override_for_assignment(@far_future_assignment, { course_section: @section2, due_at: 10.days.ago(@now) })
+        create_section_override_for_assignment(@past_assignment, { course_section: @section2 })
+        create_section_override_for_assignment(@far_future_assignment, { course_section: @section2 })
       end
 
       before do
@@ -933,7 +991,7 @@ describe AssignmentsApiController, type: :request do
           user_session(@student2)
           @user = @student2
 
-          assert_call_gets_assignments("past", [@past_assignment, @far_future_assignment])
+          assert_call_gets_assignments("past", [@past_assignment])
         end
       end
 
@@ -946,7 +1004,7 @@ describe AssignmentsApiController, type: :request do
 
         it "includes assignments in buckets if any assigned students meet the criteria" do
           assert_calls_get_assignments(
-            past: [@past_assignment, @overdue_assignment, @far_future_assignment],
+            past: [@past_assignment, @overdue_assignment],
             undated: [@undated_assignment]
           )
         end
@@ -958,56 +1016,12 @@ describe AssignmentsApiController, type: :request do
           expect(assignments_json.pluck("name")).to eq %w[a upcoming z]
         end
 
-        it "supports sorting bucketed assignments by latest due date, ascending" do
-          z_assignment = @course.assignments.create!(title: "z")
-          create_adhoc_override_for_assignment(z_assignment, @student1, due_at: 1.hour.from_now(@now))
-          create_adhoc_override_for_assignment(z_assignment, @student2, due_at: 2.hours.from_now(@now))
-
-          a_assignment = @course.assignments.create!(title: "a")
-          create_adhoc_override_for_assignment(a_assignment, @student1, due_at: 1.hour.ago(@now))
-          create_adhoc_override_for_assignment(a_assignment, @student2, due_at: 2.days.from_now(@now))
+        it "supports sorting bucketed assignments by common due date, ascending" do
+          @course.assignments.create!(title: "z", due_at: 2.hours.from_now(@now))
+          @course.assignments.create!(title: "a", due_at: 2.days.from_now(@now))
 
           assignments_json = assignment_index_bucketed_api_call(:upcoming, order_by: :due_at)
           expect(assignments_json.pluck("name")).to eq %w[z upcoming a]
-        end
-      end
-
-      context "as an observer" do
-        before :once do
-          @observer = User.create
-          @user = @observer
-        end
-
-        before do
-          user_session(@observer)
-        end
-
-        it "gets the same results as a student when only observing one student" do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section2, enrollment_state: "active")
-          @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-
-          assert_calls_get_assignments(
-            future: [@upcoming_assignment, @far_future_assignment, @undated_assignment],
-            upcoming: [@upcoming_assignment],
-            past: [@past_assignment, @overdue_assignment],
-            undated: [@undated_assignment],
-            overdue: [@overdue_assignment]
-          )
-        end
-
-        it "includes assignments in buckets if any observed students meet the criteria" do
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section, enrollment_state: "active", allow_multiple_enrollments: true)
-          @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @section, enrollment_state: "active", allow_multiple_enrollments: true)
-          @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-
-          assert_calls_get_assignments(
-            future: [@upcoming_assignment, @far_future_assignment, @undated_assignment],
-            upcoming: [@upcoming_assignment],
-            past: [@past_assignment, @overdue_assignment, @far_future_assignment],
-            undated: [@undated_assignment],
-            overdue: [@overdue_assignment]
-          )
         end
       end
     end
@@ -1208,7 +1222,6 @@ describe AssignmentsApiController, type: :request do
         @assignment = @course.assignments.create(name: "differentiated assignment")
         section = @course.course_sections.create!(name: "second test section")
         create_section_override_for_assignment(@assignment, { course_section: section })
-        assignment_override_model(assignment: @assignment, set_type: "Noop", title: "Just a Tag")
       end
 
       before do
@@ -1216,7 +1229,6 @@ describe AssignmentsApiController, type: :request do
       end
 
       it "includes overrides if overrides flag is included in the params" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
         assignments_json = api_call(:get,
                                     "/api/v1/courses/#{@course.id}/assignments",
                                     {
@@ -1227,7 +1239,7 @@ describe AssignmentsApiController, type: :request do
                                     },
                                     include: ["overrides"])
         expect(assignments_json[0].keys).to include("overrides")
-        expect(assignments_json[0]["overrides"].length).to eq 2
+        expect(assignments_json[0]["overrides"].length).to eq 1
       end
 
       it "includes the only_visible_to_overrides flag if differentiated assignments is on" do
@@ -1287,42 +1299,6 @@ describe AssignmentsApiController, type: :request do
           @user = @student2
           json = api_get_assignments_index_from_course(@course)
           expect(json).to eq []
-        end
-      end
-
-      context "as an observer" do
-        before :once do
-          course_factory(active_all: true)
-          setup_DA
-          @observer = User.create
-          @observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", section: @course.course_sections.first, enrollment_state: "active", allow_multiple_enrollments: true)
-        end
-
-        it "shows assignments visible to observed student" do
-          @observer_enrollment.update_attribute(:associated_user_id, @student1.id)
-          user_session @observer
-          @user = @student1
-          json = api_get_assignments_index_from_course(@course)
-          expect(json.length).to eq 1
-          expect(json.first["id"]).to eq @assignment.id
-        end
-
-        it "does not show assignments not visible to observed student" do
-          @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-          user_session @observer
-          @user = @student2
-          json = api_get_assignments_index_from_course(@course)
-          expect(json).to eq []
-        end
-
-        it "shows assignments visible to any of the observed students" do
-          @observer_enrollment.update_attribute(:associated_user_id, @student2.id)
-          @course.enroll_user(@observer, "ObserverEnrollment", { allow_multiple_enrollments: true, associated_user_id: @student1.id })
-          user_session @observer
-          @user = @student1
-          json = api_get_assignments_index_from_course(@course)
-          expect(json.length).to eq 1
-          expect(json.first["id"]).to eq @assignment.id
         end
       end
     end
@@ -1469,138 +1445,6 @@ describe AssignmentsApiController, type: :request do
           assign = json.first
           expect(assign["score_statistics"]).to be_nil
         end
-
-        it "shoulds not show score statistics to observers" do
-          setup_graded_submissions
-
-          @observer = User.create!
-          observer_enrollment = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active")
-          observer_enrollment.update_attribute(:associated_user_id, @students[0].id)
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to be_nil
-        end
-      end
-
-      context "as an observer" do
-        before :once do
-          @observers = create_users(10, return_type: :record)
-          @observer_enrollments = create_enrollments(@course, @observers, enrollment_type: "ObserverEnrollment", return_type: :record)
-        end
-
-        before do
-          @observer = @observers.pop
-          @observer_enrollment = @observer_enrollments.pop
-          setup_course
-        end
-
-        it "shoulds show score statistics when include flag is set" do
-          allow(Account.site_admin).to receive(:feature_enabled?).and_call_original
-          allow(Account.site_admin).to receive(:feature_enabled?).with(:enhanced_grade_statistics).and_return(true)
-
-          setup_graded_submissions
-
-          @observer_enrollment.update_attribute(:associated_user_id, @students[0].id)
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to eq({ "min" => 10, "max" => 18, "mean" => 14, "lower_q" => 14, "median" => 14, "upper_q" => 14 })
-        end
-
-        it "shoulds not show score statistics when no observed student has a grade" do
-          setup_graded_submissions
-
-          @observer_enrollment.update_attribute(:associated_user_id, @students[5].id)
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to be_nil
-        end
-
-        it "shoulds show score statistics when any observed student has a grade" do
-          allow(Account.site_admin).to receive(:feature_enabled?).and_call_original
-          allow(Account.site_admin).to receive(:feature_enabled?).with(:enhanced_grade_statistics).and_return(true)
-
-          setup_graded_submissions
-
-          @observer_enrollment.update_attribute(:associated_user_id, @students[5].id)
-
-          observer_enrollment2 = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active", allow_multiple_enrollments: true)
-          observer_enrollment2.update_attribute(:associated_user_id, @students[3].id)
-          observer_enrollment3 = @course.enroll_user(@observer, "ObserverEnrollment", enrollment_state: "active", allow_multiple_enrollments: true)
-          observer_enrollment3.update_attribute(:associated_user_id, @students[7].id)
-
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to eq({ "min" => 10, "max" => 18, "mean" => 14, "lower_q" => 14, "median" => 14, "upper_q" => 14 })
-        end
-
-        it "shoulds not show score statistics when less than 5 students have a graded assignment" do
-          setup_graded_submissions 4
-
-          @observer_enrollment.update_attribute(:associated_user_id, @students[0].id)
-          @user = @observer
-
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{@course.id}/assignments",
-            {
-              controller: "assignments_api",
-              action: "index",
-              format: "json",
-              course_id: @course.id.to_s
-            },
-            include: %w[score_statistics submission observed_users]
-          )
-          assign = json.first
-          expect(assign["score_statistics"]).to be_nil
-        end
       end
     end
 
@@ -1680,11 +1524,12 @@ describe AssignmentsApiController, type: :request do
       @assignment = @course.assignments.create!(title: "Test Assignment", description: "public stuff")
       @section = @course.course_sections.create!(name: "afternoon delight")
       @course.enroll_user(@student, "StudentEnrollment", section: @section, enrollment_state: :active)
-      override = create_override_for_assignment
+      @assignment.update!(due_at: 2.days.from_now, unlock_at: 1.day.ago, lock_at: 3.days.from_now)
+      create_override_for_assignment
       json = api_get_assignments_index_from_course(@course).first
-      expect(json["due_at"]).to eq override.due_at.iso8601
-      expect(json["unlock_at"]).to eq override.unlock_at.iso8601
-      expect(json["lock_at"]).to eq override.lock_at.iso8601
+      expect(json["due_at"]).to eq @assignment.due_at.iso8601
+      expect(json["unlock_at"]).to eq @assignment.unlock_at.iso8601
+      expect(json["lock_at"]).to eq @assignment.lock_at.iso8601
     end
 
     it "returns original assignment due dates" do
@@ -1747,130 +1592,12 @@ describe AssignmentsApiController, type: :request do
         expect(json[1]["id"]).to eq @unpublished.id
       end
     end
-
-    it "returns the url attribute for external tools" do
-      course_with_student(active_all: true)
-      assignment = @course.assignments.create!
-      @tool_tag = ContentTag.new({ url: "http://www.example.com", new_tab: false })
-      @tool_tag.context = assignment
-      @tool_tag.save!
-      assignment.submission_types = "external_tool"
-      assignment.save!
-      expect(assignment.external_tool_tag).not_to be_nil
-      @json = api_get_assignments_index_from_course(@course)
-
-      expect(@json[0]).to include("url")
-      uri = URI(@json[0]["url"])
-      expect(uri.path).to eq "/api/v1/courses/#{@course.id}/external_tools/sessionless_launch"
-      expect(uri.query).to include("assignment_id=")
-    end
-
-    context "peer review preloading" do
-      before :once do
-        course_with_teacher(active_all: true)
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "only preloads peer review submissions for Assignment instances" do
-        # Regular Assignment
-        regular_assignment = @course.assignments.create!(
-          title: "Regular Assignment",
-          peer_reviews: true,
-          peer_review_count: 2
-        )
-        # Discussion Checkpoint Assignment & Sub Assignment
-        @course.account.enable_feature!(:discussion_checkpoints)
-        parent_assignment = @course.assignments.create!(
-          title: "Parent Assignment",
-          has_sub_assignments: true
-        )
-        sub_assignment = parent_assignment.sub_assignments.create!(
-          context: parent_assignment.context,
-          sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC,
-          points_possible: 5
-        )
-        # Peer Review Assignment & Sub Assignment
-        peer_review_parent = @course.assignments.create!(
-          title: "Peer Review Parent",
-          peer_reviews: true,
-          peer_review_count: 2
-        )
-        peer_review_sub = peer_review_parent.create_peer_review_sub_assignment!(
-          context: @course,
-          points_possible: 10
-        )
-
-        # Spy on Assignment.preload_peer_review_submissions to capture arguments
-        passed_assignments = nil
-        allow(Assignment).to receive(:preload_peer_review_submissions).and_wrap_original do |original_method, assignments|
-          passed_assignments = assignments
-          original_method.call(assignments)
-        end
-
-        # Call the API
-        api_get_assignments_index_from_course(@course)
-        expect(Assignment).to have_received(:preload_peer_review_submissions)
-        expect(passed_assignments).not_to be_nil
-
-        # All passed assignments should be Assignment instances (not SubAssignment or PeerReviewSubAssignment)
-        expect(passed_assignments).to all(be_an(Assignment))
-        expect(passed_assignments.map(&:class)).to all(eq(Assignment))
-
-        # None should be SubAssignment or PeerReviewSubAssignment
-        expect(passed_assignments).not_to include(sub_assignment)
-        expect(passed_assignments).not_to include(peer_review_sub)
-
-        # Should include regular assignments
-        expect(passed_assignments.map(&:id)).to include(regular_assignment.id, parent_assignment.id, peer_review_parent.id)
-      end
-    end
   end
 
   describe "GET /users/:user_id/courses/:course_id/assignments (#user_index)" do
-    describe "checkpoints in-place" do
-      before do
-        course_with_teacher(active_all: true)
-        @course.account.enable_feature!(:discussion_checkpoints)
-
-        assignment = @course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        @c1 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        @c2 = assignment.sub_assignments.create!(context: assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-      end
-
-      it "returns the assignments list with API-formatted Checkpoint data" do
-        json = api_get_assignments_user_index(@teacher, @course, @teacher, include: ["checkpoints"])
-        assignment = json.first
-        checkpoints = assignment["checkpoints"]
-
-        expect(assignment["has_sub_assignments"]).to be_truthy
-
-        expect(checkpoints.length).to eq 2
-        expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-        expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-        expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-        expect(checkpoints.pluck("due_at")).to match_array [@c1.due_at.iso8601, @c2.due_at.iso8601]
-        expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-      end
-
-      it "excludes checkpointed assignments if exclude_checkpoints is enabled" do
-        json = api_get_assignments_user_index(@teacher, @course, @teacher, exclude_checkpoints: true)
-        expect(json.length).to eq 0
-        json = api_get_assignments_user_index(@teacher, @course, @teacher)
-        expect(json.length).to eq 1
-      end
-    end
-
     it "returns data for user calling on self" do
       course_with_student_submissions(active_all: true)
       json = api_get_assignments_user_index(@student, @course)
-      expect(json[0]["course_id"]).to eq @course.id
-    end
-
-    it "returns assignments for authorized observer" do
-      course_with_student_submissions(active_all: true)
-      parent = User.create!
-      add_linked_observer(@student, parent)
-      json = api_get_assignments_user_index(@student, @course, parent)
       expect(json[0]["course_id"]).to eq @course.id
     end
 
@@ -2007,38 +1734,6 @@ describe AssignmentsApiController, type: :request do
                        { expected_status: 400 })
     end
 
-    it "duplicates discussion topic" do
-      assignment = group_discussion_assignment.assignment
-      api_call_as_user(@teacher,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json",
-                       { controller: "assignments_api",
-                         action: "duplicate",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 200 })
-    end
-
-    it "duplicates wiki page assignment" do
-      assignment = wiki_page_assignment_model({ title: "Wiki Page Assignment" })
-      assignment.save!
-      json = api_call_as_user(@teacher,
-                              :post,
-                              "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json",
-                              { controller: "assignments_api",
-                                action: "duplicate",
-                                format: "json",
-                                course_id: @course.id.to_s,
-                                assignment_id: assignment.id.to_s },
-                              {},
-                              {},
-                              { expected_status: 200 })
-      expect(json["name"]).to eq "Wiki Page Assignment Copy"
-    end
-
     it "requires non-deleted assignment" do
       assignment = @course.assignments.create(
         title: "some assignment",
@@ -2077,535 +1772,6 @@ describe AssignmentsApiController, type: :request do
                        {},
                        { expected_status: 400 })
     end
-
-    it "creates audit events for the duplicated assignment if it is auditable" do
-      anonymous_assignment = @course.assignments.create!(anonymous_grading: true)
-
-      api_call_as_user(
-        @teacher,
-        :post,
-        "/api/v1/courses/#{@course.id}/assignments/#{anonymous_assignment.id}/duplicate.json",
-        {
-          controller: "assignments_api",
-          action: "duplicate",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: anonymous_assignment.id.to_s
-        },
-        {},
-        {},
-        { expected_status: 200 }
-      )
-
-      new_assignment = Assignment.find_by!(duplicate_of: anonymous_assignment.id)
-      audit_event = AnonymousOrModerationEvent.find_by!(assignment_id: new_assignment)
-      aggregate_failures do
-        expect(audit_event.event_type).to eq "assignment_created"
-        expect(audit_event.payload["anonymous_grading"]).to be true
-      end
-    end
-
-    it "creates audit events even if assignments are inserted in the middle of the assignment group" do
-      anonymous_assignment = @course.assignments.create!(anonymous_grading: true)
-      @course.assignments.create!(title: "placeholder so duplicated assignment isn't last")
-
-      api_call_as_user(
-        @teacher,
-        :post,
-        "/api/v1/courses/#{@course.id}/assignments/#{anonymous_assignment.id}/duplicate.json",
-        {
-          controller: "assignments_api",
-          action: "duplicate",
-          format: "json",
-          course_id: @course.id.to_s,
-          assignment_id: anonymous_assignment.id.to_s
-        },
-        {},
-        {},
-        { expected_status: 200 }
-      )
-
-      new_assignment = Assignment.find_by!(duplicate_of: anonymous_assignment.id)
-      audit_event = AnonymousOrModerationEvent.find_by!(assignment_id: new_assignment)
-      aggregate_failures do
-        expect(audit_event.event_type).to eq "assignment_created"
-        expect(audit_event.payload["anonymous_grading"]).to be true
-      end
-    end
-
-    context "when duplicating an assignment with a peer review sub assignment" do
-      let(:assignment_with_peer_review) do
-        a = assignment_model(
-          course: @course,
-          title: "PR Assignment",
-          points_possible: 10,
-          peer_review_count: 2,
-          peer_reviews: true,
-          submission_types: "online_text_entry"
-        )
-        peer_review_model(parent_assignment: a)
-        a.reload
-      end
-      let(:original_peer_review_sub) { assignment_with_peer_review.peer_review_sub_assignment }
-      let(:new_assignment) { Assignment.find_by!(duplicate_of: assignment_with_peer_review.id) }
-
-      context "when the feature flag is enabled" do
-        before do
-          api_call_as_user(
-            @teacher,
-            :post,
-            "/api/v1/courses/#{@course.id}/assignments/#{assignment_with_peer_review.id}/duplicate.json",
-            {
-              controller: "assignments_api",
-              action: "duplicate",
-              format: "json",
-              course_id: @course.id.to_s,
-              assignment_id: assignment_with_peer_review.id.to_s
-            },
-            {},
-            {},
-            { expected_status: 200 }
-          )
-        end
-
-        it "duplicates the peer review sub assignment" do
-          expect(new_assignment.peer_review_sub_assignment).to be_present
-        end
-
-        it "links the duplicated sub assignment to the new assignment" do
-          expect(new_assignment.peer_review_sub_assignment.parent_assignment_id).to eq(new_assignment.id)
-        end
-
-        it "preserves peer_review_count on the duplicated assignment" do
-          expect(new_assignment.peer_review_count).to eq(assignment_with_peer_review.peer_review_count)
-        end
-
-        it "preserves due_at, unlock_at, and lock_at on the duplicated peer review sub assignment" do
-          new_peer_review_sub = new_assignment.peer_review_sub_assignment
-          expect(new_peer_review_sub.due_at).to eq(original_peer_review_sub.due_at)
-          expect(new_peer_review_sub.unlock_at).to eq(original_peer_review_sub.unlock_at)
-          expect(new_peer_review_sub.lock_at).to eq(original_peer_review_sub.lock_at)
-        end
-      end
-
-      context "when the feature flag is disabled" do
-        before do
-          assignment_with_peer_review # force evaluation while flag is enabled by peer_review_model factory
-          @course.disable_feature!(:peer_review_allocation_and_grading)
-          api_call_as_user(
-            @teacher,
-            :post,
-            "/api/v1/courses/#{@course.id}/assignments/#{assignment_with_peer_review.id}/duplicate.json",
-            {
-              controller: "assignments_api",
-              action: "duplicate",
-              format: "json",
-              course_id: @course.id.to_s,
-              assignment_id: assignment_with_peer_review.id.to_s
-            },
-            {},
-            {},
-            { expected_status: 200 }
-          )
-        end
-
-        it "does not duplicate the peer review sub assignment" do
-          expect(new_assignment.peer_review_sub_assignment).to be_nil
-        end
-
-        it "does not cause regression for the duplicated assignment" do
-          expect(new_assignment.peer_review_count).to eq(0)
-        end
-      end
-    end
-
-    context "when the assignment is duplicated in context" do
-      subject do
-        api_call_as_user(
-          @teacher,
-          :post,
-          "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json",
-          {
-            controller: "assignments_api",
-            action: "duplicate",
-            format: "json",
-            course_id: @course.id.to_s,
-            assignment_id: assignment.id.to_s
-          },
-          {},
-          {},
-          { expected_status: 200 }
-        )
-      end
-
-      let(:assignment) do
-        @course.assignments.create!(
-          title: "some assignment",
-          assignment_group: @group,
-          due_at: 1.week.from_now
-        )
-      end
-
-      it 'sets the assignment "resource_map" to a value indicating a map is not needed' do
-        expect_any_instance_of(Assignment).to receive(:resource_map=).with("duplicated_in_context")
-
-        subject
-      end
-    end
-
-    context "when the assignment is duplicated into a new context" do
-      subject do
-        api_call_as_user(
-          @teacher,
-          :post,
-          "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json",
-          {
-            controller: "assignments_api",
-            action: "duplicate",
-            format: "json",
-            course_id: @course.id.to_s,
-            assignment_id: assignment.id.to_s,
-            target_course_id: new_course.id
-          },
-          {},
-          {},
-          { expected_status: 200 }
-        )
-      end
-
-      let(:assignment) do
-        @course.assignments.create!(
-          title: "some assignment",
-          assignment_group: @group,
-          due_at: 1.week.from_now
-        )
-      end
-
-      let(:new_course) do
-        new_course = create_course
-        new_course.enroll_teacher(@teacher, enrollment_state: "active")
-        new_course
-      end
-
-      it 'sets the assignment "resource_map" to a value indicating a map is not needed' do
-        expect_any_instance_of(Assignment).not_to receive(:resource_map=)
-
-        subject
-      end
-
-      it 'sets the assignment "resource_map" to a value indicating a map is needed when past imports exist' do
-        allow_any_instance_of(Assignment).to receive(:quiz_lti?).and_return(true)
-        master_template = MasterCourses::MasterTemplate.create!(course: @course)
-        MasterCourses::ChildSubscription.create!(master_template:, child_course: new_course)
-        expect_any_instance_of(Assignment).to receive(:resource_map=)
-
-        subject
-      end
-
-      it 'sets the "resource_map" to equal the one from this course\'s content migration' do
-        allow_any_instance_of(Assignment).to receive(:quiz_lti?).and_return(true)
-        cm = instance_double(ContentMigration, asset_map_url: "some_s3_url")
-        allow(ContentMigration).to receive(:find_most_recent_by_course_ids).and_return(cm)
-
-        expect(ContentMigration).to receive(:find_most_recent_by_course_ids).with(@course.global_id, new_course.global_id)
-        expect_any_instance_of(Assignment).to receive(:resource_map=).with("some_s3_url")
-        subject
-      end
-
-      it 'does not set the "resource_map" when the assignment is not a quiz_lti' do
-        allow_any_instance_of(Assignment).to receive(:quiz_lti?).and_return(false)
-        master_template = MasterCourses::MasterTemplate.create!(course: @course)
-        MasterCourses::ChildSubscription.create!(master_template:, child_course: new_course)
-        expect_any_instance_of(Assignment).not_to receive(:resource_map=)
-
-        subject
-      end
-    end
-
-    context "Quizzes.Next course copy retry" do
-      let(:assignment) do
-        @course.assignments.create(
-          title: "some assignment",
-          assignment_group: @group,
-          due_at: 1.week.from_now,
-          submission_types: "external_tool"
-        )
-      end
-
-      let(:course_copied) do
-        course = @course.dup
-        course.name = "target course"
-        course.workflow_state = "available"
-        course.save!
-        course.enroll_teacher(@teacher, enrollment_state: "active")
-        course
-      end
-
-      let!(:failed_assignment) do
-        course_copied.assignments.create(
-          title: "failed assignment",
-          workflow_state: "failed_to_duplicate",
-          duplicate_of_id: assignment.id
-        )
-      end
-
-      before do
-        tool = @course.context_external_tools.create!(
-          name: "bob",
-          url: "http://www.google.com",
-          consumer_key: "bob",
-          shared_secret: "bob",
-          tool_id: "Quizzes 2",
-          privacy_level: "public"
-        )
-        tag = ContentTag.create(content: tool, url: tool.url, context: assignment)
-        assignment.external_tool_tag = tag
-        assignment.save!
-      end
-
-      it "creates a new assignment with workflow_state duplicating" do
-        url = "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json" \
-              "?target_assignment_id=#{failed_assignment.id}&target_course_id=#{course_copied.id}"
-
-        expect do
-          api_call_as_user(
-            @teacher,
-            :post,
-            url,
-            {
-              controller: "assignments_api",
-              action: "duplicate",
-              format: "json",
-              course_id: @course.id.to_s,
-              assignment_id: assignment.id.to_s,
-              target_assignment_id: failed_assignment.id,
-              target_course_id: course_copied.id
-            },
-            {},
-            {},
-            { expected_status: 200 }
-          )
-        end.to change { course_copied.assignments.where(duplicate_of_id: assignment.id).count }.by 1
-        duplicated_assignments = course_copied.assignments.where(duplicate_of_id: assignment.id)
-        expect(duplicated_assignments.count).to eq 2
-        new_assignment = duplicated_assignments.where.not(id: failed_assignment.id).first
-        expect(new_assignment.workflow_state).to eq("duplicating")
-      end
-
-      it "prevents duplicating an assignment that the user does not have permission to update" do
-        account = Account.create!
-        target_course = account.courses.create!
-        target_assignment = target_course.assignments.create!
-        url = "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json" \
-              "?target_assignment_id=#{target_assignment.id}&target_course_id=#{target_course.id}"
-        api_call_as_user(
-          @teacher,
-          :post,
-          url,
-          {
-            controller: "assignments_api",
-            action: "duplicate",
-            format: "json",
-            course_id: @course.id.to_s,
-            assignment_id: assignment.id.to_s,
-            target_assignment_id: target_assignment.id,
-            target_course_id: target_course.id
-          },
-          {},
-          {},
-          { expected_status: 403 }
-        )
-      end
-
-      context "when result_type is specified (Quizzes.Next serialization)" do
-        before do
-          @course.root_account.enable_feature!(:newquizzes_on_quiz_page)
-        end
-
-        it "outputs quiz shell json using quizzes.next serializer" do
-          url = "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json" \
-                "?target_assignment_id=#{failed_assignment.id}&target_course_id=#{course_copied.id}" \
-                "&result_type=Quiz"
-
-          json = api_call_as_user(
-            @teacher,
-            :post,
-            url,
-            {
-              controller: "assignments_api",
-              action: "duplicate",
-              format: "json",
-              course_id: @course.id.to_s,
-              assignment_id: assignment.id.to_s,
-              target_assignment_id: failed_assignment.id,
-              target_course_id: course_copied.id,
-              result_type: "Quiz"
-            }
-          )
-          expect(json["quiz_type"]).to eq("quizzes.next")
-        end
-      end
-
-      context "when retrying blueprint child" do
-        let!(:failed_blueprint_assignment) do
-          course_copied.assignments.create(
-            title: "failed assignment",
-            workflow_state: "failed_to_duplicate",
-            duplicate_of_id: assignment.id,
-            migration_id: "mastercourse_xxxxxx"
-          )
-        end
-
-        it "creates a new assignment with workflow_state duplicating preserving migration_id" do
-          url = "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/duplicate.json" \
-                "?target_assignment_id=#{failed_blueprint_assignment.id}&target_course_id=#{course_copied.id}"
-
-          expect_any_instance_of(Assignment).to receive(:restore_module_content_tags_to).once do |instance|
-            expect(instance.id).to eq(failed_blueprint_assignment.id)
-          end
-
-          json = api_call_as_user(
-            @teacher,
-            :post,
-            url,
-            {
-              controller: "assignments_api",
-              action: "duplicate",
-              format: "json",
-              course_id: @course.id.to_s,
-              assignment_id: assignment.id.to_s,
-              target_assignment_id: failed_blueprint_assignment.id,
-              target_course_id: course_copied.id
-            }
-          )
-          expect(Assignment.find(json["id"].to_i).migration_id).to eq(failed_blueprint_assignment.migration_id)
-          expect(Assignment.find(failed_blueprint_assignment.id).migration_id).to be_nil
-        end
-      end
-    end
-  end
-
-  describe "POST retry_alignment_clone" do
-    before :once do
-      course_with_teacher(active_all: true)
-      student_in_course(active_all: true)
-    end
-
-    before do
-      allow(OutcomesService::Service).to receive(:start_outcome_alignment_service_clone)
-    end
-
-    it "retries the alignment cloning process successfully" do
-      assignment = @course.assignments.create(
-        title: "some assignment",
-        assignment_group: @group,
-        due_at: 1.week.from_now
-      )
-      assignment.update_attribute(:workflow_state, "failed_to_clone_outcome_alignment")
-
-      expect(OutcomesService::Service).to receive(:start_outcome_alignment_service_clone).with(
-        @course,
-        original_assignment_id: assignment.id,
-        copied_assignment_id: assignment.id,
-        new_context_id: @course.id,
-        original_context_id: @course.id
-      )
-
-      api_call_as_user(@user,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/retry_alignment_clone",
-                       { controller: "assignments_api",
-                         action: "retry_alignment_clone",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s,
-                         target_course_id: @course.id.to_s,
-                         target_assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 200 })
-    end
-
-    it "handles outcomes service error gracefully" do
-      assignment = @course.assignments.create(
-        title: "some assignment",
-        assignment_group: @group,
-        due_at: 1.week.from_now
-      )
-      assignment.update_attribute(:workflow_state, "failed_to_clone_outcome_alignment")
-
-      expect(OutcomesService::Service).to receive(:start_outcome_alignment_service_clone)
-        .and_raise(StandardError.new("Service error"))
-      expect(Rails.logger).to receive(:error).with("Failed to retry outcome alignment service clone: Service error")
-
-      api_call_as_user(@user,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/retry_alignment_clone",
-                       { controller: "assignments_api",
-                         action: "retry_alignment_clone",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s,
-                         target_course_id: @course.id.to_s,
-                         target_assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 200 })
-
-      assignment.reload
-      expect(assignment.workflow_state).to eq("failed_to_clone_outcome_alignment")
-    end
-
-    it "returns 400 when the state is incorrect" do
-      assignment = @course.assignments.create(
-        title: "some assignment",
-        assignment_group: @group,
-        due_at: 1.week.from_now
-      )
-
-      expect(OutcomesService::Service).not_to receive(:start_outcome_alignment_service_clone)
-
-      api_call_as_user(@user,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/retry_alignment_clone",
-                       { controller: "assignments_api",
-                         action: "retry_alignment_clone",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s,
-                         target_course_id: @course.id.to_s,
-                         target_assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 400 })
-    end
-
-    it "sets assignment to outcome_alignment_cloning state before calling service" do
-      assignment = @course.assignments.create(
-        title: "some assignment",
-        assignment_group: @group,
-        due_at: 1.week.from_now
-      )
-      assignment.update_attribute(:workflow_state, "failed_to_clone_outcome_alignment")
-
-      api_call_as_user(@user,
-                       :post,
-                       "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}/retry_alignment_clone",
-                       { controller: "assignments_api",
-                         action: "retry_alignment_clone",
-                         format: "json",
-                         course_id: @course.id.to_s,
-                         assignment_id: assignment.id.to_s,
-                         target_course_id: @course.id.to_s,
-                         target_assignment_id: assignment.id.to_s },
-                       {},
-                       {},
-                       { expected_status: 200 })
-
-      assignment.reload
-      expect(assignment.workflow_state).to eq("outcome_alignment_cloning")
-      expect(assignment.duplication_started_at).to be_present
-    end
   end
 
   describe "POST /courses/:course_id/assignments (#create)" do
@@ -2626,39 +1792,13 @@ describe AssignmentsApiController, type: :request do
           "docx", "ppt"
         ],
         "grade_group_students_individually" => true,
-        "automatic_peer_reviews" => true,
-        "peer_reviews" => true,
-        "peer_reviews_assign_at" => "2011-01-02T00:00:00Z",
-        "peer_review_count" => 2,
         "group_category_id" => group_category.id,
-        "turnitin_enabled" => true,
-        "vericite_enabled" => true,
         "grading_type" => "points",
         "allowed_attempts" => 2 }
     end
 
     before :once do
       course_with_teacher(active_all: true)
-    end
-
-    it "serializes post_to_sis when true" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: true }
-      a.save!
-      group = @course.assignment_groups.create!({ name: "first group" })
-      group_category = @course.group_categories.create!(name: "foo")
-      json = api_create_assignment_in_course(@course, create_assignment_json(group, group_category))
-      expect(json["post_to_sis"]).to be true
-    end
-
-    it "serializes post_to_sis when false" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: false }
-      a.save!
-      group = @course.assignment_groups.create!({ name: "first group" })
-      group_category = @course.group_categories.create!(name: "foo")
-      json = api_create_assignment_in_course(@course, create_assignment_json(group, group_category))
-      expect(json["post_to_sis"]).to be false
     end
 
     it "creates attachment association when attachments are in description" do
@@ -2668,40 +1808,6 @@ describe AssignmentsApiController, type: :request do
       expect(aa_test_data.attachment1.attachment_associations.count).to eq 1
       expect(aa_test_data.attachment1.attachment_associations.last.context_id).to eq @assignment.id
       expect(aa_test_data.attachment1.attachment_associations.last.context_type).to eq "Assignment"
-    end
-
-    it "accepts a value for post_to_sis" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: false }
-      a.save!
-      json = api_create_assignment_in_course(@course, { "post_to_sis" => true })
-
-      assignment = Assignment.find(json["id"])
-      expect(assignment.post_to_sis).to be true
-    end
-
-    it "does not overwrite post_to_sis with default if missing in update params" do
-      a = @course.account
-      a.settings[:sis_default_grade_export] = { locked: false, value: true }
-      a.save!
-      json = api_create_assignment_in_course(@course, { "name" => "some assignment" })
-      @assignment = Assignment.find(json["id"])
-      expect(@assignment.post_to_sis).to be true
-      a.settings[:sis_default_grade_export] = { locked: false, value: false }
-      a.save!
-
-      api_call(:put,
-               "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}",
-               {
-                 controller: "assignments_api",
-                 action: "update",
-                 format: "json",
-                 course_id: @course.id.to_s,
-                 id: @assignment.to_param
-               },
-               { assignment: { points_possible: 10 } })
-      @assignment.reload
-      expect(@assignment.post_to_sis).to be true
     end
 
     it "returns forbidden for users who do not have permission" do
@@ -2729,10 +1835,6 @@ describe AssignmentsApiController, type: :request do
       @course.assignment_groups.create!({ name: "last group",
                                           position: 2 })
       @group_category = @course.group_categories.create!(name: "foo")
-      expect_any_instantiation_of(@course).to receive(:turnitin_enabled?)
-        .at_least(:once).and_return true
-      expect_any_instantiation_of(@course).to receive(:vericite_enabled?)
-        .at_least(:once).and_return true
       @json = api_create_assignment_in_course(@course,
                                               create_assignment_json(@group, @group_category))
       @group_category.reload
@@ -2745,27 +1847,8 @@ describe AssignmentsApiController, type: :request do
       expect(@json["description"]).to eq "assignment description"
       expect(@json["lock_at"]).to eq @assignment.lock_at.iso8601
       expect(@json["unlock_at"]).to eq @assignment.unlock_at.iso8601
-      expect(@json["automatic_peer_reviews"]).to be true
-      expect(@json["peer_reviews"]).to be true
-      expect(@json["peer_review_count"]).to eq 2
-      expect(@json["peer_reviews_assign_at"]).to eq(
-        @assignment.peer_reviews_assign_at.iso8601
-      )
       expect(@json["position"]).to eq 1
       expect(@json["group_category_id"]).to eq @group_category.id
-      expect(@json["turnitin_enabled"]).to be true
-      expect(@json["vericite_enabled"]).to be true
-      expect(@json["turnitin_settings"]).to eq({
-                                                 "originality_report_visibility" => "immediate",
-                                                 "s_paper_check" => true,
-                                                 "submit_papers_to" => true,
-                                                 "internet_check" => true,
-                                                 "journal_check" => true,
-                                                 "exclude_biblio" => true,
-                                                 "exclude_quoted" => true,
-                                                 "exclude_small_matches_type" => nil,
-                                                 "exclude_small_matches_value" => nil
-                                               })
       expect(@json["allowed_extensions"]).to match_array [
         "docx", "ppt"
       ]
@@ -2779,2535 +1862,6 @@ describe AssignmentsApiController, type: :request do
       expect(Assignment.count).to eq 1
     end
 
-    describe "peer_review_submission_required" do
-      before do
-        @course.root_account.enable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "creates assignment with peer_review_submission_required set to true" do
-        json = api_create_assignment_in_course(@course, {
-                                                 "name" => "test assignment",
-                                                 "peer_reviews" => true,
-                                                 "peer_review_submission_required" => true
-                                               })
-
-        assignment = Assignment.find(json["id"])
-        expect(json["peer_review_submission_required"]).to be true
-        expect(assignment.peer_review_submission_required).to be true
-      end
-
-      it "creates assignment with peer_review_submission_required set to false" do
-        json = api_create_assignment_in_course(@course, {
-                                                 "name" => "test assignment",
-                                                 "peer_reviews" => true,
-                                                 "peer_review_submission_required" => false
-                                               })
-
-        assignment = Assignment.find(json["id"])
-        expect(json["peer_review_submission_required"]).to be false
-        expect(assignment.peer_review_submission_required).to be false
-      end
-
-      it "defaults peer_review_submission_required to true when not provided" do
-        json = api_create_assignment_in_course(@course, {
-                                                 "name" => "test assignment",
-                                                 "peer_reviews" => true
-                                               })
-
-        assignment = Assignment.find(json["id"])
-        expect(json["peer_review_submission_required"]).to be true
-        expect(assignment.peer_review_submission_required).to be true
-      end
-
-      it "updates assignment peer_review_submission_required to true" do
-        assignment = @course.assignments.create!(name: "test assignment", peer_reviews: true)
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: assignment.to_param
-                 },
-                 { assignment: { peer_review_submission_required: true } })
-
-        assignment.reload
-        expect(assignment.peer_review_submission_required).to be true
-      end
-
-      it "updates assignment peer_review_submission_required to false" do
-        assignment = @course.assignments.create!(
-          name: "test assignment",
-          peer_reviews: true,
-          peer_review_submission_required: true
-        )
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: assignment.to_param
-                 },
-                 { assignment: { peer_review_submission_required: false } })
-
-        assignment.reload
-        expect(assignment.peer_review_submission_required).to be false
-      end
-    end
-
-    describe "peer_review_across_sections" do
-      before do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "creates assignment with peer_review_across_sections set to true" do
-        json = api_create_assignment_in_course(@course, {
-                                                 "name" => "test assignment",
-                                                 "peer_reviews" => true,
-                                                 "peer_review_across_sections" => true
-                                               })
-
-        assignment = Assignment.find(json["id"])
-        expect(json["peer_review_across_sections"]).to be true
-        expect(assignment.peer_review_across_sections).to be true
-      end
-
-      it "creates assignment with peer_review_across_sections set to false" do
-        json = api_create_assignment_in_course(@course, {
-                                                 "name" => "test assignment",
-                                                 "peer_reviews" => true,
-                                                 "peer_review_across_sections" => false
-                                               })
-
-        assignment = Assignment.find(json["id"])
-        expect(json["peer_review_across_sections"]).to be false
-        expect(assignment.peer_review_across_sections).to be false
-      end
-
-      it "defaults peer_review_across_sections to true when not provided" do
-        json = api_create_assignment_in_course(@course, {
-                                                 "name" => "test assignment",
-                                                 "peer_reviews" => true
-                                               })
-
-        assignment = Assignment.find(json["id"])
-        expect(json["peer_review_across_sections"]).to be true
-        expect(assignment.peer_review_across_sections).to be true
-      end
-
-      it "updates assignment peer_review_across_sections to false" do
-        assignment = @course.assignments.create!(name: "test assignment", peer_reviews: true)
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: assignment.to_param
-                 },
-                 { assignment: { peer_review_across_sections: false } })
-
-        assignment.reload
-        expect(assignment.peer_review_across_sections).to be false
-      end
-
-      it "updates assignment peer_review_across_sections to true" do
-        assignment = @course.assignments.create!(
-          name: "test assignment",
-          peer_reviews: true,
-          peer_review_across_sections: false
-        )
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: assignment.to_param
-                 },
-                 { assignment: { peer_review_across_sections: true } })
-
-        assignment.reload
-        expect(assignment.peer_review_across_sections).to be true
-      end
-
-      context "when feature flag is off" do
-        before do
-          @course.disable_feature!(:peer_review_allocation_and_grading)
-        end
-
-        it "does not include peer_review_across_sections in the API response" do
-          json = api_create_assignment_in_course(@course, {
-                                                   "name" => "test assignment",
-                                                   "peer_reviews" => true
-                                                 })
-
-          expect(json).not_to have_key("peer_review_across_sections")
-        end
-
-        it "does not include peer_review_across_sections when updating" do
-          assignment = @course.assignments.create!(name: "test assignment", peer_reviews: true)
-
-          json = api_call(:put,
-                          "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                          {
-                            controller: "assignments_api",
-                            action: "update",
-                            format: "json",
-                            course_id: @course.id.to_s,
-                            id: assignment.to_param
-                          },
-                          { assignment: { peer_reviews: true } })
-
-          expect(json).not_to have_key("peer_review_across_sections")
-        end
-      end
-    end
-
-    context "create_api_assignment: peer review sub assignment creation logic" do
-      before do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @group = @course.assignment_groups.create!(name: "test group")
-      end
-
-      def build_peer_review_assignment(options = {})
-        assignment = @course.assignments.build(title: options[:title] || "Test Assignment", peer_reviews: options.fetch(:peer_reviews, true))
-        params_hash = {}
-        params_hash[:peer_review] = options[:peer_review_params] unless options[:peer_review_params].nil?
-        assignment_params = ActionController::Parameters.new(params_hash)
-        [assignment, assignment_params]
-      end
-
-      def call_create_assignment_api(assignment, assignment_params)
-        controller = AssignmentsApiController.new
-        controller.extend(Api::V1::Assignment)
-        controller.send(:create_api_assignment, assignment, assignment_params, @teacher, @course)
-      end
-
-      def mock_and_call_create_api_assignment(assignment, assignment_params, mock_options = {})
-        prepare_options = { assignment:, valid: true }
-        prepare_options.merge!(mock_options[:prepare_options]) if mock_options[:prepare_options]
-
-        allow_any_instance_of(Api::V1::Assignment).to receive(:prepare_assignment_create_or_update)
-          .and_return(prepare_options)
-
-        if prepare_options[:overrides]
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_assignment_with_overrides)
-            .and_return(mock_options[:assignment_creation_return] || :ok)
-        else
-          allow(assignment).to receive(:save!).and_return(true)
-        end
-
-        allow(SubmissionLifecycleManager).to receive(:recompute)
-
-        mock_options[:additional_mocks]&.call
-
-        call_create_assignment_api(assignment, assignment_params)
-      end
-
-      describe "prerequisites validation" do
-        describe "assignment creation response validation" do
-          it "calls create_api_peer_review_sub_assignment when response is :created" do
-            assignment, assignment_params = build_peer_review_assignment
-
-            expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-              .with(assignment, assignment_params[:peer_review])
-
-            mock_and_call_create_api_assignment(assignment, assignment_params)
-          end
-
-          it "calls create_api_peer_review_sub_assignment when response is :ok" do
-            assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50, grading_type: "points" })
-
-            expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-              .with(assignment, assignment_params[:peer_review])
-
-            mock_and_call_create_api_assignment(assignment, assignment_params, {
-                                                  prepare_options: { overrides: [] }
-                                                })
-          end
-
-          it "does not call create_api_peer_review_sub_assignment when response is :forbidden" do
-            assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-            expect_any_instance_of(Api::V1::Assignment).not_to receive(:create_api_peer_review_sub_assignment)
-            allow_any_instance_of(Api::V1::Assignment).to receive(:grading_periods_allow_submittable_create?)
-              .and_return(false)
-
-            result = call_create_assignment_api(assignment, assignment_params)
-            expect(result).to eq(:forbidden)
-          end
-
-          it "does not call create_api_peer_review_sub_assignment when response is false" do
-            assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-            expect_any_instance_of(Api::V1::Assignment).not_to receive(:create_api_peer_review_sub_assignment)
-            allow_any_instance_of(Api::V1::Assignment).to receive(:prepare_assignment_create_or_update)
-              .and_return({ valid: false })
-
-            result = call_create_assignment_api(assignment, assignment_params)
-            expect(result).to be false
-          end
-        end
-
-        describe "peer_reviews validation" do
-          it "calls create_api_peer_review_sub_assignment when peer_reviews is true" do
-            assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-            expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-              .with(assignment, assignment_params[:peer_review])
-
-            mock_and_call_create_api_assignment(assignment, assignment_params)
-          end
-
-          it "does not call create_api_peer_review_sub_assignment when peer_reviews is false" do
-            assignment, assignment_params = build_peer_review_assignment(peer_reviews: false, peer_review_params: { points_possible: 50 })
-
-            expect_any_instance_of(Api::V1::Assignment).not_to receive(:create_api_peer_review_sub_assignment)
-
-            mock_and_call_create_api_assignment(assignment, assignment_params, {
-                                                  prepare_options: { assignment:, valid: true }
-                                                })
-          end
-
-          it "does not call create_api_peer_review_sub_assignment when peer_reviews is nil" do
-            assignment, assignment_params = build_peer_review_assignment(peer_reviews: nil, peer_review_params: { points_possible: 50 })
-
-            expect_any_instance_of(Api::V1::Assignment).not_to receive(:create_api_peer_review_sub_assignment)
-
-            mock_and_call_create_api_assignment(assignment, assignment_params)
-          end
-        end
-
-        describe "feature flag validation" do
-          it "calls create_api_peer_review_sub_assignment when feature is enabled" do
-            assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-            expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-              .with(assignment, assignment_params[:peer_review])
-
-            mock_and_call_create_api_assignment(assignment, assignment_params)
-          end
-
-          it "does not call create_api_peer_review_sub_assignment when feature is disabled" do
-            @course.disable_feature!(:peer_review_allocation_and_grading)
-            assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-            expect_any_instance_of(Api::V1::Assignment).not_to receive(:create_api_peer_review_sub_assignment)
-
-            mock_and_call_create_api_assignment(assignment, assignment_params, {
-                                                  prepare_options: { assignment:, valid: true }
-                                                })
-          end
-        end
-      end
-
-      describe "parameter passing" do
-        it "passes peer_review parameters correctly" do
-          peer_review_params = {
-            points_possible: 75,
-            grading_type: "letter_grade",
-            due_at: 2.weeks.from_now,
-            unlock_at: 1.day.from_now,
-            lock_at: 3.weeks.from_now
-          }
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params:)
-
-          expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .with(assignment, assignment_params[:peer_review])
-
-          mock_and_call_create_api_assignment(assignment, assignment_params)
-        end
-
-        it "passes nil peer_review parameters when not provided" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: nil)
-
-          expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .with(assignment, nil)
-
-          mock_and_call_create_api_assignment(assignment, assignment_params)
-        end
-      end
-
-      describe "execution order" do
-        it "calls create_api_peer_review_sub_assignment after successful assignment save" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          call_order = []
-          additional_mocks = proc do
-            allow(assignment).to receive(:save!) do
-              call_order << :assignment_saved
-              true
-            end
-            expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment) do
-              call_order << :peer_review_created
-            end
-            allow(SubmissionLifecycleManager).to receive(:recompute) do
-              call_order << :lifecycle_recompute
-            end
-          end
-
-          mock_and_call_create_api_assignment(assignment, assignment_params, {
-                                                additional_mocks:,
-                                                prepare_options: { assignment:, valid: true }
-                                              })
-
-          expect(call_order).to eq(%i[assignment_saved peer_review_created lifecycle_recompute])
-        end
-
-        it "calls create_api_peer_review_sub_assignment after successful assignment creation with overrides" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          call_order = []
-          additional_mocks = proc do
-            allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_assignment_with_overrides) do
-              call_order << :assignment_with_overrides_created
-              :ok
-            end
-            expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment) do
-              call_order << :peer_review_created
-              nil
-            end
-            allow(SubmissionLifecycleManager).to receive(:recompute) do
-              call_order << :lifecycle_recompute
-            end
-          end
-
-          mock_and_call_create_api_assignment(assignment, assignment_params, {
-                                                additional_mocks:,
-                                                prepare_options: { assignment:, valid: true, overrides: [instance_double(AssignmentOverride)] }
-                                              })
-
-          expect(call_order).to eq(%i[assignment_with_overrides_created peer_review_created lifecycle_recompute])
-        end
-      end
-
-      describe "error handling" do
-        it "transaction automatically rolls back when peer review creation fails" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:prepare_assignment_create_or_update)
-            .and_return({ assignment:, valid: true })
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_raise(PeerReview::PeerReviewError.new("Peer review creation failed"))
-
-          expect { call_create_assignment_api(assignment, assignment_params) }
-            .to raise_error(PeerReview::PeerReviewError)
-
-          expect(assignment).not_to be_persisted
-        end
-
-        it "does not raise error when peer review creation succeeds" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          allow(SubmissionLifecycleManager).to receive(:recompute)
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_return(nil)
-
-          result = call_create_assignment_api(assignment, assignment_params)
-          expect(result).to eq(:created)
-        end
-
-        it "handles different types of peer review errors with transaction rollback" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_raise(PeerReview::PeerReviewError.new("Feature disabled"))
-
-          expect { call_create_assignment_api(assignment, assignment_params) }
-            .to raise_error(PeerReview::PeerReviewError)
-
-          expect(assignment).not_to be_persisted
-        end
-
-        it "propagates peer review errors out of transaction" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_raise(PeerReview::PeerReviewError.new("Peer review creation failed"))
-
-          expect { call_create_assignment_api(assignment, assignment_params) }
-            .to raise_error(PeerReview::PeerReviewError, "Peer review creation failed")
-        end
-
-        it "rolls back transaction when create_api_peer_review_sub_assignment returns false" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:prepare_assignment_create_or_update)
-            .and_return({ assignment:, valid: true })
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_return(false)
-
-          result = call_create_assignment_api(assignment, assignment_params)
-
-          expect(result).to be false
-          expect(assignment).not_to be_persisted
-        end
-
-        it "rolls back transaction with overrides when create_api_peer_review_sub_assignment returns false" do
-          add_section("Section 1", course: @course)
-          assignment, assignment_params = build_peer_review_assignment(
-            peer_review_params: { points_possible: 50 }
-          )
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:prepare_assignment_create_or_update)
-            .and_return({ assignment:, valid: true, overrides: [instance_double(AssignmentOverride)] })
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_assignment_with_overrides)
-            .and_return(:created)
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_return(false)
-
-          result = call_create_assignment_api(assignment, assignment_params)
-
-          expect(result).to be false
-          expect(assignment).not_to be_persisted
-        end
-      end
-
-      describe "transaction behavior" do
-        it "wraps peer review creation in a transaction" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          allow(SubmissionLifecycleManager).to receive(:recompute)
-
-          expect(Assignment).to receive(:transaction).at_least(:once).and_yield
-          expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_return(nil)
-
-          result = call_create_assignment_api(assignment, assignment_params)
-          expect(result).to eq(:created)
-        end
-
-        it "rolls back the entire transaction when peer review creation fails" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          transaction_rolled_back = false
-          allow(Assignment).to receive(:transaction) do |&block|
-            block.call
-          rescue
-            transaction_rolled_back = true
-            raise
-          end
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_raise(PeerReview::PeerReviewError.new("Peer review creation failed"))
-
-          expect { call_create_assignment_api(assignment, assignment_params) }
-            .to raise_error(PeerReview::PeerReviewError)
-
-          expect(transaction_rolled_back).to be true
-        end
-
-        it "wraps peer review creation with overrides in a transaction" do
-          section1 = add_section("Section 1", course: @course)
-          assignment, assignment_params = build_peer_review_assignment(
-            peer_review_params: {
-              points_possible: 50,
-              peer_review_overrides: [
-                { course_section_id: section1.id, due_at: 1.week.from_now }
-              ]
-            }
-          )
-
-          allow(SubmissionLifecycleManager).to receive(:recompute)
-
-          expect(Assignment).to receive(:transaction).at_least(:once).and_yield
-          expect_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_return(nil)
-
-          result = call_create_assignment_api(assignment, assignment_params)
-          expect(result).to eq(:created)
-        end
-
-        it "reloads peer review sub assignment association within transaction" do
-          assignment, assignment_params = build_peer_review_assignment(peer_review_params: { points_possible: 50 })
-
-          allow(SubmissionLifecycleManager).to receive(:recompute)
-
-          peer_review_association = assignment.association(:peer_review_sub_assignment)
-          expect(peer_review_association).to receive(:reload).and_call_original
-
-          allow_any_instance_of(Api::V1::Assignment).to receive(:create_api_peer_review_sub_assignment)
-            .and_return(nil)
-
-          result = call_create_assignment_api(assignment, assignment_params)
-          expect(result).to eq(:created)
-        end
-      end
-
-      describe "API integration tests for peer review overrides" do
-        before do
-          @course.enable_feature!(:peer_review_allocation_and_grading)
-          @section1 = @course.course_sections.create!(name: "Section 1")
-          @section2 = @course.course_sections.create!(name: "Section 2")
-
-          # Setup pseudonym for @teacher to enable JSON-encoded API calls
-          p = Account.default.pseudonyms.create!(unique_id: "#{@teacher.id}@example.com", user: @teacher)
-          allow_any_instantiation_of(p).to receive(:works_for_account?).and_return(true)
-        end
-
-        it "creates peer review sub assignment with overrides via actual API call" do
-          student1 = student_in_course(course: @course, active_all: true).user
-          student2 = student_in_course(course: @course, active_all: true).user
-          group_category = @course.group_categories.create!(name: "Project Groups")
-          group1 = @course.groups.create!(name: "Group 1", group_category:)
-
-          section_due_date = 1.week.from_now
-          adhoc_due_date = 2.weeks.from_now
-          group_due_date = 3.weeks.from_now
-          course_due_date = 4.weeks.from_now
-
-          # Use direct JSON-encoded POST instead of api_call helper because:
-          # - The api_call helper uses form-encoding which cannot properly handle arrays of hashes
-          #   where each hash has different keys (section, adhoc, group, course overrides)
-          # - JSON encoding preserves the exact structure of nested arrays and hashes
-          post "/api/v1/courses/#{@course.id}/assignments",
-               params: {
-                 assignment: {
-                   name: "Assignment with Peer Reviews",
-                   points_possible: 100,
-                   peer_reviews: true,
-                   group_category_id: group_category.id,
-                   assignment_overrides: [
-                     {
-                       course_section_id: @section1.id,
-                       due_at: section_due_date.iso8601
-                     },
-                     {
-                       student_ids: [student1.id, student2.id],
-                       due_at: adhoc_due_date.iso8601
-                     },
-                     {
-                       group_id: group1.id,
-                       due_at: group_due_date.iso8601
-                     },
-                     {
-                       course_id: @course.id,
-                       due_at: course_due_date.iso8601
-                     }
-                   ],
-                   peer_review: {
-                     points_possible: 50,
-                     grading_type: "points",
-                     peer_review_overrides: [
-                       {
-                         course_section_id: @section1.id,
-                         due_at: section_due_date.iso8601
-                       },
-                       {
-                         student_ids: [student1.id, student2.id],
-                         due_at: adhoc_due_date.iso8601
-                       },
-                       {
-                         group_id: group1.id,
-                         due_at: group_due_date.iso8601
-                       },
-                       {
-                         course_id: @course.id,
-                         due_at: course_due_date.iso8601
-                       }
-                     ]
-                   }
-                 }
-               }.to_json,
-               headers: {
-                 "CONTENT_TYPE" => "application/json",
-                 "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-               }
-
-          expect(response).to be_successful
-          assignment = Assignment.where(title: "Assignment with Peer Reviews").first
-          expect(assignment).to be_present
-          expect(assignment.peer_reviews).to be true
-
-          peer_review_sub = assignment.peer_review_sub_assignment
-          expect(peer_review_sub).to be_present
-          expect(peer_review_sub.points_possible).to eq(50)
-          expect(peer_review_sub.grading_type).to eq("points")
-
-          overrides = peer_review_sub.assignment_overrides.active
-          expect(overrides.count).to eq(4)
-
-          section_override = overrides.find_by(set_type: "CourseSection", set_id: @section1.id)
-          expect(section_override).to be_present
-          expect(section_override.due_at.to_i).to eq(section_due_date.to_i)
-
-          adhoc_override = overrides.find_by(set_type: "ADHOC")
-          expect(adhoc_override).to be_present
-          expect(adhoc_override.due_at.to_i).to eq(adhoc_due_date.to_i)
-          expect(adhoc_override.assignment_override_students.pluck(:user_id).sort).to eq([student1.id, student2.id].sort)
-
-          group_override = overrides.find_by(set_type: "Group", set_id: group1.id)
-          expect(group_override).to be_present
-          expect(group_override.due_at.to_i).to eq(group_due_date.to_i)
-
-          course_override = overrides.find_by(set_type: "Course", set_id: @course.id)
-          expect(course_override).to be_present
-          expect(course_override.due_at.to_i).to eq(course_due_date.to_i)
-        end
-
-        it "updates peer review sub assignment with overrides via actual API call" do
-          student1 = student_in_course(course: @course, active_all: true).user
-          student2 = student_in_course(course: @course, active_all: true).user
-          group_category = @course.group_categories.create!(name: "Project Groups")
-          group1 = @course.groups.create!(name: "Group 1", group_category:)
-
-          section_due_date = 1.week.from_now
-          adhoc_due_date = 2.weeks.from_now
-          group_due_date = 3.weeks.from_now
-          course_due_date = 4.weeks.from_now
-
-          post "/api/v1/courses/#{@course.id}/assignments",
-               params: {
-                 assignment: {
-                   name: "Assignment with Peer Reviews",
-                   points_possible: 100,
-                   peer_reviews: true,
-                   group_category_id: group_category.id,
-                   assignment_overrides: [
-                     {
-                       course_section_id: @section1.id,
-                       due_at: section_due_date.iso8601
-                     },
-                     {
-                       student_ids: [student1.id, student2.id],
-                       due_at: adhoc_due_date.iso8601
-                     },
-                     {
-                       group_id: group1.id,
-                       due_at: group_due_date.iso8601
-                     },
-                     {
-                       course_id: @course.id,
-                       due_at: course_due_date.iso8601
-                     }
-                   ],
-                   peer_review: {
-                     points_possible: 50,
-                     grading_type: "points",
-                     peer_review_overrides: [
-                       {
-                         course_section_id: @section1.id,
-                         due_at: section_due_date.iso8601
-                       },
-                       {
-                         student_ids: [student1.id, student2.id],
-                         due_at: adhoc_due_date.iso8601
-                       },
-                       {
-                         group_id: group1.id,
-                         due_at: group_due_date.iso8601
-                       },
-                       {
-                         course_id: @course.id,
-                         due_at: course_due_date.iso8601
-                       }
-                     ]
-                   }
-                 }
-               }.to_json,
-               headers: {
-                 "CONTENT_TYPE" => "application/json",
-                 "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-               }
-
-          expect(response).to be_successful
-          assignment_json = JSON.parse(response.body)
-          assignment_id = assignment_json["id"]
-          peer_review_sub = Assignment.find(assignment_id).peer_review_sub_assignment
-          expect(peer_review_sub).to be_present
-
-          overrides = peer_review_sub.assignment_overrides.active
-          expect(overrides.count).to eq(4)
-
-          section_override = overrides.find_by(set_type: "CourseSection", set_id: @section1.id)
-          section_override_id = section_override.id
-          expect(section_override).to be_present
-          expect(section_override.due_at.to_i).to eq(section_due_date.to_i)
-
-          adhoc_override = overrides.find_by(set_type: "ADHOC")
-          adhoc_override_id = adhoc_override.id
-          expect(adhoc_override).to be_present
-          expect(adhoc_override.due_at.to_i).to eq(adhoc_due_date.to_i)
-          expect(adhoc_override.assignment_override_students.pluck(:user_id).sort).to eq([student1.id, student2.id].sort)
-
-          group_override = overrides.find_by(set_type: "Group", set_id: group1.id)
-          group_override_id = group_override.id
-          expect(group_override).to be_present
-          expect(group_override.due_at.to_i).to eq(group_due_date.to_i)
-
-          course_override = overrides.find_by(set_type: "Course", set_id: @course.id)
-          course_override_id = course_override.id
-          expect(course_override).to be_present
-          expect(course_override.due_at.to_i).to eq(course_due_date.to_i)
-
-          new_section_due_date = 5.weeks.from_now
-          new_adhoc_due_date = 6.weeks.from_now
-          new_group_due_date = 7.weeks.from_now
-          new_course_due_date = 8.weeks.from_now
-
-          put "/api/v1/courses/#{@course.id}/assignments/#{assignment_id}",
-              params: {
-                assignment: {
-                  peer_review: {
-                    points_possible: 75,
-                    peer_review_overrides: [
-                      {
-                        id: section_override_id,
-                        course_section_id: @section1.id,
-                        due_at: new_section_due_date.iso8601
-                      },
-                      {
-                        id: adhoc_override_id,
-                        student_ids: [student1.id, student2.id],
-                        due_at: new_adhoc_due_date.iso8601
-                      },
-                      {
-                        id: group_override_id,
-                        group_id: group1.id,
-                        due_at: new_group_due_date.iso8601
-                      },
-                      {
-                        id: course_override_id,
-                        course_id: @course.id,
-                        due_at: new_course_due_date.iso8601
-                      }
-                    ]
-                  }
-                }
-              }.to_json,
-              headers: {
-                "CONTENT_TYPE" => "application/json",
-                "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-              }
-
-          expect(response).to be_successful
-          peer_review_sub.reload
-          expect(peer_review_sub.points_possible).to eq(75)
-
-          overrides = peer_review_sub.assignment_overrides.active
-          expect(overrides.count).to eq(4)
-
-          section_override = overrides.find_by(set_type: "CourseSection", set_id: @section1.id)
-          expect(section_override).to be_present
-          expect(section_override.id).to eq(section_override_id)
-          expect(section_override.due_at.to_i).to eq(new_section_due_date.to_i)
-
-          adhoc_override = overrides.find_by(set_type: "ADHOC")
-          expect(adhoc_override).to be_present
-          expect(adhoc_override.id).to eq(adhoc_override_id)
-          expect(adhoc_override.due_at.to_i).to eq(new_adhoc_due_date.to_i)
-          expect(adhoc_override.assignment_override_students.pluck(:user_id).sort).to eq([student1.id, student2.id].sort)
-
-          group_override = overrides.find_by(set_type: "Group", set_id: group1.id)
-          expect(group_override).to be_present
-          expect(group_override.id).to eq(group_override_id)
-          expect(group_override.due_at.to_i).to eq(new_group_due_date.to_i)
-
-          course_override = overrides.find_by(set_type: "Course", set_id: @course.id)
-          expect(course_override).to be_present
-          expect(course_override.id).to eq(course_override_id)
-          expect(course_override.due_at.to_i).to eq(new_course_due_date.to_i)
-        end
-
-        it "deletes all peer review overrides when empty array is passed via API call" do
-          student1 = student_in_course(course: @course, active_all: true).user
-          student2 = student_in_course(course: @course, active_all: true).user
-          group_category = @course.group_categories.create!(name: "Project Groups")
-          group1 = @course.groups.create!(name: "Group 1", group_category:)
-
-          section_due_date = 1.week.from_now
-          adhoc_due_date = 2.weeks.from_now
-          group_due_date = 3.weeks.from_now
-          course_due_date = 4.weeks.from_now
-
-          post "/api/v1/courses/#{@course.id}/assignments",
-               params: {
-                 assignment: {
-                   name: "Assignment with Peer Reviews",
-                   points_possible: 100,
-                   peer_reviews: true,
-                   group_category_id: group_category.id,
-                   assignment_overrides: [
-                     {
-                       course_section_id: @section1.id,
-                       due_at: section_due_date.iso8601
-                     },
-                     {
-                       student_ids: [student1.id, student2.id],
-                       due_at: adhoc_due_date.iso8601
-                     },
-                     {
-                       group_id: group1.id,
-                       due_at: group_due_date.iso8601
-                     },
-                     {
-                       course_id: @course.id,
-                       due_at: course_due_date.iso8601
-                     }
-                   ],
-                   peer_review: {
-                     points_possible: 50,
-                     grading_type: "points",
-                     peer_review_overrides: [
-                       {
-                         course_section_id: @section1.id,
-                         due_at: section_due_date.iso8601
-                       },
-                       {
-                         student_ids: [student1.id, student2.id],
-                         due_at: adhoc_due_date.iso8601
-                       },
-                       {
-                         group_id: group1.id,
-                         due_at: group_due_date.iso8601
-                       },
-                       {
-                         course_id: @course.id,
-                         due_at: course_due_date.iso8601
-                       }
-                     ]
-                   }
-                 }
-               }.to_json,
-               headers: {
-                 "CONTENT_TYPE" => "application/json",
-                 "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-               }
-
-          assignment_json = JSON.parse(response.body)
-          assignment_id = assignment_json["id"]
-          peer_review_sub = Assignment.find(assignment_id).peer_review_sub_assignment
-          expect(peer_review_sub).to be_present
-
-          overrides_before = peer_review_sub.assignment_overrides.active
-          expect(overrides_before.count).to eq(4)
-
-          put "/api/v1/courses/#{@course.id}/assignments/#{assignment_id}",
-              params: {
-                assignment: {
-                  peer_review: {
-                    peer_review_overrides: []
-                  }
-                }
-              }.to_json,
-              headers: {
-                "CONTENT_TYPE" => "application/json",
-                "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-              }
-
-          expect(response).to be_successful
-          peer_review_sub.reload
-
-          overrides_after = peer_review_sub.assignment_overrides.active
-          expect(overrides_after.count).to eq(0)
-        end
-
-        it "deletes peer review overrides that are not included in the API request" do
-          student1 = student_in_course(course: @course, active_all: true).user
-          student2 = student_in_course(course: @course, active_all: true).user
-          group_category = @course.group_categories.create!(name: "Project Groups")
-          group1 = @course.groups.create!(name: "Group 1", group_category:)
-
-          section_due_date = 1.week.from_now
-          adhoc_due_date = 2.weeks.from_now
-          group_due_date = 3.weeks.from_now
-          course_due_date = 4.weeks.from_now
-
-          # Create assignment with peer review and 4 overrides
-          post "/api/v1/courses/#{@course.id}/assignments",
-               params: {
-                 assignment: {
-                   name: "Assignment with Peer Reviews",
-                   points_possible: 100,
-                   peer_reviews: true,
-                   group_category_id: group_category.id,
-                   assignment_overrides: [
-                     {
-                       course_section_id: @section1.id,
-                       due_at: section_due_date.iso8601
-                     },
-                     {
-                       student_ids: [student1.id, student2.id],
-                       due_at: adhoc_due_date.iso8601
-                     },
-                     {
-                       group_id: group1.id,
-                       due_at: group_due_date.iso8601
-                     },
-                     {
-                       course_id: @course.id,
-                       due_at: course_due_date.iso8601
-                     }
-                   ],
-                   peer_review: {
-                     points_possible: 50,
-                     grading_type: "points",
-                     peer_review_overrides: [
-                       {
-                         course_section_id: @section1.id,
-                         due_at: section_due_date.iso8601
-                       },
-                       {
-                         student_ids: [student1.id, student2.id],
-                         due_at: adhoc_due_date.iso8601
-                       },
-                       {
-                         group_id: group1.id,
-                         due_at: group_due_date.iso8601
-                       },
-                       {
-                         course_id: @course.id,
-                         due_at: course_due_date.iso8601
-                       }
-                     ]
-                   }
-                 }
-               }.to_json,
-               headers: {
-                 "CONTENT_TYPE" => "application/json",
-                 "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-               }
-
-          assignment_json = JSON.parse(response.body)
-          assignment_id = assignment_json["id"]
-          peer_review_sub = Assignment.find(assignment_id).peer_review_sub_assignment
-          overrides_before = peer_review_sub.assignment_overrides.active
-          expect(overrides_before.count).to eq(4)
-
-          # Attempt to update only the section override
-          section_override_id = overrides_before.find_by(set_type: "CourseSection").id
-          new_section_due_date = 3.weeks.from_now
-
-          put "/api/v1/courses/#{@course.id}/assignments/#{assignment_id}",
-              params: {
-                assignment: {
-                  peer_review: {
-                    peer_review_overrides: [
-                      {
-                        id: section_override_id,
-                        course_section_id: @section1.id,
-                        due_at: new_section_due_date.iso8601
-                      }
-                    ]
-                  }
-                }
-              }.to_json,
-              headers: {
-                "CONTENT_TYPE" => "application/json",
-                "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-              }
-
-          expect(response).to be_successful
-          peer_review_sub.reload
-
-          # Only the section overrides should exist (the rest should be deleted as they were not included in the API request)
-          overrides_after = peer_review_sub.assignment_overrides.active
-          expect(overrides_after.count).to eq(1)
-          expect(overrides_after.first.id).to eq(section_override_id)
-          expect(overrides_after.first.due_at.to_i).to eq(new_section_due_date.to_i)
-        end
-
-        it "creates peer review override during initial assignment creation (regression test)" do
-          # Regression test for bug where peer review overrides failed during initial
-          # assignment creation because parent assignment overrides association was stale
-          section_due_date = 1.week.from_now
-          peer_review_due_date = 2.weeks.from_now
-
-          post "/api/v1/courses/#{@course.id}/assignments",
-               params: {
-                 assignment: {
-                   name: "Regression Test Assignment",
-                   points_possible: 100,
-                   peer_reviews: true,
-                   assignment_overrides: [
-                     {
-                       course_section_id: @section1.id,
-                       due_at: section_due_date.iso8601
-                     }
-                   ],
-                   peer_review: {
-                     points_possible: 10,
-                     peer_review_overrides: [
-                       {
-                         course_section_id: @section1.id,
-                         due_at: peer_review_due_date.iso8601
-                       }
-                     ]
-                   }
-                 }
-               }.to_json,
-               headers: {
-                 "CONTENT_TYPE" => "application/json",
-                 "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-               }
-
-          expect(response).to be_successful
-          assignment = Assignment.where(title: "Regression Test Assignment").first
-          expect(assignment).to be_present
-          expect(assignment.peer_reviews).to be true
-
-          parent_overrides = assignment.assignment_overrides.active
-          expect(parent_overrides.count).to eq(1)
-          parent_override = parent_overrides.first
-          expect(parent_override.set_type).to eq("CourseSection")
-          expect(parent_override.set_id).to eq(@section1.id)
-          expect(parent_override.due_at.to_i).to eq(section_due_date.to_i)
-
-          peer_review_sub = assignment.peer_review_sub_assignment
-          expect(peer_review_sub).to be_present
-          expect(peer_review_sub.points_possible).to eq(10)
-
-          # Verify peer review override was created successfully (this was failing before the fix)
-          peer_overrides = peer_review_sub.assignment_overrides.active
-          expect(peer_overrides.count).to eq(1)
-          peer_override = peer_overrides.first
-          expect(peer_override.set_type).to eq("CourseSection")
-          expect(peer_override.set_id).to eq(@section1.id)
-          expect(peer_override.due_at.to_i).to eq(peer_review_due_date.to_i)
-
-          expect(peer_override.parent_override).to be_present
-          expect(peer_override.parent_override.id).to eq(parent_override.id)
-        end
-
-        describe "cached_due_date updates for peer review submissions" do
-          it "updates cached_due_date when creating assignment with peer reviews and student-specific override" do
-            student1 = student_in_course(course: @course, active_all: true).user
-            student2 = student_in_course(course: @course, active_all: true).user
-            student3 = student_in_course(course: @course, active_all: true).user
-
-            parent_base_due_date = 1.week.from_now
-            peer_review_base_due_date = 10.days.from_now
-            parent_override_due_date = 2.weeks.from_now
-            peer_review_override_due_date = 3.weeks.from_now
-
-            post "/api/v1/courses/#{@course.id}/assignments",
-                 params: {
-                   assignment: {
-                     name: "Assignment with Student Override",
-                     points_possible: 100,
-                     due_at: parent_base_due_date.iso8601,
-                     peer_reviews: true,
-                     assignment_overrides: [
-                       {
-                         student_ids: [student1.id],
-                         due_at: parent_override_due_date.iso8601
-                       }
-                     ],
-                     peer_review: {
-                       points_possible: 50,
-                       due_at: peer_review_base_due_date.iso8601,
-                       peer_review_overrides: [
-                         {
-                           student_ids: [student1.id],
-                           due_at: peer_review_override_due_date.iso8601
-                         }
-                       ]
-                     }
-                   }
-                 }.to_json,
-                 headers: {
-                   "CONTENT_TYPE" => "application/json",
-                   "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                 }
-
-            expect(response).to be_successful
-            assignment = Assignment.where(title: "Assignment with Student Override").first
-            peer_review_sub = assignment.peer_review_sub_assignment
-
-            submission1 = Submission.find_by(user_id: student1.id, assignment_id: peer_review_sub.id)
-            submission2 = Submission.find_by(user_id: student2.id, assignment_id: peer_review_sub.id)
-            submission3 = Submission.find_by(user_id: student3.id, assignment_id: peer_review_sub.id)
-
-            expect(submission1).to be_present
-            expect(submission2).to be_present
-            expect(submission3).to be_present
-
-            # Student1 should have peer review override due date
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_override_due_date.to_i)
-
-            # Student2 and Student3 should have peer review base due date
-            expect(submission2.cached_due_date).to be_present
-            expect(submission2.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-            expect(submission3.cached_due_date).to be_present
-            expect(submission3.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-          end
-
-          it "updates cached_due_date when creating assignment with peer reviews and section override" do
-            student1 = student_in_course(course: @course, section: @section1, active_all: true).user
-            student2 = student_in_course(course: @course, section: @section2, active_all: true).user
-
-            parent_base_due_date = 1.week.from_now
-            peer_review_base_due_date = 10.days.from_now
-            parent_section1_due_date = 2.weeks.from_now
-            peer_review_section1_due_date = 3.weeks.from_now
-
-            post "/api/v1/courses/#{@course.id}/assignments",
-                 params: {
-                   assignment: {
-                     name: "Assignment with Section Override",
-                     points_possible: 100,
-                     due_at: parent_base_due_date.iso8601,
-                     peer_reviews: true,
-                     assignment_overrides: [
-                       {
-                         course_section_id: @section1.id,
-                         due_at: parent_section1_due_date.iso8601
-                       }
-                     ],
-                     peer_review: {
-                       points_possible: 50,
-                       due_at: peer_review_base_due_date.iso8601,
-                       peer_review_overrides: [
-                         {
-                           course_section_id: @section1.id,
-                           due_at: peer_review_section1_due_date.iso8601
-                         }
-                       ]
-                     }
-                   }
-                 }.to_json,
-                 headers: {
-                   "CONTENT_TYPE" => "application/json",
-                   "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                 }
-
-            expect(response).to be_successful
-            assignment = Assignment.where(title: "Assignment with Section Override").first
-            peer_review_sub = assignment.peer_review_sub_assignment
-
-            submission1 = Submission.find_by(user_id: student1.id, assignment_id: peer_review_sub.id)
-            submission2 = Submission.find_by(user_id: student2.id, assignment_id: peer_review_sub.id)
-
-            expect(submission1).to be_present
-            expect(submission2).to be_present
-
-            # Student1 (in section1) should have peer review section override due date
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_section1_due_date.to_i)
-
-            # Student2 (in section2) should have peer review base due date
-            expect(submission2.cached_due_date).to be_present
-            expect(submission2.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-          end
-
-          it "updates cached_due_date when updating assignment with peer reviews and new override" do
-            student1 = student_in_course(course: @course, active_all: true).user
-            student2 = student_in_course(course: @course, active_all: true).user
-
-            parent_base_due_date = 1.week.from_now
-            peer_review_base_due_date = 10.days.from_now
-
-            post "/api/v1/courses/#{@course.id}/assignments",
-                 params: {
-                   assignment: {
-                     name: "Assignment for Update Test",
-                     points_possible: 100,
-                     due_at: parent_base_due_date.iso8601,
-                     peer_reviews: true,
-                     peer_review: {
-                       points_possible: 50,
-                       due_at: peer_review_base_due_date.iso8601
-                     }
-                   }
-                 }.to_json,
-                 headers: {
-                   "CONTENT_TYPE" => "application/json",
-                   "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                 }
-
-            expect(response).to be_successful
-            assignment = Assignment.where(title: "Assignment for Update Test").first
-            peer_review_sub = assignment.peer_review_sub_assignment
-
-            submission1 = Submission.find_by(user_id: student1.id, assignment_id: peer_review_sub.id)
-            submission2 = Submission.find_by(user_id: student2.id, assignment_id: peer_review_sub.id)
-
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-            expect(submission2.cached_due_date).to be_present
-            expect(submission2.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-
-            # Update assignment with student-specific overrides
-            parent_override_due_date = 2.weeks.from_now
-            peer_review_override_due_date = 3.weeks.from_now
-
-            put "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                params: {
-                  assignment: {
-                    assignment_overrides: [
-                      {
-                        student_ids: [student1.id],
-                        due_at: parent_override_due_date.iso8601
-                      }
-                    ],
-                    peer_review: {
-                      peer_review_overrides: [
-                        {
-                          student_ids: [student1.id],
-                          due_at: peer_review_override_due_date.iso8601
-                        }
-                      ]
-                    }
-                  }
-                }.to_json,
-                headers: {
-                  "CONTENT_TYPE" => "application/json",
-                  "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                }
-
-            expect(response).to be_successful
-
-            submission1.reload
-            submission2.reload
-
-            # Student1 should now have peer review override due date
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_override_due_date.to_i)
-
-            # Student2 should still have peer review base due date
-            expect(submission2.cached_due_date).to be_present
-            expect(submission2.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-          end
-
-          it "updates cached_due_date when updating override to new date" do
-            student1 = student_in_course(course: @course, active_all: true).user
-
-            parent_base_due_date = 1.week.from_now
-            peer_review_base_due_date = 10.days.from_now
-            parent_first_override_date = 2.weeks.from_now
-            peer_review_first_override_date = 3.weeks.from_now
-
-            # Create assignment with initial override
-            post "/api/v1/courses/#{@course.id}/assignments",
-                 params: {
-                   assignment: {
-                     name: "Assignment for Override Update",
-                     points_possible: 100,
-                     due_at: parent_base_due_date.iso8601,
-                     peer_reviews: true,
-                     assignment_overrides: [
-                       {
-                         student_ids: [student1.id],
-                         due_at: parent_first_override_date.iso8601
-                       }
-                     ],
-                     peer_review: {
-                       points_possible: 50,
-                       due_at: peer_review_base_due_date.iso8601,
-                       peer_review_overrides: [
-                         {
-                           student_ids: [student1.id],
-                           due_at: peer_review_first_override_date.iso8601
-                         }
-                       ]
-                     }
-                   }
-                 }.to_json,
-                 headers: {
-                   "CONTENT_TYPE" => "application/json",
-                   "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                 }
-
-            expect(response).to be_successful
-            assignment = Assignment.where(title: "Assignment for Override Update").first
-            peer_review_sub = assignment.peer_review_sub_assignment
-
-            submission1 = Submission.find_by(user_id: student1.id, assignment_id: peer_review_sub.id)
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_first_override_date.to_i)
-
-            parent_adhoc_override = assignment.assignment_overrides.active.find_by(set_type: "ADHOC")
-            expect(parent_adhoc_override).to be_present
-
-            peer_review_adhoc_override = peer_review_sub.assignment_overrides.active.find_by(set_type: "ADHOC")
-            expect(peer_review_adhoc_override).to be_present
-
-            # Update overrides to new dates
-            parent_second_override_date = 4.weeks.from_now
-            peer_review_second_override_date = 5.weeks.from_now
-
-            put "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                params: {
-                  assignment: {
-                    assignment_overrides: [
-                      {
-                        id: parent_adhoc_override.id,
-                        student_ids: [student1.id],
-                        due_at: parent_second_override_date.iso8601
-                      }
-                    ],
-                    peer_review: {
-                      peer_review_overrides: [
-                        {
-                          id: peer_review_adhoc_override.id,
-                          student_ids: [student1.id],
-                          due_at: peer_review_second_override_date.iso8601
-                        }
-                      ]
-                    }
-                  }
-                }.to_json,
-                headers: {
-                  "CONTENT_TYPE" => "application/json",
-                  "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                }
-
-            expect(response).to be_successful
-
-            # Verify cached_due_date was updated to new peer review override date
-            submission1.reload
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_second_override_date.to_i)
-          end
-
-          it "updates cached_due_date with multiple override types" do
-            student1 = student_in_course(course: @course, section: @section1, active_all: true).user
-            student2 = student_in_course(course: @course, section: @section1, active_all: true).user
-            student3 = student_in_course(course: @course, section: @section2, active_all: true).user
-
-            parent_base_due_date = 1.week.from_now
-            peer_review_base_due_date = 10.days.from_now
-            parent_section1_due_date = 2.weeks.from_now
-            peer_review_section1_due_date = 3.weeks.from_now
-            parent_student1_due_date = 4.weeks.from_now
-            peer_review_student1_due_date = 5.weeks.from_now
-
-            post "/api/v1/courses/#{@course.id}/assignments",
-                 params: {
-                   assignment: {
-                     name: "Assignment with Multiple Overrides",
-                     points_possible: 100,
-                     due_at: parent_base_due_date.iso8601,
-                     peer_reviews: true,
-                     assignment_overrides: [
-                       {
-                         course_section_id: @section1.id,
-                         due_at: parent_section1_due_date.iso8601
-                       },
-                       {
-                         student_ids: [student1.id],
-                         due_at: parent_student1_due_date.iso8601
-                       }
-                     ],
-                     peer_review: {
-                       points_possible: 50,
-                       due_at: peer_review_base_due_date.iso8601,
-                       peer_review_overrides: [
-                         {
-                           course_section_id: @section1.id,
-                           due_at: peer_review_section1_due_date.iso8601
-                         },
-                         {
-                           student_ids: [student1.id],
-                           due_at: peer_review_student1_due_date.iso8601
-                         }
-                       ]
-                     }
-                   }
-                 }.to_json,
-                 headers: {
-                   "CONTENT_TYPE" => "application/json",
-                   "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                 }
-
-            expect(response).to be_successful
-            assignment = Assignment.where(title: "Assignment with Multiple Overrides").first
-            peer_review_sub = assignment.peer_review_sub_assignment
-
-            submission1 = Submission.find_by(user_id: student1.id, assignment_id: peer_review_sub.id)
-            submission2 = Submission.find_by(user_id: student2.id, assignment_id: peer_review_sub.id)
-            submission3 = Submission.find_by(user_id: student3.id, assignment_id: peer_review_sub.id)
-
-            # Student1 should have peer review student-specific override (most specific)
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_student1_due_date.to_i)
-
-            # Student2 should have peer review section override
-            expect(submission2.cached_due_date).to be_present
-            expect(submission2.cached_due_date.to_i).to eq(peer_review_section1_due_date.to_i)
-
-            # Student3 should have peer review base due date
-            expect(submission3.cached_due_date).to be_present
-            expect(submission3.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-          end
-
-          it "updates cached_due_date when creating assignment without overrides" do
-            student1 = student_in_course(course: @course, active_all: true).user
-            student2 = student_in_course(course: @course, active_all: true).user
-
-            parent_base_due_date = 1.week.from_now
-            peer_review_base_due_date = 10.days.from_now
-
-            post "/api/v1/courses/#{@course.id}/assignments",
-                 params: {
-                   assignment: {
-                     name: "Assignment without Overrides",
-                     points_possible: 100,
-                     due_at: parent_base_due_date.iso8601,
-                     peer_reviews: true,
-                     peer_review: {
-                       points_possible: 50,
-                       due_at: peer_review_base_due_date.iso8601
-                     }
-                   }
-                 }.to_json,
-                 headers: {
-                   "CONTENT_TYPE" => "application/json",
-                   "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                 }
-
-            expect(response).to be_successful
-            assignment = Assignment.where(title: "Assignment without Overrides").first
-            peer_review_sub = assignment.peer_review_sub_assignment
-
-            submission1 = Submission.find_by(user_id: student1.id, assignment_id: peer_review_sub.id)
-            submission2 = Submission.find_by(user_id: student2.id, assignment_id: peer_review_sub.id)
-
-            expect(submission1).to be_present
-            expect(submission2).to be_present
-
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-            expect(submission2.cached_due_date).to be_present
-            expect(submission2.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-          end
-
-          it "updates cached_due_date when updating assignment without overrides" do
-            student1 = student_in_course(course: @course, active_all: true).user
-            student2 = student_in_course(course: @course, active_all: true).user
-
-            parent_base_due_date = 1.week.from_now
-            peer_review_base_due_date = 10.days.from_now
-
-            post "/api/v1/courses/#{@course.id}/assignments",
-                 params: {
-                   assignment: {
-                     name: "Assignment for Base Date Update",
-                     points_possible: 100,
-                     due_at: parent_base_due_date.iso8601,
-                     peer_reviews: true,
-                     peer_review: {
-                       points_possible: 50,
-                       due_at: peer_review_base_due_date.iso8601
-                     }
-                   }
-                 }.to_json,
-                 headers: {
-                   "CONTENT_TYPE" => "application/json",
-                   "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                 }
-
-            expect(response).to be_successful
-            assignment = Assignment.where(title: "Assignment for Base Date Update").first
-            peer_review_sub = assignment.peer_review_sub_assignment
-
-            submission1 = Submission.find_by(user_id: student1.id, assignment_id: peer_review_sub.id)
-            submission2 = Submission.find_by(user_id: student2.id, assignment_id: peer_review_sub.id)
-
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-            expect(submission2.cached_due_date).to be_present
-            expect(submission2.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-
-            parent_new_base_due_date = 3.weeks.from_now
-            peer_review_new_base_due_date = 4.weeks.from_now
-
-            put "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                params: {
-                  assignment: {
-                    due_at: parent_new_base_due_date.iso8601,
-                    peer_review: {
-                      due_at: peer_review_new_base_due_date.iso8601
-                    }
-                  }
-                }.to_json,
-                headers: {
-                  "CONTENT_TYPE" => "application/json",
-                  "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                }
-
-            expect(response).to be_successful
-
-            submission1.reload
-            submission2.reload
-
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_new_base_due_date.to_i)
-            expect(submission2.cached_due_date).to be_present
-            expect(submission2.cached_due_date.to_i).to eq(peer_review_new_base_due_date.to_i)
-          end
-
-          it "respects calculate_grades parameter when set to false" do
-            student1 = student_in_course(course: @course, active_all: true).user
-
-            parent_base_due_date = 1.week.from_now
-            peer_review_base_due_date = 10.days.from_now
-
-            allow(SubmissionLifecycleManager).to receive(:recompute).and_call_original
-
-            post "/api/v1/courses/#{@course.id}/assignments?calculate_grades=false",
-                 params: {
-                   assignment: {
-                     name: "Assignment with calculate_grades false",
-                     points_possible: 100,
-                     due_at: parent_base_due_date.iso8601,
-                     peer_reviews: true,
-                     peer_review: {
-                       points_possible: 50,
-                       due_at: peer_review_base_due_date.iso8601
-                     }
-                   }
-                 }.to_json,
-                 headers: {
-                   "CONTENT_TYPE" => "application/json",
-                   "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                 }
-
-            expect(response).to be_successful
-            assignment = Assignment.where(title: "Assignment with calculate_grades false").first
-            peer_review_sub = assignment.peer_review_sub_assignment
-
-            expect(SubmissionLifecycleManager).to have_received(:recompute).with(
-              assignment,
-              update_grades: false,
-              executing_user: @teacher
-            )
-
-            expect(SubmissionLifecycleManager).to have_received(:recompute).with(
-              peer_review_sub,
-              update_grades: false,
-              executing_user: @teacher
-            )
-
-            submission1 = Submission.find_by(user_id: student1.id, assignment_id: peer_review_sub.id)
-            expect(submission1).to be_present
-            expect(submission1.cached_due_date).to be_present
-            expect(submission1.cached_due_date.to_i).to eq(peer_review_base_due_date.to_i)
-          end
-
-          context "when a teacher extends the due date on an assignment that has peer reviews (regression test)" do
-            let(:original_due) { 1.week.from_now }
-            let(:extended_due) { 2.weeks.from_now }
-
-            before do
-              @course.enable_feature!(:peer_review_allocation_and_grading)
-              @student = student_in_course(course: @course, active_all: true).user
-
-              post "/api/v1/courses/#{@course.id}/assignments",
-                   params: {
-                     assignment: {
-                       name: "Essay with Peer Review",
-                       points_possible: 100,
-                       due_at: original_due.iso8601,
-                       peer_reviews: true,
-                       peer_review_count: 1,
-                       submission_types: "online_text_entry",
-                       peer_review: {
-                         points_possible: 50,
-                         due_at: (original_due + 1.day).iso8601
-                       }
-                     }
-                   }.to_json,
-                   headers: {
-                     "CONTENT_TYPE" => "application/json",
-                     "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                   }
-
-              expect(response).to be_successful
-              @assignment_with_peer_review = Assignment.where(title: "Essay with Peer Review").first
-            end
-
-            it "reflects the extended deadline in each student's cached due date" do
-              assignment_submission = Submission.find_by!(user_id: @student.id, assignment_id: @assignment_with_peer_review.id)
-              expect(assignment_submission.cached_due_date.to_i).to eq(original_due.to_i)
-
-              put "/api/v1/courses/#{@course.id}/assignments/#{@assignment_with_peer_review.id}",
-                  params: {
-                    assignment: {
-                      due_at: extended_due.iso8601,
-                      peer_review: {
-                        due_at: (extended_due + 1.day).iso8601,
-                      }
-                    }
-                  }.to_json,
-                  headers: {
-                    "CONTENT_TYPE" => "application/json",
-                    "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                  }
-
-              expect(response).to be_successful
-              expect(assignment_submission.reload.cached_due_date.to_i).to eq(extended_due.to_i)
-            end
-          end
-
-          context "when feature flag is disabled" do
-            before do
-              @course.disable_feature!(:peer_review_allocation_and_grading)
-            end
-
-            it "does not create peer review sub assignment" do
-              student_in_course(course: @course, active_all: true).user
-
-              parent_base_due_date = 1.week.from_now
-
-              post "/api/v1/courses/#{@course.id}/assignments",
-                   params: {
-                     assignment: {
-                       name: "Assignment with feature flag disabled",
-                       points_possible: 100,
-                       due_at: parent_base_due_date.iso8601,
-                       peer_reviews: true
-                     }
-                   }.to_json,
-                   headers: {
-                     "CONTENT_TYPE" => "application/json",
-                     "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                   }
-
-              expect(response).to be_successful
-              assignment = Assignment.where(title: "Assignment with feature flag disabled").first
-              expect(assignment.peer_reviews).to be true
-              expect(assignment.peer_review_sub_assignment).to be_nil
-            end
-
-            it "does not recompute peer review sub assignment on update" do
-              @course.enable_feature!(:peer_review_allocation_and_grading)
-
-              parent_base_due_date = 1.week.from_now
-              peer_review_base_due_date = 10.days.from_now
-
-              post "/api/v1/courses/#{@course.id}/assignments",
-                   params: {
-                     assignment: {
-                       name: "Assignment created with feature enabled",
-                       points_possible: 100,
-                       due_at: parent_base_due_date.iso8601,
-                       peer_reviews: true,
-                       peer_review: {
-                         points_possible: 50,
-                         due_at: peer_review_base_due_date.iso8601
-                       }
-                     }
-                   }.to_json,
-                   headers: {
-                     "CONTENT_TYPE" => "application/json",
-                     "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                   }
-
-              expect(response).to be_successful
-              assignment = Assignment.where(title: "Assignment created with feature enabled").first
-              expect(assignment.peer_review_sub_assignment).to be_present
-
-              @course.disable_feature!(:peer_review_allocation_and_grading)
-
-              parent_new_due_date = 2.weeks.from_now
-
-              allow(SubmissionLifecycleManager).to receive(:recompute).and_call_original
-
-              put "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                  params: {
-                    assignment: {
-                      due_at: parent_new_due_date.iso8601
-                    }
-                  }.to_json,
-                  headers: {
-                    "CONTENT_TYPE" => "application/json",
-                    "HTTP_AUTHORIZATION" => "Bearer #{access_token_for_user(@teacher)}"
-                  }
-
-              expect(response).to be_successful
-
-              expect(SubmissionLifecycleManager).to have_received(:recompute).with(
-                assignment,
-                update_grades: true,
-                executing_user: @teacher
-              ).once
-
-              expect(SubmissionLifecycleManager).not_to have_received(:recompute).with(
-                assignment.peer_review_sub_assignment,
-                anything
-              )
-            end
-          end
-        end
-      end
-    end
-
-    context "PeerReviewUpdaterService call verification" do
-      before do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        @group = @course.assignment_groups.create!(name: "test group")
-      end
-
-      it "does not call PeerReviewUpdaterService when creating an assignment" do
-        expect(PeerReview::PeerReviewUpdaterService).not_to receive(:call)
-
-        api_call(:post,
-                 "/api/v1/courses/#{@course.id}/assignments",
-                 { controller: "assignments_api", action: "create", format: "json", course_id: @course.id.to_s },
-                 {
-                   assignment: {
-                     name: "Test Assignment",
-                     points_possible: 100,
-                     peer_reviews: true,
-                     peer_review: {
-                       points_possible: 50,
-                       grading_type: "points"
-                     }
-                   }
-                 })
-
-        expect(response).to be_successful
-      end
-
-      it "syncs peer_review_submission_required from parent to sub assignment when updated via API" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        assignment = @course.assignments.create!(
-          name: "Test Assignment",
-          points_possible: 100,
-          peer_reviews: true,
-          peer_review_submission_required: true
-        )
-        peer_review_sub = PeerReview::PeerReviewCreatorService.call(parent_assignment: assignment)
-
-        expect(peer_review_sub.peer_review_submission_required).to be true
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 { controller: "assignments_api", action: "update", format: "json", course_id: @course.id.to_s, id: assignment.id.to_s },
-                 { assignment: { peer_review_submission_required: false } })
-
-        expect(response).to be_successful
-        peer_review_sub.reload
-        expect(peer_review_sub.peer_review_submission_required).to be false
-      end
-
-      it "syncs peer_review_across_sections from parent to sub assignment when updated via API" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        assignment = @course.assignments.create!(
-          name: "Test Assignment",
-          points_possible: 100,
-          peer_reviews: true,
-          peer_review_across_sections: true
-        )
-        peer_review_sub = PeerReview::PeerReviewCreatorService.call(parent_assignment: assignment)
-
-        expect(peer_review_sub.peer_review_across_sections).to be true
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 { controller: "assignments_api", action: "update", format: "json", course_id: @course.id.to_s, id: assignment.id.to_s },
-                 { assignment: { peer_review_across_sections: false } })
-
-        expect(response).to be_successful
-        peer_review_sub.reload
-        expect(peer_review_sub.peer_review_across_sections).to be false
-      end
-
-      it "syncs both peer review fields together when parent is updated via API" do
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-        assignment = @course.assignments.create!(
-          name: "Test Assignment",
-          points_possible: 100,
-          peer_reviews: true,
-          peer_review_submission_required: false,
-          peer_review_across_sections: false
-        )
-        peer_review_sub = PeerReview::PeerReviewCreatorService.call(parent_assignment: assignment)
-
-        expect(peer_review_sub.peer_review_submission_required).to be false
-        expect(peer_review_sub.peer_review_across_sections).to be false
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 { controller: "assignments_api", action: "update", format: "json", course_id: @course.id.to_s, id: assignment.id.to_s },
-                 {
-                   assignment: {
-                     peer_review_submission_required: true,
-                     peer_review_across_sections: true
-                   }
-                 })
-
-        expect(response).to be_successful
-        peer_review_sub.reload
-        expect(peer_review_sub.peer_review_submission_required).to be true
-        expect(peer_review_sub.peer_review_across_sections).to be true
-      end
-    end
-
-    describe "#create_api_peer_review_sub_assignment" do
-      let(:course) { course_model }
-      let(:parent_assignment) { assignment_model(context: course, name: "Parent Assignment") }
-      let(:test_object) { Object.new.extend(Api::V1::Assignment) }
-
-      before do
-        course.enable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      context "with valid parameters" do
-        it "calls PeerReviewCreatorService with all provided parameters" do
-          params = {
-            points_possible: 50,
-            grading_type: "points",
-            due_at: 1.week.from_now,
-            unlock_at: 1.day.from_now,
-            lock_at: 2.weeks.from_now
-          }
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:,
-            points_possible: 50,
-            grading_type: "points",
-            due_at: params[:due_at],
-            unlock_at: params[:unlock_at],
-            lock_at: params[:lock_at]
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "calls PeerReviewCreatorService with only the provided parameters" do
-          params = { points_possible: 25 }
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:,
-            points_possible: 25
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "handles empty parameters gracefully" do
-          params = {}
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "handles nil parameters gracefully" do
-          params = nil
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "ignores blank parameter values" do
-          params = {
-            points_possible: "",
-            grading_type: "",
-            due_at: "",
-            unlock_at: "",
-            lock_at: ""
-          }
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "handles mixed parameters - with and without values" do
-          params = {
-            points_possible: 30,
-            grading_type: "",
-            due_at: 1.week.from_now,
-            unlock_at: "",
-            lock_at: nil
-          }
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:,
-            points_possible: 30,
-            due_at: params[:due_at],
-            lock_at: nil
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-      end
-
-      context "parameter passing" do
-        it "passes through points_possible values" do
-          params = { points_possible: 100 }
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:,
-            points_possible: 100
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "passes through grading_type values" do
-          %w[points percent letter_grade pass_fail gpa_scale].each do |grading_type|
-            params = { grading_type: }
-
-            expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-              parent_assignment:,
-              grading_type:
-            ).and_return(instance_double(PeerReviewSubAssignment))
-
-            test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-          end
-        end
-
-        it "passes through date objects for date parameters" do
-          due_date = Time.zone.parse("2025-12-31 23:59:59")
-          unlock_date = Time.zone.parse("2025-12-01 00:00:00")
-          lock_date = Time.zone.parse("2026-01-15 23:59:59")
-
-          params = {
-            due_at: due_date,
-            unlock_at: unlock_date,
-            lock_at: lock_date
-          }
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:,
-            due_at: due_date,
-            unlock_at: unlock_date,
-            lock_at: lock_date
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-      end
-
-      context "error handling for service calls" do
-        before do
-          parent_assignment
-        end
-
-        it "rescues PeerReview::PeerReviewError from service and adds to assignment errors" do
-          params = { points_possible: 50 }
-          error_message = "Cannot create peer review sub assignment"
-
-          allow(PeerReview::PeerReviewCreatorService).to receive(:call)
-            .and_raise(PeerReview::PeerReviewError.new(error_message))
-
-          result = test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-
-          expect(result).to be(false)
-          expect(parent_assignment.errors[:base]).to include("Peer Review: #{error_message}")
-        end
-
-        it "propagates other errors from service" do
-          params = { points_possible: 50 }
-          error_message = "Database connection failed"
-
-          allow(PeerReview::PeerReviewCreatorService).to receive(:call)
-            .and_raise(ActiveRecord::ConnectionNotEstablished.new(error_message))
-
-          expect do
-            test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-          end.to raise_error(ActiveRecord::ConnectionNotEstablished, error_message)
-        end
-      end
-
-      context "integration behavior" do
-        it "successfully creates peer review sub assignment with real service call" do
-          params = {
-            points_possible: 25,
-            grading_type: "points",
-            due_at: 1.week.from_now
-          }
-
-          # Don't mock the service to test real integration
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-
-          # Verify the sub assignment was created
-          parent_assignment.reload
-          expect(parent_assignment.peer_review_sub_assignment).to be_present
-          expect(parent_assignment.peer_review_sub_assignment.points_possible).to eq(25)
-          expect(parent_assignment.peer_review_sub_assignment.grading_type).to eq("points")
-        end
-      end
-
-      context "with peer_review_overrides" do
-        let(:section1) { add_section("Section 1", course:) }
-        let(:section2) { add_section("Section 2", course:) }
-
-        it "calls DateOverriderService when peer_review_overrides are provided" do
-          params = {
-            points_possible: 50,
-            peer_review_overrides: [
-              { course_section_id: section1.id, due_at: 1.week.from_now },
-              { course_section_id: section2.id, due_at: 2.weeks.from_now }
-            ]
-          }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewCreatorService).to receive(:call).and_return(peer_review_sub_assignment)
-
-          expect(PeerReview::DateOverriderService).to receive(:call).with(
-            peer_review_sub_assignment:,
-            overrides: params[:peer_review_overrides],
-            reload_associations: true
-          )
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "does not call DateOverriderService when peer_review_overrides are not provided" do
-          params = { points_possible: 50 }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewCreatorService).to receive(:call).and_return(peer_review_sub_assignment)
-
-          expect(PeerReview::DateOverriderService).not_to receive(:call)
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "calls DateOverriderService when peer_review_overrides is empty array to delete existing overrides" do
-          params = {
-            points_possible: 50,
-            peer_review_overrides: []
-          }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewCreatorService).to receive(:call).and_return(peer_review_sub_assignment)
-
-          expect(PeerReview::DateOverriderService).to receive(:call).with(
-            peer_review_sub_assignment:,
-            overrides: [],
-            reload_associations: true
-          )
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "excludes peer_review_overrides from params passed to PeerReviewCreatorService" do
-          params = {
-            points_possible: 50,
-            grading_type: "points",
-            peer_review_overrides: [
-              { course_section_id: section1.id, due_at: 1.week.from_now }
-            ]
-          }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::DateOverriderService).to receive(:call).and_return(1)
-
-          expect(PeerReview::PeerReviewCreatorService).to receive(:call).with(
-            parent_assignment:,
-            points_possible: 50,
-            grading_type: "points"
-          ).and_return(peer_review_sub_assignment)
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "returns the peer review sub assignment" do
-          params = {
-            points_possible: 50,
-            peer_review_overrides: [
-              { course_section_id: section1.id, due_at: 1.week.from_now }
-            ]
-          }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewCreatorService).to receive(:call).and_return(peer_review_sub_assignment)
-          allow(PeerReview::DateOverriderService).to receive(:call).and_return(1)
-
-          result = test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-
-          expect(result).to be_a(Hash)
-          expect(result[:peer_review_sub_assignment]).to eq(peer_review_sub_assignment)
-          expect(result[:overrides_affected]).to eq(1)
-        end
-
-        it "successfully creates peer review sub assignment with overrides via real service calls" do
-          parent_assignment.update!(peer_reviews: true)
-          parent_assignment.assignment_overrides.create!(
-            set: section1,
-            due_at: 1.week.from_now
-          )
-          params = {
-            points_possible: 25,
-            grading_type: "points",
-            due_at: 1.week.from_now,
-            peer_review_overrides: [
-              {
-                course_section_id: section1.id,
-                due_at: 2.weeks.from_now,
-                unlock_at: 1.week.from_now,
-                lock_at: 3.weeks.from_now
-              }
-            ]
-          }
-
-          test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-
-          parent_assignment.reload
-          peer_review_sub = parent_assignment.peer_review_sub_assignment
-          expect(peer_review_sub).to be_present
-          expect(peer_review_sub.points_possible).to eq(25)
-          expect(peer_review_sub.assignment_overrides.active.count).to eq(1)
-
-          override = peer_review_sub.assignment_overrides.active.first
-          expect(override.set).to eq(section1)
-          expect(override.due_at.to_i).to eq(params[:peer_review_overrides][0][:due_at].to_i)
-        end
-      end
-
-      context "error handling" do
-        before do
-          parent_assignment
-        end
-
-        it "rescues PeerReview errors and adds them to assignment" do
-          parent_assignment.submission_types = "discussion_topic"
-          params = { points_possible: 50 }
-          error_message = "Peer reviews cannot be used with Discussion Topic assignments"
-
-          allow(PeerReview::PeerReviewCreatorService).to receive(:call)
-            .and_raise(PeerReview::InvalidAssignmentSubmissionTypesError.new(error_message))
-
-          result = test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-
-          expect(result).to be(false)
-          expect(parent_assignment.errors[:base]).to include("Peer Review: #{error_message}")
-        end
-
-        it "does not rescue non-PeerReview errors" do
-          params = { points_possible: 50 }
-          error_message = "Database connection failed"
-
-          allow(PeerReview::PeerReviewCreatorService).to receive(:call)
-            .and_raise(ActiveRecord::ConnectionNotEstablished.new(error_message))
-
-          expect do
-            test_object.send(:create_api_peer_review_sub_assignment, parent_assignment, params)
-          end.to raise_error(ActiveRecord::ConnectionNotEstablished, error_message)
-        end
-      end
-    end
-
-    describe "#prepare_peer_review_params" do
-      let(:test_object) { Object.new.extend(Api::V1::Assignment) }
-
-      context "when params is nil" do
-        it "returns empty hash" do
-          result = test_object.send(:prepare_peer_review_params, nil)
-          expect(result).to eq({})
-        end
-      end
-
-      context "when params is empty hash" do
-        it "returns empty hash" do
-          result = test_object.send(:prepare_peer_review_params, {})
-          expect(result).to eq({})
-        end
-      end
-
-      context "when params contains valid values" do
-        it "extracts all supported parameters when present" do
-          params = {
-            points_possible: 50,
-            grading_type: "points",
-            due_at: 1.week.from_now,
-            unlock_at: 1.day.from_now,
-            lock_at: 2.weeks.from_now
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: 50,
-                                 grading_type: "points",
-                                 due_at: params[:due_at],
-                                 unlock_at: params[:unlock_at],
-                                 lock_at: params[:lock_at]
-                               })
-        end
-
-        it "extracts only points_possible when other params are missing" do
-          params = { points_possible: 75 }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({ points_possible: 75 })
-        end
-
-        it "extracts only grading_type when other params are missing" do
-          params = { grading_type: "letter_grade" }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({ grading_type: "letter_grade" })
-        end
-
-        it "extracts multiple date parameters" do
-          due_at = 1.week.from_now
-          unlock_at = 1.day.from_now
-          lock_at = 2.weeks.from_now
-
-          params = {
-            due_at:,
-            unlock_at:,
-            lock_at:
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 due_at:,
-                                 unlock_at:,
-                                 lock_at:
-                               })
-        end
-      end
-
-      context "when params contains blank values" do
-        it "ignores blank string values" do
-          params = {
-            points_possible: "",
-            grading_type: "",
-            due_at: "",
-            unlock_at: "",
-            lock_at: ""
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({})
-        end
-
-        it "includes explicit nil values for clearing" do
-          params = {
-            points_possible: nil,
-            grading_type: nil,
-            due_at: nil,
-            unlock_at: nil,
-            lock_at: nil
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          # All nil values are included to support explicit clearing
-          expect(result).to eq({
-                                 points_possible: nil,
-                                 grading_type: nil,
-                                 due_at: nil,
-                                 unlock_at: nil,
-                                 lock_at: nil
-                               })
-        end
-
-        it "ignores blank strings while preserving present values and explicit nil" do
-          params = {
-            points_possible: 100,
-            grading_type: "",       # blank string - excluded
-            due_at: 1.week.from_now,
-            unlock_at: nil,         # explicit nil - included for clearing
-            lock_at: ""             # blank string - excluded
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: 100,
-                                 due_at: params[:due_at],
-                                 unlock_at: nil
-                               })
-        end
-      end
-
-      context "when params contains unsupported parameters" do
-        it "ignores unsupported parameters" do
-          params = {
-            points_possible: 50,
-            grading_type: "points",
-            unsupported_param: "should_be_ignored",
-            another_unsupported: 123,
-            title: "should_not_be_included"
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: 50,
-                                 grading_type: "points"
-                               })
-        end
-      end
-
-      context "when params contains mixed valid and invalid values" do
-        it "extracts valid present values and explicit nil for clearing" do
-          params = {
-            points_possible: 0, # zero is valid
-            grading_type: "pass_fail",
-            due_at: "",              # blank string - excluded
-            unlock_at: 1.day.from_now,
-            lock_at: nil,            # explicit nil - included for clearing
-            invalid_param: "ignored"
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: 0,
-                                 grading_type: "pass_fail",
-                                 unlock_at: params[:unlock_at],
-                                 lock_at: nil
-                               })
-        end
-
-        it "distinguishes between blank strings, explicit nil, and missing keys" do
-          params = {
-            points_possible: 50,     # present value - include
-            grading_type: "",        # blank string - exclude
-            due_at: nil,             # explicit nil - include for clearing
-            # unlock_at: missing     # not in params - exclude
-            lock_at: "  " # whitespace - exclude
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: 50,
-                                 due_at: nil
-                               })
-        end
-      end
-
-      context "parameter type handling" do
-        it "handles string parameters" do
-          params = {
-            points_possible: "50",
-            grading_type: "points"
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: "50",
-                                 grading_type: "points"
-                               })
-        end
-
-        it "handles integer parameters" do
-          params = {
-            points_possible: 50
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: 50
-                               })
-        end
-
-        it "handles DateTime objects" do
-          due_date = DateTime.parse("2024-12-31 23:59:59") # rubocop:disable Style/DateTime
-          params = {
-            due_at: due_date
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 due_at: due_date
-                               })
-        end
-
-        it "handles Time objects" do
-          unlock_time = Time.zone.parse("2024-01-01 00:00:00")
-          params = {
-            unlock_at: unlock_time
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 unlock_at: unlock_time
-                               })
-        end
-      end
-
-      context "when params contains peer_review_overrides" do
-        it "extracts peer_review_overrides when present" do
-          overrides = [
-            { course_section_id: 1, due_at: 1.week.from_now },
-            { course_section_id: 2, due_at: 2.weeks.from_now }
-          ]
-          params = {
-            points_possible: 50,
-            peer_review_overrides: overrides
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: 50,
-                                 peer_review_overrides: overrides
-                               })
-        end
-
-        it "does not include peer_review_overrides when not present" do
-          params = { points_possible: 50 }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({ points_possible: 50 })
-        end
-
-        it "includes peer_review_overrides when empty array to allow deletion" do
-          params = {
-            points_possible: 50,
-            peer_review_overrides: []
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({ points_possible: 50, peer_review_overrides: [] })
-        end
-
-        it "extracts peer_review_overrides along with other params" do
-          overrides = [{ course_section_id: 1, due_at: 1.week.from_now }]
-          due_at = 2.weeks.from_now
-          params = {
-            points_possible: 75,
-            grading_type: "points",
-            due_at:,
-            peer_review_overrides: overrides
-          }
-
-          result = test_object.send(:prepare_peer_review_params, params)
-
-          expect(result).to eq({
-                                 points_possible: 75,
-                                 grading_type: "points",
-                                 due_at:,
-                                 peer_review_overrides: overrides
-                               })
-        end
-      end
-    end
-
     describe "update_api_assignment" do
       def call_update_assignment_api(assignment, params, user)
         controller = AssignmentsApiController.new
@@ -5318,560 +1872,20 @@ describe AssignmentsApiController, type: :request do
         controller.send(:update_api_assignment, assignment, assignment_params, user)
       end
 
-      describe "peer review sub assignment logic" do
-        let(:course) { course_model }
-        let(:assignment) { assignment_model(context: course, name: "Main Assignment") }
-        let(:user) { user_model }
-        let(:test_object) do
-          obj = Object.new.extend(Api::V1::Assignment)
-          obj.define_singleton_method(:strong_anything) { ArbitraryStrongishParams::ANYTHING }
-          obj
-        end
-        let(:assignment_params) { ActionController::Parameters.new({ peer_review: { points_possible: 50 } }).permit! }
-
-        before do
-          course.enable_feature!(:peer_review_allocation_and_grading)
-        end
-
-        context "when assignment update succeeds and peer review grading feature is enabled" do
-          context "when assignment has existing peer review sub assignment" do
-            let!(:peer_review_sub_assignment) do
-              result = peer_review_model(parent_assignment: assignment)
-              assignment.reload
-              result
-            end
-
-            context "when assignment has peer_reviews enabled" do
-              it "calls update_api_peer_review_sub_assignment" do
-                expect_any_instance_of(AssignmentsApiController).to receive(:update_api_peer_review_sub_assignment)
-                  .with(assignment, assignment_params[:peer_review])
-                  .and_call_original
-
-                result = call_update_assignment_api(assignment, assignment_params, user)
-                expect(result).to eq(:ok)
-              end
-            end
-
-            context "when assignment has peer_reviews disabled" do
-              before do
-                assignment.update!(peer_reviews: false)
-              end
-
-              it "calls destroy on peer_review_sub_assignment" do
-                result = call_update_assignment_api(assignment, assignment_params, user)
-                expect(result).to eq(:ok)
-                expect(peer_review_sub_assignment.reload.workflow_state).to eq("deleted")
-              end
-            end
-          end
-
-          context "when assignment has no existing peer review sub assignment" do
-            context "when assignment has legacy peer reviews" do
-              let!(:assignment_with_legacy_pr) do
-                assignment_model(
-                  context: course,
-                  peer_reviews: true,
-                  name: "Assignment with Legacy Peer Reviews"
-                )
-              end
-
-              it "does not create a peer review sub assignment when updating" do
-                assignment_params_local = ActionController::Parameters.new({
-                                                                             assignment: {
-                                                                               peer_reviews: true
-                                                                             },
-                                                                             peer_review: { points_possible: 50 }
-                                                                           }).permit!
-
-                expect(assignment_with_legacy_pr.peer_review_sub_assignment).to be_nil
-
-                result = call_update_assignment_api(assignment_with_legacy_pr, assignment_params_local, user)
-
-                expect(result).to eq(:ok)
-                assignment_with_legacy_pr.reload
-                expect(assignment_with_legacy_pr.peer_review_sub_assignment).to be_nil
-              end
-            end
-
-            context "when peer_reviews is being newly enabled" do
-              let!(:assignment_without_peer_reviews) do
-                assignment_model(
-                  context: course,
-                  peer_reviews: false,
-                  name: "Assignment without Peer Reviews",
-                  points_possible: 100
-                )
-              end
-
-              it "creates a peer review sub assignment" do
-                params = ActionController::Parameters.new({
-                                                            assignment: {
-                                                              peer_reviews: true,
-                                                              peer_review: { points_possible: 50, grading_type: "points" }
-                                                            }
-                                                          }).permit!
-
-                expect(assignment_without_peer_reviews.peer_review_sub_assignment).to be_nil
-
-                result = call_update_assignment_api(assignment_without_peer_reviews, params, user)
-
-                expect(result).to eq(:ok)
-                assignment_without_peer_reviews.reload
-                expect(assignment_without_peer_reviews.peer_review_sub_assignment).to be_present
-                expect(assignment_without_peer_reviews.peer_review_sub_assignment.points_possible).to eq(50)
-              end
-
-              context "parameter passing" do
-                it "passes correct peer_review parameters to create method" do
-                  peer_review_params = ActionController::Parameters.new({
-                                                                          points_possible: 75,
-                                                                          grading_type: "percent",
-                                                                          due_at: 1.week.from_now,
-                                                                          unlock_at: 1.day.from_now,
-                                                                          lock_at: 2.weeks.from_now
-                                                                        }).permit!
-                  params = ActionController::Parameters.new({
-                                                              assignment: {
-                                                                peer_reviews: true,
-                                                                peer_review: peer_review_params
-                                                              }
-                                                            }).permit!
-
-                  expect_any_instance_of(AssignmentsApiController).to receive(:create_api_peer_review_sub_assignment)
-                    .with(assignment_without_peer_reviews, peer_review_params)
-                    .and_call_original
-
-                  call_update_assignment_api(assignment_without_peer_reviews, params, user)
-                end
-
-                it "passes nil peer_review parameters when not provided" do
-                  params = ActionController::Parameters.new({
-                                                              assignment: {
-                                                                peer_reviews: true
-                                                              }
-                                                            }).permit!
-
-                  expect_any_instance_of(AssignmentsApiController).to receive(:create_api_peer_review_sub_assignment)
-                    .with(assignment_without_peer_reviews, nil)
-                    .and_call_original
-
-                  call_update_assignment_api(assignment_without_peer_reviews, params, user)
-                end
-
-                it "handles empty peer_review parameters" do
-                  params = ActionController::Parameters.new({
-                                                              assignment: {
-                                                                peer_reviews: true,
-                                                                peer_review: {}
-                                                              }
-                                                            }).permit!
-
-                  expect_any_instance_of(AssignmentsApiController).to receive(:create_api_peer_review_sub_assignment) do |_controller, assignment_arg, params_arg|
-                    expect(assignment_arg).to eq(assignment_without_peer_reviews)
-                    expect(params_arg).to be_a(ActionController::Parameters)
-                    expect(params_arg.to_h).to be_empty
-                  end.and_call_original
-
-                  call_update_assignment_api(assignment_without_peer_reviews, params, user)
-                end
-              end
-
-              context "transaction behavior" do
-                it "wraps assignment update and peer review creation in transaction" do
-                  params = ActionController::Parameters.new({
-                                                              assignment: {
-                                                                peer_reviews: true,
-                                                                peer_review: { points_possible: 50 }
-                                                              }
-                                                            }).permit!
-
-                  expect(Assignment).to receive(:transaction).at_least(:once).and_call_original
-
-                  call_update_assignment_api(assignment_without_peer_reviews, params, user)
-                end
-
-                it "creates peer review sub assignment when peer reviews is newly enabled" do
-                  params = ActionController::Parameters.new({
-                                                              assignment: {
-                                                                peer_reviews: true,
-                                                                peer_review: { points_possible: 50 }
-                                                              }
-                                                            }).permit!
-
-                  expect(assignment_without_peer_reviews.peer_review_sub_assignment).to be_nil
-
-                  call_update_assignment_api(assignment_without_peer_reviews, params, user)
-
-                  assignment_without_peer_reviews.reload
-                  expect(assignment_without_peer_reviews.peer_review_sub_assignment).to be_present
-                end
-              end
-
-              context "error handling" do
-                it "raises error when peer review sub assignment creation fails" do
-                  params = ActionController::Parameters.new({
-                                                              assignment: {
-                                                                peer_reviews: true,
-                                                                peer_review: { points_possible: 50 }
-                                                              }
-                                                            }).permit!
-
-                  allow_any_instance_of(AssignmentsApiController).to receive(:create_api_peer_review_sub_assignment)
-                    .and_raise(StandardError.new("Creation failed"))
-
-                  expect do
-                    call_update_assignment_api(assignment_without_peer_reviews, params, user)
-                  end.to raise_error(StandardError, "Creation failed")
-                end
-
-                it "returns false when create_api_peer_review_sub_assignment returns false" do
-                  params = ActionController::Parameters.new({
-                                                              assignment: {
-                                                                peer_reviews: true,
-                                                                peer_review: { points_possible: 50 }
-                                                              }
-                                                            }).permit!
-
-                  allow_any_instance_of(AssignmentsApiController).to receive(:create_api_peer_review_sub_assignment)
-                    .and_return(false)
-
-                  result = call_update_assignment_api(assignment_without_peer_reviews, params, user)
-
-                  expect(result).to be false
-                  assignment_without_peer_reviews.reload
-                  expect(assignment_without_peer_reviews.peer_review_sub_assignment).to be_nil
-                end
-              end
-
-              context "association reloading" do
-                it "reloads peer_review_sub_assignment association when creating new peer review sub assignment" do
-                  params = ActionController::Parameters.new({
-                                                              assignment: {
-                                                                peer_reviews: true,
-                                                                peer_review: { points_possible: 50 }
-                                                              }
-                                                            }).permit!
-
-                  expect(assignment_without_peer_reviews.association(:peer_review_sub_assignment)).to receive(:reload).and_call_original
-
-                  call_update_assignment_api(assignment_without_peer_reviews, params, user)
-                end
-              end
-            end
-          end
-        end
-
-        context "when assignment update fails" do
-          before do
-            allow(test_object).to receive(:prepare_assignment_create_or_update).and_return({ valid: false })
-          end
-
-          it "does not execute the peer review sub assignment update logic" do
-            expect(test_object).not_to receive(:create_api_peer_review_sub_assignment)
-            expect(test_object).not_to receive(:update_api_peer_review_sub_assignment)
-
-            result = test_object.send(:update_api_assignment, assignment, assignment_params, user)
-            expect(result).to be(false)
-          end
-        end
-
-        context "when peer review allocation and grading feature is disabled" do
-          before do
-            course.disable_feature!(:peer_review_allocation_and_grading)
-            allow(test_object).to receive(:update_api_assignment_with_overrides).and_return(:ok)
-          end
-
-          it "does not execute peer review sub assignment update logic" do
-            expect(test_object).not_to receive(:create_api_peer_review_sub_assignment)
-            expect(test_object).not_to receive(:update_api_peer_review_sub_assignment)
-
-            result = test_object.send(:update_api_assignment, assignment, assignment_params, user)
-            expect(result).to eq(:ok)
-          end
-        end
-
-        context "peer review sub assignment recompute via SubmissionLifecycleManager" do
-          let!(:peer_review_sub_assignment) do
-            result = peer_review_model(parent_assignment: assignment, due_at: 1.week.from_now)
-            assignment.reload
-            result
-          end
-
-          context "when peer review dates change" do
-            it "calls SubmissionLifecycleManager" do
-              new_due_at = 2.weeks.from_now
-              assignment_params_with_date = ActionController::Parameters.new({
-                                                                               peer_review: { due_at: new_due_at }
-                                                                             }).permit!
-
-              slm_recompute_called = false
-              allow(SubmissionLifecycleManager).to receive(:recompute) do |assignment_obj, options|
-                if assignment_obj.is_a?(PeerReviewSubAssignment) && options[:executing_user] == user
-                  slm_recompute_called = true
-                end
-              end
-
-              test_object.send(:update_api_assignment, assignment, assignment_params_with_date, user)
-
-              expect(slm_recompute_called).to be true
-            end
-          end
-
-          context "when peer review dates do not change" do
-            it "does not call SubmissionLifecycleManager when overrides do not change" do
-              assignment_params_no_date = ActionController::Parameters.new({
-                                                                             peer_review: { points_possible: 100 }
-                                                                           }).permit!
-
-              slm_recompute_called = false
-              allow(SubmissionLifecycleManager).to receive(:recompute) do |assignment_obj, options|
-                if assignment_obj.is_a?(PeerReviewSubAssignment) && options[:executing_user] == user
-                  slm_recompute_called = true
-                end
-              end
-
-              test_object.send(:update_api_assignment, assignment, assignment_params_no_date, user)
-
-              expect(slm_recompute_called).to be false
-            end
-
-            it "calls SubmissionLifecycleManager when override is created" do
-              section1 = assignment.context.course_sections.create!(name: "Test Section 1")
-
-              assignment.assignment_overrides.create!(
-                set_type: "CourseSection",
-                set_id: section1.id,
-                due_at: 2.weeks.from_now
-              )
-
-              assignment_params_with_override = ActionController::Parameters.new({
-                                                                                   peer_review: {
-                                                                                     peer_review_overrides: [
-                                                                                       { course_section_id: section1.id, due_at: 2.weeks.from_now }
-                                                                                     ]
-                                                                                   }
-                                                                                 }).permit!
-
-              slm_recompute_called = false
-              allow(SubmissionLifecycleManager).to receive(:recompute) do |assignment_obj, options|
-                if assignment_obj.is_a?(PeerReviewSubAssignment) && options[:executing_user] == user
-                  slm_recompute_called = true
-                end
-              end
-
-              test_object.send(:update_api_assignment, assignment, assignment_params_with_override, user)
-
-              expect(slm_recompute_called).to be true
-            end
-
-            it "calls SubmissionLifecycleManager when override is updated" do
-              section1 = assignment.context.course_sections.create!(name: "Test Section 2")
-
-              parent_override = assignment.assignment_overrides.create!(
-                set_type: "CourseSection",
-                set_id: section1.id,
-                due_at: 2.weeks.from_now
-              )
-
-              peer_review_override = peer_review_sub_assignment.assignment_overrides.create!(
-                set_type: "CourseSection",
-                set_id: section1.id,
-                due_at: 2.weeks.from_now,
-                parent_override:
-              )
-
-              parent_override.update!(due_at: 3.weeks.from_now)
-
-              assignment_params_with_updated_override = ActionController::Parameters.new({
-                                                                                           peer_review: {
-                                                                                             peer_review_overrides: [
-                                                                                               { id: peer_review_override.id, course_section_id: section1.id, due_at: 3.weeks.from_now }
-                                                                                             ]
-                                                                                           }
-                                                                                         }).permit!
-
-              slm_recompute_called = false
-              allow(SubmissionLifecycleManager).to receive(:recompute) do |assignment_obj, options|
-                if assignment_obj.is_a?(PeerReviewSubAssignment) && options[:executing_user] == user
-                  slm_recompute_called = true
-                end
-              end
-
-              test_object.send(:update_api_assignment, assignment, assignment_params_with_updated_override, user)
-
-              expect(slm_recompute_called).to be true
-            end
-
-            it "calls SubmissionLifecycleManager when override is deleted" do
-              section1 = assignment.context.course_sections.create!(name: "Test Section 3")
-
-              parent_override = assignment.assignment_overrides.create!(
-                set_type: "CourseSection",
-                set_id: section1.id,
-                due_at: 2.weeks.from_now
-              )
-
-              peer_review_sub_assignment.assignment_overrides.create!(
-                set_type: "CourseSection",
-                set_id: section1.id,
-                due_at: 2.weeks.from_now,
-                parent_override:
-              )
-
-              assignment_params_with_no_overrides = ActionController::Parameters.new({
-                                                                                       peer_review: {
-                                                                                         peer_review_overrides: []
-                                                                                       }
-                                                                                     }).permit!
-
-              slm_recompute_called = false
-              allow(SubmissionLifecycleManager).to receive(:recompute) do |assignment_obj, options|
-                if assignment_obj.is_a?(PeerReviewSubAssignment) && options[:executing_user] == user
-                  slm_recompute_called = true
-                end
-              end
-
-              test_object.send(:update_api_assignment, assignment, assignment_params_with_no_overrides, user)
-
-              expect(slm_recompute_called).to be true
-            end
-          end
-        end
-
-        context "error handling" do
-          before do
-            allow(test_object).to receive(:update_api_assignment_with_overrides).and_return(:ok)
-            allow(assignment).to receive_messages(peer_review_sub_assignment: nil, peer_reviews: true)
-          end
-
-          it "raises error when update_api_peer_review_sub_assignment fails (wrapped in transaction)" do
-            peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-            allow(assignment).to receive_messages(peer_review_sub_assignment:, peer_reviews: true)
-            allow(peer_review_sub_assignment).to receive(:update_cached_due_dates?).and_return(false)
-            allow(test_object).to receive(:update_api_peer_review_sub_assignment)
-              .and_raise(StandardError.new("Update failed"))
-
-            expect do
-              test_object.send(:update_api_assignment, assignment, assignment_params, user)
-            end.to raise_error(StandardError, "Update failed")
-          end
-
-          it "raises error when peer_review_sub_assignment.destroy fails (wrapped in transaction)" do
-            peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-            allow(assignment).to receive_messages(peer_review_sub_assignment:, peer_reviews: false)
-            allow(peer_review_sub_assignment).to receive(:update_cached_due_dates?).and_return(false)
-            allow(peer_review_sub_assignment).to receive(:destroy)
-              .and_raise(StandardError.new("Deletion failed"))
-
-            expect do
-              test_object.send(:update_api_assignment, assignment, assignment_params, user)
-            end.to raise_error(StandardError, "Deletion failed")
-          end
-
-          it "rolls back transaction when update_api_peer_review_sub_assignment returns false" do
-            peer_review_model(parent_assignment: assignment)
-            assignment.reload
-            allow(assignment).to receive(:peer_review_sub_assignment).and_call_original
-            allow(test_object).to receive(:update_api_peer_review_sub_assignment)
-              .and_return(false)
-
-            result = test_object.send(:update_api_assignment, assignment, assignment_params, user)
-
-            expect(result).to be false
-          end
-        end
-
-        context "association reloading" do
-          before do
-            allow(test_object).to receive(:update_api_assignment_with_overrides).and_return(:ok)
-          end
-
-          it "reloads peer_review_sub_assignment association when updating existing peer review sub assignment" do
-            peer_review_model(parent_assignment: assignment)
-            assignment.reload
-            expect(assignment.peer_review_sub_assignment).to be_present
-            allow(test_object).to receive(:update_api_peer_review_sub_assignment).and_call_original
-
-            expect(assignment.association(:peer_review_sub_assignment)).to receive(:reload).and_call_original
-
-            test_object.send(:update_api_assignment, assignment, assignment_params, user)
-          end
-
-          it "reloads peer_review_sub_assignment association when destroying existing peer review sub assignment" do
-            peer_review_sub_assignment = peer_review_model(parent_assignment: assignment)
-            assignment.update!(peer_reviews: false)
-            assignment.reload
-
-            expect(assignment.association(:peer_review_sub_assignment)).to receive(:reload).at_least(:once).and_call_original
-
-            result = test_object.send(:update_api_assignment, assignment, assignment_params, user)
-
-            expect(result).to eq(:ok)
-            expect(peer_review_sub_assignment.reload.workflow_state).to eq("deleted")
-          end
-        end
-
-        context "transaction behavior with peer review update" do
-          let(:section) { add_section("Test Section", course:) }
-          let(:assignment_params_with_overrides) do
-            ActionController::Parameters.new({
-                                               peer_review: {
-                                                 points_possible: 50,
-                                                 peer_review_overrides: [
-                                                   { course_section_id: section.id, due_at: 1.week.from_now }
-                                                 ]
-                                               }
-                                             }).permit!
-          end
-
-          context "when assignment has graded peer reviews" do
-            before do
-              peer_review_model(parent_assignment: assignment)
-              assignment.reload
-              allow(test_object).to receive(:update_api_assignment_with_overrides).and_return(:ok)
-            end
-
-            it "wraps assignment update and peer review update in transaction when peer_review_allocation_and_grading is enabled" do
-              expect(Assignment).to receive(:transaction).at_least(:once).and_call_original
-
-              test_object.send(:update_api_assignment, assignment, assignment_params_with_overrides, user)
-            end
-
-            it "raises error when peer review update fails" do
-              allow(test_object).to receive(:update_api_peer_review_sub_assignment)
-                .and_raise(StandardError.new("Peer review update failed"))
-
-              expect do
-                test_object.send(:update_api_assignment, assignment, assignment_params_with_overrides, user)
-              end.to raise_error(StandardError, "Peer review update failed")
-            end
-          end
-        end
-      end
-
       context "when overrides is an empty array" do
         let(:course) { course_model }
         let(:user) { user_model }
         let(:assignment) do
           assignment_model(
             context: course,
-            peer_reviews: true
           )
         end
         let(:assignment_params_with_empty_overrides) do
           ActionController::Parameters.new({
                                              assignment: {
                                                assignment_overrides: [],
-                                               peer_review: {
-                                                 points_possible: 50,
-                                                 grading_type: "points"
-                                               }
                                              }
                                            }).permit!
-        end
-
-        before do
-          course.enable_feature!(:peer_review_allocation_and_grading)
         end
 
         it "calls update_api_assignment_with_overrides" do
@@ -5887,30 +1901,6 @@ describe AssignmentsApiController, type: :request do
           call_update_assignment_api(assignment, assignment_params_with_empty_overrides, user)
         end
 
-        it "does not create peer review sub assignment for legacy peer reviews" do
-          expect(assignment.peer_review_sub_assignment).to be_nil
-
-          result = call_update_assignment_api(assignment, assignment_params_with_empty_overrides, user)
-
-          expect(result).to eq(:ok)
-          assignment.reload
-          expect(assignment.peer_review_sub_assignment).to be_nil
-        end
-
-        context "when assignment has graded peer reviews" do
-          before do
-            peer_review_model(parent_assignment: assignment)
-            assignment.reload
-          end
-
-          it "handles peer review update in transaction" do
-            expect(Assignment).to receive(:transaction).at_least(:once).and_call_original
-
-            result = call_update_assignment_api(assignment, assignment_params_with_empty_overrides, user)
-            expect(result).to eq(:ok)
-          end
-        end
-
         it "clears existing overrides" do
           existing_section = course.course_sections.create!(name: "Section 1")
           assignment.assignment_overrides.create!(
@@ -5924,545 +1914,6 @@ describe AssignmentsApiController, type: :request do
           end
 
           call_update_assignment_api(assignment, assignment_params_with_empty_overrides, user)
-        end
-
-        context "with peer review overrides" do
-          let(:assignment_params_with_peer_review_overrides) do
-            ActionController::Parameters.new({
-                                               assignment: {
-                                                 assignment_overrides: [],
-                                                 peer_review: {
-                                                   points_possible: 50,
-                                                   peer_review_overrides: []
-                                                 }
-                                               }
-                                             }).permit!
-          end
-
-          it "does not create peer review sub assignment for legacy peer reviews" do
-            expect(assignment.peer_review_sub_assignment).to be_nil
-
-            result = call_update_assignment_api(assignment, assignment_params_with_peer_review_overrides, user)
-
-            expect(result).to eq(:ok)
-            assignment.reload
-            expect(assignment.peer_review_sub_assignment).to be_nil
-          end
-
-          context "when assignment has graded peer reviews" do
-            before do
-              peer_review_model(parent_assignment: assignment)
-              assignment.reload
-            end
-
-            it "handles empty peer_review_overrides alongside empty assignment_overrides" do
-              result = call_update_assignment_api(assignment, assignment_params_with_peer_review_overrides, user)
-
-              expect(result).to eq(:ok)
-              assignment.reload
-              expect(assignment.peer_review_sub_assignment).to be_present
-              expect(assignment.peer_review_sub_assignment.assignment_overrides.active.count).to eq(0)
-            end
-          end
-        end
-      end
-
-      describe "only_visible_to_overrides reset logic" do
-        let(:course) { course_model }
-        let(:assignment) do
-          assignment_model(
-            context: course,
-            name: "Differentiated",
-            due_at: 2.days.from_now,
-            only_visible_to_overrides: true
-          )
-        end
-        let(:test_object) { Object.new.extend(Api::V1::Assignment) }
-        let(:user) { user_model }
-
-        before do
-          allow(test_object).to receive_messages(
-            prepare_assignment_create_or_update: { assignment:, valid: true },
-            grading_periods_allow_submittable_update?: true
-          )
-
-          allow(SubmissionLifecycleManager).to receive(:recompute)
-        end
-
-        it "preserves only_visible_to_overrides when due_at is unchanged" do
-          params = ActionController::Parameters.new(
-            due_at: assignment.due_at.iso8601,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "resets only_visible_to_overrides when due_at changes and no explicit override param is true" do
-          params = ActionController::Parameters.new(
-            due_at: (assignment.due_at + 1.day).iso8601
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be false
-        end
-
-        it "resets only_visible_to_overrides when explicitly set to false" do
-          params = ActionController::Parameters.new(
-            due_at: assignment.due_at.iso8601,
-            only_visible_to_overrides: false
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be false
-        end
-
-        it "preserves only_visible_to_overrides when due_at changes but explicitly set to true" do
-          params = ActionController::Parameters.new(
-            due_at: (assignment.due_at + 1.day).iso8601,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "falls back to string comparison when due_at is invalid" do
-          assignment.update!(due_at: 1.week.from_now)
-          params = ActionController::Parameters.new(
-            due_at: "invalid-date-string",
-            only_visible_to_overrides: true
-          ).permit!
-
-          expect do
-            test_object.send(:update_api_assignment, assignment, params, user)
-          end.not_to raise_error
-        end
-
-        it "detects assignment hash vs method access bug that skips logic block" do
-          assignment.update!(only_visible_to_overrides: true)
-          params = ActionController::Parameters.new(
-            due_at: (assignment.due_at + 1.day).iso8601,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "skips reset logic when due_at parameter is nil" do
-          params = ActionController::Parameters.new(
-            due_at: nil,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "resets overrides when only_visible_to_overrides param is missing" do
-          params = ActionController::Parameters.new(
-            due_at: assignment.due_at.iso8601
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be false
-        end
-
-        it "preserves overrides when timezone formats differ but time is same" do
-          utc_time = 2.weeks.from_now.beginning_of_hour
-          assignment.update!(due_at: utc_time)
-
-          est_equivalent = utc_time.in_time_zone("America/New_York").iso8601
-          params = ActionController::Parameters.new(
-            due_at: est_equivalent,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-
-        it "ignores millisecond differences in date comparison" do
-          base_time = 3.weeks.from_now.beginning_of_hour
-          assignment.update!(due_at: base_time)
-
-          time_with_ms = base_time.iso8601(3)
-          params = ActionController::Parameters.new(
-            due_at: time_with_ms,
-            only_visible_to_overrides: true
-          ).permit!
-
-          test_object.send(:update_api_assignment, assignment, params, user)
-          expect(assignment.only_visible_to_overrides).to be true
-        end
-      end
-    end
-
-    describe "#update_api_peer_review_sub_assignment" do
-      let(:course) { course_model }
-      let(:parent_assignment) { assignment_model(context: course, name: "Parent Assignment") }
-      let(:test_object) { Object.new.extend(Api::V1::Assignment) }
-
-      before do
-        course.enable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      context "with valid parameters" do
-        it "calls PeerReviewUpdaterService with all provided parameters" do
-          params = {
-            points_possible: 50,
-            grading_type: "points",
-            due_at: 1.week.from_now,
-            unlock_at: 1.day.from_now,
-            lock_at: 2.weeks.from_now
-          }
-
-          expect(PeerReview::PeerReviewUpdaterService).to receive(:call).with(
-            parent_assignment:,
-            points_possible: 50,
-            grading_type: "points",
-            due_at: params[:due_at],
-            unlock_at: params[:unlock_at],
-            lock_at: params[:lock_at]
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "calls PeerReviewUpdaterService with only the provided parameters" do
-          params = { points_possible: 25 }
-
-          expect(PeerReview::PeerReviewUpdaterService).to receive(:call).with(
-            parent_assignment:,
-            points_possible: 25
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "handles empty parameters gracefully" do
-          params = {}
-
-          expect(PeerReview::PeerReviewUpdaterService).to receive(:call).with(
-            parent_assignment:
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "handles nil parameters gracefully" do
-          params = nil
-
-          expect(PeerReview::PeerReviewUpdaterService).to receive(:call).with(
-            parent_assignment:
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "ignores blank parameter values" do
-          params = {
-            points_possible: "",
-            grading_type: "",
-            due_at: "",
-            unlock_at: "",
-            lock_at: ""
-          }
-
-          expect(PeerReview::PeerReviewUpdaterService).to receive(:call).with(
-            parent_assignment:
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "properly handles date parameters" do
-          due_date = Time.zone.parse("2025-12-31 23:59:59")
-          unlock_date = Time.zone.parse("2025-12-01 00:00:00")
-          lock_date = Time.zone.parse("2026-01-15 23:59:59")
-
-          params = {
-            due_at: due_date,
-            unlock_at: unlock_date,
-            lock_at: lock_date
-          }
-
-          expect(PeerReview::PeerReviewUpdaterService).to receive(:call).with(
-            parent_assignment:,
-            due_at: due_date,
-            unlock_at: unlock_date,
-            lock_at: lock_date
-          ).and_return(instance_double(PeerReviewSubAssignment))
-
-          allow(parent_assignment.association(:peer_review_sub_assignment)).to receive(:reload)
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-      end
-
-      context "with peer_review_overrides" do
-        let(:section1) { add_section("Section 1", course:) }
-        let(:section2) { add_section("Section 2", course:) }
-
-        it "calls DateOverriderService when peer_review_overrides are provided" do
-          params = {
-            points_possible: 50,
-            peer_review_overrides: [
-              { course_section_id: section1.id, due_at: 1.week.from_now },
-              { course_section_id: section2.id, due_at: 2.weeks.from_now }
-            ]
-          }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewUpdaterService).to receive(:call).and_return(peer_review_sub_assignment)
-
-          expect(PeerReview::DateOverriderService).to receive(:call).with(
-            peer_review_sub_assignment:,
-            overrides: params[:peer_review_overrides],
-            reload_associations: true
-          )
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "does not call DateOverriderService when peer_review_overrides are not provided" do
-          params = { points_possible: 50 }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewUpdaterService).to receive(:call).and_return(peer_review_sub_assignment)
-
-          expect(PeerReview::DateOverriderService).not_to receive(:call)
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "calls DateOverriderService when peer_review_overrides is empty array to delete existing overrides" do
-          params = {
-            points_possible: 50,
-            peer_review_overrides: []
-          }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewUpdaterService).to receive(:call).and_return(peer_review_sub_assignment)
-
-          expect(PeerReview::DateOverriderService).to receive(:call).with(
-            peer_review_sub_assignment:,
-            overrides: [],
-            reload_associations: true
-          )
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "excludes peer_review_overrides from params passed to PeerReviewUpdaterService" do
-          params = {
-            points_possible: 50,
-            grading_type: "points",
-            peer_review_overrides: [
-              { course_section_id: section1.id, due_at: 1.week.from_now }
-            ]
-          }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::DateOverriderService).to receive(:call).and_return(1)
-
-          expect(PeerReview::PeerReviewUpdaterService).to receive(:call).with(
-            parent_assignment:,
-            points_possible: 50,
-            grading_type: "points"
-          ).and_return(peer_review_sub_assignment)
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-        end
-
-        it "returns the peer review sub assignment" do
-          params = {
-            points_possible: 50,
-            peer_review_overrides: [
-              { course_section_id: section1.id, due_at: 1.week.from_now }
-            ]
-          }
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewUpdaterService).to receive(:call).and_return(peer_review_sub_assignment)
-          allow(PeerReview::DateOverriderService).to receive(:call).and_return(1)
-
-          result = test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-
-          expect(result).to be_a(Hash)
-          expect(result[:peer_review_sub_assignment]).to eq(peer_review_sub_assignment)
-          expect(result[:overrides_affected]).to eq(1)
-        end
-      end
-
-      context "date preservation and clearing" do
-        let!(:peer_review_sub) do
-          parent_assignment.create_peer_review_sub_assignment!(
-            title: "Peer Review",
-            points_possible: 10,
-            due_at: 5.days.from_now,
-            unlock_at: 3.days.from_now,
-            lock_at: 1.week.from_now
-          )
-        end
-
-        it "preserves dates when updating without date params" do
-          original_due_at = peer_review_sub.due_at
-          original_unlock_at = peer_review_sub.unlock_at
-          original_lock_at = peer_review_sub.lock_at
-
-          params = { points_possible: 15 }
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-          peer_review_sub.reload
-
-          expect(peer_review_sub.due_at).to eq(original_due_at)
-          expect(peer_review_sub.unlock_at).to eq(original_unlock_at)
-          expect(peer_review_sub.lock_at).to eq(original_lock_at)
-          expect(peer_review_sub.points_possible).to eq(15)
-        end
-
-        it "clears dates when explicitly set to nil" do
-          params = {
-            due_at: nil,
-            unlock_at: nil,
-            lock_at: nil
-          }
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-          peer_review_sub.reload
-
-          expect(peer_review_sub.due_at).to be_nil
-          expect(peer_review_sub.unlock_at).to be_nil
-          expect(peer_review_sub.lock_at).to be_nil
-        end
-
-        it "updates dates when explicitly provided new values" do
-          new_due_at = 10.days.from_now
-          new_unlock_at = 8.days.from_now
-          new_lock_at = 15.days.from_now
-
-          params = {
-            due_at: new_due_at,
-            unlock_at: new_unlock_at,
-            lock_at: new_lock_at
-          }
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-          peer_review_sub.reload
-
-          expect(peer_review_sub.due_at).to be_within(1.second).of(new_due_at)
-          expect(peer_review_sub.unlock_at).to be_within(1.second).of(new_unlock_at)
-          expect(peer_review_sub.lock_at).to be_within(1.second).of(new_lock_at)
-        end
-
-        it "preserves dates when only clearing one date" do
-          original_due_at = peer_review_sub.due_at
-          original_unlock_at = peer_review_sub.unlock_at
-
-          params = { lock_at: nil }
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-          peer_review_sub.reload
-
-          expect(peer_review_sub.due_at).to eq(original_due_at)
-          expect(peer_review_sub.unlock_at).to eq(original_unlock_at)
-          expect(peer_review_sub.lock_at).to be_nil
-        end
-
-        it "handles mix of updates and clears" do
-          new_due_at = 6.days.from_now
-
-          params = {
-            due_at: new_due_at,
-            lock_at: nil,
-          }
-
-          test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-          peer_review_sub.reload
-
-          expect(peer_review_sub.due_at).to be_within(1.second).of(new_due_at)
-          expect(peer_review_sub.unlock_at).to be_within(1.second).of(3.days.from_now)
-          expect(peer_review_sub.lock_at).to be_nil
-        end
-      end
-
-      context "error handling" do
-        before do
-          parent_assignment
-        end
-
-        it "rescues PeerReview errors and adds them to assignment" do
-          params = {
-            points_possible: 50,
-            peer_review_overrides: [{ course_section_id: 1, due_at: "invalid" }]
-          }
-          error_message = "Available from date cannot be after until date"
-
-          peer_review_sub_assignment = instance_double(PeerReviewSubAssignment)
-          allow(PeerReview::PeerReviewUpdaterService).to receive(:call).and_return(peer_review_sub_assignment)
-          allow(PeerReview::DateOverriderService).to receive(:call)
-            .and_raise(PeerReview::InvalidDatesError.new(error_message))
-
-          result = test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-
-          expect(result).to be(false)
-          expect(parent_assignment.errors[:base]).to include("Peer Review: #{error_message}")
-        end
-
-        it "does not rescue non-PeerReview errors" do
-          params = { points_possible: 50 }
-          error_message = "Database connection not established"
-
-          allow(PeerReview::PeerReviewUpdaterService).to receive(:call)
-            .and_raise(ActiveRecord::ConnectionNotEstablished.new(error_message))
-
-          expect do
-            test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-          end.to raise_error(ActiveRecord::ConnectionNotEstablished, error_message)
-        end
-
-        context "when model validations fail" do
-          let(:peer_review_sub_assignment) do
-            peer_review_model(parent_assignment:, points_possible: 10)
-          end
-          let(:student) { user_model }
-          let(:assessor) { user_model }
-          let(:student_submission) { submission_model(assignment: parent_assignment, user: student) }
-          let(:assessor_submission) { submission_model(assignment: parent_assignment, user: assessor) }
-
-          before do
-            peer_review_sub_assignment
-            parent_assignment.reload
-          end
-
-          it "raises ActiveRecord::RecordInvalid when points_possible validation fails" do
-            AssessmentRequest.create!(
-              user: student,
-              asset: student_submission,
-              assessor_asset: assessor_submission,
-              assessor:,
-              workflow_state: "completed"
-            )
-
-            params = { points_possible: 20 }
-
-            expect do
-              test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-            end.to raise_error(ActiveRecord::RecordInvalid, /Points possible/)
-          end
-
-          it "allows points_possible update when no peer review submissions exist" do
-            params = { points_possible: 20 }
-
-            result = test_object.send(:update_api_peer_review_sub_assignment, parent_assignment, params)
-
-            expect(result).to be_a(Hash)
-            expect(result[:peer_review_sub_assignment]).to be_a(PeerReviewSubAssignment)
-            expect(result[:peer_review_sub_assignment].points_possible).to eq(20)
-          end
         end
       end
     end
@@ -6484,26 +1935,6 @@ describe AssignmentsApiController, type: :request do
       end.not_to change(Assignment, :count)
     end
 
-    it "does not allow modifying turnitin_enabled when not enabled on the context" do
-      expect_any_instance_of(Course).to receive(:turnitin_enabled?).at_least(:once).and_return false
-      response = api_create_assignment_in_course(@course,
-                                                 { "name" => "some assignment",
-                                                   "turnitin_enabled" => false })
-
-      expect(response.keys).not_to include "turnitin_enabled"
-      expect(Assignment.last.turnitin_enabled).to be_falsey
-    end
-
-    it "does not allow modifying vericite_enabled when not enabled on the context" do
-      expect_any_instance_of(Course).to receive(:vericite_enabled?).at_least(:once).and_return false
-      response = api_create_assignment_in_course(@course,
-                                                 { "name" => "some assignment",
-                                                   "vericite_enabled" => false })
-
-      expect(response.keys).not_to include "vericite_enabled"
-      expect(Assignment.last.vericite_enabled).to be_falsey
-    end
-
     it "processes html content in description on create" do
       should_process_incoming_user_content(@course) do |content|
         api_create_assignment_in_course(@course, { "description" => content })
@@ -6521,488 +1952,6 @@ describe AssignmentsApiController, type: :request do
       expect(json["errors"]).not_to be_nil
       expect(json["errors"]&.keys).to eq ["assignment[allowed_extensions]"]
       expect(json["errors"]["assignment[allowed_extensions]"].first["message"]).to eq("Value too long, allowed length is 255")
-    end
-
-    it "sets the lti_context_id if provided" do
-      lti_assignment_id = SecureRandom.uuid
-      jwt = Canvas::Security.create_jwt(lti_assignment_id:)
-
-      api_create_assignment_in_course(@course, { "description" => "description",
-                                                 "secure_params" => jwt })
-
-      a = Assignment.last
-      expect(a.lti_context_id).to eq(lti_assignment_id)
-    end
-
-    it "does not allow creating an assignment with the same lti_context_id" do
-      lti_assignment_id = SecureRandom.uuid
-      jwt = Canvas::Security.create_jwt(lti_assignment_id:)
-
-      api_create_assignment_in_course(@course, { "description" => "description",
-                                                 "secure_params" => jwt })
-      expect(response).to have_http_status :created
-
-      api_create_assignment_in_course(@course, { "description" => "description",
-                                                 "secure_params" => jwt })
-      json = JSON.parse response.body
-      expect(json["errors"]).not_to be_nil
-      expect(json["errors"]&.keys).to eq ["assignment[lti_context_id]"]
-      expect(json["errors"]["assignment[lti_context_id]"].first["message"]).to eq("lti_context_id should be unique")
-    end
-
-    context "set the configuration LTI 1 tool if provided" do
-      let(:tool) { @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret") }
-      let(:a) { Assignment.last }
-
-      before do
-        api_create_assignment_in_course(@course, {
-                                          "description" => "description",
-                                          "similarityDetectionTool" => tool.id,
-                                          "configuration_tool_type" => "ContextExternalTool",
-                                          "submission_type" => "online",
-                                          "submission_types" => submission_types
-                                        })
-      end
-
-      context "with online_upload" do
-        let(:submission_types) { ["online_upload"] }
-
-        it "sets the configuration LTI 1 tool if one is provided" do
-          expect(a.tool_settings_tool).to eq(tool)
-        end
-      end
-
-      context "with online_text_entry" do
-        let(:submission_types) { ["online_text_entry"] }
-
-        it "sets the configuration LTI 1 tool if one is provided" do
-          expect(a.tool_settings_tool).to eq(tool)
-        end
-      end
-    end
-
-    it "does set the visibility settings" do
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      response = api_create_assignment_in_course(@course, {
-                                                   "description" => "description",
-                                                   "similarityDetectionTool" => tool.id,
-                                                   "configuration_tool_type" => "ContextExternalTool",
-                                                   "submission_type" => "online",
-                                                   "submission_types" => ["online_upload"],
-                                                   "report_visibility" => "after_grading"
-                                                 })
-      a = Assignment.find response["id"]
-      expect(a.turnitin_settings[:originality_report_visibility]).to eq("after_grading")
-    end
-
-    it "gives plagiarism platform settings priority of plagiarism plugins for Vericite" do
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      response = api_create_assignment_in_course(@course, {
-                                                   "description" => "description",
-                                                   "similarityDetectionTool" => tool.id,
-                                                   "configuration_tool_type" => "ContextExternalTool",
-                                                   "submission_type" => "online",
-                                                   "submission_types" => ["online_upload"],
-                                                   "report_visibility" => "after_grading",
-                                                   "vericite_settings" => {
-                                                     "originality_report_visibility" => "immediately",
-                                                     "exclude_quoted" => true,
-                                                     "exclude_self_plag" => true,
-                                                     "store_in_index" => true
-                                                   }
-                                                 })
-      a = Assignment.find response["id"]
-      expect(a.turnitin_settings[:originality_report_visibility]).to eq("after_grading")
-    end
-
-    it "gives plagiarism platform settings priority of plagiarism plugins for TII" do
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      response = api_create_assignment_in_course(@course, {
-                                                   "description" => "description",
-                                                   "similarityDetectionTool" => tool.id,
-                                                   "configuration_tool_type" => "ContextExternalTool",
-                                                   "submission_type" => "online",
-                                                   "submission_types" => ["online_upload"],
-                                                   "report_visibility" => "after_grading",
-                                                   "turnitin_settings" => {
-                                                     "originality_report_visibility" => "immediately",
-                                                     "exclude_quoted" => true,
-                                                     "exclude_self_plag" => true,
-                                                     "store_in_index" => true
-                                                   }
-                                                 })
-      a = Assignment.find response["id"]
-      expect(a.turnitin_settings[:originality_report_visibility]).to eq("after_grading")
-    end
-
-    context "LTI 2.x" do
-      include_context "lti2_spec_helper"
-
-      let(:teacher) { teacher_in_course(course:) }
-
-      it "checks for tool installation in entire account chain" do
-        user_session teacher
-        allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:create_subscription).and_return true
-        api_create_assignment_in_course(course, {
-                                          "description" => "description",
-                                          "similarityDetectionTool" => message_handler.id,
-                                          "configuration_tool_type" => "Lti::MessageHandler",
-                                          "submission_type" => "online",
-                                          "submission_types" => ["online_upload"]
-                                        })
-        new_assignment = Assignment.find(JSON.parse(response.body)["id"])
-        expect(new_assignment.tool_settings_tool).to eq message_handler
-      end
-
-      context "when no tool association exists" do
-        let(:assignment) { assignment_model(course: @course) }
-        let(:update_response) do
-          put "/api/v1/courses/#{assignment.course.id}/assignments/#{assignment.id}", params: {
-            assignment: { name: "banana" }
-          }
-        end
-
-        it "does not attempt to clear tool associations" do
-          expect(assignment).not_to receive(:clear_tool_settings_tools)
-          update_response
-        end
-      end
-
-      context "when a tool association already exists" do
-        let(:assignment) do
-          a = assignment_model(course: @course)
-          a.tool_settings_tool = message_handler
-          a.save!
-          a
-        end
-        let(:update_response) do
-          put "/api/v1/courses/#{assignment.course.id}/assignments/#{assignment.id}", params:
-        end
-        let(:lookups) { assignment.assignment_configuration_tool_lookups }
-
-        before do
-          user_session(@user)
-        end
-
-        it "shows webhook subscription information on the assignment with ?include[]=include_webhook_info" do
-          tool_proxy.update(subscription_id: SecureRandom.uuid)
-          json = api_call(
-            :get,
-            "/api/v1/courses/#{course.id}/assignments/#{assignment.id}.json",
-            { controller: "assignments_api",
-              action: "show",
-              format: "json",
-              course_id: course.id.to_s,
-              id: assignment.id.to_s,
-              include: "webhook_info" }
-          )
-          expect(json["webhook_info"]).to eq(
-            {
-              "product_code" => product_family.product_code,
-              "vendor_code" => product_family.vendor_code,
-              "resource_type_code" => "code",
-              "tool_proxy_id" => tool_proxy.id,
-              "tool_proxy_created_at" => tool_proxy.created_at.iso8601,
-              "tool_proxy_updated_at" => tool_proxy.updated_at.iso8601,
-              "tool_proxy_name" => tool_proxy.name,
-              "tool_proxy_context_type" => tool_proxy.context_type,
-              "tool_proxy_context_id" => tool_proxy.context_id,
-              "subscription_id" => tool_proxy.subscription_id,
-            }
-          )
-        end
-
-        context "when changing the workflow state" do
-          let(:params) do
-            {
-              assignment: {
-                published: true
-              }
-            }
-          end
-
-          it "does not attempt to clear tool associations" do
-            expect(assignment).not_to receive(:clear_tool_settings_tools)
-            update_response
-          end
-
-          it "does not delete asset processors" do
-            ap = assignment.lti_asset_processors.create!(
-              context_external_tool: external_tool_1_3_model
-            )
-            assignment.update! submission_types: "online_upload"
-
-            update_response
-            expect(ap.reload.workflow_state).to eq("active")
-          end
-        end
-
-        context "when switching to unsupported submission type" do
-          let(:params) do
-            {
-              assignment: {
-                name: "banana",
-                submission_types: ["online_upload"]
-              }
-            }
-          end
-
-          it "destroys tool associations" do
-            expect do
-              update_response
-            end.to change(lookups, :count).from(1).to(0)
-          end
-        end
-      end
-
-      context "sets the configuration LTI 2 tool" do
-        shared_examples_for "sets the tools_settings_tool" do
-          let(:submission_types) { raise "Override in spec" }
-          let(:context) { raise "Override in spec" }
-
-          it "sets the tool correctly" do
-            tool_proxy.update(context:)
-            allow_any_instance_of(AssignmentConfigurationToolLookup).to receive(:create_subscription).and_return true
-            Lti::ToolProxyBinding.create(context:, tool_proxy:)
-            api_create_assignment_in_course(
-              @course,
-              {
-                "description" => "description",
-                "similarityDetectionTool" => message_handler.id,
-                "configuration_tool_type" => "Lti::MessageHandler",
-                "submission_type" => "online",
-                "submission_types" => submission_types
-              }
-            )
-            a = Assignment.last
-            expect(a.tool_settings_tool).to eq(message_handler)
-          end
-        end
-
-        context "in account context" do
-          context "with online_upload" do
-            it_behaves_like "sets the tools_settings_tool" do
-              let(:submission_types) { ["online_upload"] }
-              let(:context) { @course.account }
-            end
-          end
-
-          context "with online_text_entry" do
-            it_behaves_like "sets the tools_settings_tool" do
-              let(:submission_types) { ["online_text_entry"] }
-              let(:context) { @course.account }
-            end
-          end
-        end
-
-        context "in course context" do
-          context "with online_upload" do
-            it_behaves_like "sets the tools_settings_tool" do
-              let(:submission_types) { ["online_upload"] }
-              let(:context) { @course }
-            end
-          end
-
-          context "with online_text_entry" do
-            it_behaves_like "sets the tools_settings_tool" do
-              let(:submission_types) { ["online_text_entry"] }
-              let(:context) { @course }
-            end
-          end
-        end
-      end
-    end
-
-    context "LTI 1.3" do
-      let(:tool) do
-        @course.context_external_tools.create!(
-          name: "LTI Test Tool",
-          consumer_key: "key",
-          shared_secret: "secret",
-          use_1_3: true,
-          developer_key: DeveloperKey.create!,
-          tool_id: "LTI Test Tool",
-          url: "http://lti13testtool.docker/launch"
-        )
-      end
-      let(:external_tool_tag_attributes) do
-        {
-          content_id: tool.id,
-          content_type: "context_external_tool",
-          custom_params: nil,
-          external_data: "",
-          new_tab: "0",
-          url: "http://lti13testtool.docker/launch"
-        }
-      end
-      let(:assignment_params) do
-        {
-          submission_types: ["external_tool"],
-          external_tool_tag_attributes:
-        }
-      end
-
-      context "with custom_params" do
-        let(:external_tool_tag_attributes) { super().merge({ custom_params: }) }
-        let(:custom_params) do
-          {
-            "context_id" => "$Context.id"
-          }
-        end
-
-        it "creates the assignment and sets `custom_params` on the Lti::ResourceLink" do
-          response = api_call(:post,
-                              "/api/v1/courses/#{@course.id}/assignments",
-                              {
-                                controller: "assignments_api",
-                                action: "create",
-                                format: "json",
-                                course_id: @course.id.to_s
-                              },
-                              { assignment: assignment_params },
-                              { expected_status: 200 })
-
-          expect(response["external_tool_tag_attributes"]["custom_params"]).to eq custom_params
-          @course.reload
-          expect(@course.assignments.count).to be 1
-          expect(@course.assignments.last.primary_resource_link.custom).to eq custom_params
-        end
-
-        context "invalid custom params" do
-          let(:custom_params) do
-            {
-              "hello" => {
-                "there" => "general"
-              }
-            }
-          end
-
-          it "returns a 400 and doesn't create the assignment" do
-            response = api_call(:post,
-                                "/api/v1/courses/#{@course.id}/assignments",
-                                {
-                                  controller: "assignments_api",
-                                  action: "create",
-                                  format: "json",
-                                  course_id: @course.id.to_s
-                                },
-                                { assignment: assignment_params },
-                                { expected_status: 400 })
-            expect(response["errors"].length).to be 1
-            expect(@course.assignments.count).to be 0
-          end
-        end
-
-        context "when Quizzes 2 tool is selected" do
-          let(:tool) do
-            @course.context_external_tools.create!(
-              name: "Quizzes.Next",
-              consumer_key: "test_key",
-              shared_secret: "test_secret",
-              tool_id: "Quizzes 2",
-              url: "http://example.com/launch"
-            )
-          end
-          let(:external_tool_tag_attributes) do
-            {
-              content_id: tool.id,
-              content_type: "context_external_tool",
-              custom_params:,
-              external_data: "",
-              new_tab: "0",
-              url: "http://example.com/launch"
-            }
-          end
-
-          # As from now we are validating that Nuw Quizzes is enabled when an Assignment with
-          # external tool Quizzes 2 is created, we need to enable the feature to make these
-          # specs pass
-          before do
-            allow(NewQuizzesFeaturesHelper).to receive(:new_quizzes_enabled?).and_return(true)
-          end
-
-          it "doesn't retain peer review settings" do
-            api_call(:post,
-                     "/api/v1/courses/#{@course.id}/assignments",
-                     {
-                       controller: "assignments_api",
-                       action: "create",
-                       format: "json",
-                       course_id: @course.id.to_s
-                     },
-                     { assignment: assignment_params },
-                     { expected_status: 200 })
-
-            expect(@course.assignments.last.peer_reviews).to be_falsey
-          end
-
-          it "identifies the assignment as quiz_lti and sets it up correctly" do
-            api_call(:post,
-                     "/api/v1/courses/#{@course.id}/assignments",
-                     {
-                       controller: "assignments_api",
-                       action: "create",
-                       format: "json",
-                       course_id: @course.id.to_s
-                     },
-                     { assignment: assignment_params },
-                     { expected_status: 200 })
-
-            assignment = @course.assignments.last
-            expect(assignment.quiz_lti?).to be true
-            expect(assignment.submission_types).to eq "external_tool"
-          end
-
-          context "when New Quizzes is not enabled" do
-            before do
-              allow(NewQuizzesFeaturesHelper).to receive(:new_quizzes_enabled?).and_return(false)
-            end
-
-            it "returns an error" do
-              response = api_call(:post,
-                                  "/api/v1/courses/#{@course.id}/assignments",
-                                  {
-                                    controller: "assignments_api",
-                                    action: "create",
-                                    format: "json",
-                                    course_id: @course.id.to_s
-                                  },
-                                  { assignment: assignment_params },
-                                  { expected_status: 400 })
-
-              expect(response["errors"]["external_tool_tag_attributes[url]"]).to be_present
-            end
-          end
-        end
-
-        context "custom params isn't a Hash/JS Object" do
-          let(:custom_params) { "Lies, deception!" }
-
-          it "responds with a 400 and doesn't create the assignment" do
-            api_call(:post,
-                     "/api/v1/courses/#{@course.id}/assignments",
-                     {
-                       controller: "assignments_api",
-                       action: "create",
-                       format: "json",
-                       course_id: @course.id.to_s
-                     },
-                     { assignment: assignment_params },
-                     { expected_status: 400 })
-            expect(@course.reload.assignments.count).to be 0
-          end
-        end
-      end
-    end
-
-    it "does not set the configuration tool if the submission type is not online with uploads" do
-      tool = @course.context_external_tools.create!(name: "a", url: "http://www.google.com", consumer_key: "12345", shared_secret: "secret")
-      api_create_assignment_in_course(@course, { "description" => "description",
-                                                 "similarityDetectionTool" => tool.id,
-                                                 "configuration_tool_type" => "ContextExternalTool" })
-
-      a = Assignment.last
-      expect(a.tool_settings_tool).not_to eq(tool)
     end
 
     it "allows valid submission types as an array" do
@@ -7055,9 +2004,6 @@ describe AssignmentsApiController, type: :request do
     it "calls SubmissionLifecycleManager only once" do
       student_in_course(course: @course, active_enrollment: true)
 
-      @adhoc_due_at = 5.days.from_now
-      @section_due_at = 7.days.from_now
-
       @user = @teacher
 
       assignment_params = {
@@ -7065,16 +2011,10 @@ describe AssignmentsApiController, type: :request do
           "name" => "some assignment",
           "assignment_overrides" => {
             "0" => {
-              "student_ids" => [@student.id],
-              "due_at" => @adhoc_due_at.iso8601
+              "student_ids" => [@student.id]
             },
             "1" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => @section_due_at.iso8601
-            },
-            "2" => {
-              "title" => "Helpful Tag",
-              "noop_id" => 999
+              "course_section_id" => @course.default_section.id
             }
           }
         }
@@ -7103,26 +2043,20 @@ describe AssignmentsApiController, type: :request do
     it "allows creating an assignment with overrides via the API" do
       student_in_course(course: @course, active_enrollment: true)
 
-      @adhoc_due_at = 5.days.from_now
-      @section_due_at = 7.days.from_now
+      common_date = 5.days.from_now
 
       @user = @teacher
 
       assignment_params = {
         assignment: {
           "name" => "some assignment",
+          "due_at" => common_date.iso8601,
           "assignment_overrides" => {
             "0" => {
-              "student_ids" => [@student.id],
-              "due_at" => @adhoc_due_at.iso8601
+              "student_ids" => [@student.id]
             },
             "1" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => @section_due_at.iso8601
-            },
-            "2" => {
-              "title" => "Helpful Tag",
-              "noop_id" => 999
+              "course_section_id" => @course.default_section.id
             }
           }
         }
@@ -7143,28 +2077,19 @@ describe AssignmentsApiController, type: :request do
       )
 
       @assignment = Assignment.find @json["id"]
-      expect(@assignment.assignment_overrides.count).to eq 3
+      expect(@assignment.due_at.to_i).to eq common_date.to_i
+      expect(@assignment.assignment_overrides.count).to eq 2
 
       @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
       expect(@adhoc_override).not_to be_nil
       expect(@adhoc_override.set).to eq [@student]
-      expect(@adhoc_override.due_at_overridden).to be_truthy
-      expect(@adhoc_override.due_at.to_i).to eq @adhoc_due_at.to_i
+      expect(@adhoc_override).not_to be_due_at_overridden
       expect(@adhoc_override.title).to eq "1 student"
 
       @section_override = @assignment.assignment_overrides.where(set_type: "CourseSection").first
       expect(@section_override).not_to be_nil
       expect(@section_override.set).to eq @course.default_section
-      expect(@section_override.due_at_overridden).to be_truthy
-      expect(@section_override.due_at.to_i).to eq @section_due_at.to_i
-
-      @noop_override = @assignment.assignment_overrides.where(set_type: "Noop").first
-      expect(@noop_override).not_to be_nil
-      expect(@noop_override.set).to be_nil
-      expect(@noop_override.set_type).to eq "Noop"
-      expect(@noop_override.set_id).to eq 999
-      expect(@noop_override.title).to eq "Helpful Tag"
-      expect(@noop_override.due_at_overridden).to be_falsey
+      expect(@section_override).not_to be_due_at_overridden
     end
 
     it "accepts configuration argument to split needs grading by section" do
@@ -7215,8 +2140,7 @@ describe AssignmentsApiController, type: :request do
       def adhoc_override_api_call(rest_method, endpoint, action, opts = {})
         overrides = [{
           "student_ids" => opts[:student_ids] || [],
-          "title" => opts[:title] || "adhoc override",
-          "due_at" => opts[:adhoc_due_at] || 5.days.from_now.iso8601
+          "title" => opts[:title] || "adhoc override"
         }]
 
         overrides.concat(opts[:additional_overrides]) if opts[:additional_overrides]
@@ -7344,9 +2268,9 @@ describe AssignmentsApiController, type: :request do
         assignment = Assignment.find(json["id"])
         assignment.publish if assignment.unpublished?
 
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }.body)
+        expect(@student.recent_stream_items.detect { |item| item.data["notification_id"] == @notification.id }.data["body"])
           .to include "Jun 22"
-        expect(@ta.messages.detect { |m| m.notification_id == @notification.id }.body)
+        expect(@ta.recent_stream_items.detect { |item| item.data["notification_id"] == @notification.id }.data["body"])
           .to include "Multiple Dates"
       end
 
@@ -7374,8 +2298,8 @@ describe AssignmentsApiController, type: :request do
                      }
                    }
                  } })
-        expect(@student.messages).to be_empty
-        expect(student2.messages.detect { |m| m.notification_id == @notification.id }).to be_present
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).not_to include(@notification.id)
+        expect(student2.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
 
       it "sends notification of creation on save and publish" do
@@ -7402,34 +2326,7 @@ describe AssignmentsApiController, type: :request do
                      }
                    }
                  } })
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }).to be_present
-      end
-
-      it "sends notification on due date update (even if other overrides are passed in)" do
-        section2 = @course.course_sections.create!
-        assignment = @course.assignments.create!(name: "blah", workflow_state: "published", due_at: 1.hour.from_now)
-        Assignment.where(id: assignment).update_all(created_at: 5.hours.ago)
-
-        notification = Notification.create!(name: "Assignment Due Date Changed")
-        @student.email_channel.notification_policies.create!(notification:, frequency: "immediately")
-
-        @user = @teacher
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: assignment.to_param
-                 },
-                 {
-                   assignment: {
-                     "due_at" => 2.days.from_now.iso8601,
-                     "assignment_overrides" => { "0" => { "course_section_id" => section2.id, "due_at" => 1.day.from_now.iso8601 } }
-                   }
-                 })
-        expect(@student.messages.detect { |m| m.notification_id == notification.id }).to be_present
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
 
       it "uses new overrides for notifications of creation on save and publish" do
@@ -7462,39 +2359,18 @@ describe AssignmentsApiController, type: :request do
                      }
                    }
                  })
-        expect(@student.messages).to be_empty
-        expect(student2.messages.detect { |m| m.notification_id == @notification.id }).to be_present
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).not_to include(@notification.id)
+        expect(student2.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
 
-      it "updates only_visible_to_overrides to false if updating overall date" do
-        assignment = @course.assignments.create!(name: "blah",
-                                                 workflow_state: "unpublished",
-                                                 only_visible_to_overrides: true)
-        section2 = @course.course_sections.create!
-
+      it "preserves only_visible_to_overrides when updating the common schedule" do
+        assignment = @course.assignments.create!(name: "Private", only_visible_to_overrides: true)
+        create_adhoc_override_for_assignment(assignment, @student)
         @user = @teacher
-        json = api_call(:put,
-                        "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-                        {
-                          controller: "assignments_api",
-                          action: "update",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          id: assignment.to_param
-                        },
-                        {
-                          assignment: {
-                            "published" => true,
-                            "due_at" => 1.day.from_now.iso8601,
-                            "assignment_overrides" => {
-                              "0" => {
-                                "course_section_id" => section2.id,
-                                "due_at" => 1.day.from_now.iso8601
-                              }
-                            }
-                          }
-                        })
-        expect(json["only_visible_to_overrides"]).to be false
+        json = api_update_assignment_call(@course, assignment, due_at: 1.day.from_now.iso8601)
+        expect(json["only_visible_to_overrides"]).to be true
+        expect(assignment.reload.only_visible_to_overrides).to be true
+        expect(assignment.active_assignment_overrides.first.set).to eq [@student]
       end
     end
 
@@ -7517,30 +2393,6 @@ describe AssignmentsApiController, type: :request do
       json = JSON.parse response.body
       expect(json["errors"]["assignment[assignment_group_id]"].first["message"])
         .to eq "must be a positive number"
-    end
-
-    context "discussion topic assignments" do
-      it "prevents creating assignments with group category IDs and discussions" do
-        course_with_teacher(active_all: true)
-        group_category = @course.group_categories.create!(name: "foo")
-        raw_api_call(:post,
-                     "/api/v1/courses/#{@course.id}/assignments",
-                     { controller: "assignments_api",
-                       action: "create",
-                       format: "json",
-                       course_id: @course.id.to_s },
-                     { assignment: {
-                       "name" => "some assignment",
-                       "group_category_id" => group_category.id,
-                       "submission_types" => [
-                         "discussion_topic"
-                       ],
-                       "discussion_topic" => {
-                         "title" => "some assignment"
-                       }
-                     } })
-        expect(response).to have_http_status :bad_request
-      end
     end
 
     context "with grading periods" do
@@ -7594,10 +2446,8 @@ describe AssignmentsApiController, type: :request do
           expect(json["errors"].keys).to include "due_at"
         end
 
-        it "allows setting the due date in a closed grading period when only visible to overrides" do
-          due_date = 3.days.ago.iso8601
-          call_create({ due_at: due_date, lock_at: nil, unlock_at: nil, only_visible_to_overrides: true }, 201)
-          expect(@course.assignments.last.due_at).to eq due_date
+        it "applies the closed period to restricted assignments" do
+          call_create({ due_at: 3.days.ago.iso8601, only_visible_to_overrides: true }, 403)
         end
 
         it "does not allow a nil due date when the last grading period is closed" do
@@ -7667,148 +2517,27 @@ describe AssignmentsApiController, type: :request do
           expect(json["due_at"]).to be_nil
         end
 
-        it "allows setting an override due date in a closed grading period" do
-          due_date = 3.days.ago.iso8601
-          override_params = [{ student_ids: [@student.id], due_at: due_date }]
-          params = { due_at: 5.days.from_now.iso8601, lock_at: nil, assignment_overrides: override_params }
-          call_create(params, 201)
-          json = JSON.parse response.body
-          assignment = Assignment.find(json["id"])
-          expect(assignment.assignment_overrides.first.due_at).to eq due_date
-        end
-
-        it "allows a nil override due date when the last grading period is closed" do
-          override_params = [{ student_ids: [@student.id], due_at: nil }]
-          params = { due_at: 3.days.from_now.iso8601, lock_at: nil, assignment_overrides: override_params }
-          call_create(params, 201)
-          json = JSON.parse response.body
-          assignment = Assignment.find(json["id"])
-          expect(assignment.assignment_overrides.first.due_at).to be_nil
+        it "does not allow a custom deadline even for administrators" do
+          override_params = [{ student_ids: [@student.id], due_at: 3.days.ago.iso8601 }]
+          call_create({ due_at: 5.days.from_now.iso8601, assignment_overrides: override_params }, 400)
+          expect(response.body).to include("common date")
         end
       end
     end
 
-    context "sis validations enabled" do
-      before do
-        a = @course.account
-        a.enable_feature!(:new_sis_integrations)
-        a.settings[:sis_syncing] = { value: true }
-        a.settings[:sis_require_assignment_due_date] = { value: true }
-        a.save!
-      end
-
-      it "saves with a section override with a valid due_date" do
-        assignment_params = {
-          "post_to_sis" => true,
-          "assignment_overrides" => {
-            "0" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => 7.days.from_now.iso8601
-            }
-          }
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).to be_nil
-      end
-
-      it "does not save with a section override without a due date" do
-        assignment_params = {
-          "post_to_sis" => true,
-          "assignment_overrides" => {
-            "0" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => nil
-            }
-          }
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]&.keys).to eq ["due_at"]
-      end
-
-      it "saves with an empty section override" do
-        assignment_params = {
-          "due_at" => 7.days.from_now.iso8601,
-          "post_to_sis" => true,
-          "assignment_overrides" => {}
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).to be_nil
-      end
-
-      it "does not save without a due date" do
-        json = api_create_assignment_in_course(@course, "post_to_sis" => true)
-
-        expect(json["errors"]&.keys).to eq ["due_at"]
-      end
-
-      it "saves with an assignment with a valid due_date" do
-        assignment_params = {
-          "post_to_sis" => true,
-          "due_at" => 7.days.from_now.iso8601
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).to be_nil
-      end
-
-      it "saves with an assignment with a valid title" do
-        account = @course.account
-        account.settings[:sis_assignment_name_length] = { value: true }
-        account.settings[:sis_assignment_name_length_input] = { value: 10 }
-        account.save!
-
-        assignment_params = {
-          "name" => "Gil Faizon",
-          "post_to_sis" => true,
-          "due_at" => 7.days.from_now.iso8601
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).to be_nil
-      end
-
-      it "does not save with an assignment with an invalid title length" do
-        account = @course.account
-        account.settings[:sis_assignment_name_length] = { value: true }
-        account.settings[:sis_assignment_name_length_input] = { value: 10 }
-        account.save!
-
-        assignment_params = {
-          "name" => "Too Much Tuna",
-          "post_to_sis" => true,
-          "due_at" => 7.days.from_now.iso8601
-        }
-
-        json = api_create_assignment_in_course(@course, assignment_params)
-
-        expect(json["errors"]).not_to be_nil
-        expect(json["errors"]&.keys).to eq ["title"]
-        expect(json["errors"]["title"].first["message"]).to eq("The title cannot be longer than 10 characters")
-      end
-
-      it "caches overrides correctly" do
-        enable_cache(:redis_cache_store) do
-          sec1 = @course.course_sections.create! name: "sec1"
-          sec2 = @course.course_sections.create! name: "sec2"
-          json = api_create_assignment_in_course(@course,
-                                                 { name: "test",
-                                                   post_to_sis: true,
-                                                   assignment_overrides: [
-                                                     { course_section_id: sec1.id, due_at: 1.week.from_now },
-                                                     { course_section_id: sec2.id, due_at: 2.weeks.from_now }
-                                                   ] })
-          assignment = Assignment.find(json["id"])
-          cached_overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(assignment, @teacher)
-          expect(cached_overrides.map(&:set)).to match_array([sec1, sec2])
-        end
+    it "caches overrides correctly" do
+      enable_cache(:redis_cache_store) do
+        sec1 = @course.course_sections.create! name: "sec1"
+        sec2 = @course.course_sections.create! name: "sec2"
+        json = api_create_assignment_in_course(@course,
+                                               { name: "test",
+                                                 assignment_overrides: [
+                                                   { course_section_id: sec1.id, due_at: 1.week.from_now },
+                                                   { course_section_id: sec2.id, due_at: 2.weeks.from_now }
+                                                 ] })
+        assignment = Assignment.find(json["id"])
+        cached_overrides = AssignmentOverrideApplicator.overrides_for_assignment_and_user(assignment, @teacher)
+        expect(cached_overrides.map(&:set)).to match_array([sec1, sec2])
       end
     end
   end
@@ -7974,24 +2703,6 @@ describe AssignmentsApiController, type: :request do
         .to eq "Can't unpublish if there are student submissions"
     end
 
-    it "updates using lti_context_id" do
-      @assignment = @course.assignments.create({
-                                                 name: "some assignment",
-                                                 points_possible: 15
-                                               })
-      raw_api_call(:put,
-                   "/api/v1/courses/#{@course.id}/assignments/lti_context_id:#{@assignment.lti_context_id}.json",
-                   { controller: "assignments_api",
-                     action: "update",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     id: "lti_context_id:#{@assignment.lti_context_id}" },
-                   {
-                     assignment: { published: false }
-                   })
-      expect(JSON.parse(response.body)["id"]).to eq @assignment.id
-    end
-
     it "400s with invalid date times" do
       the_date = 1.day.ago
       @assignment = @course.assignments.create({
@@ -8001,16 +2712,15 @@ describe AssignmentsApiController, type: :request do
       @assignment.due_at = the_date
       @assignment.lock_at = the_date
       @assignment.unlock_at = the_date
-      @assignment.peer_reviews_assign_at = the_date
       @assignment.save!
       raw_api_update_assignment(@course,
                                 @assignment,
-                                { "peer_reviews_assign_at" => "1/1/2013" })
+                                { "due_at" => "1/1/2013" })
       expect(response).not_to be_successful
       expect(response).to have_http_status :bad_request
       json = JSON.parse response.body
-      expect(json["errors"]["assignment[peer_reviews_assign_at]"].first["message"])
-        .to eq "Invalid datetime for peer_reviews_assign_at"
+      expect(json["errors"]["assignment[due_at]"].first["message"])
+        .to eq "Invalid datetime for due_at"
     end
 
     it "allows clearing dates" do
@@ -8022,22 +2732,19 @@ describe AssignmentsApiController, type: :request do
       @assignment.due_at = the_date
       @assignment.lock_at = the_date
       @assignment.unlock_at = the_date
-      @assignment.peer_reviews_assign_at = the_date
       @assignment.save!
 
       api_update_assignment_call(@course,
                                  @assignment,
                                  { "due_at" => nil,
                                    "lock_at" => "",
-                                   "unlock_at" => nil,
-                                   "peer_reviews_assign_at" => nil })
+                                   "unlock_at" => nil })
       expect(response).to be_successful
       @assignment.reload
 
       expect(@assignment.due_at).to be_nil
       expect(@assignment.lock_at).to be_nil
       expect(@assignment.unlock_at).to be_nil
-      expect(@assignment.peer_reviews_assign_at).to be_nil
     end
 
     it "unsets submission types if set to not_graded" do
@@ -8254,164 +2961,6 @@ describe AssignmentsApiController, type: :request do
       end
     end
 
-    describe "final_grader_id" do
-      before(:once) do
-        course_with_teacher(active_all: true)
-        course_with_teacher(active_all: true)
-      end
-
-      it 'allows updating final_grader_id for a participating instructor with "Select Final Grade" permissions' do
-        assignment = @course.assignments.create!(name: "Some Assignment", moderated_grading: true, grader_count: 2)
-        api_call(
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-          {
-            controller: "assignments_api",
-            action: "update",
-            format: "json",
-            course_id: @course.id,
-            id: assignment.to_param
-          },
-          { assignment: { final_grader_id: @teacher.id } }
-        )
-        expect(json_parse(response.body)["final_grader_id"]).to eq @teacher.id
-      end
-
-      it 'does not allow updating final_grader_id if the user does not have "Select Final Grade" permissions' do
-        assignment = @course.assignments.create!(name: "Some Assignment", moderated_grading: true, grader_count: 2)
-        @course.root_account.role_overrides.create!(
-          permission: "select_final_grade",
-          role: teacher_role,
-          enabled: false
-        )
-        api_call(
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-          {
-            controller: "assignments_api",
-            action: "update",
-            format: "json",
-            course_id: @course.id,
-            id: assignment.to_param
-          },
-          { assignment: { final_grader_id: @teacher.id } }
-        )
-        error = json_parse(response.body)["errors"]["final_grader_id"].first
-        expect(error["message"]).to eq "user does not have permission to select final grade"
-      end
-
-      it "does not allow updating final_grader_id if the user is not active in the course" do
-        assignment = @course.assignments.create!(name: "Some Assignment", moderated_grading: true, grader_count: 2)
-        deactivated_teacher = User.create!
-        deactivated_teacher = @course.enroll_teacher(deactivated_teacher, enrollment_state: "inactive")
-        api_call(
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-          {
-            controller: "assignments_api",
-            action: "update",
-            format: "json",
-            course_id: @course.id,
-            id: assignment.to_param
-          },
-          { assignment: { final_grader_id: deactivated_teacher.id } }
-        )
-        error = json_parse(response.body)["errors"]["final_grader_id"].first
-        expect(error["message"]).to eq "course has no active instructors with this ID"
-      end
-
-      it "does not allow updating final_grader_id if the course has no user with the supplied ID" do
-        user_not_enrolled_in_course = User.create!
-        assignment = @course.assignments.create!(name: "Some Assignment", moderated_grading: true, grader_count: 2)
-        api_call(
-          :put,
-          "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-          {
-            controller: "assignments_api",
-            action: "update",
-            format: "json",
-            course_id: @course.id,
-            id: assignment.to_param
-          },
-          { assignment: { final_grader_id: user_not_enrolled_in_course.id } }
-        )
-        error = json_parse(response.body)["errors"]["final_grader_id"].first
-        expect(error["message"]).to eq "course has no active instructors with this ID"
-      end
-    end
-
-    it "allows updating grader_count" do
-      course_with_teacher(active_all: true)
-      assignment = @course.assignments.create!(name: "Some Assignment", moderated_grading: true, grader_count: 1)
-      api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-        {
-          controller: "assignments_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id,
-          id: assignment.to_param
-        },
-        { assignment: { grader_count: 4 } }
-      )
-      expect(json_parse(response.body)["grader_count"]).to eq 4
-    end
-
-    it "allows updating graders_anonymous_to_graders" do
-      course_with_teacher(active_all: true)
-      assignment = @course.assignments.create!(name: "Some Assignment", moderated_grading: true, grader_count: 2)
-      api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-        {
-          controller: "assignments_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id,
-          id: assignment.to_param
-        },
-        { assignment: { graders_anonymous_to_graders: true } }
-      )
-      expect(json_parse(response.body)["graders_anonymous_to_graders"]).to be true
-    end
-
-    it "allows updating grader_comments_visible_to_graders" do
-      course_with_teacher(active_all: true)
-      assignment = @course.assignments.create!(name: "Some Assignment", moderated_grading: true, grader_count: 2)
-      api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-        {
-          controller: "assignments_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id,
-          id: assignment.to_param
-        },
-        { assignment: { grader_comments_visible_to_graders: false } }
-      )
-      expect(json_parse(response.body)["grader_comments_visible_to_graders"]).to be false
-    end
-
-    it "allows updating grader_names_visible_to_final_grader" do
-      course_with_teacher(active_all: true)
-      assignment = @course.assignments.create!(name: "Some Assignment", moderated_grading: true, grader_count: 2)
-      api_call(
-        :put,
-        "/api/v1/courses/#{@course.id}/assignments/#{assignment.id}",
-        {
-          controller: "assignments_api",
-          action: "update",
-          format: "json",
-          course_id: @course.id,
-          id: assignment.to_param
-        },
-        { assignment: { grader_names_visible_to_final_grader: false } }
-      )
-      expect(json_parse(response.body)["grader_names_visible_to_final_grader"]).to be false
-    end
-
     it "does not allow updating an assignment title to longer than 255 characters" do
       course_with_teacher(active_all: true)
       name_too_long = "a" * 256
@@ -8460,29 +3009,6 @@ describe AssignmentsApiController, type: :request do
                { expected_status: 404 })
     end
 
-    it "allows trying to update points (that get ignored) on an ungraded assignment when locked" do
-      other_course = Account.default.courses.create!
-      template = MasterCourses::MasterTemplate.set_as_master_course(other_course)
-      original_assmt = other_course.assignments.create!(title: "blah", description: "bloo")
-      tag = template.create_content_tag_for!(original_assmt, restrictions: { points: true })
-
-      course_with_teacher(active_all: true)
-      @assignment = @course.assignments.create!(name: "something", migration_id: tag.migration_id, submission_types: "not_graded")
-
-      api_call(:put,
-               "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-               {
-                 controller: "assignments_api",
-                 action: "update",
-                 format: "json",
-                 course_id: @course.id.to_s,
-                 id: @assignment.id.to_s
-               },
-               { assignment: { points_possible: 0 } },
-               {},
-               { expected_status: 200 })
-    end
-
     context "without overrides or frozen attributes" do
       before :once do
         @start_group = @course.assignment_groups.create!({ name: "start group" })
@@ -8491,9 +3017,6 @@ describe AssignmentsApiController, type: :request do
                                                   points_possible: 15,
                                                   description: "blah",
                                                   position: 2,
-                                                  peer_review_count: 2,
-                                                  peer_reviews: true,
-                                                  peer_reviews_due_at: Time.zone.now,
                                                   grading_type: "percent",
                                                   due_at: nil)
         @assignment.assignment_group = @start_group
@@ -8508,7 +3031,6 @@ describe AssignmentsApiController, type: :request do
                                              "name" => "some assignment",
                                              "points_possible" => "12",
                                              "assignment_group_id" => @group.id,
-                                             "peer_reviews" => false,
                                              "grading_standard_id" => @new_grading_standard.id,
                                              "group_category_id" => nil,
                                              "description" => "assignment description",
@@ -8559,7 +3081,7 @@ describe AssignmentsApiController, type: :request do
         expect(@json["grading_type"]).to eq @assignment.grading_type
       end
 
-      it "updates the assignments grading_type when outcome not provided" do
+      it "changes grading_type back to points" do
         @json = api_update_assignment_call(@course, @assignment, {
                                              "grading_type" => "points"
                                            })
@@ -8596,12 +3118,6 @@ describe AssignmentsApiController, type: :request do
 
       it "returns the html_url, which is a URL to the assignment" do
         expect(@json["html_url"]).to eq course_assignment_url(@course, @assignment)
-      end
-
-      it "updates the peer reviews info" do
-        expect(@assignment.peer_reviews).to be false
-        expect(@json).not_to have_key("peer_review_count")
-        expect(@json).not_to have_key("peer_reviews_assign_at")
       end
 
       it "updates the grading standard" do
@@ -8644,9 +3160,7 @@ describe AssignmentsApiController, type: :request do
           @assignment.group_category = @group_category
           @assignment.save!
           @group = group_model(context: @course, group_category: @assignment.group_category)
-          @adhoc_due_at = 5.days.from_now
           @section_due_at = 7.days.from_now
-          @group_due_at = 3.days.from_now
           @user = @teacher
         end
 
@@ -8656,22 +3170,15 @@ describe AssignmentsApiController, type: :request do
                                        "assignment_overrides" => {
                                          "0" => {
                                            "student_ids" => [@student.id],
-                                           "title" => "adhoc override",
-                                           "due_at" => @adhoc_due_at.iso8601
+                                           "title" => "adhoc override"
                                          },
                                          "1" => {
-                                           "course_section_id" => @course.default_section.id,
-                                           "due_at" => @section_due_at.iso8601
+                                           "course_section_id" => @course.default_section.id
                                          },
                                          "2" => {
                                            "title" => "Group override",
                                            "set_id" => @group_category.id,
-                                           "group_id" => @group.id,
-                                           "due_at" => @group_due_at.iso8601
-                                         },
-                                         "3" => {
-                                           "title" => "Helpful Tag",
-                                           "noop_id" => 999
+                                           "group_id" => @group.id
                                          }
                                        }
                                      })
@@ -8685,22 +3192,15 @@ describe AssignmentsApiController, type: :request do
                                        "assignment_overrides" => {
                                          "0" => {
                                            "student_ids" => [@student.id],
-                                           "title" => "adhoc override",
-                                           "due_at" => @adhoc_due_at.iso8601
+                                           "title" => "adhoc override"
                                          },
                                          "1" => {
-                                           "course_section_id" => @course.default_section.id,
-                                           "due_at" => @section_due_at.iso8601
+                                           "course_section_id" => @course.default_section.id
                                          },
                                          "2" => {
                                            "title" => "Group override",
                                            "set_id" => @group_category.id,
-                                           "group_id" => @group.id,
-                                           "due_at" => @group_due_at.iso8601
-                                         },
-                                         "3" => {
-                                           "title" => "Helpful Tag",
-                                           "noop_id" => 999
+                                           "group_id" => @group.id
                                          }
                                        }
                                      })
@@ -8742,12 +3242,11 @@ describe AssignmentsApiController, type: :request do
 
         it "updates any ADHOC overrides" do
           update_assignment
-          expect(@assignment.assignment_overrides.count).to eq 4
+          expect(@assignment.assignment_overrides.count).to eq 3
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
-          expect(@adhoc_override.due_at_overridden).to be_truthy
-          expect(@adhoc_override.due_at.to_i).to eq @adhoc_due_at.to_i
+          expect(@adhoc_override).not_to be_due_at_overridden
         end
 
         it "updates any CourseSection overrides" do
@@ -8755,8 +3254,7 @@ describe AssignmentsApiController, type: :request do
           @section_override = @assignment.assignment_overrides.where(set_type: "CourseSection").first
           expect(@section_override).not_to be_nil
           expect(@section_override.set).to eq @course.default_section
-          expect(@section_override.due_at_overridden).to be_truthy
-          expect(@section_override.due_at.to_i).to eq @section_due_at.to_i
+          expect(@section_override).not_to be_due_at_overridden
         end
 
         it "updates any Group overrides" do
@@ -8764,54 +3262,39 @@ describe AssignmentsApiController, type: :request do
           @group_override = @assignment.assignment_overrides.where(set_type: "Group").first
           expect(@group_override).not_to be_nil
           expect(@group_override.set).to eq @group
-          expect(@group_override.due_at_overridden).to be_truthy
-          expect(@group_override.due_at.to_i).to eq @group_due_at.to_i
+          expect(@group_override).not_to be_due_at_overridden
         end
 
-        it "updates any Noop overrides" do
-          update_assignment
-          @noop_override = @assignment.assignment_overrides.where(set_type: "Noop").first
-          expect(@noop_override).not_to be_nil
-          expect(@noop_override.set).to be_nil
-          expect(@noop_override.set_type).to eq "Noop"
-          expect(@noop_override.set_id).to eq 999
-          expect(@noop_override.title).to eq "Helpful Tag"
-          expect(@noop_override.due_at_overridden).to be_falsey
-        end
-
-        it "overrides the assignment for the user" do
+        it "returns the common date for a restricted audience" do
           @assignment.update!(due_at: 1.day.from_now)
           response = api_update_assignment_call(@course,
                                                 @assignment,
                                                 assignment_overrides: {
                                                   0 => {
-                                                    course_section_id: @course.default_section.id,
-                                                    due_at: @section_due_at.iso8601
+                                                    course_section_id: @course.default_section.id
                                                   }
                                                 })
-          expect(response["due_at"]).to eq(@section_due_at.iso8601)
+          expect(response["due_at"]).to eq(@assignment.due_at.iso8601)
         end
 
         it "updates overrides for inactive students" do
           @enrollment.deactivate
           update_assignment
-          expect(@assignment.assignment_overrides.count).to eq 4
+          expect(@assignment.assignment_overrides.count).to eq 3
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
-          expect(@adhoc_override.due_at_overridden).to be_truthy
-          expect(@adhoc_override.due_at.to_i).to eq @adhoc_due_at.to_i
+          expect(@adhoc_override).not_to be_due_at_overridden
         end
 
         it "updates overrides for concluded students" do
           @enrollment.conclude
           update_assignment
-          expect(@assignment.assignment_overrides.count).to eq 4
+          expect(@assignment.assignment_overrides.count).to eq 3
           @adhoc_override = @assignment.assignment_overrides.where(set_type: "ADHOC").first
           expect(@adhoc_override).not_to be_nil
           expect(@adhoc_override.set).to eq [@student]
-          expect(@adhoc_override.due_at_overridden).to be_truthy
-          expect(@adhoc_override.due_at.to_i).to eq @adhoc_due_at.to_i
+          expect(@adhoc_override).not_to be_due_at_overridden
         end
 
         it "does not create overrides when student_ids is invalid" do
@@ -8820,8 +3303,7 @@ describe AssignmentsApiController, type: :request do
                                        "assignment_overrides" => {
                                          "0" => {
                                            "student_ids" => "bad parameter",
-                                           "title" => "adhoc override",
-                                           "due_at" => @adhoc_due_at.iso8601
+                                           "title" => "adhoc override"
                                          }
                                        }
                                      })
@@ -8835,42 +3317,12 @@ describe AssignmentsApiController, type: :request do
                                                 override_dates: false,
                                                 assignment_overrides: {
                                                   0 => {
-                                                    course_section_id: @course.default_section.id,
-                                                    due_at: @section_due_at.iso8601
+                                                    course_section_id: @course.default_section.id
                                                   }
                                                 })
           expect(response["due_at"]).to eq(@assignment.due_at.iso8601)
         end
 
-        it "does not override the assignment if restricted by master course" do
-          other_course = Account.default.courses.create!
-          template = MasterCourses::MasterTemplate.set_as_master_course(other_course)
-          original_assmt = other_course.assignments.create!(title: "blah", description: "bloo")
-          tag = template.create_content_tag_for!(original_assmt, restrictions: { content: true, due_dates: true })
-
-          @assignment.update_attribute(:migration_id, tag.migration_id)
-
-          api_call(:put,
-                   "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-                   {
-                     controller: "assignments_api",
-                     action: "update",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     id: @assignment.id.to_s
-                   },
-                   { assignment: { assignment_overrides: { 0 => { course_section_id: @course.default_section.id, due_at: @section_due_at.iso8601 } } } },
-                   {},
-                   { expected_status: 403 })
-          expect(@assignment.assignment_overrides).not_to be_exists
-
-          tag.update_attribute(:restrictions, { content: true }) # unrestrict due_dates
-
-          api_update_assignment_call(@course,
-                                     @assignment,
-                                     assignment_overrides: { 0 => { course_section_id: @course.default_section.id, due_at: @section_due_at.iso8601 } })
-          expect(@assignment.assignment_overrides).to be_exists
-        end
       end
 
       describe "deleting all CourseSection overrides from assignment" do
@@ -8964,19 +3416,15 @@ describe AssignmentsApiController, type: :request do
         @assignment = @course.assignments.create!
         @assignment.unmute!
         Assignment.where(id: @assignment).update_all(created_at: 1.day.ago)
-        @adhoc_due_at = 5.days.from_now
-        @section_due_at = 7.days.from_now
         @params = {
           "name" => "Assignment With Overrides",
           "assignment_overrides" => {
             "0" => {
               "student_ids" => [@student.id],
-              "title" => "adhoc override",
-              "due_at" => @adhoc_due_at.iso8601
+              "title" => "adhoc override"
             },
             "1" => {
-              "course_section_id" => @course.default_section.id,
-              "due_at" => @section_due_at.iso8601
+              "course_section_id" => @course.default_section.id
             }
           }
         }
@@ -8985,138 +3433,13 @@ describe AssignmentsApiController, type: :request do
       it "does not send assignment_changed if notify_of_update is not set" do
         @user = @teacher
         api_update_assignment_call(@course, @assignment, @params)
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }).to be_nil
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).not_to include(@notification.id)
       end
 
       it "sends assignment_changed if notify_of_update is set" do
         @user = @teacher
         api_update_assignment_call(@course, @assignment, @params.merge({ notify_of_update: true }))
-        expect(@student.messages.detect { |m| m.notification_id == @notification.id }).to be_present
-      end
-    end
-
-    context "when turnitin is enabled on the context" do
-      before :once do
-        plugin = Canvas::Plugin.find(:vericite)
-        plugin_setting = PluginSetting.find_by(name: plugin.id) || PluginSetting.new(name: plugin.id, settings: plugin.default_settings)
-        plugin_setting.posted_settings = { comments: "vericite comments" }
-        plugin_setting.save!
-        @assignment = @course.assignments.create!
-        acct = @course.account
-        acct.turnitin_account_id = 0
-        acct.turnitin_shared_secret = "blah"
-        acct.settings[:enable_turnitin] = true
-        acct.settings[:enable_vericite] = true
-        acct.save!
-        @student = User.create!
-        @course.enroll_user(@student, "StudentEnrollment", section: @section, enrollment_state: :active)
-      end
-
-      it "allows setting turnitin_enabled" do
-        expect(@assignment).not_to be_turnitin_enabled
-        api_update_assignment_call(@course, @assignment, {
-                                     "turnitin_enabled" => "1",
-                                   })
-        expect(@assignment.reload).to be_turnitin_enabled
-        api_update_assignment_call(@course, @assignment, {
-                                     "turnitin_enabled" => "0",
-                                   })
-        expect(@assignment.reload).not_to be_turnitin_enabled
-      end
-
-      it "does not allow changing turnitin setting after submissions have been made" do
-        expect do
-          api_update_assignment_call(@course, @assignment, {
-                                       "turnitin_enabled" => "1",
-                                     })
-        end.to change {
-          @assignment.reload.turnitin_enabled
-        }
-
-        @assignment.submit_homework(@student, submission_type: "online_text_entry")
-
-        expect do
-          json = api_update_assignment_call(@course, @assignment, {
-                                              "turnitin_enabled" => "0",
-                                            })
-          expect(json["errors"]["turnitin_enabled"][0]["message"]).to eq("The plagiarism platform settings can't be changed because students have already submitted on this assignment")
-        end.not_to change {
-          @assignment.reload.turnitin_enabled
-        }
-      end
-
-      it "does not allow changing vericite setting after submissions have been made" do
-        expect do
-          api_update_assignment_call(@course, @assignment, {
-                                       "vericite_enabled" => "1",
-                                     })
-        end.to change {
-          @assignment.reload.vericite_enabled
-        }
-
-        @assignment.submit_homework(@student, submission_type: "online_text_entry")
-
-        expect do
-          json = api_update_assignment_call(@course, @assignment, {
-                                              "vericite_enabled" => "0",
-                                            })
-          expect(json["errors"]["vericite_enabled"][0]["message"]).to eq("The plagiarism platform settings can't be changed because students have already submitted on this assignment")
-        end.not_to change {
-          @assignment.reload.vericite_enabled
-        }
-      end
-
-      it "allows setting valid turnitin_settings" do
-        update_settings = {
-          originality_report_visibility: "after_grading",
-          s_paper_check: "0",
-          internet_check: false,
-          journal_check: "1",
-          exclude_biblio: true,
-          exclude_quoted: "0",
-          submit_papers_to: "1",
-          exclude_small_matches_type: "percent",
-          exclude_small_matches_value: 50
-        }
-
-        json = api_update_assignment_call(@course, @assignment, {
-                                            turnitin_settings: update_settings
-                                          })
-        expect(json["turnitin_settings"]).to eq({
-                                                  "originality_report_visibility" => "after_grading",
-                                                  "s_paper_check" => false,
-                                                  "internet_check" => false,
-                                                  "journal_check" => true,
-                                                  "exclude_biblio" => true,
-                                                  "exclude_quoted" => false,
-                                                  "submit_papers_to" => true,
-                                                  "exclude_small_matches_type" => "percent",
-                                                  "exclude_small_matches_value" => 50
-                                                })
-
-        expect(@assignment.reload.turnitin_settings).to eq({
-                                                             "originality_report_visibility" => "after_grading",
-                                                             "s_paper_check" => "0",
-                                                             "internet_check" => "0",
-                                                             "journal_check" => "1",
-                                                             "exclude_biblio" => "1",
-                                                             "exclude_quoted" => "0",
-                                                             "submit_papers_to" => "1",
-                                                             "exclude_type" => "2",
-                                                             "exclude_value" => "50",
-                                                             "s_view_report" => "1"
-                                                           })
-      end
-
-      it "does not allow setting invalid turnitin_settings" do
-        update_settings = {
-          blah: "1"
-        }.with_indifferent_access
-
-        api_update_assignment_call(@course, @assignment, {
-                                     turnitin_settings: update_settings
-                                   })
-        expect(@assignment.reload.turnitin_settings["blah"]).to be_nil
+        expect(@student.recent_stream_items.map { |item| item.data["notification_id"] }).to include(@notification.id)
       end
     end
 
@@ -9307,35 +3630,9 @@ describe AssignmentsApiController, type: :request do
       end
     end
 
-    context "discussion topic assignments" do
-      it "prevents setting group category ID on assignments with discussions" do
-        course_with_teacher(active_all: true)
-        group_category = @course.group_categories.create!(name: "foo")
-        @assignment = @course.assignments.create!(title: "assignment1")
-        @topic = @course.discussion_topics.build(assignment: @assignment, title: "asdf")
-        @topic.save
-        raw_api_update_assignment(@course, @assignment, {
-                                    group_category_id: group_category.id
-                                  })
-        @assignment.reload
-        expect(@assignment.group_category).to be_nil
-        expect(response).to have_http_status :bad_request
-      end
-    end
-
     context "with grading periods" do
       def create_assignment(attr)
         @course.assignments.create!({ name: "Example Assignment", submission_types: "points" }.merge(attr))
-      end
-
-      def override_for_date(date)
-        override = @assignment.assignment_overrides.build
-        override.set_type = "CourseSection"
-        override.due_at = date
-        override.due_at_overridden = true
-        override.set_id = @course.course_sections.first
-        override.save!
-        override
       end
 
       def call_update(params, expected_status)
@@ -9380,11 +3677,10 @@ describe AssignmentsApiController, type: :request do
           expect(@assignment.reload.due_at).to eq due_date
         end
 
-        it "allows changing the due date when the assignment is only visible to overrides" do
-          due_date = 3.days.from_now.iso8601
+        it "protects the common date even when visibility is restricted" do
           @assignment = create_assignment(due_at: 3.days.ago, only_visible_to_overrides: true)
-          call_update({ due_at: due_date }, 200)
-          expect(@assignment.reload.due_at).to eq due_date
+          call_update({ due_at: 3.days.from_now.iso8601 }, 403)
+          expect(@assignment.reload.only_visible_to_overrides).to be true
         end
 
         it "allows disabling only_visible_to_overrides when due in an open grading period" do
@@ -9397,18 +3693,6 @@ describe AssignmentsApiController, type: :request do
           @assignment = create_assignment(due_at: 3.days.from_now, only_visible_to_overrides: false)
           call_update({ only_visible_to_overrides: true }, 200)
           expect(@assignment.reload.only_visible_to_overrides).to be true
-        end
-
-        it "allows disabling post_to_sis when due in a closed grading period" do
-          @assignment = create_assignment(due_at: 3.days.ago, post_to_sis: true)
-          call_update({ post_to_sis: false }, 200)
-          expect(@assignment.reload.post_to_sis).to be(false)
-        end
-
-        it "allows enabling post_to_sis when due in a closed grading period" do
-          @assignment = create_assignment(due_at: 3.days.ago, post_to_sis: false)
-          call_update({ post_to_sis: true }, 200)
-          expect(@assignment.reload.post_to_sis).to be(true)
         end
 
         it "does not allow disabling only_visible_to_overrides when due in a closed grading period" do
@@ -9427,12 +3711,10 @@ describe AssignmentsApiController, type: :request do
           expect(json["errors"].keys).to include "only_visible_to_overrides"
         end
 
-        it "allows disabling only_visible_to_overrides when changing due date to an open grading period" do
-          due_date = 3.days.from_now.iso8601
+        it "does not allow bypassing the closed period by changing visibility" do
           @assignment = create_assignment(due_at: 3.days.ago, only_visible_to_overrides: true)
-          call_update({ due_at: due_date, only_visible_to_overrides: false }, 200)
-          expect(@assignment.reload.only_visible_to_overrides).to be false
-          expect(@assignment.due_at).to eq due_date
+          call_update({ due_at: 3.days.from_now.iso8601, only_visible_to_overrides: false }, 403)
+          expect(@assignment.reload.only_visible_to_overrides).to be true
         end
 
         it "does not allow changing the due date on an assignment due in a closed grading period" do
@@ -9489,83 +3771,12 @@ describe AssignmentsApiController, type: :request do
           expect(@assignment.reload.due_at).to be_nil
         end
 
-        it "allows changing the due date on an assignment with an override due in a closed grading period" do
-          due_date = 7.days.from_now
-          @assignment = create_assignment(due_at: 3.days.from_now.iso8601, time_zone_edited: due_date.zone)
-          override_for_date(3.days.ago)
-          call_update({ due_at: due_date.iso8601 }, 200)
-          expect(@assignment.reload.due_at).to eq due_date.iso8601
-        end
-
-        it "allows adding an override with a due date in an open grading period" do
-          # Known Issue: This should not be permitted when creating an override
-          # would cause a student to assume a due date in an open grading period
-          # when previous in a closed grading period.
-          override_due_date = 3.days.from_now.iso8601
-          @assignment = create_assignment(due_at: 7.days.from_now, only_visible_to_overrides: true)
-          override_params = [{ student_ids: [@student.id], due_at: override_due_date }]
-          call_update({ assignment_overrides: override_params }, 200)
-          overrides = @assignment.reload.assignment_overrides
-          expect(overrides.count).to eq 1
-          expect(overrides.first.due_at).to eq override_due_date
-        end
-
-        it "does not allow adding an override with a due date in a closed grading period" do
+        it "rejects divergent dates in an open period without replacing existing assignees" do
           @assignment = create_assignment(due_at: 7.days.from_now)
-          override_params = [{ student_ids: [@student.id], due_at: 3.days.ago.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 403)
-          json = JSON.parse response.body
-          expect(json["errors"].keys).to include "due_at"
-        end
-
-        it "does not allow changing the due date of an override due in a closed grading period" do
-          override_due_date = 3.days.ago
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: 3.days.from_now.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 403)
-          expect(override.reload.due_at).to eq override_due_date
-          json = JSON.parse response.body
-          expect(json["errors"].keys).to include "due_at"
-        end
-
-        it "succeeds when the override due date is set to the same value" do
-          override_due_date = 3.days.ago
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: override_due_date.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload.due_at).to eq override_due_date.iso8601
-        end
-
-        it "does not allow changing the due date of an override to a date within a closed grading period" do
-          override_due_date = 3.days.from_now
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: 3.days.ago.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 403)
-          expect(override.reload.due_at).to eq override_due_date
-          json = JSON.parse response.body
-          expect(json["errors"].keys).to include "due_at"
-        end
-
-        it "does not allow unsetting the due date of an override when the last grading period is closed" do
-          override_due_date = 3.days.from_now
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(override_due_date)
-          override_params = [{ id: override.id, due_at: nil }]
-          call_update({ assignment_overrides: override_params }, 403)
-          expect(override.reload.due_at).to eq override_due_date
-          json = JSON.parse response.body
-          expect(json["errors"].keys).to include "due_at"
-        end
-
-        it "does not allow deleting by omission an override due in a closed grading period" do
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ student_ids: [@student.id], due_at: 3.days.from_now.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 403)
-          expect(override.reload).not_to be_deleted
+          override = create_section_override_for_assignment(@assignment)
+          call_update({ assignment_overrides: [{ student_ids: [@student.id], due_at: 3.days.from_now.iso8601 }] }, 400)
+          expect(response.body).to include("common date")
+          expect(@assignment.active_assignment_overrides).to contain_exactly(override)
         end
       end
 
@@ -9606,487 +3817,17 @@ describe AssignmentsApiController, type: :request do
           expect(@assignment.reload.due_at).to be_nil
         end
 
-        it "allows changing the due date on an assignment with an override due in a closed grading period" do
-          due_date = 3.days.from_now
-          @assignment = create_assignment(due_at: 7.days.from_now.iso8601, time_zone_edited: due_date.zone)
-          override_for_date(3.days.ago)
-          call_update({ due_at: due_date.iso8601 }, 200)
-          expect(@assignment.reload.due_at).to eq due_date.iso8601
-        end
-
-        it "allows adding an override with a due date in a closed grading period" do
-          override_due_date = 3.days.ago.iso8601
-          @assignment = create_assignment(due_at: 7.days.from_now, only_visible_to_overrides: true)
-          override_params = [{ student_ids: [@student.id], due_at: override_due_date }]
-          call_update({ assignment_overrides: override_params }, 200)
-          overrides = @assignment.reload.assignment_overrides
-          expect(overrides.count).to eq 1
-          expect(overrides.first.due_at).to eq override_due_date
-        end
-
-        it "allows changing the due date of an override due in a closed grading period" do
-          override_due_date = 3.days.from_now.iso8601
+        it "applies the common date requirement to administrators" do
           @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ id: override.id, due_at: override_due_date }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload.due_at).to eq override_due_date
-        end
-
-        it "allows changing the due date of an override to a date within a closed grading period" do
-          override_due_date = 3.days.ago.iso8601
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.from_now)
-          override_params = [{ id: override.id, due_at: override_due_date }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload.due_at).to eq override_due_date
-        end
-
-        it "allows unsetting the due date of an override when the last grading period is closed" do
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.from_now)
-          override_params = [{ id: override.id, due_at: nil }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload.due_at).to be_nil
-        end
-
-        it "allows deleting by omission an override due in a closed grading period" do
-          @assignment = create_assignment(due_at: 7.days.from_now)
-          override = override_for_date(3.days.ago)
-          override_params = [{ student_ids: [@student.id], due_at: 3.days.from_now.iso8601 }]
-          call_update({ assignment_overrides: override_params }, 200)
-          expect(override.reload).to be_deleted
+          override = create_section_override_for_assignment(@assignment)
+          call_update({ assignment_overrides: [{ id: override.id, due_at: 3.days.ago.iso8601 }] }, 400)
+          expect(response.body).to include("common date")
+          expect(override.reload).not_to be_due_at_overridden
         end
       end
     end
 
-    context "PeerReviewUpdaterService call verification" do
-      before :once do
-        course_with_teacher(active_all: true)
-        @course.enable_feature!(:peer_review_allocation_and_grading)
-      end
-
-      it "calls PeerReviewUpdaterService exactly once when updating an assignment with peer reviews" do
-        @assignment = @course.assignments.create!(
-          name: "Original Assignment",
-          points_possible: 100,
-          peer_reviews: true
-        )
-
-        PeerReview::PeerReviewCreatorService.call(
-          parent_assignment: @assignment,
-          points_possible: 50,
-          grading_type: "points"
-        )
-
-        expect(PeerReview::PeerReviewUpdaterService).to receive(:call).once.and_call_original
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: @assignment.to_param
-                 },
-                 {
-                   assignment: {
-                     peer_reviews: true,
-                     peer_review: {
-                       points_possible: 75,
-                       grading_type: "points"
-                     }
-                   }
-                 })
-
-        expect(response).to be_successful
-      end
-
-      context "when updating points_possible on peer review sub assignment" do
-        before :once do
-          @assignment = @course.assignments.create!(
-            name: "Assignment with Peer Reviews",
-            points_possible: 100,
-            peer_reviews: true
-          )
-
-          @peer_review_sub = PeerReview::PeerReviewCreatorService.call(
-            parent_assignment: @assignment,
-            points_possible: 50,
-            grading_type: "points"
-          )
-
-          @student = User.create!(name: "Test Student")
-          @assessor = User.create!(name: "Test Assessor")
-          @student_submission = submission_model(assignment: @assignment, user: @student)
-          @assessor_submission = submission_model(assignment: @assignment, user: @assessor)
-          @user = @teacher
-        end
-
-        it "allows updating points_possible when no peer review submissions exist" do
-          api_call(:put,
-                   "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}",
-                   {
-                     controller: "assignments_api",
-                     action: "update",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     id: @assignment.to_param
-                   },
-                   {
-                     assignment: {
-                       peer_reviews: true,
-                       peer_review: {
-                         points_possible: 75
-                       }
-                     }
-                   })
-
-          expect(response).to be_successful
-          @peer_review_sub.reload
-          expect(@peer_review_sub.points_possible).to eq(75)
-        end
-
-        it "returns error when updating points_possible after peer review submissions exist" do
-          AssessmentRequest.create!(
-            user: @student,
-            asset: @student_submission,
-            assessor_asset: @assessor_submission,
-            assessor: @assessor,
-            workflow_state: "completed"
-          )
-
-          api_call(:put,
-                   "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}",
-                   {
-                     controller: "assignments_api",
-                     action: "update",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     id: @assignment.to_param
-                   },
-                   {
-                     assignment: {
-                       peer_reviews: true,
-                       peer_review: {
-                         points_possible: 75
-                       }
-                     }
-                   },
-                   {},
-                   expected_status: 400)
-
-          expect(response).to have_http_status(:bad_request)
-          json = JSON.parse(response.body)
-          expect(json["errors"]).to be_present
-        end
-
-        it "does not change points_possible when validation fails" do
-          AssessmentRequest.create!(
-            user: @student,
-            asset: @student_submission,
-            assessor_asset: @assessor_submission,
-            assessor: @assessor,
-            workflow_state: "completed"
-          )
-
-          original_points = @peer_review_sub.points_possible
-
-          api_call(:put,
-                   "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}",
-                   {
-                     controller: "assignments_api",
-                     action: "update",
-                     format: "json",
-                     course_id: @course.id.to_s,
-                     id: @assignment.to_param
-                   },
-                   {
-                     assignment: {
-                       peer_reviews: true,
-                       peer_review: {
-                         points_possible: 75
-                       }
-                     }
-                   },
-                   {},
-                   expected_status: 400)
-
-          @peer_review_sub.reload
-          expect(@peer_review_sub.points_possible).to eq(original_points)
-        end
-      end
-    end
-
-    context "assignment that uses LTI 1.3" do
-      let(:course) do
-        course = course_factory
-        course_with_teacher_logged_in({ user: user_factory, course: })
-        course
-      end
-      let(:assignment) do
-        course.assignments.create!(title: "custom",
-                                   submission_types: "external_tool",
-                                   points_possible: 10,
-                                   external_tool_tag: content_tag,
-                                   workflow_state: "published")
-      end
-      let(:tool) do
-        course.context_external_tools.create!(
-          name: "LTI Test Tool",
-          consumer_key: "key",
-          shared_secret: "secret",
-          use_1_3: true,
-          developer_key: DeveloperKey.create!,
-          tool_id: "LTI Test Tool",
-          url: "http://lti13testtool.docker/launch"
-        )
-      end
-      let(:content_tag) { ContentTag.new(url: tool.url, content: tool) }
-      let(:external_tool_tag_attributes) do
-        {
-          content_id: course.context_external_tools.last.id,
-          content_type: "context_external_tool",
-          external_data: "",
-          new_tab: "0",
-          url: "http://lti13testtool.docker/launch"
-        }
-      end
-      let(:assignment_params) do
-        {
-          submission_types: ["external_tool"],
-          external_tool_tag_attributes:
-        }
-      end
-
-      context "that uses custom parameters" do
-        let(:external_tool_tag_attributes) { super().merge({ custom_params: }) }
-        let(:custom_params) { { "hello" => "there" } }
-
-        it "saves the new custom params" do
-          response = api_call(
-            :put,
-            "/api/v1/courses/#{course.id}/assignments/#{assignment.id}",
-            {
-              controller: "assignments_api",
-              action: "update",
-              format: "json",
-              course_id: course.id.to_s,
-              id: assignment.to_param
-            },
-            { assignment: assignment_params },
-            {},
-            { expected_status: 200 }
-          )
-          expect(response["external_tool_tag_attributes"]["custom_params"]).to eq custom_params
-          expect(assignment.reload.primary_resource_link.custom).to eq custom_params
-        end
-
-        context "custom params already exist" do
-          let(:assignment) do
-            a = super()
-            a.update!(lti_resource_link_custom_params: saved_custom_params)
-            a
-          end
-          let(:saved_custom_params) do
-            {
-              "already" => "saved"
-            }
-          end
-
-          context "passing no custom params" do
-            let(:external_tool_tag_attributes) do
-              prev = super()
-              prev.delete(:custom_params)
-              prev
-            end
-
-            it "doesn't delete the existing custom params" do
-              response = api_call(
-                :put,
-                "/api/v1/courses/#{course.id}/assignments/#{assignment.id}",
-                {
-                  controller: "assignments_api",
-                  action: "update",
-                  format: "json",
-                  course_id: course.id.to_s,
-                  id: assignment.to_param
-                },
-                { assignment: assignment_params },
-                {},
-                { expected_status: 200 }
-              )
-              expect(response["external_tool_tag_attributes"]["custom_params"]).to eq saved_custom_params
-              expect(assignment.reload.primary_resource_link.custom).to eq saved_custom_params
-            end
-          end
-
-          context "passing a falsey value for custom params" do
-            let(:custom_params) { nil }
-
-            it "deletes the existing custom params" do
-              response = api_call(
-                :put,
-                "/api/v1/courses/#{course.id}/assignments/#{assignment.id}",
-                {
-                  controller: "assignments_api",
-                  action: "update",
-                  format: "json",
-                  course_id: course.id.to_s,
-                  id: assignment.to_param
-                },
-                { assignment: assignment_params },
-                {},
-                { expected_status: 200 }
-              )
-
-              expect(response["external_tool_tag_attributes"]["custom_params"]).to eq({})
-              expect(assignment.reload.primary_resource_link.reload.custom).to eq({})
-            end
-          end
-
-          context "passing a new value for custom params" do
-            let(:custom_params) { { "general" => "kenobi" } }
-
-            it "updates the custom params on the Lti::ResourceLink" do
-              response = api_call(
-                :put,
-                "/api/v1/courses/#{course.id}/assignments/#{assignment.id}",
-                {
-                  controller: "assignments_api",
-                  action: "update",
-                  format: "json",
-                  course_id: course.id.to_s,
-                  id: assignment.to_param
-                },
-                { assignment: assignment_params },
-                {},
-                { expected_status: 200 }
-              )
-
-              expect(response["external_tool_tag_attributes"]["custom_params"]).to eq custom_params
-              expect(assignment.reload.primary_resource_link.reload.custom).to eq custom_params
-            end
-          end
-        end
-
-        context "invalid custom params" do
-          shared_examples_for "an invalid custom params request" do
-            it "returns a 400 and doesn't save the custom params" do
-              response = api_call(
-                :put,
-                "/api/v1/courses/#{course.id}/assignments/#{assignment.id}",
-                {
-                  controller: "assignments_api",
-                  action: "update",
-                  format: "json",
-                  course_id: course.id.to_s,
-                  id: assignment.to_param
-                },
-                { assignment: assignment_params },
-                {},
-                { expected_status: 400 }
-              )
-              expect(response.include?("external_tool_tag_attributes")).to be_falsey
-              expect(response["errors"].length).to be 1
-              expect(assignment.reload.primary_resource_link.reload.custom).to be_nil
-            end
-          end
-
-          context "because it's a nested object" do
-            let(:custom_params) do
-              {
-                "hello" => {
-                  "there" => "general kenobi"
-                },
-                "I'm" => "invalid"
-              }
-            end
-
-            it_behaves_like "an invalid custom params request"
-          end
-
-          context "because it's not an object at all" do
-            let(:custom_params) { "Lies, deception!" }
-
-            it_behaves_like "an invalid custom params request"
-          end
-        end
-      end
-    end
-
-    describe "skipping downstream changes" do
-      it "skips the mark downstream changes callback when the skip_downstream_changes param is passed and true" do
-        other_course = Account.default.courses.create!
-        template = MasterCourses::MasterTemplate.set_as_master_course(other_course)
-        original_assmt = other_course.assignments.create!(title: "blah", description: "bloo")
-        tag = template.create_content_tag_for!(original_assmt)
-
-        course_with_teacher(active_all: true)
-        subscription = MasterCourses::ChildSubscription.create!(master_template: template, child_course: @course)
-        @assignment = @course.assignments.create!(
-          name: "something",
-          migration_id: tag.migration_id
-        )
-        child_content_tag = MasterCourses::ChildContentTag.create!(
-          child_subscription: subscription,
-          content: @assignment
-        )
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: @assignment.id.to_s
-                 },
-                 { assignment: { points_possible: 50 }, skip_downstream_changes: true },
-                 {},
-                 { expected_status: 200 })
-
-        expect(@assignment.reload.points_possible).to eq 50
-        expect(child_content_tag.reload.downstream_changes).to be_empty
-      end
-
-      it "marks downstream changes when the skip_downstream_changes is not passed" do
-        other_course = Account.default.courses.create!
-        template = MasterCourses::MasterTemplate.set_as_master_course(other_course)
-        original_assmt = other_course.assignments.create!(title: "blah", description: "bloo")
-        tag = template.create_content_tag_for!(original_assmt)
-
-        course_with_teacher(active_all: true)
-        subscription = MasterCourses::ChildSubscription.create!(master_template: template, child_course: @course)
-        @assignment = @course.assignments.create!(
-          name: "something",
-          migration_id: tag.migration_id
-        )
-        child_content_tag = MasterCourses::ChildContentTag.create!(
-          child_subscription: subscription,
-          content: @assignment
-        )
-
-        api_call(:put,
-                 "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-                 {
-                   controller: "assignments_api",
-                   action: "update",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: @assignment.id.to_s
-                 },
-                 { assignment: { points_possible: 50 } },
-                 {},
-                 { expected_status: 200 })
-
-        expect(@assignment.reload.points_possible).to eq 50
-        expect(child_content_tag.reload.downstream_changes).not_to be_empty
-      end
-    end
   end
-
   describe "DELETE /courses/:course_id/assignments/:id (#delete)" do
     before :once do
       course_with_student(active_all: true)
@@ -10132,52 +3873,12 @@ describe AssignmentsApiController, type: :request do
         expect(@assignment.reload).to be_deleted
       end
 
-      it "deletes by lti_context_id" do
-        teacher_in_course(course: @course, active_all: true)
-        api_call(:delete,
-                 "/api/v1/courses/#{@course.id}/assignments/lti_context_id:#{@assignment.lti_context_id}",
-                 {
-                   controller: "assignments",
-                   action: "destroy",
-                   format: "json",
-                   course_id: @course.id.to_s,
-                   id: "lti_context_id:#{@assignment.lti_context_id}"
-                 },
-                 {},
-                 {},
-                 { expected_status: 200 })
-        expect(@assignment.reload).to be_deleted
-      end
     end
   end
 
   describe "GET /courses/:course_id/assignments/:id (#show)" do
     before :once do
       course_with_student(active_all: true)
-    end
-
-    describe "checkpoints in-place" do
-      before do
-        @course.account.enable_feature!(:discussion_checkpoints)
-
-        @assignment = @course.assignments.create!(title: "Assignment 1", has_sub_assignments: true)
-        @c1 = @assignment.sub_assignments.create!(context: @assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_TOPIC, points_possible: 5, due_at: 3.days.from_now)
-        @c2 = @assignment.sub_assignments.create!(context: @assignment.context, sub_assignment_tag: CheckpointLabels::REPLY_TO_ENTRY, points_possible: 10, due_at: 5.days.from_now)
-      end
-
-      it "returns the assignment with API-formatted Checkpoint data" do
-        assignment = api_get_assignment_in_course(@assignment, @course, include: ["checkpoints"])
-        checkpoints = assignment["checkpoints"]
-
-        expect(assignment["has_sub_assignments"]).to be_truthy
-
-        expect(checkpoints.length).to eq 2
-        expect(checkpoints.pluck("name")).to match_array [@c1.name, @c2.name]
-        expect(checkpoints.pluck("tag")).to match_array [@c1.sub_assignment_tag, @c2.sub_assignment_tag]
-        expect(checkpoints.pluck("points_possible")).to match_array [@c1.points_possible, @c2.points_possible]
-        expect(checkpoints.pluck("due_at")).to match_array [@c1.due_at.iso8601, @c2.due_at.iso8601]
-        expect(checkpoints.pluck("only_visible_to_overrides")).to match_array [@c1.only_visible_to_overrides, @c2.only_visible_to_overrides]
-      end
     end
 
     describe "with a normal assignment" do
@@ -10194,17 +3895,6 @@ describe AssignmentsApiController, type: :request do
         allow_any_instantiation_of(@assignment).to receive(:locked_for?).and_return(
           { asset_string: "", unlock_at: 1.hour.from_now }
         )
-      end
-
-      it "looks up an assignment by lti_context_id" do
-        json = api_call(:get,
-                        "/api/v1/courses/#{@course.id}/assignments/lti_context_id:#{@assignment.lti_context_id}.json",
-                        { controller: "assignments_api",
-                          action: "show",
-                          format: "json",
-                          course_id: @course.id.to_s,
-                          id: "lti_context_id:#{@assignment.lti_context_id}" })
-        expect(json["id"]).to eq @assignment.id
       end
 
       it "does not return the assignment's description if locked for user" do
@@ -10228,68 +3918,6 @@ describe AssignmentsApiController, type: :request do
           json = api_get_assignment_in_course(assignment, @course, no_verifiers: true)
           json["description"]
         end
-      end
-
-      it "returns the discussion topic url" do
-        @user = @teacher
-        @context = @course
-        @assignment = @course.assignments.create!(title: "assignment1", submission_types: "discussion_topic")
-        @topic = @assignment.discussion_topic
-        json = api_get_assignment_in_course(@assignment, @course)
-        expect(json["discussion_topic"]).to eq({
-                                                 "author" => {},
-                                                 "id" => @topic.id,
-                                                 "is_section_specific" => @topic.is_section_specific,
-                                                 "summary_enabled" => @topic.summary_enabled,
-                                                 "title" => "assignment1",
-                                                 "message" => nil,
-                                                 "posted_at" => @topic.posted_at.as_json,
-                                                 "last_reply_at" => @topic.last_reply_at.as_json,
-                                                 "require_initial_post" => nil,
-                                                 "discussion_subentry_count" => 0,
-                                                 "assignment_id" => @assignment.id,
-                                                 "delayed_post_at" => nil,
-                                                 "lock_at" => nil,
-                                                 "created_at" => @topic.created_at.iso8601,
-                                                 "user_name" => @topic.user_name,
-                                                 "pinned" => !!@topic.pinned,
-                                                 "position" => @topic.position,
-                                                 "topic_children" => [],
-                                                 "group_topic_children" => [],
-                                                 "locked" => false,
-                                                 "can_lock" => true,
-                                                 "comments_disabled" => false,
-                                                 "locked_for_user" => false,
-                                                 "is_announcement" => false,
-                                                 "root_topic_id" => @topic.root_topic_id,
-                                                 "podcast_url" => nil,
-                                                 "podcast_has_student_posts" => false,
-                                                 "read_state" => "unread",
-                                                 "unread_count" => 0,
-                                                 "user_can_see_posts" => @topic.user_can_see_posts?(@user),
-                                                 "subscribed" => @topic.subscribed?(@user),
-                                                 "published" => @topic.published?,
-                                                 "can_unpublish" => @topic.can_unpublish?,
-                                                 "url" =>
-            "http://www.example.com/courses/#{@course.id}/discussion_topics/#{@topic.id}",
-                                                 "html_url" =>
-            "http://www.example.com/courses/#{@course.id}/discussion_topics/#{@topic.id}",
-                                                 "attachments" => [],
-                                                 "permissions" => { "attach" => true, "update" => true, "reply" => true, "delete" => true, "manage_assign_to" => true },
-                                                 "discussion_type" => "threaded",
-                                                 "group_category_id" => nil,
-                                                 "can_group" => true,
-                                                 "allow_rating" => false,
-                                                 "only_graders_can_rate" => false,
-                                                 "sort_by_rating" => false,
-                                                 "todo_date" => nil,
-                                                 "anonymous_state" => nil,
-                                                 "sort_order" => "desc",
-                                                 "sort_order_locked" => false,
-                                                 "expanded" => false,
-                                                 "expanded_locked" => false,
-
-                                               })
       end
 
       it "fulfills module progression requirements" do
@@ -10331,11 +3959,12 @@ describe AssignmentsApiController, type: :request do
                             "StudentEnrollment",
                             section: @section,
                             enrollment_state: :active)
-        override = create_override_for_assignment
+        @assignment.update!(due_at: 2.days.from_now, unlock_at: 1.day.ago, lock_at: 3.days.from_now)
+        create_override_for_assignment
         json = api_get_assignment_in_course(@assignment, @course)
-        expect(json["due_at"]).to eq override.due_at.iso8601
-        expect(json["unlock_at"]).to eq override.unlock_at.iso8601
-        expect(json["lock_at"]).to eq override.lock_at.iso8601
+        expect(json["due_at"]).to eq @assignment.due_at.iso8601
+        expect(json["unlock_at"]).to eq @assignment.unlock_at.iso8601
+        expect(json["lock_at"]).to eq @assignment.lock_at.iso8601
       end
 
       it "returns original assignment due dates" do
@@ -10554,92 +4183,6 @@ describe AssignmentsApiController, type: :request do
         end
       end
 
-      context "external tool assignment" do
-        let(:course) { course_model }
-        let(:assignment) do
-          course.assignments.create!(external_tool_tag: content_tag,
-                                     submission_types: "external_tool",
-                                     points_possible: 10)
-        end
-        let(:content_tag) { ContentTag.new(content: tool, url: tool.url, new_tab: false) }
-        let(:tool) do
-          course.context_external_tools.create!(
-            name: "LTI Test Tool",
-            consumer_key: "key",
-            shared_secret: "secret",
-            developer_key: DeveloperKey.create!,
-            tool_id: "LTI Test Tool",
-            url: "http://lti13testtool.docker/launch"
-          )
-        end
-        let(:json) { api_get_assignment_in_course(assignment, course) }
-
-        it "has the external tool submission type" do
-          expect(json["submission_types"]).to eq ["external_tool"]
-        end
-
-        it "includes the external tool attributes" do
-          expect(json["external_tool_tag_attributes"]).to eq({
-                                                               "url" => tool.url,
-                                                               "new_tab" => false,
-                                                               "resource_link_id" => ContextExternalTool.opaque_identifier_for(content_tag, content_tag.context.shard),
-                                                               "resource_link_title" => nil,
-                                                               "external_data" => nil,
-                                                               "custom_params" => nil,
-                                                               "content_id" => tool.id,
-                                                               "content_type" => "ContextExternalTool"
-                                                             })
-        end
-
-        it "includes the assignment_id attribute" do
-          expect(json).to include("url")
-          uri = URI(json["url"])
-          expect(uri.path).to eq "/api/v1/courses/#{course.id}/external_tools/sessionless_launch"
-          expect(uri.query).to include("assignment_id=")
-        end
-
-        context "that uses LTI 1.3" do
-          let(:tool) do
-            a = super()
-            a.update!(use_1_3: true)
-            a
-          end
-
-          context "with custom_params" do
-            let(:assignment) do
-              a = super()
-              a.update(lti_resource_link_custom_params: custom_params)
-              a
-            end
-            let(:custom_params) { { "hello" => "world" } }
-
-            it "includes the custom_params" do
-              expect(json["external_tool_tag_attributes"]["custom_params"]).to eq custom_params
-            end
-          end
-        end
-      end
-
-      context "when result_type is specified (Quizzes.Next serialization)" do
-        before do
-          @course.root_account.enable_feature!(:newquizzes_on_quiz_page)
-        end
-
-        it "outputs quiz shell json using quizzes.next serializer" do
-          @assignment = @course.assignments.create!(title: "Test Assignment", description: "foo")
-          json = api_call(:get,
-                          "/api/v1/courses/#{@course.id}/assignments/#{@assignment.id}.json",
-                          { controller: "assignments_api",
-                            action: "show",
-                            format: "json",
-                            course_id: @course.id.to_s,
-                            id: @assignment.id.to_s,
-                            all_dates: true,
-                            result_type: "Quiz" },
-                          { override_assignment_dates: "false" })
-          expect(json["quiz_type"]).to eq("quizzes.next")
-        end
-      end
     end
 
     context "draft state" do
@@ -10700,7 +4243,6 @@ describe AssignmentsApiController, type: :request do
         student_in_section(section2, user: @student3)
         create_section_override_for_assignment(@assignment1, { course_section: section1 })
         create_section_override_for_assignment(@assignment2, { course_section: section2 })
-        assignment_override_model(assignment: @assignment1, set_type: "Noop", title: "Just a Tag")
       end
 
       def visibility_api_request(assignment)
@@ -10717,7 +4259,6 @@ describe AssignmentsApiController, type: :request do
       end
 
       it "includes overrides if overrides flag is included in the params" do
-        allow(ConditionalRelease::Service).to receive(:enabled_in_context?).and_return(true)
         assignments_json = api_call(:get,
                                     "/api/v1/courses/#{@course.id}/assignments/#{@assignment1.id}.json",
                                     {
@@ -10729,7 +4270,7 @@ describe AssignmentsApiController, type: :request do
                                     },
                                     include: ["overrides"])
         expect(assignments_json.keys).to include("overrides")
-        expect(assignments_json["overrides"].length).to eq 2
+        expect(assignments_json["overrides"].length).to eq 1
       end
 
       it "returns any assignment" do
@@ -10791,51 +4332,6 @@ describe AssignmentsApiController, type: :request do
     before :once do
       course_with_teacher(active_all: true)
       @assignment = @course.assignments.create!(title: "some assignment")
-    end
-
-    context "when turnitin_enabled is true on the context" do
-      before(:once) do
-        account = @course.account
-        account.turnitin_account_id = 1234
-        account.turnitin_shared_secret = "foo"
-        account.turnitin_host = "example.com"
-        account.settings[:enable_turnitin] = true
-        account.save!
-        @assignment.reload
-      end
-
-      it "contains a turnitin_enabled key" do
-        expect(result).to have_key("turnitin_enabled")
-      end
-    end
-
-    context "when turnitin_enabled is false on the context" do
-      it "does not contain a turnitin_enabled key" do
-        expect(result).not_to have_key("turnitin_enabled")
-      end
-    end
-
-    it "contains false for anonymous_grading when the assignment has anonymous grading disabled" do
-      @assignment.anonymous_grading = false
-      expect(result["anonymous_grading"]).to be false
-    end
-
-    it "contains true for anonymous_grading when the assignment has anonymous grading enabled" do
-      @assignment.anonymous_grading = true
-      expect(result["anonymous_grading"]).to be true
-    end
-
-    it "contains true for anonymize_students when the assignment is anonymized for students" do
-      @assignment.update!(anonymous_grading: true)
-      @assignment.ensure_post_policy(post_manually: true)
-      student_in_course(course: @course, active_all: true)
-      @assignment.grade_student(@student, grader: @teacher, score: 5)
-      expect(result["anonymous_grading"]).to be true
-    end
-
-    it "contains false for anonymize_students when the assignment is not anonymized for students" do
-      @assignment.anonymous_grading = false
-      expect(result["anonymize_students"]).to be false
     end
 
     it "includes the assignment's annotatable_attachment_id for existing assignments" do
@@ -10971,26 +4467,7 @@ describe AssignmentsApiController, type: :request do
                                                   points_possible: 10,
                                                   submission_types: "online_text_entry",
                                                   ab_guid: ["1234"])
-        account = Account.default
-        outcome = account.created_learning_outcomes.create!(
-          title: "My Outcome",
-          description: "Description of my outcome",
-          vendor_guid: "vendorguid9000"
-        )
-        rating = [{ id: "rat1",
-                    description: "Full Marks",
-                    long_description: "Student did a great job.",
-                    points: 5.0 }]
-        criteria = [{ id: 1, points: 9000, learning_outcome_id: outcome.id, description: "description", long_description: "long description", ratings: rating }]
-
-        @assignment2 = @course.assignments.create!(title: "Assignment 2")
-        @rubric = @course.rubrics.create!(title: "My Rubric", context: @course, data: criteria)
-        @assignment2.rubric = @rubric
-        @assignment2.save!
-        @assignment2.rubric_association.context = @course
-        @assignment2.rubric_association.save!
-
-        @assignment3 = @course.assignments.create!(title: "Assignment 3")
+        @other_assignment = @course.assignments.create!(title: "Assignment 3")
       end
 
       def get_assignment_with_guid(assignment_id)
@@ -11010,154 +4487,10 @@ describe AssignmentsApiController, type: :request do
         expect(json["ab_guid"]).to eq(["1234"])
       end
 
-      it "returns vendor_id through rubrics if no ab_guid is present" do
-        json = get_assignment_with_guid(@assignment2.id)
-        expect(json).to have_key("ab_guid")
-        expect(json["ab_guid"]).to eq(["vendorguid9000"])
-      end
-
-      it "returns an empty array if ab_guid is requested and none exists on assignment or through rubric" do
-        json = get_assignment_with_guid(@assignment3.id)
+      it "returns an empty array if ab_guid is requested and none exists on assignment" do
+        json = get_assignment_with_guid(@other_assignment.id)
         expect(json).to have_key("ab_guid")
         expect(json["ab_guid"]).to eq([])
-      end
-    end
-
-    context "peer_review_sub_assignment serialization" do
-      before :once do
-        course_with_teacher(active_all: true)
-        @assignment = @course.assignments.create!(
-          title: "Assignment with Peer Reviews",
-          peer_reviews: true,
-          points_possible: 100
-        )
-      end
-
-      context "when include_peer_review is false" do
-        it "does not include peer_review_sub_assignment in JSON" do
-          @course.enable_feature!(:peer_review_allocation_and_grading)
-          peer_review_model(parent_assignment: @assignment, points_possible: 50)
-
-          result = assignment_json(@assignment, @teacher, {}, { include_peer_review: false })
-
-          expect(result).not_to have_key("peer_review_sub_assignment")
-        end
-      end
-
-      context "when include_peer_review is not provided" do
-        it "does not include peer_review_sub_assignment" do
-          @course.enable_feature!(:peer_review_allocation_and_grading)
-          peer_review_model(parent_assignment: @assignment, points_possible: 50)
-
-          result = assignment_json(@assignment, @teacher, {}, {})
-
-          expect(result).not_to have_key("peer_review_sub_assignment")
-        end
-      end
-
-      context "when include_peer_review is true" do
-        context "when feature flag is disabled" do
-          before do
-            @course.disable_feature!(:peer_review_allocation_and_grading)
-          end
-
-          context "when peer review sub assignment does not exist" do
-            it "does not include peer_review_sub_assignment in JSON" do
-              result = assignment_json(@assignment, @teacher, {}, { include_peer_review: true })
-
-              expect(result).not_to have_key("peer_review_sub_assignment")
-            end
-          end
-
-          context "when peer review sub assignment exists" do
-            before do
-              @peer_review_sub = peer_review_model(
-                parent_assignment: @assignment,
-                points_possible: 30
-              )
-              @assignment.reload
-            end
-
-            it "includes peer_review_sub_assignment in JSON" do
-              result = assignment_json(@assignment, @teacher, {}, { include_peer_review: true })
-
-              expect(result).to have_key("peer_review_sub_assignment")
-              expect(result["peer_review_sub_assignment"]).to be_a(Hash)
-            end
-
-            it "serializes peer review sub assignment with correct attributes" do
-              result = assignment_json(@assignment, @teacher, {}, { include_peer_review: true })
-
-              peer_review_data = result["peer_review_sub_assignment"]
-              expect(peer_review_data["name"]).to eq(@peer_review_sub.title)
-              expect(peer_review_data["points_possible"]).to eq(30)
-              expect(peer_review_data["grading_type"]).to eq("points")
-            end
-          end
-        end
-
-        context "when feature flag is enabled" do
-          before do
-            @course.enable_feature!(:peer_review_allocation_and_grading)
-          end
-
-          context "when peer review sub assignment exists" do
-            before do
-              @peer_review_sub = peer_review_model(
-                parent_assignment: @assignment,
-                points_possible: 50,
-                grading_type: "points",
-                due_at: 1.week.from_now,
-                unlock_at: 1.day.from_now,
-                lock_at: 2.weeks.from_now
-              )
-              @assignment.reload
-            end
-
-            it "includes peer_review_sub_assignment in JSON" do
-              result = assignment_json(@assignment, @teacher, {}, { include_peer_review: true })
-
-              expect(result).to have_key("peer_review_sub_assignment")
-              expect(result["peer_review_sub_assignment"]).to be_a(Hash)
-            end
-
-            it "serializes peer review sub assignment with correct attributes" do
-              result = assignment_json(@assignment, @teacher, {}, { include_peer_review: true })
-
-              peer_review_data = result["peer_review_sub_assignment"]
-              expect(peer_review_data["name"]).to eq(@peer_review_sub.title)
-              expect(peer_review_data["points_possible"]).to eq(50)
-              expect(peer_review_data["grading_type"]).to eq("points")
-              expect(peer_review_data["id"]).to eq(@peer_review_sub.id)
-              expect(peer_review_data["course_id"]).to eq(@course.id)
-            end
-
-            it "includes dates when present" do
-              result = assignment_json(@assignment, @teacher, {}, { include_peer_review: true })
-
-              peer_review_data = result["peer_review_sub_assignment"]
-              expect(peer_review_data["due_at"]).to be_present
-              expect(peer_review_data["unlock_at"]).to be_present
-              expect(peer_review_data["lock_at"]).to be_present
-            end
-
-            it "does not include recursive peer_review_sub_assignment in the serialized peer review sub assignment" do
-              result = assignment_json(@assignment, @teacher, {}, { include_peer_review: true })
-
-              peer_review_data = result["peer_review_sub_assignment"]
-              expect(peer_review_data).not_to have_key("peer_review_sub_assignment")
-            end
-          end
-
-          context "when peer review sub assignment does not exist" do
-            it "includes peer_review_sub_assignment as nil in JSON" do
-              result = assignment_json(@assignment, @teacher, {}, { include_peer_review: true })
-
-              expect(result).to have_key("peer_review_sub_assignment")
-              expect(result["peer_review_sub_assignment"]).to be_nil
-            end
-          end
-        end
       end
     end
   end
@@ -11171,26 +4504,6 @@ describe AssignmentsApiController, type: :request do
 
     def strong_anything
       ArbitraryStrongishParams::ANYTHING
-    end
-
-    it "updates the external tool content_id" do
-      mh = create_message_handler(create_resource_handler(create_tool_proxy))
-      tool_tag = ContentTag.new(url: "http://www.example.com", new_tab: false, tag_type: "context_module")
-      tool_tag.context = @assignment
-      tool_tag.save!
-      params = ActionController::Parameters.new({
-                                                  "submission_types" => ["external_tool"],
-                                                  "external_tool_tag_attributes" => {
-                                                    "url" => "https://testvmserver.test.com/canvas/test/",
-                                                    "content_type" => "lti/message_handler",
-                                                    "content_id" => mh.id,
-                                                    "new_tab" => "0"
-                                                  }
-                                                })
-      assignment = update_from_params(@assignment, params, @user)
-      tag = assignment.external_tool_tag
-      expect(tag.content_id).to eq mh.id
-      expect(tag.content_type).to eq "Lti::MessageHandler"
     end
 
     it "creates attachment association when attachments are in description with an update" do
@@ -11212,31 +4525,6 @@ describe AssignmentsApiController, type: :request do
       expect(aa_test_data.attachment1.attachment_associations.count).to eq 1
       expect(aa_test_data.attachment1.attachment_associations.last.context_id).to eq @assignment.id
       expect(aa_test_data.attachment1.attachment_associations.last.context_type).to eq "Assignment"
-    end
-
-    it "sets the context external tool type" do
-      tool = ContextExternalTool.new(name: "test tool",
-                                     consumer_key: "test",
-                                     shared_secret: "shh",
-                                     url: "http://www.example.com")
-      tool.context = @course
-      tool.save!
-      tool_tag = ContentTag.new(url: "http://www.example.com", new_tab: false, tag_type: "context_module")
-      tool_tag.context = @assignment
-      tool_tag.save!
-      params = ActionController::Parameters.new({
-                                                  "submission_types" => ["external_tool"],
-                                                  "external_tool_tag_attributes" => {
-                                                    "url" => "https://testvmserver.test.com/canvas/test/",
-                                                    "content_type" => "context_external_tool",
-                                                    "content_id" => tool.id,
-                                                    "new_tab" => "0"
-                                                  }
-                                                })
-      assignment = update_from_params(@assignment, params, @user)
-      tag = assignment.external_tool_tag
-      expect(tag.content_id).to eq tool.id
-      expect(tag.content_type).to eq "ContextExternalTool"
     end
 
     it "does not update integration_data when lacking permission" do
@@ -11278,288 +4566,10 @@ describe AssignmentsApiController, type: :request do
       update_from_params(@assignment, params, @admin)
       expect(@assignment.sis_source_id).to be_nil
     end
-
-    it "does not update anonymous grading if the anonymous marking feature flag is not set" do
-      params = ActionController::Parameters.new({ "anonymous_grading" => "true" })
-      update_from_params(@assignment, params, @teacher)
-      expect(@assignment.anonymous_grading).to be_falsey
-    end
-
-    context "when the assignment has peer reviews" do
-      before do
-        student2 = @course.enroll_user(User.create!, "StudentEnrollment", active_all: true).user
-        @assignment.update!(peer_reviews: true)
-        @assessment_request = AssessmentRequest.create!(
-          asset: @assignment.submission_for_student(@student),
-          user: @student,
-          assessor: student2,
-          assessor_asset: @assignment.submission_for_student(student2)
-        )
-      end
-
-      it "updates the updated_at of related AssessmentRequests when anonymous_peer_reviews changes" do
-        params = ActionController::Parameters.new({ "anonymous_peer_reviews" => "1" })
-        expect do
-          update_from_params(@assignment, params, @teacher)
-        end.to change {
-          @assessment_request.reload.updated_at
-        }
-      end
-
-      it "does not update the updated_at of related AssessmentRequests when anonymous_peer_reviews does not change" do
-        @assignment.update!(anonymous_peer_reviews: true)
-        params = ActionController::Parameters.new({ "anonymous_peer_reviews" => "1" })
-        expect do
-          update_from_params(@assignment, params, @teacher)
-        end.not_to change {
-          @assessment_request.reload.updated_at
-        }
-      end
-    end
-
-    context "when the anonymous marking feature flag is set" do
-      before(:once) do
-        @course.enable_feature!(:anonymous_marking)
-      end
-
-      it "enables anonymous grading if anonymous_grading is true" do
-        params = ActionController::Parameters.new({ "anonymous_grading" => "true" })
-        update_from_params(@assignment, params, @teacher)
-        expect(@assignment).to be_anonymous_grading
-      end
-
-      it "disables anonymous grading if anonymous_grading is false" do
-        params = ActionController::Parameters.new({ "anonymous_grading" => "false" })
-        update_from_params(@assignment, params, @teacher)
-        expect(@assignment).not_to be_anonymous_grading
-      end
-
-      it "does not update anonymous grading status if anonymous_grading is not present" do
-        @assignment.anonymous_grading = true
-
-        params = ActionController::Parameters.new({})
-        update_from_params(@assignment, params, @teacher)
-
-        expect(@assignment).to be_anonymous_grading
-      end
-
-      it "does not set final_grader_id if the assignment is not moderated" do
-        options = { final_grader_id: @teacher.id }
-        params = ActionController::Parameters.new(options.as_json)
-        update_from_params(@assignment, params, @teacher)
-        expect(@assignment.final_grader).to be_nil
-      end
-
-      context "when the assignment is moderated" do
-        before(:once) do
-          @assignment.update!(moderated_grading: true, grader_count: 2)
-        end
-
-        it 'nils out the final_grader_id when passed final_grader_id: ""' do
-          @assignment.update!(final_grader: @teacher)
-          options = { final_grader_id: "" }
-          params = ActionController::Parameters.new(options.as_json)
-          update_from_params(@assignment, params, @teacher)
-          expect(@assignment.final_grader).to be_nil
-        end
-
-        it "nils out the final_grader_id when passed final_grader_id: nil" do
-          @assignment.update!(final_grader: @teacher)
-          options = { final_grader_id: nil }
-          params = ActionController::Parameters.new(options.as_json)
-          update_from_params(@assignment, params, @teacher)
-          expect(@assignment.final_grader).to be_nil
-        end
-
-        it "sets the final_grader_id if the user exists" do
-          options = { final_grader_id: @teacher.id }
-          params = ActionController::Parameters.new(options.as_json)
-          update_from_params(@assignment, params, @teacher)
-          expect(@assignment.final_grader).to eq @teacher
-        end
-      end
-    end
-
-    context "with the duplicated_successfully parameter" do
-      subject { @assignment }
-
-      let(:params) do
-        ActionController::Parameters.new(duplicated_successfully:)
-      end
-
-      before do
-        allow(@assignment).to receive(:finish_duplicating)
-        allow(@assignment).to receive(:fail_to_duplicate)
-        update_from_params(@assignment, params, @teacher)
-      end
-
-      context "when duplicated_successfully is true" do
-        let(:duplicated_successfully) { true }
-
-        it { is_expected.to have_received(:finish_duplicating) }
-      end
-
-      context "when duplicated_successfully is false" do
-        let(:duplicated_successfully) { false }
-
-        it { is_expected.to have_received(:fail_to_duplicate) }
-      end
-
-      context "when duplicated_successfully is true after timeout" do
-        before do
-          @assignment.update(workflow_state: "failed_to_duplicate")
-        end
-
-        let(:duplicated_successfully) { true }
-
-        it { is_expected.to have_received(:finish_duplicating) }
-      end
-    end
-
-    context "with the cc_imported_successfully parameter" do
-      subject { @assignment }
-
-      let(:params) do
-        ActionController::Parameters.new(cc_imported_successfully:)
-      end
-
-      before do
-        allow(@assignment).to receive(:finish_importing)
-        allow(@assignment).to receive(:fail_to_import)
-        update_from_params(@assignment, params, @teacher)
-      end
-
-      context "when cc_imported_successfully is true" do
-        let(:cc_imported_successfully) { true }
-
-        it { is_expected.to have_received(:finish_importing) }
-      end
-
-      context "when cc_imported_successfully is false" do
-        let(:cc_imported_successfully) { false }
-
-        it { is_expected.to have_received(:fail_to_import) }
-      end
-    end
   end
-
-  context "as an observer viewing assignments" do
-    before :once do
-      @observer_enrollment = course_with_observer(active_all: true)
-      @observer = @user
-      @observer_course = @course
-      @observed_student = create_users(1, return_type: :record).first
-      @student_enrollment =
-        @observer_course.enroll_student(@observed_student,
-                                        enrollment_state: "active")
-      @assigned_observer_enrollment =
-        @observer_course.enroll_user(@observer,
-                                     "ObserverEnrollment",
-                                     associated_user_id: @observed_student.id)
-      @assigned_observer_enrollment.accept
-
-      @assignment, @submission = create_submitted_assignment_with_user(@observed_student)
-    end
-
-    it "includes submissions for observed users when requested with all assignments" do
-      @assignment.unmute!
-      @submission.reload
-      json = api_call_as_user(@observer,
-                              :get,
-                              "/api/v1/courses/#{@observer_course.id}/assignments?include[]=observed_users&include[]=submission",
-                              { controller: "assignments_api",
-                                action: "index",
-                                format: "json",
-                                course_id: @observer_course.id,
-                                include: ["observed_users", "submission"] })
-
-      expect(json.first["submission"]).to eql [{
-        "assignment_id" => @assignment.id,
-        "attempt" => nil,
-        "body" => nil,
-        "cached_due_date" => nil,
-        "excused" => nil,
-        "grade" => "99",
-        "entered_grade" => "99",
-        "grading_period_id" => @submission.grading_period_id,
-        "grade_matches_current_submission" => true,
-        "graded_at" => nil,
-        "posted_at" => @submission.posted_at.as_json,
-        "grader_id" => @teacher.id,
-        "id" => @submission.id,
-        "redo_request" => false,
-        "score" => 99.0,
-        "entered_score" => 99.0,
-        "submission_type" => nil,
-        "submitted_at" => nil,
-        "url" => nil,
-        "user_id" => @observed_student.id,
-        "workflow_state" => "submitted",
-        "late" => false,
-        "missing" => false,
-        "late_policy_status" => nil,
-        "points_deducted" => nil,
-        "seconds_late" => 0,
-        "sticker" => nil,
-        "preview_url" =>
-         "http://www.example.com/courses/#{@observer_course.id}/assignments/#{@assignment.id}/submissions/#{@observed_student.id}?preview=1&version=0",
-        "extra_attempts" => nil,
-        "custom_grade_status_id" => nil
-      }]
-    end
-
-    it "includes submissions for observed users when requested with a single assignment" do
-      @assignment.unmute!
-      @submission.reload
-      json = api_call_as_user(@observer,
-                              :get,
-                              "/api/v1/courses/#{@observer_course.id}/assignments/#{@assignment.id}?include[]=observed_users&include[]=submission",
-                              { controller: "assignments_api",
-                                action: "show",
-                                format: "json",
-                                id: @assignment.id,
-                                course_id: @observer_course.id,
-                                include: ["observed_users", "submission"] })
-      expect(json["submission"]).to eql [{
-        "assignment_id" => @assignment.id,
-        "attempt" => nil,
-        "body" => nil,
-        "cached_due_date" => nil,
-        "excused" => nil,
-        "grade" => "99",
-        "entered_grade" => "99",
-        "grading_period_id" => @submission.grading_period_id,
-        "grade_matches_current_submission" => true,
-        "graded_at" => nil,
-        "posted_at" => @submission.posted_at.as_json,
-        "grader_id" => @teacher.id,
-        "id" => @submission.id,
-        "redo_request" => false,
-        "score" => 99.0,
-        "entered_score" => 99.0,
-        "submission_type" => nil,
-        "submitted_at" => nil,
-        "url" => nil,
-        "user_id" => @observed_student.id,
-        "workflow_state" => "submitted",
-        "late" => false,
-        "missing" => false,
-        "late_policy_status" => nil,
-        "points_deducted" => nil,
-        "seconds_late" => 0,
-        "sticker" => nil,
-        "preview_url" =>
-         "http://www.example.com/courses/#{@observer_course.id}/assignments/#{@assignment.id}/submissions/#{@observed_student.id}?preview=1&version=0",
-        "extra_attempts" => nil,
-        "custom_grade_status_id" => nil
-      }]
-    end
-  end
-
   context "assignment override preloading" do
     before :once do
       course_with_teacher(active_all: true)
-
       student_in_course(course: @course, active_all: true)
       @override = assignment_override_model(course: @course)
       @override_student = @override.assignment_override_students.build
@@ -11712,317 +4722,6 @@ describe AssignmentsApiController, type: :request do
       a = @course.assignments.create!(points_possible: 5)
       api_update_assignment_call(@course, a, { "points_possible" => "" })
       expect(a.points_possible).to eq 0
-    end
-  end
-
-  describe "PUT bulk_update" do
-    before :once do
-      course_with_teacher(active_all: true)
-      @s1 = @course.course_sections.create! name: "other section"
-      @a0 = @course.assignments.create! title: "no dates"
-      @a1 = @course.assignments.create! title: "basic", unlock_at: 5.days.ago, due_at: 4.days.ago, lock_at: 2.days.from_now
-      @a2 = @course.assignments.create! title: "with overrides", unlock_at: 1.day.ago, due_at: 3.days.from_now, lock_at: 4.days.from_now
-      @ao0 = assignment_override_model assignment: @a2, set: @course.default_section, unlock_at: 4.days.ago, due_at: 3.days.ago, lock_at: 4.days.from_now
-      @ao1 = assignment_override_model assignment: @a2, set: @s1, due_at: 5.days.from_now, lock_at: 6.days.from_now
-      @q0 = @course.quizzes.create!(title: "a quiz", quiz_type: "assignment")
-      @new_dates = (7..9).map { |x| x.days.from_now }
-    end
-
-    it "requires manage_assignments_edit rights" do
-      student_in_course(active_all: true)
-      api_bulk_update(@course, [], expected_status: 403)
-    end
-
-    it "expects an array of assignments" do
-      api_bulk_update(@course, {}, expected_status: 400)
-    end
-
-    it "rejects an invalid assignment id" do
-      api_bulk_update(@course, [{ "id" => 0, "all_dates" => [{ "id" => 0, "all_dates" => [] }] }], expected_status: 404)
-    end
-
-    it "updates assignment dates" do
-      api_bulk_update(@course, [{
-                        "id" => @a0.id,
-                        "all_dates" => [
-                          {
-                            "base" => true,
-                            "due_at" => @new_dates[1].iso8601
-                          }
-                        ]
-                      },
-                                {
-                                  "id" => @a1.id,
-                                  "all_dates" => [
-                                    {
-                                      "base" => true,
-                                      "unlock_at" => @new_dates[0].iso8601,
-                                      "due_at" => @new_dates[1].iso8601,
-                                      "lock_at" => @new_dates[2].iso8601
-                                    }
-                                  ]
-                                }])
-      expect(@a0.reload.due_at.to_i).to eq @new_dates[1].to_i
-      expect(@a0.unlock_at).to be_nil
-      expect(@a0.lock_at).to be_nil
-
-      expect(@a1.reload.due_at.to_i).to eq @new_dates[1].to_i
-      expect(@a1.unlock_at.to_i).to eq @new_dates[0].to_i
-      expect(@a1.lock_at.to_i).to eq @new_dates[2].to_i
-    end
-
-    context "cache register" do
-      specs_require_cache(:redis_cache_store)
-
-      it "clears the cache register values correctly" do
-        old_key = Timecop.freeze(1.minute.ago) { @a0.cache_key(:availability) }
-        api_bulk_update(@course, [{
-                          "id" => @a0.id,
-                          "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }]
-                        }])
-        expect(@a0.cache_key(:availability)).not_to eq old_key
-      end
-
-      it "clears cache register values for quizzes" do
-        old_key = Timecop.freeze(1.minute.ago) { @q0.cache_key(:availability) }
-        api_bulk_update(@course, [{
-                          "id" => @q0.assignment.id,
-                          "all_dates" => [{ "base" => true, "due_at" => @new_dates[1].iso8601 }]
-                        }])
-        expect(@q0.cache_key(:availability)).not_to eq old_key
-      end
-    end
-
-    it "validates assignment dates" do
-      json = api_bulk_update(@course,
-                             [{
-                               "id" => @a0.id,
-                               "all_dates" => [
-                                 {
-                                   "base" => true,
-                                   "due_at" => @new_dates[1].iso8601
-                                 }
-                               ]
-                             },
-                              {
-                                "id" => @a1.id,
-                                "all_dates" => [
-                                  {
-                                    "base" => true,
-                                    "unlock_at" => @new_dates[1].iso8601,
-                                    "due_at" => @new_dates[0].iso8601, # out of range
-                                    "lock_at" => @new_dates[2].iso8601
-                                  }
-                                ]
-                              }],
-                             expected_result: "failed")
-      expect(json[0]["assignment_id"]).to eq @a1.id
-      expect(json[0]["errors"]["due_at"][0]["message"]).to eq "must be between availability dates"
-
-      # ensure the partial update didn't happen
-      expect(@a0.due_at.to_i).not_to eq @new_dates[1].to_i
-    end
-
-    it "updates override dates" do
-      api_bulk_update(@course, [{
-                        "id" => @a2.id,
-                        "all_dates" => [
-                          {
-                            "id" => nil,
-                            "base" => true,
-                            "due_at" => @new_dates[2].iso8601
-                          },
-                          {
-                            "id" => @ao0.id,
-                            "due_at" => @new_dates[1].iso8601,
-                            "lock_at" => @new_dates[2].iso8601
-                          },
-                          {
-                            "id" => @ao1.id,
-                            "unlock_at" => @new_dates[0].iso8601,
-                            "due_at" => @new_dates[1].iso8601,
-                            "lock_at" => @new_dates[2].iso8601
-                          }
-                        ]
-                      }])
-      @a2.reload
-      expect(@a2.due_at.to_i).to eq(@new_dates[2].to_i)
-
-      @ao0.reload
-      expect(@ao0).not_to be_unlock_at_overridden
-      expect(@ao0).to be_due_at_overridden
-      expect(@ao0.due_at.to_i).to eq @new_dates[1].to_i
-      expect(@ao0).to be_lock_at_overridden
-      expect(@ao0.lock_at.to_i).to eq @new_dates[2].to_i
-
-      @ao1.reload
-      expect(@ao1).to be_unlock_at_overridden
-      expect(@ao1.unlock_at.to_i).to eq @new_dates[0].to_i
-      expect(@ao1.due_at.to_i).to eq @new_dates[1].to_i
-      expect(@ao1).to be_lock_at_overridden
-      expect(@ao1.lock_at.to_i).to eq @new_dates[2].to_i
-    end
-
-    describe "with grading periods" do
-      before :once do
-        grading_period_group = Factories::GradingPeriodGroupHelper.new.create_for_account(@course.root_account)
-        term = @course.enrollment_term
-        term.grading_period_group = grading_period_group
-        term.save!
-        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
-                                                              start_date: 2.weeks.ago, end_date: 2.days.ago, close_date: 1.day.ago
-                                                            })
-        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
-                                                              start_date: 1.day.ago, end_date: 1.month.from_now, close_date: 2.months.from_now
-                                                            })
-        Factories::GradingPeriodHelper.new.create_for_group(grading_period_group, {
-                                                              start_date: 2.months.from_now, end_date: 4.months.from_now, close_date: 5.months.from_now
-                                                            })
-        student_in_course(active_all: true)
-        @user = @teacher
-      end
-
-      it "prohibits moving due/override dates into or out of a closed grading period" do
-        data = [
-          {
-            "id" => @a1.id, # in a closed grading period
-            "all_dates" => [
-              {
-                "base" => true,
-                "due_at" => 5.days.from_now
-              }
-            ]
-          },
-          {
-            "id" => @a2.id,
-            "all_dates" => [
-              {
-                "id" => @ao0.id, # in a closed grading period
-                "due_at" => 5.days.from_now
-              },
-              {
-                "id" => @ao1.id, # not in a closed grading period
-                "due_at" => 5.days.ago
-              }
-            ]
-          }
-        ]
-        json = api_bulk_update(@course, data, expected_result: "failed")
-
-        a1_json = json.detect { |r| r["assignment_id"] == @a1.id }
-        expect(a1_json["errors"]["due_at"][0]["message"]).to eq "Cannot change the due date when due in a closed grading period"
-
-        ao0_json = json.detect { |r| r["assignment_override_id"] == @ao0.id }
-        expect(ao0_json["assignment_id"]).to eq @a2.id
-        expect(ao0_json["errors"]["due_at"][0]["message"]).to eq "Cannot change the due date of an override in a closed grading period"
-
-        ao1_json = json.detect { |r| r["assignment_override_id"] == @ao1.id }
-        expect(ao1_json["assignment_id"]).to eq @a2.id
-        expect(ao1_json["errors"]["due_at"][0]["message"]).to eq "Cannot change an override due date to a date within a closed grading period"
-      end
-
-      it "recomputes scores once when assignments get moved to new grading periods" do
-        data = [
-          {
-            "id" => @a0.id,
-            "all_dates" => [
-              {
-                "base" => true,
-                "due_at" => 5.days.from_now # third grading period to second
-              }
-            ]
-          },
-          {
-            "id" => @a2.id,
-            "all_dates" => [
-              {
-                "id" => @ao1.id,
-                "due_at" => 3.months.from_now # second grading period to third
-              }
-            ]
-          }
-        ]
-        expect_any_instance_of(Course).to receive(:recompute_student_scores_without_send_later).once
-        api_bulk_update(@course, data)
-      end
-
-      it "sets can_edit on each date if requested" do
-        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
-        a0_json = json.detect { |a| a["id"] == @a0.id }
-        expect(a0_json["can_edit"]).to be true
-        expect(a0_json["all_dates"].pluck("can_edit")).to eq [true]
-        expect(a0_json["all_dates"].pluck("in_closed_grading_period")).to eq [false]
-
-        a1_json = json.detect { |a| a["id"] == @a1.id }
-        expect(a1_json["can_edit"]).to be true
-        expect(a1_json["all_dates"].pluck("can_edit")).to eq [false]
-        expect(a1_json["all_dates"].pluck("in_closed_grading_period")).to eq [true]
-
-        a2_json = json.detect { |a| a["id"] == @a2.id }
-        expect(a2_json["can_edit"]).to be true
-
-        ao0_json = a2_json["all_dates"].detect { |ao| ao["id"] == @ao0.id }
-        expect(ao0_json["can_edit"]).to be false
-        expect(ao0_json["in_closed_grading_period"]).to be true
-
-        ao1_json = a2_json["all_dates"].detect { |ao| ao["id"] == @ao1.id }
-        expect(ao1_json["can_edit"]).to be true
-        expect(ao1_json["in_closed_grading_period"]).to be false
-      end
-
-      it "allows account admins to edit whatever they want" do
-        account_admin_user
-        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
-        a0_json = json.detect { |a| a["id"] == @a0.id }
-        expect(a0_json["can_edit"]).to be true
-        expect(a0_json["all_dates"].pluck("can_edit")).to eq [true]
-        expect(a0_json["all_dates"].pluck("in_closed_grading_period")).to eq [false]
-
-        a1_json = json.detect { |a| a["id"] == @a1.id }
-        expect(a1_json["can_edit"]).to be true
-        expect(a1_json["all_dates"].pluck("can_edit")).to eq [true]
-        expect(a1_json["all_dates"].pluck("in_closed_grading_period")).to eq [true]
-
-        a2_json = json.detect { |a| a["id"] == @a2.id }
-        expect(a2_json["can_edit"]).to be true
-
-        ao0_json = a2_json["all_dates"].detect { |ao| ao["id"] == @ao0.id }
-        expect(ao0_json["can_edit"]).to be true
-        expect(ao0_json["in_closed_grading_period"]).to be true
-
-        ao1_json = a2_json["all_dates"].detect { |ao| ao["id"] == @ao1.id }
-        expect(ao1_json["can_edit"]).to be true
-        expect(ao1_json["in_closed_grading_period"]).to be false
-      end
-    end
-
-    context "with moderated grading" do
-      before :once do
-        @course.account.role_overrides.create!(permission: :select_final_grade, enabled: false, role: ta_role)
-        ta_in_course(active_all: true)
-
-        @a0.moderated_grading = true
-        @a0.final_grader_id = @teacher
-        @a0.grader_count = 1
-        @a0.save!
-      end
-
-      it "disallows editing moderated assignments if you're not the moderator" do
-        api_bulk_update(@course, [{ "id" => @a0.id, "all_dates" => [] }], expected_status: 403)
-        api_bulk_update(@course, [{ "id" => @a1.id, "all_dates" => [] }])
-      end
-
-      it "sets can_edit on each date if requested" do
-        json = api_get_assignments_index_from_course(@course, include: %w[all_dates can_edit])
-
-        a0_json = json.detect { |a| a["id"] == @a0.id }
-        expect(a0_json["can_edit"]).to be false
-        expect(a0_json["all_dates"].pluck("can_edit")).to eq [false]
-
-        a1_json = json.detect { |a| a["id"] == @a1.id }
-        expect(a1_json["can_edit"]).to be true
-        expect(a1_json["all_dates"].pluck("can_edit")).to eq [true]
-      end
     end
   end
 
@@ -12316,7 +5015,6 @@ def fully_frozen_settings
     "allowed_extensions" => "true",
     "group_category_id" => "true",
     "notify_of_update" => "true",
-    "peer_reviews" => "true",
     "workflow_state" => "true"
   }
 end

@@ -386,25 +386,20 @@ describe "files index page", :ignore_js_errors do
         end
 
         context "with media file" do
-          before do
-            stub_kaltura
-          end
-
           it "works in the user's files page" do
             get "/files/folder/courses_#{@course.id}/"
             get_item_files_table(1, 1).click
             wait_for_ajaximations
-            expect(preview_file_preview_modal_alert).to include_text("Your media has been uploaded and will appear here after processing.")
+            expect(f('iframe[title="Media playback"]')["src"]).to include("/media_attachments_iframe/")
           end
 
           it "works in the course's files page" do
             get_item_files_table(1, 1).click
             wait_for_ajaximations
-            expect(preview_file_preview_modal_alert).to include_text("Your media has been uploaded and will appear here after processing.")
+            expect(f('iframe[title="Media playback"]')["src"]).to include("/media_attachments_iframe/")
           end
         end
       end
-
       context "Usage Rights Dialog" do
         before :once do
           course_with_teacher(active_all: true)

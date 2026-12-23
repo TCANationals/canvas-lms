@@ -23,22 +23,11 @@ import {useAssignmentsQuery} from './useAssignmentsQuery'
 import {useEnrollmentsQuery} from './useEnrollmentsQuery'
 import {useSectionsQuery} from './useSectionsQuery'
 import {useSubmissionsQuery} from './useSubmissionsQuery'
-import {useOutcomesQuery} from './useOutcomesQuery'
-import {useCourseOutcomeMasteryScales} from './useCourseOutcomeMasteryScales'
 
 export const useGradebookQuery = (courseId: string) => {
   const {enrollments, enrollmentsLoading, enrollmentsSuccessful} = useEnrollmentsQuery(courseId)
 
   const {sections, sectionsLoading, sectionsSuccessful} = useSectionsQuery(courseId)
-
-  const {outcomes, outcomesLoading, outcomesSuccessful} = useOutcomesQuery(courseId)
-
-  const {
-    outcomeCalculationMethod,
-    outcomeProficiency,
-    courseOutcomeMasteryScalesLoading,
-    courseOutcomeMasteryScalesSuccessful,
-  } = useCourseOutcomeMasteryScales(courseId)
 
   const {submissions, submissionsLoading, submissionsSuccessful} = useSubmissionsQuery(courseId)
 
@@ -50,19 +39,15 @@ export const useGradebookQuery = (courseId: string) => {
   const isSuccess =
     enrollmentsSuccessful &&
     sectionsSuccessful &&
-    outcomesSuccessful &&
     submissionsSuccessful &&
     assignmentGroupsSuccessful &&
-    assignmentsSuccessful &&
-    courseOutcomeMasteryScalesSuccessful
+    assignmentsSuccessful
   const isLoading =
     enrollmentsLoading &&
     sectionsLoading &&
-    outcomesLoading &&
     submissionsLoading &&
     assignmentGroupsLoading &&
-    assignmentsLoading &&
-    courseOutcomeMasteryScalesLoading
+    assignmentsLoading
 
   const courseData: GradebookQueryResponse | undefined = useMemo(() => {
     if (!isSuccess) {
@@ -80,22 +65,15 @@ export const useGradebookQuery = (courseId: string) => {
             assignmentsConnection: {nodes: assignments[ag.id] || []},
           })),
         },
-        rootOutcomeGroup: {
-          outcomes: {
-            nodes: outcomes,
-          },
-        },
         sectionsConnection: {
           nodes: sections,
         },
         submissionsConnection: {
           nodes: submissions,
         },
-        outcomeCalculationMethod,
-        outcomeProficiency,
       },
     }
-  }, [isSuccess, enrollments, assignmentGroups, outcomes, sections, submissions, assignments])
+  }, [isSuccess, enrollments, assignmentGroups, sections, submissions, assignments])
 
   return {
     courseData,

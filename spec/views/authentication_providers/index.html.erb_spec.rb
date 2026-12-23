@@ -34,55 +34,22 @@ describe "authentication_providers/index" do
     @presenter = assign(:presenter, AuthenticationProvidersPresenter.new(account))
   end
 
-  it "displays the last_timeout_failure" do
-    account.authentication_providers.scope.delete_all
-    timed_out_aac = account.authentication_providers.create!(auth_type: "ldap")
-    account.authentication_providers = [
-      timed_out_aac,
-      account.authentication_providers.create!(auth_type: "ldap")
-    ]
-    timed_out_aac.last_timeout_failure = 1.minute.ago
-    timed_out_aac.save!
-    expect(@presenter.configs).to include(timed_out_aac)
-    render "authentication_providers/index"
-    doc = Nokogiri::HTML5(response.body)
-    expect(doc.css(".last_timeout_failure").length).to eq 1
-  end
-
-  it "displays more than 2 LDAP configs" do
+  it "displays more than 2 SAML configs" do
     account.authentication_providers.scope.delete_all
     4.times do
-      account.authentication_providers.create!(auth_type: "ldap")
+      account.authentication_providers.create!(auth_type: "saml")
     end
     render "authentication_providers/index"
     doc = Nokogiri::HTML5(response.body)
-    expect(doc.css("input[value=ldap]").length).to eq(5) # 4 + 1 hidden for new
+    expect(doc.css("input[value=saml]").length).to eq(5) # 4 + 1 hidden for new
   end
 
   it "doesn't display delete button for the config the current user logged in with" do
-    aac = account.authentication_providers.create!(auth_type: "ldap")
+    aac = account.authentication_providers.create!(auth_type: "saml")
     @pseudonym.update_attribute(:authentication_provider, aac)
     render "authentication_providers/index"
     doc = Nokogiri::HTML5(response.body)
     expect(doc.css("#delete-aac-#{aac.id}")).to be_blank
-  end
-
-  describe "Discovery Page section" do
-    it "renders when discovery page is allowed" do
-      allow(account).to receive(:discovery_page_allowed?).and_return(true)
-      render "authentication_providers/index"
-      doc = Nokogiri::HTML5(response.body)
-      expect(doc.css("#discovery-page-root")).to be_present
-      expect(doc.css("input#discovery_page_active_field")).to be_present
-      expect(response.body).to include("Discovery Page")
-    end
-
-    it "does not render when discovery page is not allowed" do
-      allow(account).to receive(:discovery_page_allowed?).and_return(false)
-      render "authentication_providers/index"
-      doc = Nokogiri::HTML5(response.body)
-      expect(doc.css("#discovery-page-root")).to be_blank
-    end
   end
 
   context "when MFA is required" do
@@ -105,15 +72,6 @@ describe "authentication_providers/index" do
     it "displays MFA panel for SAML auth provider" do
       account.authentication_providers.scope.delete_all
       account.authentication_providers.create!(auth_type: "saml")
-      render "authentication_providers/index"
-      doc = Nokogiri::HTML5(response.body)
-      mfa_spans = doc.css("span").select { |span| span.text.include?("MFA Required") }
-      expect(mfa_spans).not_to be_blank
-    end
-
-    it "displays MFA panel for LDAP auth provider" do
-      account.authentication_providers.scope.delete_all
-      account.authentication_providers.create!(auth_type: "ldap")
       render "authentication_providers/index"
       doc = Nokogiri::HTML5(response.body)
       mfa_spans = doc.css("span").select { |span| span.text.include?("MFA Required") }
@@ -148,7 +106,7 @@ describe "authentication_providers/index" do
     it "does not display MFA panel for any auth provider" do
       account.authentication_providers.scope.delete_all
       account.authentication_providers.create!(auth_type: "canvas")
-      account.authentication_providers.create!(auth_type: "ldap")
+      account.authentication_providers.create!(auth_type: "saml")
       render "authentication_providers/index"
       doc = Nokogiri::HTML5(response.body)
       mfa_spans = doc.css("span").select { |span| span.text.include?("MFA Required") }

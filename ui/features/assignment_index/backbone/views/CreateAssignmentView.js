@@ -31,7 +31,6 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import round from '@canvas/round'
 import $ from 'jquery'
 import GradingPeriodsAPI from '@canvas/grading/jquery/gradingPeriodsApi'
-import SisValidationHelper from '@canvas/sis/SisValidationHelper'
 import {
   dateString,
   timeString,
@@ -41,7 +40,6 @@ import {
 import * as tz from '@instructure/moment-utils'
 import {encodeQueryString} from '@instructure/query-string-encoding'
 import {renderDatetimeField} from '@canvas/datetime/jquery/DatetimeField'
-import CreateEditAssignmentModal from '@canvas/assignments/react/CreateEditAssignmentModal'
 
 const I18n = createI18nScope('CreateAssignmentView')
 
@@ -90,22 +88,13 @@ CreateAssignmentView.prototype.initialize = function (options) {
 CreateAssignmentView.prototype.onSaveSuccess = function () {
   this.shouldPublish = false
   CreateAssignmentView.__super__.onSaveSuccess.apply(this, arguments)
-  // Calculate manage_assign_to permission for new assignments
-  const calculateManageAssignTo = submissionTypes => {
-    // For legacy assignments, default to basic assignment editing permission
-    if (Array.isArray(submissionTypes) && submissionTypes.includes('discussion_topic')) {
-      return ENV.PERMISSIONS.manage_assignments_edit && ENV.PERMISSIONS.moderate_forum
-    }
-    return ENV.PERMISSIONS.manage_assignments_edit
-  }
-
   if (ENV.PERMISSIONS.by_assignment_id) {
     ENV.PERMISSIONS.by_assignment_id[this.model.id] = {
       update: ENV.PERMISSIONS.manage_assignments_edit,
       delete: ENV.PERMISSIONS.manage_assignments_delete,
       manage_assign_to:
         this.model.get('permissions')?.manage_assign_to ??
-        calculateManageAssignTo(this.model.submissionTypes() || this.model.get('submission_types')),
+        ENV.PERMISSIONS.manage_assignments_edit,
     }
   }
   if (this.assignmentGroup) {
@@ -196,22 +185,9 @@ CreateAssignmentView.prototype.toJSON = function () {
     canChooseType: this.assignmentGroup != null,
     uniqLabel,
     disableDueAt: this.disableDueAt(),
-    postToSISName: ENV.SIS_NAME,
     isInClosedPeriod: this.model.inClosedGradingPeriod(),
-    defaultToolName: ENV.DEFAULT_ASSIGNMENT_TOOL_NAME,
     small_tablet: isSmallTablet,
   })
-  // # master_course_restrictions only apply if this is a child course
-  // # and is restricted by a master course.
-  // # the handlebars template doesn't do logical combinations conditions,
-  // # so summarize here
-  const doRestrictionsApply =
-    !!json.is_master_course_child_content && !!json.restricted_by_master_course
-  const ref = json.master_course_restrictions
-  for (const k in ref) {
-    const v = ref[k]
-    json.master_course_restrictions[k] = doRestrictionsApply && v
-  }
   return json
 }
 
@@ -283,32 +259,17 @@ CreateAssignmentView.prototype.validateBeforeSave = function (data, errors) {
 }
 
 CreateAssignmentView.prototype._validateTitle = function (data, errors) {
-  let max_name_length
   if (includes(this.model.frozenAttributes(), 'title')) {
     return errors
   }
-  const post_to_sis = data.post_to_sis === '1'
-  max_name_length = 256
-  if (
-    post_to_sis &&
-    ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT &&
-    data.grading_type !== 'not_graded'
-  ) {
-    max_name_length = ENV.MAX_NAME_LENGTH
-  }
-  const validationHelper = new SisValidationHelper({
-    postToSIS: post_to_sis,
-    maxNameLength: max_name_length,
-    name: data.name,
-    maxNameLengthRequired: ENV.MAX_NAME_LENGTH_REQUIRED_FOR_ACCOUNT,
-  })
+  const max_name_length = 256
   if (!data.name || $.trim(data.name.toString()).length === 0) {
     errors.name = [
       {
         message: I18n.t('name_is_required', 'Name is required!'),
       },
     ]
-  } else if (validationHelper.nameTooLong()) {
+  } else if (data.name.length > max_name_length) {
     errors.name = [
       {
         message: I18n.t('Name is too long, must be under %{length} characters', {

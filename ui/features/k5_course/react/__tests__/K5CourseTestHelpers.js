@@ -16,12 +16,10 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import {OBSERVER_COOKIE_PREFIX} from '@canvas/observer-picker/ObserverGetObservee'
 import fetchMock from 'fetch-mock'
 import {http, HttpResponse} from 'msw'
 import {
   MOCK_COURSE_SYLLABUS,
-  MOCK_COURSE_APPS,
   MOCK_COURSE_TABS,
   MOCK_GRADING_PERIODS_EMPTY,
   MOCK_ASSIGNMENT_GROUPS,
@@ -34,8 +32,6 @@ export const currentUser = {
   display_name: 'Geoffrey Jellineck',
   avatar_image_url: 'http://avatar',
 }
-
-export const observedUserCookieName = `${OBSERVER_COOKIE_PREFIX}${currentUser.id}`
 
 export const defaultEnv = {
   current_user: currentUser,
@@ -73,7 +69,6 @@ export const defaultTabs = [
   {id: '10'},
   {id: '7'},
   {id: '5'},
-  {id: 'context_external_tool_1'},
 ]
 
 export const defaultProps = {
@@ -83,7 +78,6 @@ export const defaultProps = {
   id: '30',
   timeZone: defaultEnv.TIMEZONE,
   canManage: false,
-  canReadAnnouncements: true,
   canReadAsAdmin: false,
   courseOverview: {
     body: '<h2>Time to learn!</h2>',
@@ -94,31 +88,12 @@ export const defaultProps = {
   userIsStudent: true,
   showStudentView: false,
   studentViewPath: '/courses/30/student_view/1',
-  showLearningMasteryGradebook: false,
   tabs: defaultTabs,
   settingsPath: '/courses/30/settings',
   groupsPath: '/courses/30/groups',
-  latestAnnouncement: {
-    id: '12',
-    title: 'Important announcement',
-    message: '<p>Read this closely.</p>',
-    html_url: '/courses/30/discussion_topics/12',
-    attachments: [
-      {
-        filename: 'hw.pdf',
-        display_name: 'hw.pdf',
-        url: 'http://address/to/hw.pdf',
-      },
-    ],
-    permissions: {
-      update: true,
-    },
-    posted_at: `2021-${getOneMonthAgo()}-14T17:06:21-06:00`,
-  },
   pagesPath: '/courses/30/pages',
   hasWikiPages: true,
   hasSyllabusBody: true,
-  observedUsersList: [{id: currentUser.id, name: currentUser.display_name}],
   selfEnrollment: {
     option: null,
     url: null,
@@ -127,31 +102,17 @@ export const defaultProps = {
   assignmentsMissing: {},
   assignmentsCompletedForToday: {},
   currentUserRoles: ['user', 'student', 'teacher'],
-  isMasterCourse: false,
-  showImmersiveReader: false,
 }
-
 // API URLs
 export const FETCH_IMPORTANT_INFO_URL = encodeURI('/api/v1/courses/30?include[]=syllabus_body')
-export const FETCH_APPS_URL =
-  '/api/v1/external_tools/visible_course_nav_tools?context_codes[]=course_30'
 export const FETCH_TABS_URL = '/api/v1/courses/30/tabs'
 export const GRADING_PERIODS_URL = encodeURI(
   '/api/v1/courses/30?include[]=grading_periods&include[]=current_grading_period_scores&include[]=total_scores',
 )
-export const OBSERVER_GRADING_PERIODS_URL = encodeURI(
-  '/api/v1/courses/30?include[]=grading_periods&include[]=current_grading_period_scores&include[]=total_scores&include[]=observed_users',
-)
 export const ASSIGNMENT_GROUPS_URL = encodeURI(
   '/api/v1/courses/30/assignment_groups?include[]=assignments&include[]=submission&include[]=read_state&include[]=submission_comments',
 )
-export const OBSERVER_ASSIGNMENT_GROUPS_URL = encodeURI(
-  '/api/v1/courses/30/assignment_groups?include[]=assignments&include[]=submission&include[]=read_state&include[]=submission_comments&include[]=observed_users',
-)
 export const ENROLLMENTS_URL = '/api/v1/courses/30/enrollments?user_id=1'
-export const OBSERVER_ENROLLMENTS_URL =
-  '/api/v1/courses/30/enrollments?user_id=1&include=observed_users'
-export const ANNOUNEMENTS_URL_REGEX = /\/api\/v1\/announcements\.*/
 export const GROUPS_URL = encodeURI(
   '/api/v1/courses/30/groups?include[]=users&include[]=group_category&include[]=permissions&include_inactive_users=true&section_restricted=true&filter=',
 )
@@ -191,12 +152,10 @@ export const createStudentView = () => {
 
 export const setupBasicFetchMocks = () => {
   fetchMock.get(FETCH_IMPORTANT_INFO_URL, MOCK_COURSE_SYLLABUS)
-  fetchMock.get(FETCH_APPS_URL, MOCK_COURSE_APPS)
   fetchMock.get(FETCH_TABS_URL, MOCK_COURSE_TABS)
   fetchMock.get(GRADING_PERIODS_URL, MOCK_GRADING_PERIODS_EMPTY)
   fetchMock.get(ASSIGNMENT_GROUPS_URL, MOCK_ASSIGNMENT_GROUPS)
   fetchMock.get(ENROLLMENTS_URL, MOCK_ENROLLMENTS)
-  fetchMock.get(ANNOUNEMENTS_URL_REGEX, [])
   fetchMock.get(GROUPS_URL, MOCK_GROUPS)
 }
 

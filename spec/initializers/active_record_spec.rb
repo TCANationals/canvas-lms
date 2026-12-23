@@ -350,12 +350,12 @@ module ActiveRecord
     describe "update_all with limit" do
       it "does the right thing with a join and a limit" do
         u1 = User.create!(name: "u1")
-        e1 = u1.eportfolios.create!(name: "e1")
+        u1.communication_channels.create!(path: "first@example.com")
         u2 = User.create!(name: "u2")
-        e2 = u2.eportfolios.create!(name: "e2")
-        Eportfolio.joins(:user).order(:id).limit(1).update_all(name: "changed")
-        expect(e1.reload.name).to eq "changed"
-        expect(e2.reload.name).not_to eq "changed"
+        u2.communication_channels.create!(path: "second@example.com")
+        User.where(id: [u1, u2]).joins(:communication_channel).order(:id).limit(1).update_all(name: "changed")
+        expect(u1.reload.name).to eq "changed"
+        expect(u2.reload.name).to eq "u2"
       end
 
       context "with shard_value" do
@@ -646,9 +646,9 @@ module ActiveRecord
 
       it "finds the name of a foreign key on a specific column" do
         fk_name = ActiveRecord::Migration.find_foreign_key(:accounts,
-                                                           :outcome_imports,
-                                                           column: "latest_outcome_import_id")
-        expect(fk_name).to eq("fk_rails_3f0c8923c0")
+                                                           :courses,
+                                                           column: "course_template_id")
+        expect(fk_name).to eq("fk_rails_89d393ce68")
       end
 
       it "does not find a foreign key if there is not one" do
@@ -708,7 +708,7 @@ module ActiveRecord
       end
 
       it "remove_foreign_key allows column and if_exists" do
-        expect { User.connection.remove_foreign_key(:enrollments, column: :associated_user_id, if_exists: true) }.not_to raise_exception
+        expect { User.connection.remove_foreign_key(:enrollments, column: :missing_user_id, if_exists: true) }.not_to raise_exception
       end
 
       it "foreign_key_for prefers a 'bare' FK first" do

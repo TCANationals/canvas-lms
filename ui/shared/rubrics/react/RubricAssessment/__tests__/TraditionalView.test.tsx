@@ -23,22 +23,12 @@ import {MockedQueryProvider} from '@canvas/test-utils/query'
 import {TraditionalView} from '../TraditionalView'
 import type {RubricCriterion, RubricAssessmentData} from '../../types/rubric'
 
-// Mock AiUsageButton component
-vi.mock('../../components/AiUsageButton', () => {
-  return {
-    __esModule: true,
-    default: () => <button data-testid="ai-usage-button">AI Assisted</button>,
-  }
-})
-
 const defaultCriteria: RubricCriterion[] = [
   {
     id: 'criterion_1',
     description: 'First Criterion',
     longDescription: 'Detailed description of first criterion',
     points: 5,
-    learningOutcomeId: undefined,
-    masteryPoints: undefined,
     ignoreForScoring: false,
     criterionUseRange: false,
     ratings: [
@@ -62,7 +52,6 @@ const defaultCriteria: RubricCriterion[] = [
     longDescription: 'Applies knowledge to practical scenarios',
     points: 0,
     criterionUseRange: true,
-    masteryPoints: 0,
     ignoreForScoring: false,
     ratings: [
       {
@@ -201,20 +190,4 @@ describe('TraditionalView', () => {
     expect(defaultProps.onUpdateAssessmentData).toHaveBeenCalledTimes(1)
   })
 
-  describe('AiUsageButton rendering', () => {
-    it('renders AiUsageButton when isAiEvaluated is true', () => {
-      renderTraditionalView({isAiEvaluated: true})
-      expect(screen.getByTestId('ai-usage-button')).toBeInTheDocument()
-    })
-
-    it('does not render AiUsageButton when isAiEvaluated is false', () => {
-      renderTraditionalView({isAiEvaluated: false})
-      expect(screen.queryByTestId('ai-usage-button')).not.toBeInTheDocument()
-    })
-
-    it('does not render AiUsageButton when isAiEvaluated is not provided', () => {
-      renderTraditionalView()
-      expect(screen.queryByTestId('ai-usage-button')).not.toBeInTheDocument()
-    })
-  })
 })

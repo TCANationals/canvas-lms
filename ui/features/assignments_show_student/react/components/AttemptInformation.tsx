@@ -19,7 +19,6 @@
 import React from 'react'
 import AttemptSelect from './AttemptSelect'
 import CommentsTray from '@canvas/assignments/react/CommentsTray/index'
-import OriginalityReport from './OriginalityReport'
 import SubmissionWorkflowTracker from './SubmissionWorkflowTracker'
 import GradeFormatHelper from '@canvas/grading/GradeFormatHelper'
 import {Flex} from '@instructure/ui-flex'
@@ -34,59 +33,40 @@ import {useScope as createI18nScope} from '@canvas/i18n'
 import {Link} from '@instructure/ui-link'
 import {Popover} from '@instructure/ui-popover'
 import type {Assignment, Submission} from '../../assignments_show_student'
-import {
-  getOriginalityData,
-  isOriginalityReportVisible,
-} from '@canvas/grading/originalityReportHelper'
 
 const I18n = createI18nScope('assignments_2_student_content')
 
 export type AttemptInformationProps = {
   assignment: Assignment
   submission: Submission
-  reviewerSubmission: Submission
   onChangeSubmission: (attempt: number) => void
   allSubmissions: Submission[]
   openCommentTray: () => void
   closeCommentTray: () => void
   commentTrayStatus: boolean
-  onSuccessfulPeerReview: (reviewerSubmission: Submission) => void
 }
 
 export default ({
   assignment,
   submission,
-  reviewerSubmission,
   onChangeSubmission,
   allSubmissions,
   openCommentTray,
   closeCommentTray,
   commentTrayStatus,
-  onSuccessfulPeerReview,
 }: AttemptInformationProps) => {
   const lockAssignment = assignment.env.modulePrereq || assignment.env.unlockDate
-  const {peerReviewModeEnabled, peerReviewAvailable} = assignment.env
-  const shouldDisplayPeerReviewEmptyState = peerReviewModeEnabled && !peerReviewAvailable
 
-  const addCommentsDisabled =
-    shouldDisplayPeerReviewEmptyState ||
-    Boolean(
-      submission &&
-        !peerReviewModeEnabled &&
-        submission.attempt != null &&
-        submission.attempt > 1 &&
-        submission.state === 'unsubmitted',
-    )
+  const addCommentsDisabled = Boolean(
+    submission &&
+      submission.attempt != null &&
+      submission.attempt > 1 &&
+      submission.state === 'unsubmitted',
+  )
 
-  const unsubmittedDraftMessage = I18n.t(
+  const popoverMessage = I18n.t(
     'After the first attempt, you cannot leave comments until you submit the assignment.',
   )
-  const unavailablePeerReviewMessage = I18n.t(
-    'You cannot leave comments until reviewer and reviewee submits the assignment.',
-  )
-  const popoverMessage = shouldDisplayPeerReviewEmptyState
-    ? unavailablePeerReviewMessage
-    : unsubmittedDraftMessage
 
   function selectedSubmissionGrade() {
     if (
@@ -159,7 +139,7 @@ export default ({
               )
 
               const unreadCount = showFeedback ? submission?.unreadCommentCount : 0
-              if (assignment.env.peerReviewModeEnabled || !unreadCount) return button
+              if (!unreadCount) return button
 
               return (
                 <div data-testid="unread_comments_badge">
@@ -188,44 +168,21 @@ export default ({
     )
   }
 
-  function renderAnonymousLabel() {
-    return (
-      <Flex
-        as="div"
-        direction="row"
-        alignItems="end"
-        data-testid="assignment-student-anonymus-label"
-      >
-        <Flex.Item padding="0 xxx-small 0 0">
-          <Text size="small">{I18n.t('Anonymous Grading')}:</Text>
-        </Flex.Item>
-        <Flex.Item>
-          <Text size="small" weight="bold">
-            {submission?.gradedAnonymously ? I18n.t('yes') : I18n.t('no')}
-          </Text>
-        </Flex.Item>
-      </Flex>
-    )
-  }
-
   return (
     <>
       {submission && (
         <CommentsTray
           submission={submission}
-          reviewerSubmission={reviewerSubmission}
           assignment={assignment}
           open={commentTrayStatus}
           closeTray={closeCommentTray}
-          isPeerReviewEnabled={peerReviewModeEnabled}
-          onSuccessfulPeerReview={onSuccessfulPeerReview}
         />
       )}
       <Flex alignItems="center" wrap="wrap">
         <Flex.Item shouldGrow={true}>
           {submission && !assignment.nonDigitalSubmission && (
             <Flex wrap="wrap">
-              {allSubmissions && !peerReviewModeEnabled && (
+              {allSubmissions && (
                 <Flex.Item>
                   <AttemptSelect
                     allSubmissions={allSubmissions}
@@ -235,35 +192,17 @@ export default ({
                 </Flex.Item>
               )}
 
-              {assignment.env.currentUser && !lockAssignment && !peerReviewModeEnabled && (
+              {assignment.env.currentUser && !lockAssignment && (
                 <Flex.Item>
                   <SubmissionWorkflowTracker submission={submission} />
                 </Flex.Item>
               )}
-
-              {assignment.env.currentUser &&
-                !lockAssignment &&
-                (submission.submissionType === 'online_text_entry' ||
-                  submission.attachments.length === 1) &&
-                submission.originalityData &&
-                assignment.env.originalityReportsForA2Enabled &&
-                isOriginalityReportVisible(
-                  assignment.originalityReportVisibility,
-                  assignment.dueAt,
-                  submission.gradingStatus,
-                ) &&
-                getOriginalityData(submission, 0) && (
-                  <Flex.Item>
-                    <OriginalityReport originalityData={getOriginalityData(submission, 0)} />
-                  </Flex.Item>
-                )}
             </Flex>
           )}
         </Flex.Item>
         <Flex.Item shouldShrink={true}>
           <Flex as="div" wrap="wrap">
-            {!peerReviewModeEnabled &&
-              submission &&
+            {submission &&
               (submission.state === 'graded' || submission.state === 'submitted') && (
                 <Flex.Item margin="0 small 0 0">{selectedSubmissionGrade()}</Flex.Item>
               )}
@@ -271,15 +210,6 @@ export default ({
           </Flex>
         </Flex.Item>
       </Flex>
-      {submission?.grade && !submission?.hideGradeFromStudent && (
-        <Flex justifyItems="end" direction="row">
-          <Flex.Item shouldShrink={true}>
-            <Flex as="div" wrap="wrap">
-              <Flex.Item margin="0 small 0 0">{renderAnonymousLabel()}</Flex.Item>
-            </Flex>
-          </Flex.Item>
-        </Flex>
-      )}
     </>
   )
 }

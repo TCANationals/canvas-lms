@@ -162,29 +162,6 @@
       "note": ""
     },
     {
-      "warning_type": "Remote Code Execution",
-      "warning_code": 24,
-      "fingerprint": "1cfe984723e00196cfea88b92c2967adfffe747d43508a73aaf045607ad3a241",
-      "check_name": "UnsafeReflection",
-      "message": "Unsafe reflection method `const_get` called with model attribute",
-      "file": "lib/sis/csv/import_refactored.rb",
-      "line": 256,
-      "link": "https://brakemanscanner.org/docs/warning_types/remote_code_execution/",
-      "code": "SIS::CSV.const_get(((id or ParallelImporter.find(id)).importer_type.to_sym.to_s.camelcase + \"Importer\"))",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "SIS::CSV::ImportRefactored",
-        "method": "run_parallel_importer"
-      },
-      "user_input": "ParallelImporter.find(id)",
-      "confidence": "Medium",
-      "cwe_id": [
-        470
-      ],
-      "note": ""
-    },
-    {
       "warning_type": "SQL Injection",
       "warning_code": 0,
       "fingerprint": "20b8d23d190696275c75e615ce298a65e6e199f6d783cd7dc415be3756fe8eb0",
@@ -344,29 +321,6 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "418ca3adc86d1c29290fc85ebbc0d7a220fabe8336d486f5fee0af487b2be31a",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "app/models/account_report.rb",
-      "line": 159,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "AccountReport.from(\"unnest('{#{available_reports.keys.join(\",\")}}'::text[]) report_types (name),\\n                LATERAL (#{account.account_reports.active.complete.where(\"report_type=name\").most_recent.to_sql}) account_reports \")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "AccountReport",
-        "method": "AccountReport.last_complete_reports"
-      },
-      "user_input": "available_reports.keys.join(\",\")",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
       "fingerprint": "4605dde4798cc4319cbcb6fa5bddf7b8deb8b9ca8ed1c79d79f7fe0c9a2be588",
       "check_name": "SQL",
       "message": "Possible SQL injection",
@@ -480,29 +434,6 @@
       "note": ""
     },
     {
-      "warning_type": "Redirect",
-      "warning_code": 18,
-      "fingerprint": "6322041803bb86407678ba10c0e91454344241b40723b2861d925bccf68b240d",
-      "check_name": "Redirect",
-      "message": "Possible unprotected redirect",
-      "file": "app/controllers/users_controller.rb",
-      "line": 2393,
-      "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
-      "code": "redirect_to(MediaSourceFetcher.new(CanvasKaltura::ClientV3.new).fetch_preferred_source_url(:media_id => params[:entryId], :file_extension => ((params[:type] or params[:format])), :media_type => params[:media_type]))",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "UsersController",
-        "method": "media_download"
-      },
-      "user_input": "MediaSourceFetcher.new(CanvasKaltura::ClientV3.new).fetch_preferred_source_url(:media_id => params[:entryId], :file_extension => ((params[:type] or params[:format])), :media_type => params[:media_type])",
-      "confidence": "High",
-      "cwe_id": [
-        601
-      ],
-      "note": ""
-    },
-    {
       "warning_type": "SQL Injection",
       "warning_code": 0,
       "fingerprint": "655315cdc89a6a44ee3a8fdca3e2ac7fc6014ac7380ad62ba211635c533ee24e",
@@ -519,29 +450,6 @@
         "method": "order_by_needs_grading"
       },
       "user_input": "needs_grading_column",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
-      "fingerprint": "689b10c1f76b6025687096dd27fac6c2d7d2bb1490dfc65565cb82f00ce0f7f3",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "app/models/microsoft_sync/partial_sync_change.rb",
-      "line": 46,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "where(\"(#{columns.map do\n connection.quote_column_name(col)\n end.join(\",\")}) IN (#{values_arrays.map do\n ((\"(\" + arr.map do\n connection.quote(val)\n end.join(\",\")) + \")\")\n end.join(\",\")})\")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "MicrosoftSync::PartialSyncChange",
-        "method": null
-      },
-      "user_input": "columns.map do\n connection.quote_column_name(col)\n end.join(\",\")",
       "confidence": "Medium",
       "cwe_id": [
         89
@@ -616,29 +524,6 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "7a21727465813c37024871e528294fa2c02d269d60b62b99774d405263d00517",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "lib/support_helpers/tii.rb",
-      "line": 114,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "Assignment.joins(:submissions).where(updated_field.gt(@after_time)).where(updated_field.lt(1.hour.ago)).where(\"submissions.#{like_error}\")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "SupportHelpers::Tii::ShardFixer",
-        "method": "load_broken_objects"
-      },
-      "user_input": "like_error",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
       "fingerprint": "7a508e1af8899d8b5e2727fdf138717ab1ca1ec71ab4f8544f1acd5fc9078f71",
       "check_name": "SQL",
       "message": "Possible SQL injection",
@@ -656,52 +541,6 @@
       "confidence": "Medium",
       "cwe_id": [
         89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SSL Verification Bypass",
-      "warning_code": 71,
-      "fingerprint": "7c6a30da94876a5dcf712e8595642f6144bb9c4033ccdd6a09939c8808e57ce9",
-      "check_name": "SSLVerify",
-      "message": "SSL certificate verification was bypassed",
-      "file": "gems/canvas_kaltura/lib/canvas_kaltura/kaltura_client_v3.rb",
-      "line": 410,
-      "link": "https://brakemanscanner.org/docs/warning_types/ssl_verification_bypass/",
-      "code": "Net::HTTP.new(\"www.kaltura.com\", (Net::HTTP.https_default_port or Net::HTTP.http_default_port)).verify_mode = OpenSSL::SSL::VERIFY_NONE",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "CanvasKaltura::ClientV3",
-        "method": "sendRequest"
-      },
-      "user_input": null,
-      "confidence": "High",
-      "cwe_id": [
-        295
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "Command Injection",
-      "warning_code": 14,
-      "fingerprint": "816a81c5f19187c4a3855a2d49727ffd2f07c31284f44ba2621ae92b83576bdc",
-      "check_name": "Execute",
-      "message": "Possible command injection",
-      "file": "lib/cc/importer/canvas/quiz_converter.rb",
-      "line": 46,
-      "link": "https://brakemanscanner.org/docs/warning_types/command_injection/",
-      "code": "`#{Qti.get_conversion_command(File.join(qti_folder, \"qti_2_1\"), qti_folder)}`",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "CC::Importer::Canvas::QuizConverter",
-        "method": "run_qti_converter"
-      },
-      "user_input": "Qti.get_conversion_command(File.join(qti_folder, \"qti_2_1\"), qti_folder)",
-      "confidence": "Medium",
-      "cwe_id": [
-        77
       ],
       "note": ""
     },
@@ -865,29 +704,6 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "96ad8f781198eb407e8e108f14a4aa2c4d98bf212125ff66f6cde643bc5bf029",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "app/models/master_courses/folder_helper.rb",
-      "line": 50,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "Folder.connection.select_values(\"WITH RECURSIVE t AS (\\n  SELECT id, parent_folder_id FROM #{Folder.quoted_table_name} WHERE id IN (#{(Set.new << folder_id).to_a.sort.join(\",\")})\\n  UNION\\n  SELECT folders.id, folders.parent_folder_id FROM #{Folder.quoted_table_name} INNER JOIN t ON folders.id=t.parent_folder_id\\n)\\nSELECT DISTINCT id FROM t\\n\".squish)",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "MasterCourses::FolderHelper",
-        "method": "MasterCourses::FolderHelper.locked_folder_ids_for_course"
-      },
-      "user_input": "(Set.new << folder_id).to_a.sort.join(\",\")",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
       "fingerprint": "98500e21138324b17a82a8380ce31c21c4963256e565a878e56a1979f15d69b6",
       "check_name": "SQL",
       "message": "Possible SQL injection",
@@ -993,29 +809,6 @@
       "confidence": "Medium",
       "cwe_id": [
         89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "Remote Code Execution",
-      "warning_code": 24,
-      "fingerprint": "a10a5c57e907f73230c60579e08bc331c9d035418e0d8aafa82892c516b2a439",
-      "check_name": "UnsafeReflection",
-      "message": "Unsafe reflection method `const_get` called with parameter value",
-      "file": "app/controllers/application_controller.rb",
-      "line": 1744,
-      "link": "https://brakemanscanner.org/docs/warning_types/remote_code_execution/",
-      "code": "Object.const_get((params[:feed_code].split(\"_\", 2) or [\"group_membership\", params[:feed_code].split(\"_\", 3)[-1]])[0].classify, false)",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "ApplicationController",
-        "method": "get_feed_context"
-      },
-      "user_input": "params[:feed_code].split(\"_\", 2)",
-      "confidence": "High",
-      "cwe_id": [
-        470
       ],
       "note": ""
     },
@@ -1271,52 +1064,6 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "cd4d230faf68273d49ca17bb091c17e19e4e87d3e73d1372cdb576563866b4a0",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "lib/data_fixup/add_attachment_associations_to_all_assets.rb",
-      "line": 90,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "CalendarEvent.where.not(:series_uuid => nil).where(:series_head => false).where(\"#{field} LIKE ? OR #{field} LIKE ?\", \"%/media_attachments_iframe/%\", \"%/files/%\")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "DataFixup::AddAttachmentAssociationsToAllAssets",
-        "method": "self.process_calendar_event_children"
-      },
-      "user_input": "field",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "Command Injection",
-      "warning_code": 14,
-      "fingerprint": "cf943f27ffad630d4ce885bc26aa6e169a537527edc37391f5b029de8c617ed3",
-      "check_name": "Execute",
-      "message": "Possible command injection",
-      "file": "lib/cc/importer/standard/quiz_converter.rb",
-      "line": 65,
-      "link": "https://brakemanscanner.org/docs/warning_types/command_injection/",
-      "code": "`#{Qti.get_conversion_command(out_folder, qti_file)}`",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "CC::Importer::Standard::QuizConverter",
-        "method": "run_qti_converter"
-      },
-      "user_input": "Qti.get_conversion_command(out_folder, qti_file)",
-      "confidence": "Medium",
-      "cwe_id": [
-        77
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
       "fingerprint": "d20c023657e21d01d9b4c16ff26d7b5cc8ba74da73000106494ccb868ee7ba61",
       "check_name": "SQL",
       "message": "Possible SQL injection",
@@ -1363,29 +1110,6 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "d948877223a6d90aae42a9f64bac50dd62fd5b5492be8f1ec3413d7139c64ef2",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "lib/data_fixup/populate_root_account_id_on_asset_user_accesses.rb",
-      "line": 29,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "AssetUserAccess.where(:id => ((min..max)), :context_type => \"User\").where(\"asset_code NOT LIKE ALL (ARRAY[#{[*[\"attachment\", \"calendar_event\", \"group\", \"course\"], \"user\"].map do\n \"'%#{t}%'\"\n end.join(\",\")}])\")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "DataFixup::PopulateRootAccountIdOnAssetUserAccesses",
-        "method": "self.populate"
-      },
-      "user_input": "[*[\"attachment\", \"calendar_event\", \"group\", \"course\"], \"user\"].map do\n \"'%#{t}%'\"\n end.join(\",\")",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
       "fingerprint": "da5b2b78ae0fc9a43bf7e2588bf56849ff8b0c7c06e4ae1b67ce4cb62089d0e5",
       "check_name": "SQL",
       "message": "Possible SQL injection",
@@ -1419,29 +1143,6 @@
       "render_path": null,
       "location": null,
       "user_input": "cursor",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
-      "fingerprint": "dcaaeeb46019d2d3e286b21cb5488248f8d11a5cac96a1413f01dd5d7454b04a",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "app/models/account_report.rb",
-      "line": 170,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "AccountReport.from(\"unnest('{#{available_reports.keys.join(\",\")}}'::text[]) report_types (name),\\n                LATERAL (#{account.account_reports.active.where(\"report_type=name\").most_recent.to_sql}) account_reports \")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "AccountReport",
-        "method": "AccountReport.last_reports"
-      },
-      "user_input": "available_reports.keys.join(\",\")",
       "confidence": "Medium",
       "cwe_id": [
         89
@@ -1530,52 +1231,6 @@
       "render_path": null,
       "location": null,
       "user_input": "\"#{table_name}_in_batches_temp_table_#{apply_limits(self, start, finish, build_batch_orders(order)).to_sql.hash.abs.to_s(36)}\"[(-63..)]",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
-      "fingerprint": "f81996ee99aea42d0ab6de77ca4ceac851d8c3966a1f823fc1e3d02c27364c9c",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "lib/data_fixup/resend_plagiarism_events.rb",
-      "line": 66,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "Submission.where(\"id in (#{(errors_report_scope(all_configured_submissions(start_time, end_time).select(:id).order(:submitted_at => :desc).limit(limit)) or missing_report_scope(all_configured_submissions(start_time, end_time).select(:id).order(:submitted_at => :desc).limit(limit)))})\")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "DataFixup::ResendPlagiarismEvents",
-        "method": "self.resend_scope"
-      },
-      "user_input": "errors_report_scope(all_configured_submissions(start_time, end_time).select(:id).order(:submitted_at => :desc).limit(limit))",
-      "confidence": "Medium",
-      "cwe_id": [
-        89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "SQL Injection",
-      "warning_code": 0,
-      "fingerprint": "f96846e71cf53aa7d47526eed20c2ca02e451bff985db00ef3e055729cafa938",
-      "check_name": "SQL",
-      "message": "Possible SQL injection",
-      "file": "app/controllers/user_observees_controller.rb",
-      "line": 344,
-      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "UserAccountAssociation.joins(:account).where(:accounts => ({ :parent_account_id => nil })).where(:user_id => users.map(&:id)).group(:account_id).having(\"count(*) = #{users.map(&:id).length}\")",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "UserObserveesController",
-        "method": "common_root_accounts_for"
-      },
-      "user_input": "users.map(&:id).length",
       "confidence": "Medium",
       "cwe_id": [
         89

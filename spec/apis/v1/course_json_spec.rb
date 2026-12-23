@@ -650,14 +650,13 @@ module Api
       end
 
       describe "#set_sis_course_id" do
-        let(:sis_course) { instance_double(::Course, grants_right?: @has_right, sis_source_id: @sis_id, sis_batch_id: @batch, root_account:) }
+        let(:sis_course) { instance_double(::Course, grants_right?: @has_right, sis_source_id: @sis_id, root_account:) }
         let(:sis_course_json) { CourseJson.new(sis_course, user, includes, []) }
         let(:root_account) { instance_double(::Account, grants_right?: @has_right) }
         let(:hash) { {} }
 
         before do
           @sis_id = 1357
-          @batch = 991_357
           @has_right = false
         end
 
@@ -672,7 +671,6 @@ module Api
           describe "with a nil sis_id" do
             before do
               @sis_id = nil
-              @batch = nil
               sis_course_json.set_sis_course_id(hash)
             end
 
@@ -681,7 +679,7 @@ module Api
             end
 
             it "does not get cleared out before translation to json" do
-              expect(sis_course_json.clear_unneeded_fields(hash)).to eq({ "sis_course_id" => nil, "sis_import_id" => nil })
+              expect(sis_course_json.clear_unneeded_fields(hash)).to eq({ "sis_course_id" => nil })
             end
           end
         end
@@ -697,21 +695,6 @@ module Api
           expect(sis_course).not_to receive(:grants_right?)
           course_json_with_perms.set_sis_course_id(hash)
           expect(hash["sis_course_id"]).to eq 1357
-        end
-      end
-
-      describe "#permissions" do
-        let(:course) { instance_double(::Course, public_description: "an eloquent anecdote") }
-
-        it "returns the permissions when its configured for inclusion" do
-          includes << :permissions
-          expect(course_json.include_permissions).to be_truthy
-          expect(course_json.permissions_to_include).to eq [:create_discussion_topic, :create_announcement]
-        end
-
-        it "is nil when configured not to be included" do
-          includes.clear
-          expect(course_json.permissions_to_include).to be_nil
         end
       end
     end

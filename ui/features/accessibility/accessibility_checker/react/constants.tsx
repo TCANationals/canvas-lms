@@ -78,8 +78,6 @@ export const issueTypeOptions: {value: keyof FilterGroupMapping | IssueRuleType;
 export const artifactTypeOptions = [
   {value: 'wiki_page', label: I18n.t('Pages')},
   {value: 'assignment', label: I18n.t('Assignments')},
-  {value: 'discussion_topic', label: I18n.t('Discussion topics'), requiresFeatureFlag: true},
-  {value: 'announcement', label: I18n.t('Announcements'), requiresFeatureFlag: true},
   {value: 'syllabus', label: I18n.t('Syllabus'), requiresFeatureFlag: true},
 ]
 

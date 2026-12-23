@@ -41,7 +41,6 @@ describe('RubricForm utils', () => {
           associationId: '789',
           useForGrading: true,
           hidePoints: false,
-          hideOutcomeResults: false,
           hideScoreTotal: false,
         },
       }
@@ -92,7 +91,6 @@ describe('RubricForm utils', () => {
           associationId: '999',
           useForGrading: false,
           hidePoints: false,
-          hideOutcomeResults: false,
           hideScoreTotal: false,
         },
       }
@@ -159,7 +157,6 @@ describe('RubricForm utils', () => {
         associationId: '789',
         useForGrading: true,
         hidePoints: false,
-        hideOutcomeResults: false,
         hideScoreTotal: false,
       }
 
@@ -191,7 +188,6 @@ describe('RubricForm utils', () => {
         associationId: '222',
         useForGrading: false,
         hidePoints: true,
-        hideOutcomeResults: true,
         hideScoreTotal: true,
       }
 
@@ -200,7 +196,6 @@ describe('RubricForm utils', () => {
       expect(result.associationTypeId).toBe('222')
       expect(result.associationType).toBe('Course')
       expect(result.hidePoints).toBe(true)
-      expect(result.hideOutcomeResults).toBe(true)
       expect(result.hideScoreTotal).toBe(true)
     })
 
@@ -225,7 +220,6 @@ describe('RubricForm utils', () => {
         associationId: '777',
         useForGrading: false,
         hidePoints: false,
-        hideOutcomeResults: false,
         hideScoreTotal: false,
       }
 
@@ -248,7 +242,6 @@ describe('RubricForm utils', () => {
             points: 10,
             ratings: [],
             ignoreForScoring: false,
-            masteryPoints: 5,
             criterionUseRange: false,
           },
         ],
@@ -269,7 +262,6 @@ describe('RubricForm utils', () => {
         associationId: '789',
         useForGrading: true,
         hidePoints: true,
-        hideOutcomeResults: true,
         hideScoreTotal: true,
       }
 

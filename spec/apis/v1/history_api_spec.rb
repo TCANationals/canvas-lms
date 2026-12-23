@@ -211,25 +211,6 @@ describe HistoryController, type: :request do
                  { expected_status: 401 })
       end
 
-      it "allows a user to view an observee's history" do
-        observer = user_with_pseudonym
-        api_call_as_user(observer,
-                         :get,
-                         "/api/v1/users/#{@student.id}/history",
-                         { controller: "history", action: "index", format: "json", user_id: @student.to_param },
-                         {},
-                         {},
-                         { expected_status: 403 })
-        UserObservationLink.create_or_restore(observer:, student: @student, root_account: Account.default)
-        api_call_as_user(observer,
-                         :get,
-                         "/api/v1/users/#{@student.id}/history",
-                         { controller: "history", action: "index", format: "json", user_id: @student.to_param },
-                         {},
-                         {},
-                         { expected_status: 200 })
-      end
-
       it "allows an admin to view a user's history" do
         @student.set_preference(:course_nicknames, @course.id, "lol not applicable to you")
         json = api_call_as_user(@admin,

@@ -17,18 +17,15 @@
  */
 
 import {useEffect, useState} from 'react'
-import {type AuthProvider, type HelpLink, type PasswordPolicy, SelfRegistrationType} from '../types'
+import {type HelpLink, type PasswordPolicy} from '../types'
 
 interface NewLoginData {
-  enableCourseCatalog?: boolean
-  authProviders?: AuthProvider[]
   loginHandleName?: string
   loginLogoUrl?: string
   loginLogoText?: string
   bodyBgColor?: string
   bodyBgImage?: string
   isPreviewMode?: boolean
-  selfRegistrationType?: SelfRegistrationType
   recaptchaKey?: string
   termsRequired?: boolean
   termsOfUseUrl?: string
@@ -41,9 +38,6 @@ interface NewLoginData {
   requireAup?: boolean
   discoveryEnabled?: boolean
   customMessageLogin?: string
-  customMessageRegistration?: string
-  customMessageRegistrationParent?: string
-  freeForTeacherRegistrationUrl?: string
 }
 
 interface NewLoginDataResult {
@@ -66,14 +60,6 @@ const transformPasswordPolicy = (rawPolicy: any): PasswordPolicy => {
     requireSymbolCharacters: rawPolicy.require_symbol_characters === 'true',
   }
 }
-
-// transform a string into a typed SelfRegistrationType, if valid
-const transformSelfRegistrationType = (
-  value: string | undefined,
-): SelfRegistrationType | undefined =>
-  value && Object.values(SelfRegistrationType).includes(value as SelfRegistrationType)
-    ? (value as SelfRegistrationType)
-    : undefined
 
 // transform raw help link data into a typed object
 const transformHelpLink = (rawLink: any): HelpLink => ({
@@ -127,19 +113,12 @@ const fetchLoginDataFromAttributes = (): NewLoginData => {
 
   return container
     ? {
-        enableCourseCatalog: getBooleanAttribute(container, 'data-enable-course-catalog'),
-        authProviders: getObjectAttribute<AuthProvider[]>(container, 'data-auth-providers'),
         loginHandleName: getStringAttribute(container, 'data-login-handle-name'),
         loginLogoUrl: getStringAttribute(container, 'data-login-logo-url'),
         loginLogoText: getStringAttribute(container, 'data-login-logo-text'),
         bodyBgColor: getStringAttribute(container, 'data-body-bg-color'),
         bodyBgImage: getStringAttribute(container, 'data-body-bg-image'),
         isPreviewMode: getBooleanAttribute(container, 'data-is-preview-mode'),
-        selfRegistrationType: getStringAttribute<SelfRegistrationType>(
-          container,
-          'data-self-registration-type',
-          transformSelfRegistrationType,
-        ),
         recaptchaKey: getStringAttribute(container, 'data-recaptcha-key'),
         termsRequired: getBooleanAttribute(container, 'data-terms-required'),
         termsOfUseUrl: getStringAttribute(container, 'data-terms-of-use-url'),
@@ -156,18 +135,6 @@ const fetchLoginDataFromAttributes = (): NewLoginData => {
         requireAup: getBooleanAttribute(container, 'data-require-aup'),
         discoveryEnabled: getBooleanAttribute(container, 'data-discovery-enabled'),
         customMessageLogin: getStringAttribute(container, 'data-custom-message-login'),
-        customMessageRegistration: getStringAttribute(
-          container,
-          'data-custom-message-registration',
-        ),
-        customMessageRegistrationParent: getStringAttribute(
-          container,
-          'data-custom-message-registration-parent',
-        ),
-        freeForTeacherRegistrationUrl: getStringAttribute(
-          container,
-          'data-free-for-teacher-registration-url',
-        ),
       }
     : {}
 }
@@ -175,15 +142,12 @@ const fetchLoginDataFromAttributes = (): NewLoginData => {
 // hook …
 export const useFetchNewLoginData = (): NewLoginDataResult => {
   const [newLoginData, setNewLoginData] = useState<NewLoginData>({
-    enableCourseCatalog: undefined,
-    authProviders: undefined,
     loginHandleName: undefined,
     loginLogoUrl: undefined,
     loginLogoText: undefined,
     bodyBgColor: undefined,
     bodyBgImage: undefined,
     isPreviewMode: undefined,
-    selfRegistrationType: undefined,
     recaptchaKey: undefined,
     termsRequired: undefined,
     termsOfUseUrl: undefined,
@@ -196,8 +160,6 @@ export const useFetchNewLoginData = (): NewLoginDataResult => {
     requireAup: undefined,
     discoveryEnabled: undefined,
     customMessageLogin: undefined,
-    customMessageRegistration: undefined,
-    customMessageRegistrationParent: undefined,
   })
   const [isDataLoading, setIsDataLoading] = useState(true)
 

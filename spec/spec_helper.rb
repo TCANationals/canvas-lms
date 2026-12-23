@@ -30,9 +30,6 @@ rescue LoadError
   nil
 end
 
-require "crystalball"
-require "rspec/openapi"
-
 ENV["RAILS_ENV"] = "test"
 
 # SimpleCov needs to be added first thing in the spec_helper.rb
@@ -42,42 +39,6 @@ if ENV["COVERAGE"] == "1" && (ENV["SUPPRESS_OUTPUT"] != "1")
   require_relative("coverage_tool")
   puts "Code Coverage enabled" unless ENV["SUPPRESS_OUTPUT"] == "1" # rubocop:disable RSpec/Output
   CoverageTool.start("RSpec")
-end
-
-if ENV["CRYSTALBALL_MAP"] == "1"
-  require_relative("support/crystalball")
-
-  Coverage.start unless Coverage.running?
-  Crystalball::MapGenerator.start! do |config|
-    config.register Crystalball::MapGenerator::CoverageStrategy.new
-    config.map_storage_path = "log/results/crystalball_results/#{SecureRandom.uuid}_#{ENV.fetch("PARALLEL_INDEX", "0")}_map.yml"
-    config.dump_threshold = 50_000
-  end
-
-  module Crystalball
-    class MapGenerator
-      class CoverageStrategy
-        def after_register
-          Coverage.start unless Coverage.running?
-        end
-
-        def call(example_map, example)
-          puts "Calling Coverage Strategy for #{example.inspect}" # rubocop:disable RSpec/Output
-          before = Coverage.peek_result
-          yield example_map, example
-          after = Coverage.peek_result
-          example_map.push(*execution_detector.detect(before, after).sort)
-
-          if example.metadata[:location].include?("selenium")
-            # rubocop:disable Specs/NoExecuteScript
-            js_coverage = ::SeleniumDriverSetup.driver.execute_script("return window.__coverage__")&.keys&.uniq
-            # rubocop:enable Specs/NoExecuteScript
-            example_map.used_files.concat(js_coverage.sort) if js_coverage
-          end
-        end
-      end
-    end
-  end
 end
 
 require_relative "../config/environment"
@@ -188,20 +149,6 @@ module ActionView::TestCase::Behavior
       end
     end
     {}
-  end
-end
-
-if ENV["ENABLE_AXE_SELENIUM"] == "1"
-  require "stormbreaker"
-  Stormbreaker.install!
-  Stormbreaker.configure do |config|
-    config.driver = -> { SeleniumDriverSetup.driver }
-    config.skip = [:"color-contrast", :"duplicate-id"]
-    config.rules = %i[wcag2a wcag2aa section508]
-    if ENV["RSPEC_PROCESSES"]
-      config.serialize_output = true
-      config.serialize_prefix = "log/results/stormbreaker_results"
-    end
   end
 end
 
@@ -423,8 +370,6 @@ end
 
 RSpec::Expectations.configuration.on_potential_false_positives = :raise
 
-require "rspec_junit_formatter"
-
 RSpec.configure do |config|
   config.example_status_persistence_file_path = Rails.root.join("tmp/rspec#{ENV.fetch("PARALLEL_INDEX", "0").to_i}")
   config.fail_if_no_examples = true
@@ -451,26 +396,6 @@ RSpec.configure do |config|
   if ENV["RAILS_LOAD_ALL_LOCALES"] && RSpec.configuration.filter.rules[:i18n]
     config.around do |example|
       SpecMultipleLocales.run(example)
-    end
-  end
-
-  if ENV["OPENAPI"]
-    config.define_derived_metadata(file_path: %r{spec/controllers}) do |metadata|
-      metadata[:attempt_openapi_generation] = true
-    end
-
-    config.after(:example, :attempt_openapi_generation) do |example|
-      OpenApiGenerator.generate(self, example)
-    end
-
-    config.after(:suite) do
-      result_recorder = RSpec::OpenAPI::ResultRecorder.new(RSpec::OpenAPI.path_records)
-      result_recorder.record_results!
-      if result_recorder.errors?
-        error_message = result_recorder.error_message
-        colorizer = RSpec::Core::Formatters::ConsoleCodes
-        RSpec.configuration.reporter.message colorizer.wrap(error_message, :failure)
-      end
     end
   end
 
@@ -513,7 +438,6 @@ RSpec.configure do |config|
     RequestStore.clear!
     MultiCache.reset
     TermsOfService.skip_automatic_terms_creation = true
-    LiveEvents.clear_context!
     PageView.reset_cache! if PageView.respond_to?(:reset_cache!)
     $spec_api_tokens = {}
 
@@ -702,39 +626,6 @@ RSpec.configure do |config|
     dir
   end
 
-  def generate_csv_file(lines)
-    tmp = Tempfile.new("sis_rspec")
-    path = "#{tmp.path}.csv"
-    tmp.close!
-    File.open(path, "w+") { |f| f.puts lines.flatten.join "\n" }
-    path
-  end
-
-  def process_csv_data(*lines)
-    opts = lines.extract_options!
-    opts.reverse_merge!(allow_printing: false)
-    account = opts[:account] || @account || account_model
-    user = opts[:user] || @user || user_model
-    opts[:batch] ||= account.sis_batches.create!(user_id: user.id)
-
-    path = generate_csv_file(lines)
-    opts[:files] = [path]
-
-    importer = SIS::CSV::ImportRefactored.process(account, opts)
-    run_jobs
-
-    File.unlink path
-
-    importer
-  end
-
-  def process_csv_data_cleanly(*lines_or_opts)
-    importer = process_csv_data(*lines_or_opts)
-    raise "csv errors: #{importer.errors.inspect}" if importer.errors.present?
-
-    importer
-  end
-
   def set_cache(new_cache)
     cache_opts = {}
     if new_cache == :redis_cache_store
@@ -791,23 +682,6 @@ RSpec.configure do |config|
       allow(ActionController::Base).to receive(:allow_forgery_protection).and_return(old_value)
       allow_any_instance_of(ActionController::Base).to receive(:allow_forgery_protection).and_return(old_value)
     end
-  end
-
-  def stub_kaltura
-    # trick kaltura into being activated
-    allow(CanvasKaltura.plugin_settings).to receive(:settings).and_return({
-                                                                            "domain" => "kaltura.example.com",
-                                                                            "resource_domain" => "cdn.kaltura.example.com",
-                                                                            "rtmp_domain" => "rtmp.kaltura.example.com",
-                                                                            "partner_id" => "100",
-                                                                            "subpartner_id" => "10000",
-                                                                            "secret_key" => "fenwl1n23k4123lk4hl321jh4kl321j4kl32j14kl321",
-                                                                            "user_secret_key" => "1234821hrj3k21hjk4j3kl21j4kl321j4kl3j21kl4j3k2l1",
-                                                                            "player_ui_conf" => "1",
-                                                                            "kcw_ui_conf" => "1",
-                                                                            "upload_ui_conf" => "1",
-                                                                            "hide_rte_button" => false
-                                                                          })
   end
 
   def override_dynamic_settings(data)
@@ -983,34 +857,6 @@ RSpec.configure do |config|
     end
   end
 
-  # frd class, not a mock, so we can once-ler WebConferences (need to Marshal.dump)
-  class WebConferencePluginMock
-    attr_reader :id, :settings
-
-    def initialize(id, settings)
-      @id = id
-      @settings = settings
-    end
-
-    def valid_settings?
-      true
-    end
-
-    def enabled?
-      true
-    end
-
-    def base; end
-
-    def name
-      id.to_s.humanize
-    end
-  end
-
-  def web_conference_plugin_mock(id, settings)
-    WebConferencePluginMock.new(id, settings)
-  end
-
   def dummy_io
     fixture_file_upload("docs/doc.doc", "application/msword", binary: true)
   end
@@ -1072,8 +918,6 @@ module DeveloperKeyStubs
       testkey = DeveloperKey.where(name: default_key_name).first_or_initialize
       return nil if testkey.new_record? && !create_if_missing
 
-      testkey.auto_expire_tokens = false if testkey.new_record?
-      testkey.sns_arn = "arn:aws:s3:us-east-1:12345678910:foo/bar"
       testkey.save! if testkey.changed?
       return @special_keys[default_key_name] = testkey
     end
@@ -1085,18 +929,12 @@ def enable_developer_key_account_binding!(developer_key)
   developer_key.developer_key_account_bindings.first.update!(
     workflow_state: "on"
   )
-  if developer_key.is_lti_key
-    developer_key.lti_registration&.activate
-  end
 end
 
 def disable_developer_key_account_binding!(developer_key)
   developer_key.developer_key_account_bindings.first.update!(
     workflow_state: "off"
   )
-  if developer_key.is_lti_key
-    developer_key.lti_registration&.deactivate
-  end
 end
 
 def enable_default_developer_key!

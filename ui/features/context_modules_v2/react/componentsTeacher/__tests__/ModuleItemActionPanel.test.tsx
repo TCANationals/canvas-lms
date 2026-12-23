@@ -44,17 +44,15 @@ const buildDefaultProps = (overrides: Partial<ComponentProps> = {}): ComponentPr
   moduleId: '1',
   itemId: '123',
   id: '123',
-  title: 'Test Discussion',
+  title: 'Test Page',
   indent: 0,
   content: {
-    _id: 'discussion1',
-    id: 'discussion1',
-    type: 'Discussion',
+    _id: 'page1',
+    id: 'page1',
+    type: 'Page',
   },
-  masterCourseRestrictions: null,
   published: false,
   canBeUnpublished: true,
-  masteryPathsData: null,
   setModuleAction: vi.fn(),
   setSelectedModuleItem: vi.fn(),
   setIsManageModuleContentTrayOpen: vi.fn(),
@@ -67,10 +65,6 @@ const setUp = (props: ComponentProps, courseId = DEFAULT_COURSE_ID) => {
   const contextProps = {
     ...contextModuleDefaultProps,
     courseId,
-    moduleGroupMenuTools: [],
-    moduleMenuModalTools: [],
-    moduleMenuTools: [],
-    moduleIndexMenuModalTools: [],
   }
 
   return render(
@@ -120,11 +114,11 @@ describe('ModuleItemActionPanel', () => {
     setUp(
       buildDefaultProps({
         published: false,
-        title: 'Test Discussion',
+        title: 'Test Page',
         content: {
-          _id: 'discussion1',
-          id: 'discussion1',
-          type: 'Discussion',
+          _id: 'page1',
+          id: 'page1',
+          type: 'Page',
         },
       }),
     )

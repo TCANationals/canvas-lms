@@ -45,8 +45,6 @@ function renderComponent(renderer, props) {
           ],
         }),
         quizzes: makeCollection(),
-        announcements: makeCollection(),
-        discussions: makeCollection(),
         modules: {
           hasMore: false,
           isLoading: false,
@@ -74,8 +72,6 @@ describe('RCE "Links" Plugin > LinksPanel', () => {
     expect(getByText('Pages')).toBeInTheDocument()
     expect(getByText('Assignments')).toBeInTheDocument()
     expect(getByText('Quizzes')).toBeInTheDocument()
-    expect(getByText('Announcements')).toBeInTheDocument()
-    expect(getByText('Discussions')).toBeInTheDocument()
     expect(getByText('Modules')).toBeInTheDocument()
     expect(getByText('Course Navigation')).toBeInTheDocument()
     expect(queryAllByText('Expand to see', {exact: false})).toHaveLength(7)

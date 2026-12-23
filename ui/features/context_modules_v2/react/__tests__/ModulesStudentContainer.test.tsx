@@ -24,16 +24,9 @@ import {graphql, HttpResponse} from 'msw'
 import ModulesStudentContainer from '../ModulesStudentContainer'
 import {ContextModuleProvider} from '../hooks/useModuleContext'
 
-// TypeScript interfaces for better type safety
-interface ENVObserverOptions {
-  OBSERVED_USERS_LIST: Array<{id: string; name: string; avatar_url?: string | null}>
-  CAN_ADD_OBSERVEE: boolean
-}
-
 interface ENVConfig {
   current_user?: {id: string; name: string}
   current_user_roles?: string[]
-  OBSERVER_OPTIONS?: ENVObserverOptions
 }
 
 // MSW server for mocking GraphQL requests
@@ -70,8 +63,6 @@ const server = setupServer(
 // Context module default props
 const contextModuleDefaultProps = {
   courseId: '1',
-  isMasterCourse: false,
-  isChildCourse: false,
   permissions: {
     readAsAdmin: false,
     canAdd: false,
@@ -81,16 +72,9 @@ const contextModuleDefaultProps = {
     canViewUnpublished: false,
     canDirectShare: false,
   },
-  NEW_QUIZZES_ENABLED: false,
-  NEW_QUIZZES_BY_DEFAULT: false,
-  DEFAULT_POST_TO_SIS: false,
   teacherViewEnabled: false,
   studentViewEnabled: false,
   restrictQuantitativeData: false,
-  moduleMenuModalTools: [],
-  moduleGroupMenuTools: [],
-  moduleMenuTools: [],
-  moduleIndexMenuModalTools: [],
 }
 
 describe('ModulesStudentContainer', () => {
@@ -100,7 +84,7 @@ describe('ModulesStudentContainer', () => {
   // Build default ENV configuration with overrides pattern
   const buildDefaultENV = (overrides: ENVConfig = {}): ENVConfig => ({
     current_user: {id: '1', name: 'Test User'},
-    current_user_roles: ['observer'],
+    current_user_roles: ['student'],
     ...overrides,
   })
 
@@ -147,63 +131,11 @@ describe('ModulesStudentContainer', () => {
 
   describe('Component Structure', () => {
     it('always renders the main container and differentiated modules mount point', async () => {
-      await setup({
-        OBSERVER_OPTIONS: {
-          OBSERVED_USERS_LIST: [],
-          CAN_ADD_OBSERVEE: false,
-        },
-      })
+      await setup()
 
       expect(screen.getByTestId('modules-rewrite-student-container')).toBeInTheDocument()
       expect(screen.getByText('No modules found')).toBeInTheDocument()
       expect(document.getElementById('differentiated-modules-mount-point')).toBeInTheDocument()
-    })
-
-    it('renders only module content without observer dropdown', async () => {
-      await setup({
-        OBSERVER_OPTIONS: {
-          OBSERVED_USERS_LIST: [{id: '2', name: 'Student 1', avatar_url: null}],
-          CAN_ADD_OBSERVEE: false,
-        },
-      })
-
-      const container = screen.getByTestId('modules-rewrite-student-container')
-      const children = Array.from(container.children)
-
-      // Should only have module list and mount point, no observer dropdown in React
-      expect(children).toHaveLength(2)
-      expect(children[0]).toContainElement(screen.getByText('No modules found'))
-      expect(children[1]).toBe(document.getElementById('differentiated-modules-mount-point'))
-
-      // Observer dropdown should not be rendered in the React component
-      expect(screen.queryByText(/You are observing/)).not.toBeInTheDocument()
-      expect(screen.queryByText('Select a student to view')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('Observer Dropdown Handling', () => {
-    it('does not render observer dropdown in React component regardless of observer status', async () => {
-      await setup({
-        OBSERVER_OPTIONS: {
-          OBSERVED_USERS_LIST: [{id: '2', name: 'Student 1', avatar_url: null}],
-          CAN_ADD_OBSERVEE: true,
-        },
-      })
-
-      // Observer dropdown should never be in the React component - handled by ERB mounting
-      expect(screen.getByTestId('modules-rewrite-student-container')).toBeInTheDocument()
-      expect(screen.queryByText(/You are observing/)).not.toBeInTheDocument()
-      expect(screen.queryByText('Select a student to view')).not.toBeInTheDocument()
-      expect(screen.getByText('No modules found')).toBeInTheDocument()
-    })
-
-    it('handles missing OBSERVER_OPTIONS gracefully', async () => {
-      await setup() // No OBSERVER_OPTIONS provided
-
-      expect(screen.getByTestId('modules-rewrite-student-container')).toBeInTheDocument()
-      expect(screen.queryByText(/You are observing/)).not.toBeInTheDocument()
-      expect(screen.queryByText('Select a student to view')).not.toBeInTheDocument()
-      expect(screen.getByText('No modules found')).toBeInTheDocument()
     })
   })
 
@@ -229,18 +161,12 @@ describe('ModulesStudentContainer', () => {
       await screen.findByText('No modules found')
 
       expect(screen.getByTestId('modules-rewrite-student-container')).toBeInTheDocument()
-      expect(screen.queryByText(/You are observing/)).not.toBeInTheDocument()
       expect(screen.queryByText('Select a student to view')).not.toBeInTheDocument()
       expect(screen.getByText('No modules found')).toBeInTheDocument()
     })
 
     it('maintains semantic structure', async () => {
-      await setup({
-        OBSERVER_OPTIONS: {
-          OBSERVED_USERS_LIST: [{id: '2', name: 'Student 1', avatar_url: null}],
-          CAN_ADD_OBSERVEE: false,
-        },
-      })
+      await setup()
 
       const container = screen.getByTestId('modules-rewrite-student-container')
       expect(container).toBeInTheDocument()

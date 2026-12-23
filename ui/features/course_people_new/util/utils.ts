@@ -24,13 +24,11 @@ import {
   TEACHER_ENROLLMENT,
   STUDENT_ENROLLMENT,
   TA_ENROLLMENT,
-  OBSERVER_ENROLLMENT,
   DESIGNER_ENROLLMENT,
   ACCOUNT_ADMIN,
   TEACHER_ROLE,
   STUDENT_ROLE,
   TA_ROLE,
-  OBSERVER_ROLE,
   DESIGNER_ROLE,
 } from './constants'
 import {EnvRole, SisRole} from '../types'
@@ -89,7 +87,6 @@ export const getRoleName = (sisRole: SisRole | string) => {
     [TEACHER_ROLE]: I18n.t('Teacher'),
     [STUDENT_ROLE]: I18n.t('Student'),
     [TA_ROLE]: I18n.t('TA'),
-    [OBSERVER_ROLE]: I18n.t('Observer'),
     [DESIGNER_ROLE]: I18n.t('Designer'),
   }
 
@@ -125,7 +122,6 @@ export const sortRoles = (roles: EnvRole[]) => {
     TA_ENROLLMENT,
     TEACHER_ENROLLMENT,
     DESIGNER_ENROLLMENT,
-    OBSERVER_ENROLLMENT,
   ]
 
   const comparator = (role: EnvRole) => {

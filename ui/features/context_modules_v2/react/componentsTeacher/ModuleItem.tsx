@@ -20,7 +20,6 @@ import React, {useMemo} from 'react'
 import {View} from '@instructure/ui-view'
 import {Flex} from '@instructure/ui-flex'
 import {IconDragHandleLine} from '@instructure/ui-icons'
-import CyoeHelper from '@canvas/conditional-release-cyoe-helper'
 import {INDENT_LOOKUP, getItemIcon} from '../utils/utils'
 
 import ModuleItemActionPanel from './ModuleItemActionPanel'
@@ -28,8 +27,6 @@ import ModuleItemTitle from './ModuleItemTitle'
 import ModuleItemSupplementalInfo from '../components/ModuleItemSupplementalInfo'
 import {
   ModuleItemContent,
-  ModuleItemMasterCourseRestrictionType,
-  MasteryPathsData,
   ModuleAction,
   CompletionRequirement,
 } from '../utils/types'
@@ -44,7 +41,6 @@ export interface ModuleItemProps {
   moduleTitle?: string
   index: number
   content: ModuleItemContent
-  masterCourseRestrictions: ModuleItemMasterCourseRestrictionType | null
   onClick?: () => void
   position?: number
   published?: boolean
@@ -70,7 +66,6 @@ const ModuleItem: React.FC<ModuleItemProps> = ({
   moduleTitle = '',
   indent,
   content,
-  masterCourseRestrictions,
   onClick,
   completionRequirements,
   position,
@@ -83,27 +78,6 @@ const ModuleItem: React.FC<ModuleItemProps> = ({
   setIsManageModuleContentTrayOpen,
   setSourceModule,
 }) => {
-  const getMasteryPathsData = (): MasteryPathsData | null => {
-    if (!content || !content._id || !CyoeHelper.isEnabled()) {
-      return null
-    }
-
-    let data = CyoeHelper.getItemData(content._id, true)
-
-    if (!data?.isCyoeAble && !data?.isTrigger && !data?.isReleased && content.id) {
-      data = CyoeHelper.getItemData(content.id, true)
-    }
-
-    return {
-      isCyoeAble: !!data?.isCyoeAble,
-      isTrigger: !!data?.isTrigger,
-      isReleased: !!data?.isReleased,
-      releasedLabel: data?.releasedLabel || null,
-    }
-  }
-
-  const masteryPathsData = getMasteryPathsData()
-
   const itemIcon = useMemo(() => getItemIcon(content, !!published), [content, published])
 
   const itemLeftMargin = useMemo(() => INDENT_LOOKUP[indent ?? 0], [indent])
@@ -169,10 +143,8 @@ const ModuleItem: React.FC<ModuleItemProps> = ({
             title={title}
             indent={indent}
             content={content}
-            masterCourseRestrictions={masterCourseRestrictions}
             published={published || false}
             canBeUnpublished={canUnpublish || false}
-            masteryPathsData={masteryPathsData}
             focusTargetItemId={focusTargetItemId}
             setModuleAction={setModuleAction}
             setSelectedModuleItem={setSelectedModuleItem}

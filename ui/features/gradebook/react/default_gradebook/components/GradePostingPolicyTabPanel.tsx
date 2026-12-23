@@ -23,8 +23,6 @@ import {List} from '@instructure/ui-list'
 import {RadioInput, RadioInputGroup} from '@instructure/ui-radio-input'
 import {ScreenReaderContent} from '@instructure/ui-a11y-content'
 
-import {showFlashAlert} from '@instructure/platform-alerts'
-
 import {useScope as createI18nScope} from '@canvas/i18n'
 
 const I18n = createI18nScope('gradebook')
@@ -35,7 +33,6 @@ const MANUAL_POST = 'manual'
 const AUTOMATIC_POST = 'auto'
 
 type Props = {
-  anonymousAssignmentsPresent: boolean
   gradebookIsEditable: boolean
   onChange: (settings: {postManually: boolean}) => void
   settings: {
@@ -51,16 +48,6 @@ export default class GradePostingPolicyTabPanel extends Component<Props> {
   }
 
   handlePostPolicySelected(_e: React.SyntheticEvent, value: string) {
-    if (value === AUTOMATIC_POST && this.props.anonymousAssignmentsPresent) {
-      showFlashAlert({
-        message: I18n.t(
-          'Anonymous assignments are hidden by default and will need to be posted manually even if the course setting is set to Automatic.',
-        ),
-        type: 'warning',
-        err: null,
-      })
-    }
-
     this.props.onChange({postManually: value === MANUAL_POST})
   }
 

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Run only on a private host. The input volume must contain the six test
+# cartridges, readable by the unprivileged test user. Never publish its logs.
+set -euo pipefail
+[[ $# == 2 && $2 =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]] || { echo 'usage: private_acceptance TEST_IMAGE ARCHIVE_VOLUME' >&2; exit 2; }
+image=$(docker image inspect --format '{{.Id}}' -- "$1")
+source script/contesthub/sandbox
+check_sandbox "$image"
+docker volume inspect -- "$2" >/dev/null
+name=canvas-private-$(openssl rand -hex 10)
+transfer=$name-transfer
+stop_stack() {
+  docker rm -fv "$name-app" "$name-db" "$name-redis" >/dev/null 2>&1 || :
+  docker network rm "$name" >/dev/null 2>&1 || :
+}
+trap 'stop_stack; docker volume rm "$transfer" >/dev/null 2>&1 || :' EXIT
+export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -hex 64) JWT_KEY=$(openssl rand -hex 32)
+start_stack() {
+  docker network create --internal "$name" >/dev/null
+  run=(docker run --pull=never --network "$name" --security-opt no-new-privileges)
+  "${run[@]}" -d --name "$name-db" --network-alias postgres --tmpfs /var/lib/postgresql/data \
+    -e POSTGRES_PASSWORD -e POSTGRES_DB=canvas_test \
+    postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9 >/dev/null
+  "${run[@]}" -d --name "$name-redis" --network-alias redis --tmpfs /data \
+    redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe >/dev/null
+  timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U postgres -d canvas_test -q; do sleep 1; done'
+  app=(docker run --rm --pull=never --network "$name" --name "$name-app" "${sandbox[@]}" \
+    -e POSTGRES_PASSWORD -e ENCRYPTION_KEY -e JWT_KEY -e SPEC_TIME_LIMIT_ABSOLUTE=600)
+}
+# Verify recovery in a fresh process with neither an old database nor old files.
+start_stack
+"${app[@]}" -d "$image" sleep infinity >/dev/null
+exec_app=(docker exec "$name-app")
+"${exec_app[@]}" bash -ec 'bundle exec rake db:migrate >/tmp/migrate.log; bundle exec rails runner script/contesthub/recovery_check.rb seed /tmp/ids'
+docker cp script/contesthub/recovery "$name-db:/tmp/recovery"
+"${exec_app[@]}" tar -C tmp/files -cf - . | docker exec -i "$name-db" bash -ec '
+  mkdir /tmp/original; tar -C /tmp/original -xf -
+  export PGUSER=postgres CONTESTHUB_QUIESCED=yes
+  bash /tmp/recovery backup canvas_test /tmp/original /tmp/snapshot
+  bash /tmp/recovery restore restored /tmp/restored /tmp/snapshot
+  diff -qr /tmp/original /tmp/restored
+  psql -v ON_ERROR_STOP=1 -d postgres -c "ALTER DATABASE canvas_test ALLOW_CONNECTIONS false"
+'
+"${exec_app[@]}" cat /tmp/ids | docker exec -i "$name-db" bash -ec 'umask 077; cat >/tmp/ids'
+docker rm -f "$name-app" >/dev/null
+"${app[@]}" -d "$image" sleep infinity >/dev/null
+docker exec "$name-db" cat /tmp/ids | docker exec -i "$name-app" bash -ec 'umask 077; cat >/tmp/ids'
+"${exec_app[@]}" bash -ec 'mkdir -p tmp/files; sed -i "s/database: canvas_test/database: restored/" config/database.yml'
+docker exec "$name-db" tar -C /tmp/restored -cf - . | docker exec -i "$name-app" tar -C tmp/files -xf -
+"${exec_app[@]}" bundle exec rails runner script/contesthub/recovery_check.rb verify /tmp/ids
+stop_stack
+# Originals are available only to the exporter. The recipient gets just the
+# portable cartridges and their independent comparison digests, read-only.
+docker volume create "$transfer" >/dev/null
+docker run --pull=never --rm --network none -u root -v "$transfer:/out" "$image" chown docker:docker /out
+archives='bundle exec rake db:migrate >/tmp/migrate.log; bundle exec rspec --order defined spec/models/content_migration/contest_archives.rb'
+start_stack
+"${app[@]}" -v "$2:/private:ro" -v "$transfer:/out" -e CONTEST_ARCHIVES=/private -e CONTEST_HANDOFF=/out "$image" bash -ec "$archives"
+stop_stack
+export POSTGRES_PASSWORD=$(openssl rand -hex 32) ENCRYPTION_KEY=$(openssl rand -hex 64) JWT_KEY=$(openssl rand -hex 32)
+start_stack
+"${app[@]}" -v "$transfer:/in:ro" -e CONTEST_RECEIVE=/in "$image" bash -ec "$archives"

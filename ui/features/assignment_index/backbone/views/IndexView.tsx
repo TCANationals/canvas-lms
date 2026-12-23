@@ -83,7 +83,6 @@ IndexView.child('createGroupView', '[data-view=createGroup]')
 IndexView.child('assignmentSettingsView', '[data-view=assignmentSettings]')
 
 // @ts-expect-error
-IndexView.child('assignmentSyncSettingsView', '[data-view=assignmentSyncSettings]')
 
 // @ts-expect-error
 IndexView.child('showByView', '[data-view=showBy]')
@@ -129,41 +128,19 @@ IndexView.prototype.afterRender = function () {
   }
   if (this.assignmentSettingsView) {
     this.assignmentSettingsView.hide()
-    this.assignmentSyncSettingsView.hide()
     this.indexMenuStore = configureIndexMenuStore({
       // @ts-expect-error
       weighted: ENV.WEIGHT_FINAL_GRADES,
-      externalTools: [],
-      modalIsOpen: false,
-      selectedTool: null,
     })
-    const contextInfo = ENV.context_asset_string.split('_')
-    const contextType = contextInfo[0]
-    const contextId = parseInt(contextInfo[1], 10)
     // @ts-expect-error
     const requestBulkEditFn = (!ENV.COURSE_HOME && this.requestBulkEdit) || void 0
     if (this.$settingsMountPoint.length) {
       render(
         React.createElement(IndexMenu, {
           store: this.indexMenuStore,
-          contextType,
-          // @ts-expect-error
-          contextId,
-          requestBulkEdit: !ENV.IN_PACED_COURSE ? requestBulkEditFn : void 0,
+          requestBulkEdit: requestBulkEditFn,
           setTrigger: this.assignmentSettingsView.setTrigger.bind(this.assignmentSettingsView),
-          setDisableTrigger: this.assignmentSyncSettingsView.setTrigger.bind(
-            this.assignmentSyncSettingsView,
-          ),
           registerWeightToggle: this.assignmentSettingsView.on.bind(this.assignmentSettingsView),
-          disableSyncToSis: this.assignmentSyncSettingsView.openDisableSync.bind(
-            this.assignmentSyncSettingsView,
-          ),
-          // @ts-expect-error
-          sisName: ENV.SIS_NAME,
-          // @ts-expect-error
-          postToSisDefault: ENV.POST_TO_SIS_DEFAULT,
-          // @ts-expect-error
-          hasAssignments: ENV.HAS_ASSIGNMENTS,
           assignmentGroupsCollection: this.collection,
         }),
         this.$settingsMountPoint[0],
@@ -175,8 +152,6 @@ IndexView.prototype.afterRender = function () {
       React.createElement(IndexCreate, {
         // @ts-expect-error
         newAssignmentUrl: ENV.URLS.new_assignment_url,
-        // @ts-expect-error
-        quizLtiEnabled: ENV.QUIZ_LTI_ENABLED,
         // @ts-expect-error
         manageAssignmentAddPermission: ENV.PERMISSIONS.manage_assignments_add,
       }),

@@ -124,10 +124,6 @@ describe ContentTag do
       content_tag = ContentTag.new(content_type: "WikiPage")
       expect(content_tag.sync_workflow_state_to_asset?).to be_truthy
     end
-
-    it "true when content_type is DiscussionTopic" do
-      expect(ContentTag.new(content_type: "DiscussionTopic")).to be_sync_workflow_state_to_asset
-    end
   end
 
   describe "#content_type_quiz?" do
@@ -161,7 +157,7 @@ describe ContentTag do
     end
 
     it "false when neither quiz nor gradeable" do
-      content_tag = ContentTag.new(content_type: "DiscussionTopic")
+      content_tag = ContentTag.new(content_type: "Attachment")
 
       expect(content_tag.scoreable?).to be_falsey
     end
@@ -169,8 +165,8 @@ describe ContentTag do
 
   it "allows setting a valid content_asset_string" do
     tag = ContentTag.new
-    tag.content_asset_string = "discussion_topic_5"
-    expect(tag.content_type).to eql("DiscussionTopic")
+    tag.content_asset_string = "assignment_5"
+    expect(tag.content_type).to eql("Assignment")
     expect(tag.content_id).to be(5)
   end
 
@@ -219,8 +215,7 @@ describe ContentTag do
 
   it "includes tags from an account in the for_context named scope" do
     account = Account.default
-    outcome = account.created_learning_outcomes.create!(title: "outcome", description: "<p>This is <b>awesome</b>.</p>")
-    tag = ContentTag.create!(content: outcome, context: account)
+    tag = ContentTag.create!(context: account)
     tags = ContentTag.for_context(account)
     expect(tags).not_to be_empty
     expect(tags.any? { |t| t.id == tag.id }).to be_truthy
@@ -233,40 +228,6 @@ describe ContentTag do
     tags = ContentTag.for_context(@course.account)
     expect(tags).not_to be_empty
     expect(tags.any? { |t| t.id == tag.id }).to be_truthy
-  end
-
-  it "does not rename the linked external tool if the tag is renamed" do
-    course_factory
-    @tool = @course.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com", custom_fields: { "a" => "1", "b" => "2" })
-    @module = @course.context_modules.create!(name: "module")
-    @tag = @module.add_item({
-                              type: "context_external_tool",
-                              title: "Example",
-                              url: "http://www.example.com",
-                              new_tab: "0"
-                            })
-    @tag.update_asset_name!
-    @tool.reload
-    expect(@tool.name).to eq "new tool"
-    @tag.reload
-    expect(@tag.title).to eq "Example"
-  end
-
-  it "does not rename the tag if the linked external tool is renamed" do
-    course_factory
-    @tool = @course.context_external_tools.create!(name: "new tool", consumer_key: "key", shared_secret: "secret", domain: "example.com", custom_fields: { "a" => "1", "b" => "2" })
-    @module = @course.context_modules.create!(name: "module")
-    @tag = @module.add_item({
-                              type: "context_external_tool",
-                              title: "Example",
-                              url: "http://www.example.com",
-                              new_tab: "0"
-                            })
-    ContentTag.update_for(@tool)
-    @tool.reload
-    expect(@tool.name).to eq "new tool"
-    @tag.reload
-    expect(@tag.title).to eq "Example"
   end
 
   it "renames the linked assignment if the tag is renamed" do
@@ -305,98 +266,6 @@ describe ContentTag do
     expect(@tag.title).to eq "some assignment (renamed)"
     @assignment.reload
     expect(@assignment.title).to eq "some assignment (renamed)"
-  end
-
-  describe "#associate_external_tool" do
-    subject do
-      tag.url = new_url
-      tag.save!
-    end
-
-    let(:course) { course_factory }
-    let(:url) { "http://quiz-lti.docker/lti/launch" }
-    let(:new_url) { "http://quizzes.new/lti/launch" }
-    let(:tool) do
-      course.context_external_tools.create!({
-                                              name: "tool",
-                                              consumer_key: "key",
-                                              shared_secret: "secret",
-                                              url:
-                                            })
-    end
-    let(:new_tool) do
-      course.context_external_tools.create!({
-                                              name: "tool",
-                                              consumer_key: "key",
-                                              shared_secret: "secret",
-                                              url: new_url
-                                            })
-    end
-    let(:course_module) { course.context_modules.create!(name: "module") }
-    let(:tag) do
-      course_module.add_item({
-                               type: "context_external_tool",
-                               title: "Example",
-                               url:
-                             })
-    end
-
-    before do
-      tool
-      new_tool
-      tag
-    end
-
-    it "associates the tag with an external tool matching the url" do
-      assignment = course.assignments.create!(
-        title: "some assignment",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { url: }
-      )
-      expect(assignment.external_tool_tag.content).to eq(tool)
-    end
-
-    context "when url host matches" do
-      let(:new_url) { "http://quiz-lti.docker/new/launch" }
-
-      context "with reassociate_external_tool" do
-        before do
-          tag.reassociate_external_tool = true
-        end
-
-        it "leaves content alone" do
-          subject
-          expect(tag.reload.content).to eq tool
-        end
-      end
-
-      context "without reassociate_external_tool" do
-        it "leaves content alone" do
-          subject
-          expect(tag.reload.content).to eq tool
-        end
-      end
-    end
-
-    context "when url host doesn't match" do
-      context "with reassociate_external_tool" do
-        before do
-          tag.reassociate_external_tool = true
-        end
-
-        it "relinks content" do
-          subject
-          expect(tag.reload.content).to eq new_tool
-        end
-      end
-
-      context "without reassociate_external_tool" do
-        it "leaves content alone" do
-          subject
-          expect(tag.reload.content).to eq tool
-        end
-      end
-    end
   end
 
   describe ".update_for" do
@@ -438,12 +307,6 @@ describe ContentTag do
     before :once do
       course_factory
       @module = @course.context_modules.create!(name: "module")
-    end
-
-    it "returns true for discussion_topic tags" do
-      topic = @course.discussion_topics.create! title: "topic"
-      topic_tag = @module.add_item({ type: "DiscussionTopic", id: topic.id })
-      expect(topic_tag).to be_duplicate_able
     end
 
     it "returns true for wiki_page tags" do
@@ -690,14 +553,6 @@ describe ContentTag do
     expect(@module.reload.updated_at.to_i).to eq yesterday.to_i
   end
 
-  it "updates outcome root account ids after save" do
-    outcome = LearningOutcome.create! title: "foo", context: nil
-    course = course_factory
-    expect(outcome.root_account_ids).to eq []
-    ContentTag.create(tag_type: "learning_outcome_association", content: outcome, context: course)
-    expect(outcome.root_account_ids).to eq [course.account.id]
-  end
-
   describe "visible_to_students_in_course_with_da" do
     before do
       course_with_student(active_all: true)
@@ -722,40 +577,6 @@ describe ContentTag do
       end
 
       it "does not return assignments if there is no visibility" do
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).not_to include(@tag)
-      end
-    end
-
-    context "discussions" do
-      def attach_assignment_to_discussion
-        @assignment = @course.assignments.create!(title: "some discussion assignment", only_visible_to_overrides: true)
-        @assignment.submission_types = "discussion_topic"
-        @assignment.save!
-        @topic.assignment_id = @assignment.id
-        @topic.save!
-      end
-      before do
-        discussion_topic_model(user: @course.instructors.first, context: @course)
-        @module = @course.context_modules.create!(name: "module")
-        @tag = @module.add_item({
-                                  type: "discussion_topic",
-                                  title: "some discussion",
-                                  id: @topic.id
-                                })
-      end
-
-      it "returns discussions without attached assignments" do
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
-      end
-
-      it "returns discussions with attached assignments if there is visibility" do
-        attach_assignment_to_discussion
-        create_section_override_for_assignment(@assignment, { course_section: @section })
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
-      end
-
-      it "does not return discussions with attached assignments if there is no visibility" do
-        attach_assignment_to_discussion
         expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).not_to include(@tag)
       end
     end
@@ -788,26 +609,12 @@ describe ContentTag do
         @tag = @module.add_item({ type: "WikiPage", title: "oh noes!" * 35, id: @page.id })
       end
 
-      it "includes pages without assignment that are assigned" do
+      it "includes pages assigned to everyone" do
         expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
       end
 
-      it "includes pages with assignment that are assigned" do
-        @assignment = @course.assignments.create!(title: "some assignment")
-        @page.assignment = @assignment
-        @page.save!
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
-      end
-
-      it "does not include pages without assignment that are not assigned" do
+      it "excludes pages not assigned to the student" do
         @page.update!(only_visible_to_overrides: true)
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).not_to include(@tag)
-      end
-
-      it "does not include pages with assignment that are not assigned" do
-        @assignment = @course.assignments.create!(title: "some assignment", only_visible_to_overrides: true)
-        @page.assignment = @assignment
-        @page.save!
         expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).not_to include(@tag)
       end
     end
@@ -833,36 +640,6 @@ describe ContentTag do
       end
 
       it "includes external url items from modules visible to student" do
-        expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
-      end
-    end
-
-    context "external tools in modules with section overrides" do
-      before do
-        @other_student = user_factory(active_all: true)
-        @course.enroll_student(@other_student, enrollment_state: "active")
-
-        @restricted_module = @course.context_modules.create!(name: "restricted module")
-        @restricted_module.assignment_overrides.create!(set: @section)
-
-        tool = @course.context_external_tools.create!(
-          name: "test tool",
-          url: "http://example.com/tool",
-          consumer_key: "key",
-          shared_secret: "secret"
-        )
-        @tag = @restricted_module.add_item({
-                                             type: "context_external_tool",
-                                             id: tool.id,
-                                             url: tool.url
-                                           })
-      end
-
-      it "does not include external tool items from modules not visible to student" do
-        expect(ContentTag.visible_to_students_in_course_with_da([@other_student.id], [@course.id])).not_to include(@tag)
-      end
-
-      it "includes external tool items from modules visible to student" do
         expect(ContentTag.visible_to_students_in_course_with_da([@student.id], [@course.id])).to include(@tag)
       end
     end
@@ -917,108 +694,6 @@ describe ContentTag do
       expect(@module.reload.completion_requirements).to eq [{ id: @tag2.id, type: "must_submit" }]
     end
 
-    it "runs the due date cacher when the content is Quizzes 2" do
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-
-      assignment = @course.assignments.create!(title: "some assignment")
-      assignment.quiz_lti!
-      assignment.save!
-
-      tag = assignment.external_tool_tag
-
-      expect(SubmissionLifecycleManager).to receive(:recompute).with(assignment)
-
-      tag.destroy!
-    end
-
-    it "does not run the due date cacher for general content" do
-      tool = @course.context_external_tools.create!(
-        name: "Not Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Not Quizzes 2",
-        url: "http://example.com/launch"
-      )
-
-      assignment = @course.assignments.create!(
-        title: "some assignment",
-        submission_types: "external_tool",
-        external_tool_tag_attributes: { content: tool, url: tool.url }
-      )
-      tag = assignment.external_tool_tag
-
-      expect(SubmissionLifecycleManager).not_to receive(:recompute).with(assignment)
-
-      tag.destroy!
-    end
-
-    it "deletes outcome link and the associated friendly description" do
-      account = Account.default
-      outcome = account.created_learning_outcomes.create!(title: "outcome", description: "standard outcome description")
-      description = OutcomeFriendlyDescription.create!(context: account, description: "friendly outcome description", learning_outcome: outcome)
-      outcome_link = ContentTag.create!(content: outcome, context: account)
-      outcome_links = ContentTag.for_context(account)
-      expect(outcome_links).not_to be_empty
-      expect(outcome_links.find { |link| link.id == outcome_link.id }).not_to be_nil
-
-      outcome_link.destroy
-      outcome_links = ContentTag.active.for_context(account)
-      description = OutcomeFriendlyDescription.where(id: description.id).first
-      expect(outcome_links.find { |link| link.id == outcome_link.id }).to be_nil
-      expect(description.workflow_state).to eq("deleted")
-    end
-  end
-
-  context "Quizzes 2 calls backs" do
-    before do
-      course_with_teacher(active_all: true)
-    end
-
-    let(:tool) do
-      @course.context_external_tools.create!(
-        name: "Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Quizzes 2",
-        url: "http://example.com/launch"
-      )
-    end
-
-    it "runs the due date cacher when saved if the content is Quizzes 2" do
-      assignment = @course.assignments.create!(title: "some assignment", submission_types: "external_tool")
-
-      expect(SubmissionLifecycleManager).to receive(:recompute).with(assignment)
-
-      ContentTag.create!(content: tool, url: tool.url, context: assignment)
-    end
-
-    it "does not run the due date cacher when saved if the content is Quizzes 2 but the context is a course" do
-      expect(SubmissionLifecycleManager).not_to receive(:recompute)
-
-      ContentTag.create!(content: tool, url: tool.url, context: @course)
-    end
-
-    it "does not run the due date cacher when saved for general content" do
-      not_quizzes_tool = @course.context_external_tools.create!(
-        name: "Not Quizzes.Next",
-        consumer_key: "test_key",
-        shared_secret: "test_secret",
-        tool_id: "Not Quizzes 2",
-        url: "http://example.com/launch"
-      )
-
-      assignment = @course.assignments.create!(title: "some assignment", submission_types: "external_tool")
-
-      expect(SubmissionLifecycleManager).not_to receive(:recompute).with(assignment)
-
-      ContentTag.create!(content: not_quizzes_tool, url: not_quizzes_tool.url, context: assignment)
-    end
   end
 
   it "syncs tag published state with attachment locked state" do
@@ -1066,13 +741,6 @@ describe ContentTag do
         expect(tag.root_account).to eq @course.root_account
       end
 
-      it "sets root_account when context is LearningOutcomeGroup" do
-        account = Account.default
-        group = LearningOutcomeGroup.create!(title: "test", context: account)
-        tag = ContentTag.create!(context: group)
-        expect(tag.root_account).to eq account.root_account
-      end
-
       it "sets root_account when context is Quiz" do
         course_factory
         quiz = @course.quizzes.create!
@@ -1082,42 +750,12 @@ describe ContentTag do
     end
   end
 
-  describe "quiz_lti" do
-    it "returns true when the assignment content is quiz_lti" do
-      course_factory
-      assignment = new_quizzes_assignment(course: @course, title: "Some New Quiz")
-      tag = ContentTag.create!(context: @course, content: assignment)
-      expect(tag.quiz_lti).to be true
-    end
-
-    it "returns false if the assignment content is not quiz_lti" do
-      course_factory
-      assignment = course_factory.assignments.create!
-      tag = ContentTag.new(context: @course, content_type: "Assignment", content: assignment)
-      expect(tag.quiz_lti).to be false
-    end
-  end
-
-  describe "json" do
-    it "includes quiz_lti when running to_json" do
-      course_factory
-      tag = ContentTag.create!(context: @course)
-      expect(tag.to_json).to include("quiz_lti")
-    end
-
-    it "includes quiz_lti when running as_json" do
-      course_factory
-      tag = ContentTag.create!(context: @course)
-      expect(tag.as_json["content_tag"]).to include("quiz_lti" => false)
-    end
-  end
-
   describe "can_have_assignment scope" do
     it "returns content tags that can have assignments" do
       course_factory
       tag = ContentTag.create!(context: @course)
       expect(ContentTag.can_have_assignment).not_to include(tag)
-      ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"].each do |content_type|
+      ["Assignment", "Quizzes::Quiz"].each do |content_type|
         tag.update(content_type:)
         expect(ContentTag.can_have_assignment).to include(tag)
       end
@@ -1129,57 +767,10 @@ describe ContentTag do
       course_factory
       tag = ContentTag.create!(context: @course)
       expect(tag.can_have_assignment?).to be(false)
-      ["Assignment", "DiscussionTopic", "Quizzes::Quiz", "WikiPage"].each do |content_type|
+      ["Assignment", "Quizzes::Quiz"].each do |content_type|
         tag.update(content_type:)
         expect(tag.can_have_assignment?).to be(true)
       end
-    end
-  end
-
-  describe "#update_course_pace_module_items" do
-    before do
-      course_factory
-      @course.enable_course_paces = true
-      @course.save!
-      @context_module = @course.context_modules.create!
-      @assignment = @course.assignments.create!
-      @course_pace = @course.course_paces.create!
-      @course_pace.publish
-      @context_module.add_item(id: @assignment.id, type: "assignment")
-      @tag = @context_module.content_tags.first
-    end
-
-    it "creates a course pace module item if a new content tag is created" do
-      assignment = @course.assignments.create!
-      @context_module.add_item(id: assignment.id, type: "assignment")
-      tag = @context_module.content_tags.find_by(content_id: assignment.id)
-      tag.update_course_pace_module_items
-      expect(@course_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(true)
-    end
-
-    it "deletes a CoursePaceModuleItem if a content tag is deleted" do
-      @tag.update_course_pace_module_items
-      expect(@course_pace.course_pace_module_items.where(module_item_id: @tag.id).exists?).to be(true)
-      @tag.destroy
-      @tag.update_course_pace_module_items
-      expect(@course_pace.course_pace_module_items.where(module_item_id: @tag.id).exists?).to be(false)
-    end
-
-    it "updates all published pace plans with content tags" do
-      section_pace = @course.course_paces.create!(course_section: @course.course_sections.create!)
-      section_pace.publish
-      assignment = @course.assignments.create!
-      @context_module.add_item(id: assignment.id, type: "assignment")
-      tag = @context_module.content_tags.find_by(content_id: assignment.id)
-      tag.update_course_pace_module_items
-      expect(@course_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(true)
-      expect(section_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(true)
-    end
-
-    it "does not make changes if the tag_type is not 'context_module'" do
-      assignment = @course.assignments.create!
-      tag = ContentTag.create!(context: @course, content: assignment, tag_type: "learning_outcome")
-      expect(@course_pace.course_pace_module_items.where(module_item_id: tag.id).exists?).to be(false)
     end
   end
 
@@ -1219,24 +810,6 @@ describe ContentTag do
       expect(@quiz.assignment.submissions.length).to eq 1
     end
 
-    it "graded discussion topic is added to a module" do
-      adhoc_override = @context_module.assignment_overrides.create!(set_type: "ADHOC")
-      adhoc_override.assignment_override_students.create!(user: @student1)
-
-      discussion = @course.discussion_topics.create!
-      assignment = @course.assignments.create!(title: "some discussion assignment", only_visible_to_overrides: true)
-      assignment.submission_types = "discussion_topic"
-      assignment.save!
-      discussion.assignment_id = @assignment.id
-      discussion.save!
-
-      expect(discussion.assignment.submissions.length).to eq 2
-
-      @context_module.add_item(id: discussion.id, type: "discussion_topic")
-      discussion.assignment.submissions.reload
-      expect(discussion.assignment.submissions.length).to eq 1
-    end
-
     it "assignment is removed from a module" do
       adhoc_override = @context_module.assignment_overrides.create!(set_type: "ADHOC")
       adhoc_override.assignment_override_students.create!(user: @student1)
@@ -1265,29 +838,6 @@ describe ContentTag do
       quiz_tag.destroy
       @quiz.assignment.submissions.reload
       expect(@quiz.assignment.submissions.length).to eq 2
-    end
-
-    it "discussion topic is removed from a module" do
-      discussion = @course.discussion_topics.create!
-      assignment = @course.assignments.create!
-      assignment.submission_types = "discussion_topic"
-      assignment.save!
-      discussion.assignment_id = assignment.id
-      discussion.save!
-
-      @context_module.add_item(id: discussion.id, type: "discussion_topic")
-      topic_tag = @context_module.content_tags.last
-
-      adhoc_override = @context_module.assignment_overrides.create!(set_type: "ADHOC")
-      adhoc_override.assignment_override_students.create!(user: @student1)
-
-      @context_module.update_assignment_submissions(@context_module.current_items_with_assignment)
-      discussion.assignment.submissions.reload
-      expect(discussion.assignment.submissions.length).to eq 1
-
-      topic_tag.destroy
-      discussion.assignment.submissions.reload
-      expect(discussion.assignment.submissions.length).to eq 2
     end
 
     it "assignment is moved from one module to another" do
@@ -1390,201 +940,4 @@ describe ContentTag do
     end
   end
 
-  describe "Lti::Migratable" do
-    let(:tag_type) { "context_module" }
-    let(:url) { "http://www.example.com" }
-    let(:account) { account_model }
-    let(:course) { course_model(account:) }
-    let(:tool) { external_tool_model(context: course, opts: { url: }) }
-    let(:tool_1_3) { external_tool_1_3_model(context: course, opts: { url: }) }
-    let(:direct_tag) { ContentTag.create!(context: course, content: tool, url:, context_module:, tag_type:) }
-    let(:unpublished_direct) do
-      ct = direct_tag.dup
-      ct.update!(workflow_state: "unpublished")
-      ct
-    end
-    let(:indirect_tag) do
-      ct = ContentTag.create!(context: course, url:, context_module:, tag_type:)
-      # To work around a before_save that associates tools. Yay for old data in Canvas.
-      ct.update_column(:content_id, nil)
-      ct
-    end
-    let(:unpublished_indirect) do
-      ct = indirect_tag.dup
-      ct.update!(workflow_state: "unpublished")
-      ct.update_column(:content_id, nil)
-      ct
-    end
-    let(:context_module) { ContextModule.create!(context: course, name: "first") }
-
-    describe "#migrate_to_1_3_if_needed!" do
-      it "doesn't migrate tags when given a 1.1 tool" do
-        tag = ContentTag.create!(content: tool, context: course, context_module:, url:, tag_type:)
-        expect { tag.migrate_to_1_3_if_needed!(tool) }
-          .not_to change { tag.reload.associated_asset_lti_resource_link.present? }
-      end
-
-      it "doesn't migrate tags that have already been migrated" do
-        tag = ContentTag.create!(content: tool_1_3, context: course, url:, context_module:, tag_type:)
-        tag.associated_asset_lti_resource_link = Lti::ResourceLink.create_with(course, tool_1_3, lti_1_1_id: tool.opaque_identifier_for(tag))
-        tag.save!
-        expect { tag.migrate_to_1_3_if_needed!(tool_1_3) }
-          .not_to change { tag.reload.associated_asset_lti_resource_link.lti_1_1_id }
-      end
-
-      it "doesn't migrate content tags that aren't part of context modules" do
-        tag = ContentTag.create!(content: tool_1_3, context: course, url:, tag_type:)
-        expect { tag.migrate_to_1_3_if_needed!(tool_1_3) }
-          .not_to change { tag.reload.associated_asset_lti_resource_link.present? }
-      end
-
-      it "doesn't migrate content tags who's content is not an external tool" do
-        tag = ContentTag.create!(content: assignment_model, context: course, tag_type: "assignment")
-        expect { tag.migrate_to_1_3_if_needed!(tool_1_3) }
-          .not_to change { tag.reload.associated_asset_lti_resource_link.present? }
-      end
-
-      it "migrates tags associated with 1.3 tools" do
-        tag = ContentTag.create!(content: tool_1_3, context: course, url:, context_module:, tag_type:)
-        tag.associated_asset_lti_resource_link = Lti::ResourceLink.create_with(course, tool_1_3)
-        tag.save!
-        expect { tag.migrate_to_1_3_if_needed!(tool_1_3) }
-          .to change { tag.reload.associated_asset_lti_resource_link.lti_1_1_id }
-          .from(nil).to(tool.opaque_identifier_for(tag))
-      end
-
-      it "migrates tags associated with 1.1 tools" do
-        tag = ContentTag.create!(content: tool, context: course, url:, context_module:, tag_type:)
-        expect { tag.migrate_to_1_3_if_needed!(tool_1_3) }
-          .to change { tag.reload.associated_asset_lti_resource_link&.lti_1_1_id }
-          .from(nil).to(tool.opaque_identifier_for(tag))
-          .and change { tag.reload.content }.from(tool).to(tool_1_3)
-      end
-    end
-
-    context "finding items" do
-      def create_misc_content_tags
-        # Same course, just deleted
-        ct = direct_tag.dup
-        ct.update!(workflow_state: "deleted")
-        ct = indirect_tag.dup
-        ct.update!(workflow_state: "deleted")
-
-        new_course = course_model(account: account_model)
-
-        # Different account
-        cm = ContextModule.create!(context: new_course, name: "third")
-        cm.content_tags.create!(content: tool, context: new_course, tag_type:)
-      end
-
-      describe "#directly_associated_items" do
-        subject { ContentTag.scope_to_context(ContentTag.directly_associated_items(tool.id), context) }
-
-        context "in course" do
-          let(:context) { course }
-
-          it "finds all active directly associated items within a course" do
-            create_misc_content_tags
-            indirect_tag
-            direct_tag
-
-            expect(subject).to contain_exactly(direct_tag, unpublished_direct)
-          end
-
-          it "does not find items non-tool related items" do
-            direct_tag.update!(content_type: Assignment)
-
-            expect(subject).to be_empty
-          end
-        end
-
-        context "in account" do
-          let(:context) { account }
-
-          it "finds all active directly associated items within an account" do
-            create_misc_content_tags
-            direct_tag
-            indirect_tag
-            course = course_model(account:)
-            context_module = course.context_modules.create!(name: "other module")
-            other_direct_tag = ContentTag.create!(context: course, content: tool, context_module:, tag_type:)
-
-            expect(subject).to contain_exactly(direct_tag, other_direct_tag, unpublished_direct)
-          end
-        end
-      end
-
-      describe "#indirectly_associated_items" do
-        subject { ContentTag.scope_to_context(ContentTag.indirectly_associated_items(tool.id), context) }
-
-        context "in course" do
-          let(:context) { course }
-
-          it "finds all active indirectly associated items only within a course" do
-            create_misc_content_tags
-            indirect_tag
-            direct_tag
-
-            expect(subject).to contain_exactly(indirect_tag, unpublished_indirect)
-          end
-        end
-
-        context "in account" do
-          let(:context) { account }
-
-          it "finds all active indirectly associated items only within an account" do
-            create_misc_content_tags
-            indirect_tag
-            direct_tag
-            course = course_model(account:)
-            context_module = course.context_modules.create!(name: "other module")
-            other_indirect_tag = ContentTag.create!(context: course, context_module:, url:, tag_type:)
-
-            expect(subject).to contain_exactly(indirect_tag, other_indirect_tag, unpublished_indirect)
-          end
-        end
-
-        context "in subaccount" do
-          let(:context) { account_model(parent_account: account) }
-
-          it "finds all active items in the current account" do
-            create_misc_content_tags
-            indirect_tag
-            direct_tag
-            course = course_model(account: context)
-            context_module = course.context_modules.create!(name: "other module")
-            other_indirect_tag = ContentTag.create!(context: course, context_module:, url:, tag_type:)
-
-            expect(subject).to contain_exactly(other_indirect_tag)
-          end
-
-          it "does not find items outside of the account" do
-            create_misc_content_tags
-            indirect_tag
-            direct_tag
-
-            expect(subject).to be_empty
-          end
-        end
-      end
-    end
-
-    describe "#fetch_direct_batch" do
-      it "fetches only the ids it's given" do
-        direct_tag
-        indirect_tag
-        expect(ContentTag.fetch_direct_batch([direct_tag.id]).to_a)
-          .to contain_exactly(direct_tag)
-      end
-    end
-
-    describe "#fetch_indirect_batch" do
-      it "ignores tags that can't be associated with the tool being migrated" do
-        diff_url = ContentTag.create!(context: course, url: "http://notreallythere.com")
-        tags = []
-        ContentTag.fetch_indirect_batch(tool.id, tool_1_3.id, [indirect_tag, diff_url].pluck(:id)) { |tag| tags << tag }
-        expect(tags).to contain_exactly(indirect_tag)
-      end
-    end
-  end
 end

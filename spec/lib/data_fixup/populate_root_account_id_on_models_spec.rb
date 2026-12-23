@@ -147,7 +147,7 @@ describe DataFixup::PopulateRootAccountIdOnModels do
       expect(os2.reload.root_account_id).to eq @course.root_account_id
     end
 
-    context "with AttachmentAssociation with a non-ConversationMessage context" do
+    context "with AttachmentAssociation with a course, group or submission context" do
       let(:other_root_account) { account_model(root_account_id: nil) }
       let(:attachment_association) do
         AttachmentAssociation.create!(
@@ -174,129 +174,6 @@ describe DataFixup::PopulateRootAccountIdOnModels do
         it_behaves_like "a datafixup that populates root_account_id" do
           let(:record) { attachment_association }
           let(:reference_record) { submission_model }
-        end
-      end
-    end
-
-    context "with AssignmentAssocation with a ConverationMessage context" do
-      it_behaves_like "a datafixup that populates root_account_id" do
-        let(:attachment) { attachment_model(context: account_model(root_account_id: nil)) }
-        let(:conversation_message) do
-          conversation(@user).messages.first.tap do |msg|
-            msg.update!(root_account_ids: [@course.root_account_id])
-          end
-        end
-        let(:record) do
-          AttachmentAssociation.create!(attachment:, context: conversation_message)
-        end
-        let(:reference_record) { attachment }
-      end
-    end
-
-    context "with CalendarEvent" do
-      context "when context is Course" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { CalendarEvent.create!(context: @course) }
-          let(:reference_record) { @course }
-        end
-      end
-
-      context "when context is Group" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { CalendarEvent.create!(context: group_model(context: @course)) }
-          let(:reference_record) { @course }
-        end
-      end
-
-      context "when context is CourseSection" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { CalendarEvent.create!(context: CourseSection.create!(course: @course)) }
-          let(:reference_record) { @course }
-        end
-      end
-
-      context "when context is User" do
-        context "when effective_context_code is null" do
-          it_behaves_like "a datafixup that populates root_account_id to 0" do
-            let(:record) { CalendarEvent.create!(context: @user, effective_context_code: nil) }
-          end
-        end
-
-        context "when effective_context_code is a something else" do
-          it_behaves_like "a datafixup that does not populate root_account_id" do
-            let(:record) { CalendarEvent.create!(context: @user, effective_context_code: "foobar_123") }
-          end
-        end
-
-        context "when effective_context_code is null but root_account_id is already filled" do
-          it "doesn't re-set the root_account_id to 0" do
-            # Some CalendarEvent with nil root_account_id is needed to instigate the backfill
-            other_ce = CalendarEvent.create!(context: @course)
-            other_ce.update_columns(root_account_id: nil)
-
-            # This is what we are testing:
-            ce = CalendarEvent.create!(context: @user, effective_context_code: nil)
-            ce.update_columns(root_account_id: @course.root_account_id)
-            expect(ce.reload.root_account_id).to be > 0
-            DataFixup::PopulateRootAccountIdOnModels.run
-            expect(ce.reload.root_account_id).to eq(@course.root_account_id)
-          end
-        end
-      end
-
-      context "when context is a Course that does not exist" do
-        it_behaves_like "a datafixup that populates root_account_id to 0" do
-          let(:record) do
-            CalendarEvent.create!(context: @course).tap do |ce|
-              ce.update_columns(context_id: Course.last.id.to_i + 9999)
-            end
-          end
-        end
-      end
-
-      context "when context is a Course that does not exist but it is already filled" do
-        it "doesn't re-set the root_account_id to 0" do
-          # Some CalendarEvent with nil root_account_id is needed to instigate the backfill
-          other_ce = CalendarEvent.create!(context: @course)
-          other_ce.update_columns(root_account_id: nil)
-
-          # This is what we are testing:
-          ce = CalendarEvent.create!(context: @course)
-          ce.update_columns(context_id: Course.last.id.to_i + 9999)
-          expect(ce.reload.root_account_id).to eq(@course.root_account_id)
-          expect(ce.root_account_id).to be > 0
-          DataFixup::PopulateRootAccountIdOnModels.run
-          expect(ce.reload.root_account_id).to eq(@course.root_account_id)
-        end
-      end
-
-      context "when context is a CourseSection that does not exist" do
-        it_behaves_like "a datafixup that populates root_account_id to 0" do
-          let(:record) do
-            CalendarEvent.create!(context: CourseSection.create!(course: @course)).tap do |ce|
-              ce.update_columns(context_id: CourseSection.last.id.to_i + 9999)
-            end
-          end
-        end
-      end
-
-      context "when context is a Group that does not exist" do
-        it_behaves_like "a datafixup that populates root_account_id to 0" do
-          let(:record) do
-            CalendarEvent.create!(context: group_model(context: @course)).tap do |ce|
-              ce.update_columns(context_id: Group.last.id.to_i + 9999)
-            end
-          end
-        end
-      end
-
-      context "when context is something not handled by any of our backfills" do
-        it_behaves_like "a datafixup that does not populate root_account_id" do
-          let(:record) do
-            CalendarEvent.create!(context: @user).tap do |ce|
-              ce.update_columns(context_type: "Submission", context_id: submission_model.id)
-            end
-          end
         end
       end
     end
@@ -362,23 +239,6 @@ describe DataFixup::PopulateRootAccountIdOnModels do
         let(:record) { @course.content_participation_counts.create! }
         let(:reference_record) { @course }
       end
-    end
-
-    it "populates the root_account_id on ContentShare" do
-      ce = @course.content_exports.create!
-      cs = ce.received_content_shares.create!(user: user_model, read_state: "read", name: "test")
-      cs.update_columns(root_account_id: nil)
-      expect(cs.root_account_id).to be_nil
-      DataFixup::PopulateRootAccountIdOnModels.run
-      expect(cs.reload.root_account_id).to eq @course.root_account_id
-
-      group_model
-      ce = @group.content_exports.create!
-      cs = ce.received_content_shares.create!(user: user_model, read_state: "read", name: "test")
-      cs.update_columns(root_account_id: nil)
-      expect(cs.root_account_id).to be_nil
-      DataFixup::PopulateRootAccountIdOnModels.run
-      expect(cs.reload.root_account_id).to eq @group.root_account_id
     end
 
     it "populates the root_account_id on ContextModule" do
@@ -461,151 +321,6 @@ describe DataFixup::PopulateRootAccountIdOnModels do
       end
     end
 
-    context "with learning outcomes" do
-      let(:outcome) { outcome_model }
-      let(:alignment) { outcome.align(assignment, @course) }
-      let(:assignment) { assignment_model(course: @course) }
-      let(:rubric_association) do
-        rubric = outcome_with_rubric(context: @course, outcome:)
-        rubric.associate_with(assignment, @course, purpose: "grading")
-      end
-      let(:outcome_result) do
-        LearningOutcomeResult.create!(
-          context: course2,
-          association_type: "RubricAssociation",
-          association_id: rubric_association.id,
-          learning_outcome: outcome,
-          user: @user,
-          alignment:
-        )
-      end
-      let(:course2) { course_model(account: account_model(root_account_id: nil)) }
-
-      it "populates root_account_ids on LearningOutcome" do
-        lo = LearningOutcome.create!(context: @course, short_description: "test")
-        lo.update_columns(root_account_ids: nil)
-        DataFixup::PopulateRootAccountIdOnModels.run
-        expect(lo.reload.root_account_ids).to eq [@course.root_account_id]
-      end
-
-      context "with LearningOutcomeGroup" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { outcome_group_model(context: @course) }
-          let(:reference_record) { @course }
-        end
-      end
-
-      context "with a global LearningOutcomeGroup (null context)" do
-        it_behaves_like "a datafixup that populates root_account_id to 0" do
-          let(:record) do
-            outcome_group_model(context: @course).tap do |og|
-              og.update_columns(context_id: nil, context_type: nil)
-            end
-          end
-        end
-      end
-
-      context "with LearningOutcomeQuestionResult" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) do
-            loqr = outcome_result.learning_outcome_question_results.first_or_initialize
-            loqr.save!
-            loqr
-          end
-          let(:reference_record) { outcome_result }
-        end
-      end
-
-      context "with LearningOutcomeResult" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { outcome_result }
-          let(:reference_record) { course2 }
-        end
-      end
-    end
-
-    context "with MasterCourses::*" do
-      let(:content_migration) { @course.content_migrations.create!(user: @user) }
-      let(:child_course) { course_model(account: @course.account) }
-
-      let(:master_template) { MasterCourses::MasterTemplate.create!(course: @course) }
-      let(:master_migration) { MasterCourses::MasterMigration.create!(master_template:) }
-      let(:child_subscription) do
-        MasterCourses::ChildSubscription.create!(master_template:, child_course:)
-      end
-
-      context "with MasterCourses::ChildContentTag" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) do
-            MasterCourses::ChildContentTag.create!(
-              child_subscription:, content: assignment_model
-            )
-          end
-          let(:reference_record) { child_subscription }
-        end
-      end
-
-      context "with MasterCourses::ChildSubscription" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { child_subscription }
-          let(:reference_record) { master_template }
-        end
-      end
-
-      context "with MasterCourses::MasterContentTag" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) do
-            MasterCourses::MasterContentTag.create!(
-              master_template:, content: assignment_model
-            )
-          end
-          let(:reference_record) { master_template }
-        end
-      end
-
-      context "with MasterCourses::MasterMigration" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { master_migration }
-          let(:reference_record) { master_template }
-        end
-      end
-
-      context "with MasterCourses::MigrationResult" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) do
-            MasterCourses::MigrationResult.create!(
-              master_migration:,
-              content_migration:,
-              child_subscription:,
-              import_type: :full,
-              state: :queued
-            )
-          end
-          let(:reference_record) { master_migration }
-        end
-      end
-
-      context "with MasterCourses::MasterTemplate" do
-        it_behaves_like "a datafixup that populates root_account_id" do
-          let(:record) { master_template }
-          let(:reference_record) { @course }
-        end
-      end
-    end
-
-    context "with OutcomeProficiency" do
-      it_behaves_like "a datafixup that populates root_account_id" do
-        let(:record) { outcome_proficiency_model(reference_record) }
-        let(:reference_record) { account_model }
-      end
-    end
-
-    context "with OutcomeProficiencyRating" do
-      it_behaves_like "a datafixup that populates root_account_id" do
-        let(:record) { reference_record.outcome_proficiency_ratings.first }
-        let(:reference_record) { outcome_proficiency_model(account_model) }
-      end
-    end
 
     context "with PostPolicy" do
       it_behaves_like "a datafixup that populates root_account_id" do
@@ -785,10 +500,12 @@ describe DataFixup::PopulateRootAccountIdOnModels do
     end
 
     it "creates delayed jobs for override methods for the table" do
-      ContextModule.delete_all
-      LearningOutcome.create!(context: @course, short_description: "test")
-      LearningOutcome.update_all(root_account_ids: nil)
-      expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:populate_root_account_ids_override).at_least(:once)
+      @user.update_columns(root_account_ids: [@course.root_account_id])
+      channel = CommunicationChannel.create!(user: @user, path: "canvas@example.com")
+      channel.update_columns(root_account_ids: nil)
+      expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:migration_tables).and_return({ CommunicationChannel => [] })
+      expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:populate_root_account_ids_override)
+        .with(CommunicationChannel, DataFixup::PopulateRootAccountIdsOnCommunicationChannels, be <= channel.id, be >= channel.id)
       expect(DataFixup::PopulateRootAccountIdOnModels).not_to receive(:populate_root_account_ids)
       DataFixup::PopulateRootAccountIdOnModels.run
     end
@@ -831,16 +548,19 @@ describe DataFixup::PopulateRootAccountIdOnModels do
     end
 
     it "filters tables whose prereqs are not filled with root_account_ids" do
-      OriginalityReport.create!(submission: submission_model)
+      submission = submission_model
+      submission.update_columns(root_account_id: nil)
+      submission_comment_model(submission:).update_columns(root_account_id: nil)
       expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:migration_tables)
-        .and_return({ OriginalityReport => :submission, ContextModule => :course })
+        .and_return({ SubmissionComment => :submission, ContextModule => :course })
       expect(DataFixup::PopulateRootAccountIdOnModels.clean_and_filter_tables).to eq({ ContextModule => { course: :root_account_id } })
     end
 
     it "filters tables whose prereqs are not direct associations and are not filled" do
-      LearningOutcome.create!(context: @course, short_description: "test")
+      @user.update_columns(root_account_ids: [])
+      expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:in_progress_tables).and_return([UserAccountAssociation])
       expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:migration_tables)
-        .and_return({ LearningOutcome => :content_tag, ContextModule => :course })
+        .and_return({ User => [], ContextModule => :course })
       expect(DataFixup::PopulateRootAccountIdOnModels.clean_and_filter_tables).to eq({ ContextModule => { course: :root_account_id } })
     end
 
@@ -908,8 +628,8 @@ describe DataFixup::PopulateRootAccountIdOnModels do
     end
 
     it "leaves non-association dependencies alone" do
-      expect(DataFixup::PopulateRootAccountIdOnModels.replace_polymorphic_associations(LearningOutcome,
-                                                                                       { content_tag: :root_account_id })).to eq({})
+      expect(DataFixup::PopulateRootAccountIdOnModels.replace_polymorphic_associations(User,
+                                                                                       { user_account_association: :root_account_id })).to eq({})
     end
 
     it "replaces polymorphic associations in the hash (in original order)" do
@@ -918,7 +638,6 @@ describe DataFixup::PopulateRootAccountIdOnModels do
              )).to eq(
                {
                  course: [:root_account_id, :id],
-                 learning_outcome_group: [:root_account_id, :id],
                  assignment: [:root_account_id, :id],
                  account: Account.resolved_root_account_id_sql,
                  quiz: [:root_account_id, :id],
@@ -933,7 +652,6 @@ describe DataFixup::PopulateRootAccountIdOnModels do
              )).to eq(
                {
                  course: [:root_account_id, :id],
-                 learning_outcome_group: :root_account_id,
                  assignment: :root_account_id,
                  account: Account.resolved_root_account_id_sql,
                  quiz: :root_account_id
@@ -941,28 +659,13 @@ describe DataFixup::PopulateRootAccountIdOnModels do
              )
     end
 
-    it "accounts for associations that have a polymorphic_prefix" do
-      expect(DataFixup::PopulateRootAccountIdOnModels.replace_polymorphic_associations(
-               CalendarEvent, { context: :root_account_id }
-             )).to eq(
-               {
-                 context_account: "COALESCE(NULLIF(\"accounts\".root_account_id, 0), \"accounts\".\"id\")",
-                 context_appointment_group: :root_account_id,
-                 context_course: :root_account_id,
-                 context_course_section: :root_account_id,
-                 context_group: :root_account_id,
-                 context_user: :root_account_id,
-               }
-             )
-    end
-
     it "replaces account association with both root_account_id and id" do
       expect(DataFixup::PopulateRootAccountIdOnModels.replace_polymorphic_associations(
-               ContextExternalTool, { course: :root_account_id, account: :root_account_id }
+               Course, { root_account: :root_account_id, account: :root_account_id }
              )).to eq(
                {
                  account: Account.resolved_root_account_id_sql,
-                 course: :root_account_id
+                 root_account: :root_account_id
                }
              )
     end
@@ -976,43 +679,19 @@ describe DataFixup::PopulateRootAccountIdOnModels do
       expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(ContextModule, [:course])).to be false
     end
 
-    it "returns correctly for tables where we only care about certain associations" do
-      # this is meant to be used for models like Attachment where we may not populate root
-      # account if the context is User, but we still want to work under the assumption that
-      # the table is completely backfilled
-
-      # User-context event doesn't have root account id so we use the user's account
-      event = CalendarEvent.create!(context: user_model)
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(
-               CalendarEvent, %i[context_course context_group context_appointment_group context_course_section]
-             )).to be true
-
-      # manually adding makes the check method think it does, though
-      event.update_columns(root_account_id: @course.root_account_id)
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(
-               CalendarEvent, %i[context_course context_group context_appointment_group context_course_section]
-             )).to be true
-
-      # adding another User-context event should make it return false,
-      # except we are explicitly ignoring User-context events
-      CalendarEvent.create(context: user_model)
-      CalendarEvent.create(context: @course, root_account_id: @course.root_account_id)
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(
-               CalendarEvent, %i[context_course context_group context_appointment_group context_course_section]
-             )).to be true
-    end
 
     it "returns correctly for tables with root_account_ids" do
-      LearningOutcome.create!(context: @course, short_description: "test")
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(LearningOutcome, [])).to be true
-      LearningOutcome.update_all(root_account_ids: nil)
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(LearningOutcome, [])).to be false
+      @user.update_columns(root_account_ids: [@course.root_account_id])
+      channel = CommunicationChannel.create!(user: @user, path: "canvas@example.com")
+      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(CommunicationChannel, [])).to be true
+      channel.update_columns(root_account_ids: nil)
+      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_table_has_root_account(CommunicationChannel, [])).to be false
     end
   end
 
   describe "#check_if_association_has_root_account" do
     it "ignores nil reflections" do
-      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_association_has_root_account(LearningOutcome, nil)).to be true
+      expect(DataFixup::PopulateRootAccountIdOnModels.check_if_association_has_root_account(User, nil)).to be true
     end
   end
 
@@ -1041,28 +720,33 @@ describe DataFixup::PopulateRootAccountIdOnModels do
   end
 
   describe "#populate_root_account_ids_override" do
+    let(:override) { DataFixup::PopulateRootAccountIdsOnCommunicationChannels }
+
+    before do
+      @user.update_columns(root_account_ids: [@course.root_account_id])
+      @channel = CommunicationChannel.create!(user: @user, path: "canvas@example.com")
+      @channel.update_columns(root_account_ids: nil)
+    end
+
     it "calls #populate on the provided module" do
-      lo = LearningOutcome.create!(context: @course, short_description: "test")
-
-      expect(DataFixup::PopulateRootAccountIdsOnLearningOutcomes).to receive(:populate).once
-      DataFixup::PopulateRootAccountIdOnModels.populate_root_account_ids_override(LearningOutcome, DataFixup::PopulateRootAccountIdsOnLearningOutcomes, lo.id, lo.id)
+      expect(override).to receive(:populate).with(@channel.id, @channel.id).once
+      DataFixup::PopulateRootAccountIdOnModels.populate_root_account_ids_override(CommunicationChannel, override, @channel.id, @channel.id)
     end
 
-    it "restarts the table fixup job if there are no other delayed jobs of this type still running" do
-      lo = LearningOutcome.create!(context: @course, short_description: "test")
-      LearningOutcome.create!(context: @course, short_description: "test2")
-
+    it "restarts the table fixup job when the table is fully backfilled" do
       expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:run).once
-      DataFixup::PopulateRootAccountIdOnModels.populate_root_account_ids_override(LearningOutcome, DataFixup::PopulateRootAccountIdsOnLearningOutcomes, lo.id, lo.id)
+      DataFixup::PopulateRootAccountIdOnModels.populate_root_account_ids_override(CommunicationChannel, override, @channel.id, @channel.id)
+      expect(@channel.reload.root_account_ids).to eq [@course.root_account_id]
     end
 
-    it "does not restart the table fixup job if there are items in this table that do not have root_account_id" do
-      LearningOutcome.create!(context: @course, short_description: "test")
-      lo2 = LearningOutcome.create!(context: @course, short_description: "test2")
-      lo2.update_columns(root_account_ids: nil)
+    it "does not restart the table fixup job when another row still needs backfilling" do
+      other = CommunicationChannel.create!(user: @user, path: "other@example.com")
+      other.update_columns(root_account_ids: nil)
 
-      expect(DataFixup::PopulateRootAccountIdOnModels).to receive(:run).once
-      DataFixup::PopulateRootAccountIdOnModels.populate_root_account_ids_override(LearningOutcome, DataFixup::PopulateRootAccountIdsOnLearningOutcomes, lo2.id, lo2.id)
+      expect(DataFixup::PopulateRootAccountIdOnModels).not_to receive(:run)
+      DataFixup::PopulateRootAccountIdOnModels.populate_root_account_ids_override(CommunicationChannel, override, other.id, other.id)
+      expect(other.reload.root_account_ids).to eq [@course.root_account_id]
+      expect(@channel.reload.root_account_ids).to be_nil
     end
   end
 

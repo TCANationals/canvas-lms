@@ -30,12 +30,11 @@ let gradingPeriodSet
 let gradingPeriods
 let effectiveDueDates
 
-function calculateWithGradingPeriods(weightingScheme, ignoreUnpostedAnonymous = true) {
+function calculateWithGradingPeriods(weightingScheme) {
   return CourseGradeCalculator.calculate(
     submissions,
     assignmentGroups,
     weightingScheme,
-    ignoreUnpostedAnonymous,
     gradingPeriodSet,
     effectiveDueDates,
   )

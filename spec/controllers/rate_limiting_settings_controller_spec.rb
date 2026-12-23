@@ -89,8 +89,8 @@ describe RateLimitingSettingsController do
   describe "GET #index" do
     let!(:oauth_client_config) do
       account.oauth_client_configs.create!(
-        type: "product",
-        identifier: "test-partner-product",
+        type: "token",
+        identifier: "test-service-token",
         throttle_high_water_mark: 1000,
         comment: "Test setting",
         updated_by: admin_user
@@ -117,8 +117,8 @@ describe RateLimitingSettingsController do
     it "excludes deleted records from results" do
       # Create a deleted record
       deleted_config = account.oauth_client_configs.create!(
-        type: "product",
-        identifier: "deleted-partner-product",
+        type: "token",
+        identifier: "deleted-service-token",
         throttle_high_water_mark: 500,
         comment: "This will be deleted",
         updated_by: admin_user
@@ -139,8 +139,8 @@ describe RateLimitingSettingsController do
     let(:user2) { account_admin_user(account:) }
     let!(:config1) do
       account.oauth_client_configs.create!(
-        type: "product",
-        identifier: "aaa-first-product",
+        type: "token",
+        identifier: "aaa-first-token",
         client_name: "Alpha Client",
         throttle_high_water_mark: 500,
         throttle_outflow: 10,
@@ -172,7 +172,7 @@ describe RateLimitingSettingsController do
 
         expect(response).to have_http_status(:ok)
         json = response.parsed_body
-        expect(json.pluck("identifier_type")).to eq(["custom", "product"])
+        expect(json.pluck("identifier_type")).to eq(["custom", "token"])
       end
 
       it "sorts by type descending" do
@@ -180,7 +180,7 @@ describe RateLimitingSettingsController do
 
         expect(response).to have_http_status(:ok)
         json = response.parsed_body
-        expect(json.pluck("identifier_type")).to eq(["product", "custom"])
+        expect(json.pluck("identifier_type")).to eq(["token", "custom"])
       end
     end
 
@@ -190,7 +190,7 @@ describe RateLimitingSettingsController do
 
         expect(response).to have_http_status(:ok)
         json = response.parsed_body
-        expect(json.pluck("identifier_value")).to eq(["aaa-first-product", "zzz-last-custom"])
+        expect(json.pluck("identifier_value")).to eq(["aaa-first-token", "zzz-last-custom"])
       end
 
       it "sorts by identifier descending" do
@@ -198,7 +198,7 @@ describe RateLimitingSettingsController do
 
         expect(response).to have_http_status(:ok)
         json = response.parsed_body
-        expect(json.pluck("identifier_value")).to eq(["zzz-last-custom", "aaa-first-product"])
+        expect(json.pluck("identifier_value")).to eq(["zzz-last-custom", "aaa-first-token"])
       end
     end
 
@@ -368,8 +368,8 @@ describe RateLimitingSettingsController do
       {
         account_id: account.id,
         rate_limit_setting: {
-          type: "product",
-          identifier: "new-partner-product",
+          type: "token",
+          identifier: "new-service-token",
           throttle_high_water_mark: 500,
           client_name: "Test Client",
           comment: "New test setting"
@@ -384,7 +384,7 @@ describe RateLimitingSettingsController do
 
       expect(response).to have_http_status(:created)
       json = response.parsed_body
-      expect(json["identifier_value"]).to eq("new-partner-product")
+      expect(json["identifier_value"]).to eq("new-service-token")
 
       # Verify the automatic throttle_maximum calculation
       created_config = OAuthClientConfig.find(json["id"])
@@ -407,8 +407,8 @@ describe RateLimitingSettingsController do
   describe "PUT #update" do
     let!(:oauth_client_config) do
       account.oauth_client_configs.create!(
-        type: "product",
-        identifier: "existing-partner-product",
+        type: "token",
+        identifier: "existing-service-token",
         throttle_high_water_mark: 1000,
         comment: "Original comment",
         updated_by: admin_user
@@ -442,14 +442,14 @@ describe RateLimitingSettingsController do
       put :update, params: update_params, format: :json
 
       oauth_client_config.reload
-      expect(oauth_client_config.identifier).to eq("existing-partner-product")
+      expect(oauth_client_config.identifier).to eq("existing-service-token")
     end
   end
 
   describe "DELETE #destroy" do
     let!(:oauth_client_config) do
       account.oauth_client_configs.create!(
-        type: "product",
+        type: "token",
         identifier: "to-be-deleted",
         throttle_high_water_mark: 1000,
         updated_by: admin_user

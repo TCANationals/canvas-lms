@@ -33,53 +33,11 @@ module Api
       let(:proxy) { UrlProxy.new(StubUrlHelper.new, context, "example.com", "http") }
 
       describe "url helpers" do
-        it "passes through object thumbnails" do
-          expect(proxy.media_object_thumbnail_url("123")).to eq("http://example.com/media_objects/123/thumbnail?height=448&type=3&width=550")
+        it "uses the protected media route" do
+          expect(proxy.media_redirect_url("123")).to eq("http://example.com/media_objects/123/redirect")
         end
 
-        it "passes through polymorphic urls" do
-          expect(proxy.media_redirect_url("123", "video")).to eq("http://example.com/courses/1/media_download?entryId=123&media_type=video&redirect=1")
-        end
-
-        it "has media redirect routes for discussion entries" do
-          course = course_model
-          topic = course.discussion_topics.create!
-          entry = DiscussionEntry.new
-          entry.id = 1
-          entry.discussion_topic = topic
-          proxy = UrlProxy.new(StubUrlHelper.new, entry, "example.com", "http")
-          expect(proxy.media_redirect_url("123", "video")).to eq("http://example.com/courses/#{course.id}/media_download?entryId=123&media_type=video&redirect=1")
-        end
-
-        it "has media redirect for wiki pages" do
-          course = course_model
-          page = course.wiki_pages.create(title: "some page")
-          proxy = UrlProxy.new(StubUrlHelper.new, page, "example.com", "http")
-          expect(proxy.media_redirect_url("123", "video")).to eq("http://example.com/courses/#{course.id}/media_download?entryId=123&media_type=video&redirect=1")
-        end
-
-        it "has media redirect for messages" do
-          course = course_model
-          topic = course.discussion_topics.create!
-          entry = DiscussionEntry.new
-          entry.id = 1
-          entry.discussion_topic = topic
-          notification = Notification.find_or_create_by(name: "New Discussion Entry", category: "DiscussionEntry")
-          message = Message.create(context: entry, user: User.create!(name: "help"), notification:)
-          proxy = UrlProxy.new(StubUrlHelper.new, message, "example.com", "http")
-          expect(proxy.media_redirect_url("123", "video")).to eq("http://example.com/courses/#{course.id}/media_download?entryId=123&media_type=video&redirect=1")
-        end
-
-        it "can produce a redirect route for announcements" do
-          announcement = Announcement.new
-          announcement.id = 1
-          course = course_model
-          announcement.context = course
-          proxy = UrlProxy.new(StubUrlHelper.new, announcement, "example.com", "http")
-          expect(proxy.media_redirect_url("123", "video")).to eq("http://example.com/courses/#{course.id}/media_download?entryId=123&media_type=video&redirect=1")
-        end
       end
-
       describe "#api_endpoint_info" do
         it "maps quizzes" do
           endpoint_info = proxy.api_endpoint_info("/courses/42/quizzes/24")
@@ -133,11 +91,6 @@ module Api
           expect(endpoint_info["data-api-endpoint"]).to eq("http://example.com/api/v1/files/1")
         end
 
-        it "unescapes urls for sessionless launch endpoints" do
-          endpoint_info = proxy.api_endpoint_info("/courses/2/external_tools/retrieve?url=https%3A%2F%2Flti-tool-provider.herokuapp.com%2Flti_tool")
-          expect(endpoint_info["data-api-returntype"]).to eq("SessionlessLaunchUrl")
-          expect(endpoint_info["data-api-endpoint"]).to eq("http://example.com/api/v1/courses/2/external_tools/sessionless_launch?url=https%3A%2F%2Flti-tool-provider.herokuapp.com%2Flti_tool")
-        end
       end
     end
   end

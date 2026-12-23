@@ -12,8 +12,7 @@
 # reliably pass in isolation
 #
 # the spec list may contain timestamps and bin/rspec headers;
-# these will be ignored, allowing you to copy/paste the
-# Preceding Specs section from a Jenkins failure report
+# these will be ignored when copying a failure report.
 
 specs = File.readlines(ARGV[0]).each do |line|
   line.gsub!(%r{^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC: bin/rspec)?}, "").strip!

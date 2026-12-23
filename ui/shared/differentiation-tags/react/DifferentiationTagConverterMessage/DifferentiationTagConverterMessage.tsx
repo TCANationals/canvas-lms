@@ -25,7 +25,7 @@ import {View} from '@instructure/ui-view'
 import {Spinner} from '@instructure/ui-spinner'
 import axios from 'axios'
 import {useState} from 'react'
-import {showFlashAlert} from '@instructure/platform-alerts'
+import {showFlashAlert} from '@canvas/alerts'
 
 const I18n = createI18nScope('differentiation_tags')
 
@@ -49,9 +49,6 @@ const DifferentiationTagConverterMessage = ({
 
   const getObjectTypeForMessage = () => {
     switch (learningObjectType) {
-      case 'discussion':
-      case 'discussion_topic':
-        return 'discussion'
       case 'page':
       case 'wiki_page':
         return 'page'
@@ -73,9 +70,6 @@ const DifferentiationTagConverterMessage = ({
         return `/api/v1/courses/${courseId}/assignments/${learningObjectId}/date_details/convert_tag_overrides`
       case 'quiz':
         return `/api/v1/courses/${courseId}/quizzes/${learningObjectId}/date_details/convert_tag_overrides`
-      case 'discussion':
-      case 'discussion_topic':
-        return `/api/v1/courses/${courseId}/discussion_topics/${learningObjectId}/date_details/convert_tag_overrides`
       case 'wiki_page':
       case 'page':
         return `/api/v1/courses/${courseId}/pages/${learningObjectId}/date_details/convert_tag_overrides`

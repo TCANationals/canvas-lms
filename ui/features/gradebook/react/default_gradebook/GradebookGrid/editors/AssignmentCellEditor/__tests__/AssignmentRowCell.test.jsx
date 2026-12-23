@@ -43,8 +43,6 @@ describe('GradebookGrid AssignmentRowCell', () => {
       editorOptions: {
         column: {
           assignmentId: '2301',
-          isPeerReviewAssignment: false,
-          peerReviewAssignment: null,
           field: 'assignment_2301',
           object: {
             grading_type: 'points',
@@ -144,30 +142,6 @@ describe('GradebookGrid AssignmentRowCell', () => {
         expect(wrapper.container.querySelectorAll('.Grid__GradeCell__InvalidGrade')).toHaveLength(0)
       })
 
-      test('does not render a SimilarityIndicator when no similarity data is present', () => {
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(0)
-      })
-
-      test('does not render a SimilarityIndicator when data is present but the pending grade is invalid', () => {
-        props.pendingGradeInfo = {excused: false, grade: null, valid: false}
-        props.submission.similarityInfo = {status: 'pending'}
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(0)
-      })
-
-      test('renders a SimilarityIndicator when similarity data is present and the pending grade is not invalid', () => {
-        props.submission.similarityInfo = {similarityScore: 60, status: 'scored'}
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(1)
-      })
-
       test('renders the GradeCell div with the "points" class', () => {
         wrapper = render(<AssignmentRowCell {...props} />)
         expect(
@@ -216,30 +190,6 @@ describe('GradebookGrid AssignmentRowCell', () => {
       test('does not render an InvalidGradeIndicator when no pending grade is present', () => {
         wrapper = render(<AssignmentRowCell {...props} />)
         expect(wrapper.container.querySelectorAll('.Grid__GradeCell__InvalidGrade')).toHaveLength(0)
-      })
-
-      test('does not render a SimilarityIndicator when no similarity data is present', () => {
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(0)
-      })
-
-      test('does not render a SimilarityIndicator when data is present but the pending grade is invalid', () => {
-        props.pendingGradeInfo = {excused: false, grade: null, valid: false}
-        props.submission.similarityInfo = {status: 'pending'}
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(0)
-      })
-
-      test('renders a SimilarityIndicator when similarity data is present and the pending grade is not invalid', () => {
-        props.submission.similarityInfo = {similarityScore: 60, status: 'scored'}
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(1)
       })
 
       test('renders the GradeCell div with the "percent" class', () => {
@@ -297,30 +247,6 @@ describe('GradebookGrid AssignmentRowCell', () => {
       test('does not render an InvalidGradeIndicator when no pending grade is present', () => {
         wrapper = render(<AssignmentRowCell {...props} />)
         expect(wrapper.container.querySelectorAll('.Grid__GradeCell__InvalidGrade')).toHaveLength(0)
-      })
-
-      test('does not render a SimilarityIndicator when no similarity data is present', () => {
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(0)
-      })
-
-      test('does not render a SimilarityIndicator when data is present but the pending grade is invalid', () => {
-        props.pendingGradeInfo = {excused: false, grade: null, valid: false}
-        props.submission.similarityInfo = {status: 'pending'}
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(0)
-      })
-
-      test('renders a SimilarityIndicator when similarity data is present and the pending grade is not invalid', () => {
-        props.submission.similarityInfo = {similarityScore: 60, status: 'scored'}
-        wrapper = render(<AssignmentRowCell {...props} />)
-        expect(
-          wrapper.container.querySelectorAll('.Grid__GradeCell__OriginalityScore'),
-        ).toHaveLength(1)
       })
 
       test('renders the GradeCell div with the "gradingScheme" class', () => {
@@ -446,36 +372,6 @@ describe('GradebookGrid AssignmentRowCell', () => {
             expect(typeof continueHandling).toBe('undefined')
           })
         })
-
-        describe('when similarity data is present', () => {
-          beforeEach(() => {
-            props.submission.similarityInfo = {similarityScore: 60, status: 'scored'}
-          })
-
-          test('Tab on the similarity icon skips SlickGrid default behavior', () => {
-            const ref = React.createRef()
-            wrapper = render(<AssignmentRowCell {...props} ref={ref} />)
-            ref.current.startContainerIndicator.focus()
-            const continueHandling = simulateKeyDown(9, ref.current, false) // tab to tray button trigger
-            expect(continueHandling).toBe(false)
-          })
-
-          test('Shift+Tab on the grade input skips SlickGrid default behavior', () => {
-            const ref = React.createRef()
-            wrapper = render(<AssignmentRowCell {...props} ref={ref} />)
-            ref.current.gradeInput.focus()
-            const continueHandling = simulateKeyDown(9, ref.current, true) // shift+tab back to indicator
-            expect(continueHandling).toBe(false)
-          })
-
-          test('Shift+Tab on the similarity icon does not skip SlickGrid default behavior', () => {
-            const ref = React.createRef()
-            wrapper = render(<AssignmentRowCell {...props} ref={ref} />)
-            ref.current.startContainerIndicator.focus()
-            const continueHandling = simulateKeyDown(9, ref.current, true) // shift+tab out of grid
-            expect(typeof continueHandling).toBe('undefined')
-          })
-        })
       })
     })
 
@@ -554,17 +450,6 @@ describe('GradebookGrid AssignmentRowCell', () => {
         expect(props.onToggleSubmissionTrayOpen).toHaveBeenCalledWith('1101', '2301')
       })
 
-      test('calls onToggleSubmissionTrayOpen with parent assignment ID for peer review sub assignments', () => {
-        props.editorOptions.column.isPeerReviewAssignment = true
-        props.editorOptions.column.peerReviewAssignment = {
-          id: '2301',
-          name: 'Parent Assignment',
-        }
-        props.onToggleSubmissionTrayOpen = vi.fn()
-        wrapper = render(<AssignmentRowCell {...props} />)
-        wrapper.container.querySelector(buttonSelector).click()
-        expect(props.onToggleSubmissionTrayOpen).toHaveBeenCalledWith('1101', '2301')
-      })
     })
   })
 })

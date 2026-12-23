@@ -94,7 +94,7 @@ export const generateSelectiveDataResponse = (
       nonRootElements[node.type][node.migrationId] = '1'
     }
 
-    // These are the all_discussions, all_assignments, all_* elements
+    // These are the all_quizzes, all_assignments, all_* elements
     if (!node.migrationId && node.checkboxState === 'checked') {
       const match = node.id.match(/\[(.*?)\]/)
       const value = match ? match[1] : null
