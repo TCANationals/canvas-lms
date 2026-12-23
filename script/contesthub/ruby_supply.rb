@@ -5,16 +5,6 @@ require "bundler"
 require "fileutils"
 require "tmpdir"
 
-# Keep ownership independent of mirror contents: dropping an archive must never
-# silently turn a local dependency into a RubyGems download.
-INSTRUCTURE = %w[
-  activerecord-pg-extensions after_transaction_commit aroi canvas_link_migrator
-  encrypted_cookie_store-instructure folio-pagination gergich guardrail
-  inst-jobs inst-jobs-autoscaling inst-jobs-statsd inst_access inst_statsd
-  nokogiri-xmlsec-instructure once-ler outrigger saml2 sentry-inst_jobs
-  switchman switchman-inst-jobs testrailtagging
-].freeze
-
 command, mirror = ARGV
 abort "Expected verify or prepare [MIRROR]" unless %w[verify prepare].include?(command)
 root = Pathname(mirror || "vendor/contesthub/ruby").realpath
@@ -26,12 +16,8 @@ stackprof = git.delete("https://github.com/instructure/stackprof.git")
 abort "Unexpected Git sources" unless stackprof && git.keys == ["https://github.com/binarylogic/authlogic.git"]
 revision = stackprof.revision
 pack = "stackprof-#{revision[0, 12]}.pack"
-gems = lock.specs.select { |spec| INSTRUCTURE.include?(spec.name) && registry.include?(spec.source) }
-abort "Missing or ambiguous Instructure lock entries" unless gems.map(&:name).sort == INSTRUCTURE.sort
-archives = gems.map { |spec| "#{spec.full_name}.gem" }
 files = root.join("SHA256SUMS").each_line.map { |line| line.chomp.split("  ", 2).last }
-expected = (archives + [pack]).map { |name| "archives/#{name}" }.sort
-abort "Mirror does not match Gemfile.lock" unless files.grep(%r{\Aarchives/}).sort == expected
+abort "Mirror does not match Gemfile.lock" unless files.grep(%r{\Aarchives/}) == ["archives/#{pack}"]
 system("sha256sum", "--strict", "--check", "--quiet", "SHA256SUMS", chdir: root, exception: true)
 
 Dir.mktmpdir do |tmp|
@@ -48,5 +34,4 @@ Dir.mktmpdir do |tmp|
   gemspec = dir / "stackprof.gemspec"
   gemspec.write(Bundler.load_gemspec(gemspec).to_ruby)
   FileUtils.remove_entry(dir / ".git")
-  archives.each { |name| FileUtils.copy_file(root / "archives" / name, cache / name) }
 end
