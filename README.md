@@ -47,11 +47,11 @@ export CONTESTHUB_RELEASE_DIR=$(mktemp -d)
 ```
 
 Build from committed files, not uncommitted edits. Allow HTTPS to npm,
-RubyGems and GitHub for third-party dependency setup. All Instructure gems,
-packages and Git forks are in `vendor/contesthub` or the source tree. CI
-verifies those archives offline. Bundler and Yarn install other dependencies
-directly from the frozen lockfiles. Asset compilation has no
-network. The base uses official Ruby on Ubuntu LTS, not Passenger.
+RubyGems and GitHub for dependency setup. Yarn and Bundler install published
+packages, including Instructure releases, from the frozen lockfiles. CI verifies
+the four Instructure Git forks in `vendor/contesthub` offline: `reactour`,
+`canvas_offline_course_viewer`, `xsslint` and `stackprof`. Asset compilation
+has no network. The base uses official Ruby on Ubuntu LTS, not Passenger.
 
 ```sh
 # On AppArmor hosts, load the reviewed profile as described below first.
@@ -87,8 +87,8 @@ digests, not layer timestamps. Investigate differences before releasing.
 
 ## Updating dependencies
 
-Update the manifest and lockfile with Bundler or Yarn. For Instructure
-changes only, replace the affected files under `vendor/contesthub`, review
+Update the manifest and lockfile with Bundler or Yarn. Only for Instructure
+Git forks, replace the affected files under `vendor/contesthub`, review
 their origins and notices, and update `SHA256SUMS` in the affected directory.
 Review Git revisions separately; scanners may not identify forked packages.
 From a clean checkout, run `python3 -I script/contesthub/scan source` and
