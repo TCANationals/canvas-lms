@@ -1,8 +1,7 @@
-name: ContestHub build and retained workflows
+name: ContestHub CI
 
 on:
   pull_request:
-  push:
   workflow_dispatch:
   release:
     types: [published]
@@ -11,12 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: contesthub-build-${{ github.event.release.id || github.event.pull_request.head.sha || github.sha }}
+  group: contesthub-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  release-security:
-    if: github.event_name == 'release'
+  security:
     uses: ./.github/workflows/contesthub-security.yml
 
   build:
@@ -100,7 +98,7 @@ jobs:
           overwrite: true
 
   publish:
-    needs: [build, release-security]
+    needs: [build, security]
     if: github.event_name == 'release' && github.event.action == 'published'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
