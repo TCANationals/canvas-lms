@@ -7,6 +7,19 @@ old Canvas database. The [retained contract](script/contesthub/contract.json)
 and [operations guide](doc/contesthub-operations.md) cover supported behavior,
 backup, rollback and security maintenance.
 
+## Published images
+
+Publishing a GitHub release runs the build, smoke tests and security scans
+on the release commit. Only after all gates pass does CI publish the tested
+Linux AMD64 and ARM64 images to `ghcr.io/tcanationals/canvas-lms`. A push,
+tag alone, pull request, draft release or manual workflow run never publishes.
+
+Use a Docker-compatible release tag such as `v1.0.0`. The multi-platform
+image is tagged with that version and `sha-<full-commit>`. Platform images
+use `sha-<full-commit>-amd64` and `sha-<full-commit>-arm64`. Only GitHub's
+latest stable release updates `latest`; prereleases get version and SHA tags
+only. Pin deployments to the digest in the publish job summary.
+
 ## Build on Linux
 
 Use a clean Git checkout on AMD64 or ARM64, Docker with current BuildKit,

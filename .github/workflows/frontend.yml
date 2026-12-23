@@ -4,20 +4,30 @@ on:
   pull_request:
   push:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
 
 concurrency:
-  group: contesthub-build-${{ github.event.pull_request.head.sha || github.sha }}
+  group: contesthub-build-${{ github.event.release.id || github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 jobs:
+  release-security:
+    if: github.event_name == 'release'
+    uses: ./.github/workflows/contesthub-security.yml
+
   build:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     steps:
@@ -73,3 +83,73 @@ jobs:
         run: bash script/contesthub/smoke contesthub:2 s3
       - name: Scan production image
         run: python3 -I script/contesthub/scan image contesthub:2
+      - name: Export the tested release image
+        if: github.event_name == 'release'
+        run: |
+          test "$(docker image inspect contesthub:2 --format '{{.Architecture}}')" = '${{ matrix.arch }}'
+          test "$(docker image inspect contesthub:2 --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+          docker save --platform linux/${{ matrix.arch }} -o "$RUNNER_TEMP/${{ matrix.arch }}.tar" contesthub:2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'release'
+        with:
+          name: release-${{ matrix.arch }}
+          path: ${{ runner.temp }}/${{ matrix.arch }}.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+          overwrite: true
+
+  publish:
+    needs: [build, release-security]
+    if: github.event_name == 'release' && github.event.action == 'published'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Validate release tag
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! $VERSION =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ || $VERSION == latest || $VERSION == sha-* ]]; then
+            echo "::error::Use a valid Docker tag; latest and sha-* are reserved."
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/images
+      - name: Install pinned registry client
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Linux_x86_64.tar.gz -o crane.tgz
+          echo '0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0  crane.tgz' | sha256sum -c
+          tar -xzf crane.tgz crane
+      - name: Publish the multi-platform release
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          test -s images/amd64.tar && test -s images/arm64.tar || exit 1
+          echo "$GH_TOKEN" | ./crane auth login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          manifests=()
+          for arch in amd64 arm64; do
+            ref=$(./crane push "images/$arch.tar" "$image:sha-$GITHUB_SHA-$arch")
+            manifests+=(-m "$ref")
+          done
+          ./crane index append "${manifests[@]}" -t "$image:$VERSION"
+          digest=$(./crane digest "$image:$VERSION")
+          ./crane tag "$image@$digest" "sha-$GITHUB_SHA"
+          if [[ $PRERELEASE == false ]]; then
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+            if [[ $latest == "$VERSION" ]]; then
+              ./crane tag "$image@$digest" latest
+            fi
+          fi
+          echo "Published \`$image:$VERSION\` — \`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
