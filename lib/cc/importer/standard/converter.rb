@@ -26,10 +26,9 @@ module CC::Importer::Standard
     include WebcontentConverter
     include OrgConverter
     include AssignmentConverter
-    include QuizConverter
 
     MANIFEST_FILE = "imsmanifest.xml"
-    SUPPORTED_TYPES = /assessment\z|\Aassignment|\Aimswl|\Aimsdt|webcontent|learning-application-resource\z/
+    SUPPORTED_TYPES = /\Aassignment|\Aimswl|\Aimsdt|webcontent|learning-application-resource\z/
 
     attr_accessor :resources
 
@@ -58,7 +57,6 @@ module CC::Importer::Standard
       create_file_map
 
       convert_cc_assignments(@course[:assignments])
-      @course[:assessment_questions], @course[:assessments] = convert_quizzes
       @course[:modules] = convert_organizations(@manifest)
       @course[:all_files_zip] = package_course_files(@course[:file_map])
 
@@ -196,6 +194,8 @@ module CC::Importer::Standard
     ].freeze
 
     def check_for_unsupported_resources
+      warn_unsupported_quizzes if resources_by_type("imsqti").any?
+
       UNSUPPORTED_RESOURCE_TYPES.each do |type, message_proc|
         if @resources.values.any? { |r| r[:type] == type }
           add_warning(message_proc.call)

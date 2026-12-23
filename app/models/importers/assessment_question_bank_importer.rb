@@ -55,6 +55,7 @@ module Importers
         end
       end
 
+      banks.concat(data[:assessment_questions].delete(:empty_banks)) if data.dig(:assessment_questions, :empty_banks)
       data[:assessment_question_banks] = banks
     end
   end

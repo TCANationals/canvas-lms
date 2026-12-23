@@ -78,13 +78,6 @@ module CC::Importer::Standard
       item = nil
       if (resource = @resources[item_node["identifierref"]])
         case resource[:type]
-        when /assessment\z/
-          item = {
-            indent:,
-            linked_resource_type: "ASSESSMENT",
-            linked_resource_id: resource[:migration_id],
-            linked_resource_title: get_node_val(item_node, "title"),
-          }
         when /\Aassignment/
           item = {
             indent:,

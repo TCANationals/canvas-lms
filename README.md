@@ -12,11 +12,11 @@ backup, rollback and security maintenance.
 PRs run two jobs: AMD64 Rails and frontend tests, and security checks
 (static analysis, dependency advisories and secrets introduced by PR commits).
 Manual runs check the current tree. On Mondays, a separate workflow checks
-lockfiles and both vendor SBOMs for new advisories.
+`Gemfile.lock` and `yarn.lock` for new advisories.
 
 [Dependabot](.github/dependabot.yml) checks Bundler, Yarn, Docker and GitHub
 Actions weekly. Minor and patch version updates are grouped by ecosystem.
-Refresh affected dependency inventories and archives before merging. GitHub
+Refresh affected Instructure archives and checksums before merging. GitHub
 reads this configuration from the default branch.
 
 ## Published images
@@ -49,9 +49,8 @@ export CONTESTHUB_RELEASE_DIR=$(mktemp -d)
 Build from committed files, not uncommitted edits. Allow HTTPS to npm,
 RubyGems and GitHub for third-party dependency setup. All Instructure gems,
 packages and Git forks are in `vendor/contesthub` or the source tree. CI
-verifies those archives without a network before dependency setup. The
-installers verify third-party downloads against the committed inventory,
-then use frozen local Bundler and Yarn installs. Asset compilation has no
+verifies those archives offline. Bundler and Yarn install other dependencies
+directly from the frozen lockfiles. Asset compilation has no
 network. The base uses official Ruby on Ubuntu LTS, not Passenger.
 
 ```sh
@@ -69,6 +68,10 @@ The `s3` run uses a disposable TLS object store to check signed uploads, size
 limits, CORS, private downloads, expiry and copied files after an app restart.
 It does not replace the browser and isolated AWS checks in the operations guide.
 
+ContestHub course exports preserve classic quizzes and question banks for
+copy and re-import. Legacy QTI-only quizzes and banks are skipped with a
+warning when importing older courses. Standalone QTI import is not supported.
+
 On a private host, build the test image from the same revision. Stage only the
 six original `tca-*-export.imscc` inputs in a private Docker volume readable by
 UID 9999. Keep inputs and logs out of CI. The drill restores a synthetic contest
@@ -82,29 +85,12 @@ bash script/contesthub/private_acceptance contesthub:private-tests "$ARCHIVE_VOL
 CI compares two uncached builds. Compare runtime dependencies and public file
 digests, not layer timestamps. Investigate differences before releasing.
 
-## Refresh dependencies separately
+## Updating dependencies
 
-Refresh only in trusted, disposable Linux worktrees. Review dependency and
-install-hook changes before downloading. Populate Bundler's compact index
-and Git caches, including the other Linux architecture's gem checksums. The
-[JS supplier](script/contesthub/js_vendor.py) uses npm plus the checked-in
-Git sources. Never add private registry credentials to Git.
-
-```sh
-set -euo pipefail
-stage=$(mktemp -d)
-ruby script/contesthub/ruby_supply.rb refresh-online "$stage/ruby"
-ruby script/contesthub/ruby_supply.rb verify "$stage/ruby"
-mkdir "$stage/js"
-python3 script/contesthub/js_vendor.py refresh | tar -C "$stage/js" -xf -
-python3 script/contesthub/js_vendor.py verify "$stage/js"
-```
-
-Review origins, platform variants, checksums, notices and SBOM changes
-before replacing `vendor/contesthub/{ruby,js}` with the corresponding staged
-trees. Commit lockfiles, notices, archives and inventories together.
-Missing license records are informational, not a build or release gate.
-Verification still checks archive integrity and the notices on file.
+Update the manifest and lockfile with Bundler or Yarn. For Instructure
+changes only, replace the affected files under `vendor/contesthub`, review
+their origins and notices, and update `SHA256SUMS` in the affected directory.
+Review Git revisions separately; scanners may not identify forked packages.
 From a clean checkout, run `python3 -I script/contesthub/scan source` and
 `python3 -I script/contesthub/scan image contesthub:candidate`. Use
 `scan source --history` for a manual audit from a full clone, or

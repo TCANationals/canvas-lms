@@ -77,27 +77,6 @@ describe "layouts/application" do
     end
   end
 
-  context "with @show_footer" do
-    it "shows footer when true" do
-      assign(:show_footer, true)
-      render "layouts/application"
-      expect(doc.at_css("#footer.ic-app-footer")).to be_present
-    end
-
-    it "hides footer when false" do
-      assign(:show_footer, false)
-      render "layouts/application"
-      expect(doc.at_css("#footer")).to be_nil
-    end
-
-    it "hides footer when content_only=true regardless of @show_footer" do
-      assign(:show_footer, true)
-      allow(controller).to receive(:params).and_return({ content_only: "true" })
-      render "layouts/application"
-      expect(doc.at_css("#footer")).to be_nil
-    end
-  end
-
   context "with @instui_topnav" do
     it "shows topnav when true" do
       assign(:instui_topnav, true)

@@ -1,22 +1,10 @@
 #!/bin/sh
-# Run with sh from Canvas root. Only the integrity-checked npm fetch needs HTTPS.
-# No Corepack shim, global Yarn, project cache, user rc, or install hooks required.
 set -eu
-vendor=${1:-vendor/contesthub/js}
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-python3 script/contesthub/js_vendor.py verify "$vendor" --fetch "$work/full"
-export HOME="$work" YARN_IGNORE_PATH=1
-# An asset builder needs the verified Yarn distribution after installation.
-yarn_dir=${2:-$work}
-if [ "$yarn_dir" != "$work" ]; then mkdir -- "$yarn_dir"; fi
-tar -xzf "$work/full/yarn-1.22.22.tgz" --strip-components=1 -C "$yarn_dir"
-export PATH="$yarn_dir/bin:$PATH"
-printf 'yarn-offline-mirror "%s"\ndisable-self-update-check true\n' "$(realpath "$work/full/mirror")" > "$work/offline.yarnrc"
-node "$yarn_dir/bin/yarn.js" install --offline --frozen-lockfile --non-interactive \
-  --no-default-rc --use-yarnrc "$work/offline.yarnrc" --cache-folder "$work/cache" \
-  --production=false --ignore-scripts
 
-# Apply Canvas's package transformations explicitly. Never install developer Git
-# hooks or let transitive package installers download native binaries.
+# Instructure entries in yarn.lock resolve directly to local tarballs.
+(cd vendor/contesthub/js && sha256sum --strict --quiet -c SHA256SUMS)
+yarn install --frozen-lockfile --non-interactive --production=false --ignore-scripts \
+  --registry https://registry.npmjs.org
+
+# Apply Canvas patches without running dependency installers or Git hooks.
 node_modules/.bin/patch-package --error-on-fail

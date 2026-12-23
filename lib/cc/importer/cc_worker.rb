@@ -57,14 +57,6 @@ class CC::Importer::CCWorker < Canvas::Migration::Worker::Base
       converter = converter_class.new(settings)
 
       course = converter.export
-      if archive
-        %i[assessments assessment_questions].each do |key|
-          data = course[key]
-          if data && (data[:qti_error] || data[key]&.any? { |item| item[:qti_error] })
-            raise Canvas::Migration::Error, I18n.t("Unable to convert a cartridge quiz or question.")
-          end
-        end
-      end
       export_folder_path = course[:export_folder_path]
       overview_file_path = course[:overview_file_path]
 

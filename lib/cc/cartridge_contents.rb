@@ -38,7 +38,7 @@ module CC
       @files.each do |name|
         next if name.start_with?("web_resources/", "__MACOSX/")
 
-        if name.start_with?("external_content/", "temp_qti_conversions/", "non_cc_assessments/qti_2_1/") ||
+        if name.start_with?("external_content/") ||
            name.split("/").any? { |part| PRIVATE_DATA.match?(File.basename(part, ".*")) }
           reject_private!
         end
@@ -64,6 +64,11 @@ module CC
     end
 
     def validate_document!(name, data)
+      if name.start_with?("#{ASSESSMENT_NON_CC_FOLDER}/") && name.end_with?(".json")
+        NativeQuiz.invalid! unless NativeQuiz::PATH.match?(name)
+        NativeQuiz.parse(data) { |value| validate_links!(value) }
+        return
+      end
       unless @xml_resources.include?(name) || name.match?(/\.(?:xml|qti)\z/i)
         validate_links!(data)
         return
@@ -124,9 +129,6 @@ module CC
         unless @files.include?(path)
           raise Canvas::Migration::Error, I18n.t("Missing cartridge resource file.")
         end
-      end
-      if @canvas && type.end_with?("/assessment") && !@files.include?("#{ASSESSMENT_NON_CC_FOLDER}/#{id}#{QTI_EXTENSION}")
-        raise Canvas::Migration::Error, I18n.t("Missing Canvas quiz data.")
       end
       if paths.any? && type.start_with?("imsqti", "imswl", "imsdt", "assignment")
         @xml_resources << paths.first

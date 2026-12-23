@@ -21,23 +21,6 @@ module CC::Importer::Canvas
   module QuizMetadataConverter
     include AssignmentConverter
 
-    def post_process_assessments
-      return unless @course[:assessments] && @course[:assessments][:assessments]
-
-      quiz_map = {}
-      @course[:assessments][:assessments].each { |a| quiz_map[File.join(a[:migration_id], ASSESSMENT_META)] = a }
-
-      @manifest.css('resource[type$="learning-application-resource"]').each do |res|
-        res.css("file").select { |f| f["href"].to_s.end_with?(ASSESSMENT_META) }.each do |file|
-          meta_path = file["href"]
-          if (quiz = quiz_map[meta_path])
-            doc = open_file_xml(@package_root.item_path(meta_path))
-            get_quiz_meta(doc, quiz)
-          end
-        end
-      end
-    end
-
     def get_quiz_meta(doc, quiz)
       %w[title
          description

@@ -171,7 +171,7 @@ module Importers
         migration.update_import_progress(95)
 
         # Translate file links in assessment questions to clone course/user/media attachments to question context
-        # This must happen AFTER resolve_content_links! because QTI imports use placeholders that get resolved first
+        # Resolve course file placeholders before cloning attachments into question context.
         if migration.context.is_a?(Course)
           # Get all assessment questions that were part of this migration
           # We can't use migration.imported_migration_items_by_class because assessment questions

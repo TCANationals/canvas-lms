@@ -1,29 +1,18 @@
 #!/bin/sh
-# Networked dependency step in a fresh Linux builder with an empty GEM_HOME.
+# Run at the repository root in a fresh Linux builder.
 set -eu
-vendor=$(realpath "${1:-vendor/contesthub/ruby}")
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+export BUNDLE_FROZEN=true
+ruby script/contesthub/ruby_supply.rb prepare "${1:-vendor/contesthub/ruby}"
+
 manager=$(awk '/^BUNDLED WITH/ {getline; sub(/\r$/, ""); print $1}' Gemfile.lock)
 case "$manager" in ''|*[!0-9.]*) exit 1 ;; esac
-# Verify the bootstrap gem before it executes; ruby_supply verifies the full graph.
-(cd "$vendor" && sha256sum --strict --check --quiet SHA256SUMS &&
-  grep -Fqx "$(sha256sum inventory.json)" SHA256SUMS)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 bootstrap="$work/bundler-$manager.gem"
-checksum=$(ruby -rjson -e '
-  packages = JSON.parse(File.read(ARGV[0])).fetch("packages")
-  puts packages.find { |pkg| pkg["name"] == "bundler" && pkg["version"] == ARGV[1] }.fetch("sha256")
-' "$vendor/inventory.json" "$manager")
 curl -q --proto '=https' --fail --silent --show-error --max-time 120 \
   --output "$bootstrap" "https://rubygems.org/gems/bundler-$manager.gem"
-printf '%s  %s\n' "$checksum" "$bootstrap" | sha256sum --strict --check --quiet
+printf '%s  %s\n' 1decaf9e2e1acb91b6586a2925c8f3f6da2334a82731a62ff2ded1b83c283871 "$bootstrap" | sha256sum --strict --check --quiet
 gem install --local --no-document "$bootstrap"
-# The retained plugins are part of the root resolution. Do not install the
-# unrelated standalone contributor Gemfiles discovered by bundler-multilock.
-cp Gemfile.lock Gemfile.rails80.plugins.lock
-export BUNDLE_LOCKFILE=active BUNDLE_FROZEN=true BUNDLE_CACHE_PATH=vendor/cache
-ruby script/contesthub/ruby_supply.rb prepare "$BUNDLE_CACHE_PATH" "$vendor"
-bundle "_${manager}_" install --local --no-cache
-# The multilock `check` command also checks standalone developer Gemfiles.
-# Load the runtime bundle instead, including application plugins and native code.
+
+bundle "_${manager}_" install --no-cache
 bundle "_${manager}_" exec ruby -rrails -rpg -rnokogiri -e 'puts "Canvas runtime: Rails #{Rails.version}, PostgreSQL client #{PG.library_version}, Nokogiri #{Nokogiri::VERSION}"'

@@ -227,40 +227,21 @@ describe ContentMigration do
     worker.perform(cm)
   end
 
+  def native_quiz_attachment
+    source = Course.create!(account: @course.account, name: "Quiz source")
+    source.enroll_teacher(@teacher, enrollment_state: "active")
+    quiz = source.quizzes.create!(title: "Scored quiz")
+    bank = source.assessment_question_banks.create!(title: "Contest pool")
+    data = multiple_choice_question_data.except(:id, :assessment_question_id)
+    question = bank.assessment_questions.create!(question_data: data)
+    quiz.quiz_questions.create!(assessment_question: question, question_data: data)
+    export = source.content_exports.create!(user: @teacher, export_type: ContentExport::COMMON_CARTRIDGE)
+    export.export(synchronous: true)
+    expect(export.error_messages).to be_empty
+    export.attachment
+  end
+
   context "account-level import" do
-    it "imports question banks from Canvas cartridges" do
-      account = Account.create!(name: "account")
-      account.account_users.create!(user: @user)
-      cm = ContentMigration.new(context: account, user: @user)
-      cm.migration_type = "common_cartridge_importer"
-      cm.migration_settings["import_immediately"] = true
-      qb_name = "Import Unfiled Questions Into Me"
-      cm.migration_settings["question_bank_name"] = qb_name
-      cm.save!
-      expect(cm.root_account_id).to eq account.id
-
-      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/cc_default_qb_test.zip")
-      attachment = Attachment.new
-      attachment.context = cm
-      attachment.uploaded_data = File.open(package_path, "rb")
-      attachment.filename = "file.zip"
-      attachment.save!
-
-      cm.attachment = attachment
-      cm.save!
-
-      cm.queue_migration
-      run_jobs
-
-      expect(cm.migration_issues).to be_empty
-
-      expect(account.assessment_question_banks.count).to eq 1
-      bank = account.assessment_question_banks.first
-      expect(bank.title).to eq qb_name
-
-      expect(bank.assessment_questions.count).to eq 1
-    end
-
     it "imports questions from quizzes into question banks" do
       account = Account.create!(name: "account")
       account.account_users.create!(user: @user)
@@ -269,14 +250,7 @@ describe ContentMigration do
       cm.migration_settings["import_immediately"] = true
       cm.save!
 
-      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
-      attachment = Attachment.new
-      attachment.context = cm
-      attachment.uploaded_data = File.open(package_path, "rb")
-      attachment.filename = "file.zip"
-      attachment.save!
-
-      cm.attachment = attachment
+      cm.attachment = native_quiz_attachment
       cm.save!
 
       cm.queue_migration
@@ -286,7 +260,7 @@ describe ContentMigration do
 
       expect(account.assessment_question_banks.count).to eq 1
       bank = account.assessment_question_banks.first
-      expect(bank.title).to eq "Unnamed Quiz"
+      expect(bank.title).to eq "Contest pool"
 
       expect(bank.assessment_questions.count).to eq 1
     end
@@ -299,14 +273,7 @@ describe ContentMigration do
       cm.migration_settings["import_immediately"] = true
       cm.save!
 
-      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
-      attachment = Attachment.new
-      attachment.context = cm
-      attachment.uploaded_data = File.open(package_path, "rb")
-      attachment.filename = "file.zip"
-      attachment.save!
-
-      cm.attachment = attachment
+      cm.attachment = native_quiz_attachment
       cm.save!
 
       cm.queue_migration
@@ -320,7 +287,7 @@ describe ContentMigration do
 
       expect(account.assessment_question_banks.count).to eq 2
       account.assessment_question_banks.each do |bank|
-        expect(bank.title).to eq "Unnamed Quiz"
+        expect(bank.title).to eq "Contest pool"
         expect(bank.assessment_questions.count).to eq 1
       end
     end
@@ -336,14 +303,7 @@ describe ContentMigration do
       cm.migration_settings["id_prepender"] = "thisusedtobreakstuff"
       cm.save!
 
-      package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
-      attachment = Attachment.new
-      attachment.context = cm
-      attachment.uploaded_data = File.open(package_path, "rb")
-      attachment.filename = "file.zip"
-      attachment.save!
-
-      cm.attachment = attachment
+      cm.attachment = native_quiz_attachment
       cm.save!
 
       cm.queue_migration
@@ -360,40 +320,10 @@ describe ContentMigration do
 
       expect(account.assessment_question_banks.count).to eq 1
       bank = account.assessment_question_banks.first
-      expect(bank.title).to eq "Unnamed Quiz"
+      expect(bank.title).to eq "Contest pool"
 
       expect(bank.assessment_questions.count).to eq 1
     end
-  end
-
-  it "imports question bank media correctly" do
-    cm = @cm
-    cm.migration_type = "common_cartridge_importer"
-    cm.migration_settings["import_immediately"] = true
-    cm.save!
-
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_media_quiz.imscc")
-    attachment = Attachment.new
-    attachment.context = cm
-    attachment.uploaded_data = File.open(package_path, "rb")
-    attachment.filename = "file.zip"
-    attachment.save!
-
-    cm.attachment = attachment
-    cm.save!
-
-    cm.queue_migration
-    run_jobs
-
-    expect(cm.migration_issues).to be_empty
-
-    expect(@course.quizzes.count).to eq 1
-    quiz = @course.quizzes.first
-    expect(quiz.quiz_questions.count).to eq 1
-    question = quiz.quiz_questions.first
-    image = @course.attachments.find_by(display_name: "pug.jpg")
-    expect(question.question_data[:question_text]).to eq %(<p>What is the difference between a duck?</p>
-              <p><img src="/courses/#{@course.id}/files/#{image.id}/preview" alt="pug.jpg" width="500" height="333"></p>)
   end
 
   it "imports rich content media correctly" do
@@ -432,13 +362,7 @@ describe ContentMigration do
     cm.migration_settings["id_prepender"] = "thisusedtobreakstuff"
     cm.save!
 
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
-    attachment = Attachment.new
-    attachment.context = cm
-    attachment.uploaded_data = File.open(package_path, "rb")
-    attachment.filename = "file.zip"
-    attachment.save!
-
+    attachment = native_quiz_attachment
     cm.attachment = attachment
     cm.save!
 
@@ -471,13 +395,7 @@ describe ContentMigration do
     cm.migration_settings["import_immediately"] = true
     cm.save!
 
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz.imscc")
-    attachment = Attachment.new
-    attachment.context = cm
-    attachment.uploaded_data = File.open(package_path, "rb")
-    attachment.filename = "file.zip"
-    attachment.save!
-
+    attachment = native_quiz_attachment
     cm.attachment = attachment
     cm.save!
 
@@ -497,26 +415,6 @@ describe ContentMigration do
     run_jobs
     expect(cm.reload).to be_imported
     expect(@course.quizzes.active.pluck(:migration_id)).to eq [quiz_id]
-  end
-
-  it "escapes html in plain text nodes into qti" do
-    cm = @cm
-    cm.migration_type = "common_cartridge_importer"
-    cm.migration_settings["import_immediately"] = true
-    cm.save!
-
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_plaintext.imscc")
-    attachment = Attachment.create!(context: cm, uploaded_data: File.open(package_path, "rb"), filename: "file.zip")
-    cm.attachment = attachment
-    cm.save!
-
-    cm.queue_migration
-    run_jobs
-
-    expect(@course.quiz_questions.order(:position).map { |question| question.question_data[:question_text] }).to eq [
-      "This is <b>Bold</b>",
-      "This is &lt;b&gt;Bold&lt;/b&gt;"
-    ]
   end
 
   it "rejects tarballs disguised as cartridge ZIPs before importing questions" do
@@ -563,36 +461,6 @@ describe ContentMigration do
 
     expect(cm.reload).to be_failed
     expect(@course.assignments).to be_empty
-  end
-
-  it "correctly handles media comment resolution in quizzes" do
-    cm = @cm
-    cm.migration_type = "canvas_cartridge_importer"
-    cm.migration_settings["import_immediately"] = true
-    cm.save!
-
-    package_path = File.join("#{File.dirname(__FILE__)}/../fixtures/migration/canvas_quiz_media_comment.zip")
-    attachment = Attachment.new
-    attachment.context = cm
-    attachment.uploaded_data = File.open(package_path, "rb")
-    attachment.filename = "file.zip"
-    attachment.save!
-
-    cm.attachment = attachment
-    cm.save!
-
-    cm.queue_migration
-    run_jobs
-
-    expect(cm.migration_issues).to be_empty
-    quiz = @course.quizzes.available.first
-    att_to = @course.attachments.find_by(filename: "m-5U5Jww6HL7zG35CgyaYGyA5bhzsremxY.flv")
-    expect(quiz.quiz_data).to be_present
-    expect(quiz.quiz_data.to_yaml).to include("/media_attachments_iframe/#{att_to.id}")
-
-    qq = quiz.quiz_questions.first
-    expect(qq.question_data).to be_present
-    expect(qq.question_data.to_yaml).to include("/media_attachments_iframe/#{att_to.id}")
   end
 
   context "migrations with skip_job_progress enabled" do
@@ -1418,18 +1286,8 @@ describe ContentMigration do
       @cm.migration_settings[:domain_substitution_map] = { "http://canvas-web.inseng.test" => "http://#{HostUrl.default_host}" }
       mig_att = @copy_to.attachments.create(filename: "first", display_name: "first", uploaded_data: fixture_file_upload("migration/migration_example.imscc"))
       user_att1 = @teacher.attachments.create(id: 100_000_000_001, uploaded_data: fixture_file_upload("cn_image.jpg"), uuid: "sekret")
-      user_att2 = @teacher.attachments.create(id: 100_000_000_002, uploaded_data: fixture_file_upload("instructure.png"), uuid: "sekret2")
-      user_att3 = @teacher.attachments.create(id: 100_000_000_003, uploaded_data: fixture_file_upload("test_image.jpg"), uuid: "sekret3")
-      user_att4 = @teacher.attachments.create(id: 100_000_000_004, uploaded_data: fixture_file_upload("cn_image.jpg"), uuid: "sekret4")
       run_import(mig_att.id)
       course_att1 = @copy_to.attachments.find_by(migration_id: "ge928eec163f37c0b61e80a894e6fd1ba")
-      course_att2 = @copy_to.attachments.find_by(migration_id: "gd91205577b505bf54004413542b7bc8f")
-      course_att3 = @copy_to.attachments.find_by(migration_id: "g5e93e9ae3fda026e2dd50748c5e73be3")
-      course_att4 = @copy_to.attachments.find_by(migration_id: "gde8766ea2e0e0caec384afbd42abff7a")
-      aq_att1 = @copy_to.attachments.find_by(migration_id: "g1ff2608316adc0fea6b11d467802d489")
-      aq_att2 = @copy_to.attachments.find_by(migration_id: "gb2c45b1f7e46fdd4ff7f00667378c740")
-      aq_att3 = @copy_to.attachments.find_by(migration_id: "g7191e0c44af1be2f5bb3b3a06e5a08ee")
-      aq_att4 = @copy_to.attachments.find_by(migration_id: "gd9b1ab391754152b6a6ced71370b306a")
 
       # Syllabus
       expect(@copy_to.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
@@ -1460,27 +1318,8 @@ describe ContentMigration do
       expect(page1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
       expect(page2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
 
-      # Quizzes
-      quiz1 = @copy_to.quizzes.find_by(migration_id: "g16bf75ed6636a1c1ff52cd643355de37")
-      quiz2 = @copy_to.quizzes.find_by(migration_id: "g5937bf4cc9f3ff85f138215e21fb776a")
-      expect(quiz1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
-      expect(quiz1.assignment.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
-      expect(quiz2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
-      expect(quiz2.assignment.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
-
-      # Quiz Questions
-      question1 = quiz1.quiz_questions.first
-      question2 = quiz2.quiz_questions.first
-      aq_question = @copy_to.quizzes.find_by(migration_id: "g7ac529a0e5f5a22a49d1076b16027515").quiz_questions.first
-      expect(question1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id, course_att2.id, course_att3.id, course_att4.id])
-      expect(question2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id, user_att2.id, user_att3.id, user_att4.id])
-      expect(aq_question.attachment_associations.pluck(:attachment_id)).to match_array([aq_att1.id, aq_att2.id, aq_att3.id, aq_att4.id])
-
-      # Assessment Questions
-      aq1 = @copy_to.assessment_questions.find { |aq| aq.migration_id == "g35ed128ee5141890513071a090a55ea1" }
-      aq2 = @copy_to.assessment_questions.find { |aq| aq.migration_id == "gaf93143a49786b1582443d81cd6e2b4a" }
-      expect(aq1.attachments.pluck(:display_name)).to match_array(%w[27.jpg ab.jpg basic_sql.png beavercode1.png])
-      expect(aq2.attachments.pluck(:display_name)).to match_array(%w[cn_image.jpg instructure.png test_image.jpg])
+      expect(@copy_to.quizzes).to be_empty
+      expect(@cm.migration_issues.pluck(:description)).to include(/Embedded QTI quizzes and question banks were skipped/)
     end
 
     context "with sharding" do

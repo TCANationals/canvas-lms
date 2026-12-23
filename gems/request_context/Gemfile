@@ -11,8 +11,6 @@ path ".." do
   gem "dynamic_settings"
 end
 
-eval_gemfile("../gemfile_prefix.rb")
-
 gem "debug"
 gem "rspec"
 gem "timecop"

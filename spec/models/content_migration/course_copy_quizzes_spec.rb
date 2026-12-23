@@ -505,6 +505,12 @@ describe ContentMigration do
       expect(q_to.reload.hide_results).to be_nil
     end
 
+    def with_lazy_images(html)
+      fragment = Nokogiri::HTML5.fragment(html)
+      fragment.css("img[src]").each { |image| image["loading"] = "lazy" }
+      fragment.to_html
+    end
+
     it "leaves file references in AQ context as-is on copy" do
       @bank = @copy_from.assessment_question_banks.create!(title: "Test Bank")
       @attachment = attachment_with_context(@copy_from)
@@ -525,7 +531,7 @@ describe ContentMigration do
       expect(bank.assessment_questions.count).to eq 1
       aq = bank.assessment_questions.first
 
-      expect(aq.question_data["question_text"]).to match_ignoring_whitespace(@question.question_data["question_text"])
+      expect(aq.question_data["question_text"]).to match_ignoring_whitespace(with_lazy_images(@question.question_data["question_text"]))
     end
 
     it "changes old media file references in AQ context on copy" do
@@ -546,7 +552,7 @@ describe ContentMigration do
       new_att = bank.assessment_questions.first.attachments.take
       translated_body = <<~HTML.strip
         media comment: <iframe id="media_comment_0_l4l5n0wt" class="instructure_inline_media_comment video_comment" style="width: 320px; height: 240px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{new_att.id}?verifier=#{new_att.uuid}&embedded=true&amp;type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt"></iframe>
-        media object: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt" src="/media_attachments_iframe/#{new_att.id}?verifier=#{new_att.uuid}&embedded=true&amp;type=video"></iframe>
+        media object: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt" loading="lazy" src="/media_attachments_iframe/#{new_att.id}?verifier=#{new_att.uuid}&embedded=true&amp;type=video"></iframe>
       HTML
 
       expect(aq.question_data["question_text"]).to match_ignoring_whitespace(translated_body)
@@ -589,8 +595,9 @@ describe ContentMigration do
 
       q_to = @copy_to.quizzes.first
       qq_to = q_to.active_quiz_questions.first
-      expect(qq_to.question_data[:question_text]).to match_ignoring_whitespace(qtext % ["/courses/#{@copy_to.id}/files/#{att_2.id}/preview", @copy_to.id, att_2.id, @copy_to.id, "files/#{att2_2.id}/preview", @copy_to.id, "files/#{att4_2.id}/preview"])
-      expect(qq_to.question_data[:answers][0][:html]).to match_ignoring_whitespace(%(File ref:<img src="/courses/#{@copy_to.id}/files/#{att3_2.id}/download">))
+      expected = qtext % ["/courses/#{@copy_to.id}/files/#{att_2.id}/preview", @copy_to.id, att_2.id, @copy_to.id, "files/#{att2_2.id}/preview", @copy_to.id, "files/#{att4_2.id}/preview"]
+      expect(qq_to.question_data[:question_text]).to match_ignoring_whitespace(with_lazy_images(expected))
+      expect(qq_to.question_data[:answers][0][:html]).to match_ignoring_whitespace(%(File ref:<img src="/courses/#{@copy_to.id}/files/#{att3_2.id}/download" loading="lazy">))
     end
 
     it "updates quiz question media file references to new style" do
@@ -612,7 +619,7 @@ describe ContentMigration do
       new_att = @copy_to.attachments.take
       translated_body = <<~HTML.strip
         media comment: <iframe id="media_comment_0_l4l5n0wt" class="instructure_inline_media_comment video_comment" style="width: 320px; height: 240px; display: inline-block;" title="this is a media comment" data-media-type="video" src="/media_attachments_iframe/#{new_att.id}?embedded=true&amp;type=video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt"></iframe>
-        media object: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt" src="/media_attachments_iframe/#{new_att.id}?embedded=true&amp;type=video"></iframe>
+        media object: <iframe style="width: 400px; height: 225px; display: inline-block;" title="this is a media comment" data-media-type="video" allowfullscreen="allowfullscreen" allow="fullscreen" data-media-id="0_l4l5n0wt" loading="lazy" src="/media_attachments_iframe/#{new_att.id}?embedded=true&amp;type=video"></iframe>
       HTML
 
       expect(question.question_data["question_text"]).to match_ignoring_whitespace(translated_body)
@@ -635,7 +642,7 @@ describe ContentMigration do
 
       q_to = @copy_to.quizzes.where(migration_id: mig_id(q1)).first
       qq_to = q_to.active_quiz_questions.first
-      expect(qq_to.question_data[:question_text]).to match_ignoring_whitespace(qq.question_data[:question_text])
+      expect(qq_to.question_data[:question_text]).to match_ignoring_whitespace(with_lazy_images(qq.question_data[:question_text]))
     end
 
     it "does more terrible equation stuff" do
@@ -735,7 +742,7 @@ describe ContentMigration do
         expect(q.question_data[:matches][0][:text]).to eq data[:matches][0][:text]
         expect(q.question_data[:matches][1][:text]).to eq data[:matches][1][:text]
         expect(q.question_data[:answers][0][:text]).to eq data[:answers][0][:text]
-        expect(q.question_data[:answers][1][:html]).to eq data[:answers][1][:html]
+        expect(q.question_data[:answers][1][:html]).to eq with_lazy_images(data[:answers][1][:html])
       end
     end
 
@@ -852,7 +859,6 @@ describe ContentMigration do
 
     it "rounds numeric answer margins sanely" do
       q = @copy_from.quizzes.create!(title: "blah")
-      # this one targets rounding errors in gems/plugins/qti_exporter/lib/qti/numeric_interaction.rb (import side)
       data1 = { question_type: "numerical_question",
                 question_text: "what is the optimal matter/antimatter intermix ratio",
                 answers: [{
@@ -862,7 +868,6 @@ describe ContentMigration do
                   answer_exact: 1,
                   answer_error_margin: 0.0001
                 }] }.with_indifferent_access
-      # this one targets rounding errors in lib/cc/qti/qti_items.rb (export side)
       data2 = { question_type: "numerical_question",
                 question_text: "what is the airspeed velocity of an unladed African swallow",
                 answers: [{

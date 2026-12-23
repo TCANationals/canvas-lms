@@ -6,8 +6,8 @@ SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
 COPY . .
 
 FROM source AS client
-RUN sh script/contesthub/js_install vendor/contesthub/js /opt/yarn
-ENV PATH=/opt/yarn/bin:$PATH YARN_IGNORE_PATH=1 SKIP_SOURCEMAPS=1 RAYON_NUM_THREADS=4
+RUN sh script/contesthub/js_install
+ENV SKIP_SOURCEMAPS=1 RAYON_NUM_THREADS=4
 RUN --network=none mkdir -p config/locales/generated && yarn run i18n:extract && \
     yarn run graphql:codegen && yarn run build:packages
 
@@ -16,7 +16,7 @@ WORKDIR /usr/src/app
 ENV RAILS_ENV=production CANVAS_RAILS=8.0 DISABLE_SPRING=1 \
     GEM_HOME=/home/docker/contesthub/gems GEM_PATH=/home/docker/contesthub/gems \
     BUNDLE_PATH=/home/docker/contesthub/bundle BUNDLE_APP_CONFIG=/home/docker/.bundle \
-    BUNDLE_LOCKFILE=active BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test \
+    BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test \
     PATH=/home/docker/contesthub/gems/bin:$PATH
 
 FROM base AS backend
@@ -24,8 +24,6 @@ COPY --from=source --chown=docker:docker /source/Gemfile /source/Gemfile.lock /s
 COPY --from=source --chown=docker:docker /source/Gemfile.d ./Gemfile.d
 COPY --from=source --chown=docker:docker /source/gems ./gems
 # Keep package archives in the build stages, not the application image.
-COPY --from=source --chown=docker:docker /source/vendor/gems ./vendor/gems
-COPY --from=source --chown=docker:docker /source/vendor/qti_migration_tool ./vendor/qti_migration_tool
 COPY --from=source --chown=docker:docker /source/config/canvas_rails_switcher.rb ./config/
 COPY --from=source --chown=docker:docker /source/script/contesthub ./script/contesthub
 RUN --mount=type=bind,source=vendor/contesthub/ruby,target=/mirror \

@@ -24,7 +24,7 @@
     "@instructure/debounce": "11.6.0",
     "@instructure/emotion": "11.6.0",
     "@instructure/media-capture": "12.0.0",
-    "@instructure/reactour": "https://github.com/instructure/reactour#b908434fe544703e26bc67c67c4111252c401f92",
+    "@instructure/reactour": "file:vendor/contesthub/js/mirror/reactour-b908434fe544703e26bc67c67c4111252c401f92.tgz",
     "@instructure/ready": "*",
     "@instructure/ui-a11y-content": "11.6.0",
     "@instructure/ui-a11y-utils": "11.6.0",
@@ -109,7 +109,7 @@
     "backbone": "1.1.1",
     "big.js": "^6.2.1",
     "browserslist": "^4.25.1",
-    "canvas_offline_course_viewer": "https://github.com/instructure/canvas_offline_course_viewer.git#1.2.0",
+    "canvas_offline_course_viewer": "file:vendor/contesthub/js/mirror/canvas_offline_course_viewer-43218dbad0108fa03f60f4885ce816b884fb5432.tgz",
     "chart.js": "^3.9.1",
     "chartjs-adapter-moment": "^1.0.0",
     "classnames": "2.5.1",
@@ -328,7 +328,7 @@
     "waait": "^1",
     "wrap-ansi": "^7.0.0",
     "wsrun": "^5",
-    "xsslint": "instructure/xsslint#babel7"
+    "xsslint": "file:vendor/contesthub/js/mirror/xsslint-2ef5f95c4eec8494b213d6c25f92615edd26ca50.tgz"
   },
   "optionalDependencies": {},
   "browserslist": [

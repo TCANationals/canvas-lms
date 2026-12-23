@@ -32,6 +32,7 @@ module CC
         @course = manifest.course
         @export_dir = @manifest.export_dir
         @html_exporter = html_exporter
+        @native_quiz = CC::NativeQuiz.new(manifest, html_exporter)
       end
 
       def self.generate_qti(*)
@@ -39,10 +40,7 @@ module CC
         qti.generate
       end
 
-      # Common Cartridge QTI doesn't support many of the quiz features needed
-      # for canvas so this will export a CC-friendly QTI file and one that supports
-      # everything needed for Canvas quizzes. In addition to the canvas-specific
-      # QTI file there will be a Canvas-specific metadata file.
+      # Keep the interoperable assessment alongside lossless native questions.
       def generate
         non_cc_folder = File.join(@export_dir, ASSESSMENT_NON_CC_FOLDER)
         FileUtils.mkdir_p non_cc_folder
@@ -90,15 +88,7 @@ module CC
           generate_assessment(doc, quiz, cc_qti_migration_id, for_cc:)
         end
 
-        if for_cc
-          # Create the Canvas-specific QTI data
-          canvas_qti_rel_path = File.join(ASSESSMENT_NON_CC_FOLDER, cc_qti_migration_id + QTI_EXTENSION)
-          canvas_qti_path = File.join(@export_dir, canvas_qti_rel_path)
-          File.open(canvas_qti_path, "w") do |file|
-            doc = Builder::XmlMarkup.new(target: file, indent: 2)
-            generate_assessment(doc, quiz, cc_qti_migration_id, for_cc: false)
-          end
-        end
+        native_path = write_native(cc_qti_migration_id, @native_quiz.quiz(quiz)) if for_cc
 
         # Create the canvas metadata
         alt_migration_id = create_key(quiz, "canvas_")
@@ -123,7 +113,7 @@ module CC
           href: meta_rel_path
         ) do |res|
           res.file(href: meta_rel_path)
-          res.file(href: canvas_qti_rel_path) if for_cc
+          res.file(href: native_path) if for_cc
         end
       end
 
@@ -146,10 +136,16 @@ module CC
           end
         end
 
-        generate_banks(assessment_question_bank_ids)
+        generate_banks(assessment_question_bank_ids, for_cc: false)
       end
 
-      def generate_banks(quiz_bank_ids = [])
+      def write_native(id, payload)
+        path = File.join(ASSESSMENT_NON_CC_FOLDER, "#{id}.json")
+        File.binwrite(File.join(@export_dir, path), JSON.generate(payload))
+        path
+      end
+
+      def generate_banks(quiz_bank_ids = [], for_cc: true)
         banks = @course.assessment_question_banks.active
         if quiz_bank_ids.any?
           banks = AssessmentQuestionBank.active.where(id: banks.select(:id)).or(AssessmentQuestionBank.active.where(id: quiz_bank_ids))
@@ -158,7 +154,7 @@ module CC
           next unless export_object?(bank) && (@user.nil? || bank.grants_right?(@user, :read))
 
           begin
-            generate_question_bank(bank)
+            generate_question_bank(bank, for_cc:)
           rescue
             title = if bank
                       bank.title
@@ -171,14 +167,16 @@ module CC
         end
       end
 
-      def generate_question_bank(bank)
+      def generate_question_bank(bank, for_cc: true)
         bank_mig_id = create_key(bank)
-
-        rel_path = File.join(ASSESSMENT_NON_CC_FOLDER, bank_mig_id + QTI_EXTENSION)
-        full_path = File.join(@export_dir, rel_path)
-        File.open(full_path, "w") do |file|
-          doc = Builder::XmlMarkup.new(target: file, indent: 2)
-          generate_bank(doc, bank, bank_mig_id)
+        if for_cc
+          rel_path = write_native(bank_mig_id, @native_quiz.bank(bank))
+        else
+          rel_path = File.join(ASSESSMENT_NON_CC_FOLDER, bank_mig_id + QTI_EXTENSION)
+          File.open(File.join(@export_dir, rel_path), "w") do |file|
+            doc = Builder::XmlMarkup.new(target: file, indent: 2)
+            generate_bank(doc, bank, bank_mig_id)
+          end
         end
 
         @resources_node.resource(

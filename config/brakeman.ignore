@@ -545,29 +545,6 @@
       "note": ""
     },
     {
-      "warning_type": "Command Injection",
-      "warning_code": 14,
-      "fingerprint": "816a81c5f19187c4a3855a2d49727ffd2f07c31284f44ba2621ae92b83576bdc",
-      "check_name": "Execute",
-      "message": "Possible command injection",
-      "file": "lib/cc/importer/canvas/quiz_converter.rb",
-      "line": 46,
-      "link": "https://brakemanscanner.org/docs/warning_types/command_injection/",
-      "code": "`#{Qti.get_conversion_command(File.join(qti_folder, \"qti_2_1\"), qti_folder)}`",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "CC::Importer::Canvas::QuizConverter",
-        "method": "run_qti_converter"
-      },
-      "user_input": "Qti.get_conversion_command(File.join(qti_folder, \"qti_2_1\"), qti_folder)",
-      "confidence": "Medium",
-      "cwe_id": [
-        77
-      ],
-      "note": ""
-    },
-    {
       "warning_type": "SQL Injection",
       "warning_code": 0,
       "fingerprint": "8191472e7cb903bb026cb078bec2d0ecc4c91f3cb2199cf99186a1e142c679fa",
@@ -1081,29 +1058,6 @@
       "confidence": "Medium",
       "cwe_id": [
         89
-      ],
-      "note": ""
-    },
-    {
-      "warning_type": "Command Injection",
-      "warning_code": 14,
-      "fingerprint": "cf943f27ffad630d4ce885bc26aa6e169a537527edc37391f5b029de8c617ed3",
-      "check_name": "Execute",
-      "message": "Possible command injection",
-      "file": "lib/cc/importer/standard/quiz_converter.rb",
-      "line": 65,
-      "link": "https://brakemanscanner.org/docs/warning_types/command_injection/",
-      "code": "`#{Qti.get_conversion_command(out_folder, qti_file)}`",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "CC::Importer::Standard::QuizConverter",
-        "method": "run_qti_converter"
-      },
-      "user_input": "Qti.get_conversion_command(out_folder, qti_file)",
-      "confidence": "Medium",
-      "cwe_id": [
-        77
       ],
       "note": ""
     },

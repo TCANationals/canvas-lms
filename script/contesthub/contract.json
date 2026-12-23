@@ -10,6 +10,10 @@
     "DELETE": ["/courses/1", "/courses/1/enrollments/2"]
   },
   "retired": {
+    "legacy_quiz_importers": {
+      "sources": ["vendor/qti_migration_tool/", "gems/plugins/qti_exporter/", "lib/cc/importer/standard/quiz_converter.rb"],
+      "plugins": ["qti_converter"]
+    },
     "enterprise_metadata": {
       "sources": ["app/models/abstract_course.rb", "app/models/external_integration_key.rb", "app/views/accounts/_external_integration_keys.html.erb"],
       "tables": ["abstract_courses", "external_integration_keys", "inbox_settings"],

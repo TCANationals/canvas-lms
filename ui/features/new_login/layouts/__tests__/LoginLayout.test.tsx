@@ -36,8 +36,8 @@ afterEach(() => {
 })
 
 describe('LoginLayout', () => {
-  it('renders without crashing', () => {
-    render(
+  it('keeps local policy links without sending users to Instructure', () => {
+    const {container} = render(
       <MemoryRouter>
         <NewLoginProvider>
           <NewLoginDataProvider>
@@ -48,5 +48,7 @@ describe('LoginLayout', () => {
         </NewLoginProvider>
       </MemoryRouter>,
     )
+    expect(container.querySelector('footer a[href="/privacy_policy"]')).toBeInTheDocument()
+    expect(container.querySelector('footer a[href*="instructure.com"]')).toBeNull()
   })
 })

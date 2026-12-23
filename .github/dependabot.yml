@@ -1,7 +1,6 @@
 version: 2
 updates:
-  # Group routine version bumps only. Refresh affected archives, checksums and
-  # SBOMs before merging dependency changes. Security updates stay separate.
+  # Group routine version bumps only. Security updates stay separate.
   - package-ecosystem: bundler
     directory: /
     schedule:

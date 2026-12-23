@@ -23,10 +23,6 @@ a#accessibility_warning {
   @include fontSize(14px);
 }
 
-#footer {
-  display: none;
-}
-
 #keyboard-shortcuts:focus {
   margin: -1px;
   border-radius: 0.25rem;

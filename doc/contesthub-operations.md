@@ -197,7 +197,7 @@ Use the [private reporting policy](../SECURITY.md). Keep a restricted finding
 register and hand off open items when ownership changes.
 
 - **Daily and on alert:** review private reports, exploited-vulnerability feeds,
-  GitHub/OSV and vendor advisories against deployed versions and SBOMs. Escalate
+  GitHub/OSV and vendor advisories against deployed versions and lockfiles. Escalate
   active exploitation, credential exposure, authorization bypass or risk to
   contest work immediately; do not wait for the regular release window.
 - **Weekly:** review dependency update proposals, scanner and advisory database
@@ -232,17 +232,17 @@ register and hand off open items when ownership changes.
 3. Review upstream diffs and provenance, backport only applicable fixes without
    reintroducing removed features, or repair locally. Add a regression that
    fails before the fix and passes after. Update sources, lockfiles, vendored
-   Instructure archives, hashes, licenses, inventory and image pins together in a
+   Instructure archives, checksums, notices and image pins together in a
    reviewed change. No automatic deployment or unreviewed upstream merge.
 4. On the exact candidate, require clean registry-backed builds on Linux x86-64 and
    ARM64, dependency and vendored-content scans, final image scans, Rails and
    JS/Ruby static analysis, secret scans and retained workflow/authorization
-   tests. Check scanner omissions manually against the inventory. Keep untrusted
+   tests. Review Git forks and unrecognized packages manually. Keep untrusted
    PR execution read-only without secrets; perform signing separately on trusted
    inputs. Record tool/database versions, results and reviewed dispositions.
 5. Require independent review, recovery evidence and a rollback decision even
    for expedited releases. Bind the immutable tag, commit, build manifest,
-   application and image SBOMs, per-platform digests, corresponding source and
+   lockfiles, per-platform digests, corresponding source and
    test evidence together. Sign release/provenance where supported and verify
    before promotion. Notify operators privately, confirm deployed digests and
    regression results, then coordinate disclosure with reporters and upstream.

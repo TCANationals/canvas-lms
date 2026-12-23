@@ -1084,48 +1084,4 @@ describe "Canvas Cartridge importing" do
     end
   end
 
-  describe "matching question reordering" do
-    before(:once) do
-      archive_file_path = File.join(File.dirname(__FILE__) + "/../../../fixtures/migration/canvas_matching_reorder.zip")
-      unzipped_file_path = create_temp_dir!
-      converter = CC::Importer::Canvas::Converter.new(export_archive_path: archive_file_path, course_name: "oi", base_download_dir: unzipped_file_path)
-      converter.export
-      @course_data = converter.course.with_indifferent_access
-    end
-
-    before do
-      @migration.migration_type = "common_cartridge_importer"
-      @migration.migration_settings[:migration_ids_to_import] = { copy: {} }
-      Importers::CourseContentImporter.import_content(@course, @course_data, nil, @migration)
-    end
-
-    it "reorders matching question answers with images if possible (and warn otherwise)" do
-      expect(@migration.migration_issues.count).to eq 2
-      expect(@course.assessment_questions.count).to eq 3
-
-      broken1 = @course.assessment_questions.where(migration_id: "m20b544d870a086de6e59b79e6dd9186cf_quiz_question").first
-      mi1 = @migration.migration_issues.detect do |mi|
-        mi.description ==
-          "Imported matching question contains images on both sides, which is unsupported"
-      end
-      expect(mi1.fix_issue_html_url.include?("question_#{broken1.id}_question_text")).to be true
-
-      broken2 = @course.assessment_questions.where(migration_id: "m22b544d870a086de6e59b79e6dd9186be_quiz_question").first
-      mi2 = @migration.migration_issues.detect do |mi|
-        mi.description ==
-          "Imported matching question contains images inside the choices, and could not be fixed because it also contains distractors"
-      end
-      expect(mi2.fix_issue_html_url.include?("question_#{broken2.id}_question_text")).to be true
-
-      fixed = @course.assessment_questions.where(migration_id: "m21e0c78d05b78dc312bbc0dc77b963781_quiz_question").first
-      fixed.question_data[:answers].each do |answer|
-        expect(Nokogiri::HTML5(answer[:left_html]).at_css("img")).to be_present
-        expect(Nokogiri::HTML5(answer[:right]).at_css("img")).to be_blank
-      end
-      fixed.question_data[:matches].each do |match|
-        expect(Nokogiri::HTML5(match[:text]).at_css("img")).to be_blank
-      end
-    end
-  end
-
 end

@@ -94,6 +94,7 @@ timeout 120 docker exec "$name-web" bash -ec '
   echo "Checking login and source offer"
   request /login/canvas >/tmp/login
   grep -Fq "/contesthub-$(cat VERSION).tar.gz" /tmp/login
+  if grep -Eq "By Instructure|ic-Login-footer__logo-link|ic-app-footer" /tmp/login; then exit 1; fi
 '
 echo "Checking background job delivery"
 timeout 90 docker exec "$name-db" bash -ec 'until [[ $(psql -U postgres -d canvas -Atc "SELECT count(*) FROM settings WHERE name = '\''contesthub_worker_probe'\'' AND value = '\''completed'\''") == 1 ]]; do sleep 1; done'

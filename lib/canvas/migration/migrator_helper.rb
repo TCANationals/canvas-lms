@@ -181,7 +181,6 @@ module Canvas::Migration
       end
     end
 
-    # still used by standard/quiz_converter
     def self.prepend_id_to_questions(questions, prepend_value, existing_ids = nil)
       key_types = { migration_id: :assessment_questions,
                     question_bank_id: :assessment_question_banks,
@@ -282,7 +281,6 @@ module Canvas::Migration
       @overview[:error_file_path] = @course[:error_file_path]
       @overview[:all_files_export] = @course[:all_files_export] if @course[:all_files_export]
       @overview[:file_map] = @course[:file_map] if @course[:file_map]
-      @overview[:all_questions_qti_export] = @course[:all_questions_qti_export] if @course[:all_questions_qti_export]
       @overview[:course_outline] = @course[:course_outline] if @course[:course_outline]
       @overview[:error_count] = @error_count
 

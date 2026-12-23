@@ -85,7 +85,6 @@ describe('FooterLinks', () => {
     renderFooterLinks()
     expect(screen.getByTestId('help-link')).toBeInTheDocument()
     expect(screen.getByTestId('privacy-link')).toBeInTheDocument()
-    expect(screen.getByTestId('cookie-notice-link')).toBeInTheDocument()
     expect(screen.getByTestId('aup-link')).toBeInTheDocument()
   })
 
@@ -185,13 +184,6 @@ describe('FooterLinks', () => {
     expect(privacyLink.tagName).toBe('A')
     expect(privacyLink).toHaveAttribute('href', '/privacy_policy')
     expect(privacyLink).not.toHaveAttribute('role', 'button')
-    const cookieNoticeLink = screen.getByTestId('cookie-notice-link')
-    expect(cookieNoticeLink.tagName).toBe('A')
-    expect(cookieNoticeLink).toHaveAttribute(
-      'href',
-      'https://www.instructure.com/policies/canvas-lms-cookie-notice',
-    )
-    expect(cookieNoticeLink).not.toHaveAttribute('role', 'button')
     const aupLink = screen.getByTestId('aup-link')
     expect(aupLink.tagName).toBe('A')
     expect(aupLink).toHaveAttribute('href', '/acceptable_use_policy')

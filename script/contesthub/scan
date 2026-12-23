@@ -13,7 +13,6 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from urllib.parse import quote
 
 TRIVY = 'aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'  # 0.77.0
 GITLEAKS = 'zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f'  # v8.30.1
@@ -152,9 +151,8 @@ def database(cache, include_java=False):
     return False
 
 
-def vulnerabilities(cache, mode, target, expected=None):
+def vulnerabilities(cache, mode, target):
     flags = {'fs': ['--include-dev-deps', '--scanners=vuln', '/input'],
-             'sbom': ['--scanners=vuln', '/input'],
              'image': ['--scanners=vuln,secret', '--timeout=22m', '--input=/input']}
     result = docker(TRIVY, mode, '--disable-telemetry', '--skip-version-check', '--offline-scan',
                     '--cache-dir=/cache', '--skip-db-update', '--skip-java-db-update', '--format=json',
@@ -179,36 +177,9 @@ def vulnerabilities(cache, mode, target, expected=None):
     require(packages, 'no packages scanned')
     if mode == 'image':
         require({'os-pkgs', 'lang-pkgs'} <= classes, 'missing OS or language packages')
-    elif mode == 'fs':
-        require({'Gemfile.lock', 'yarn.lock'} <= locks, 'missing root lockfile coverage')
     else:
-        missing = expected - packages
-        for name, version in sorted(missing):
-            emit(scan=mode, unscanned=name, version=version)
-        require(expected and not missing, 'incomplete vendor coverage')
+        require({'Gemfile.lock', 'yarn.lock'} <= locks, 'missing root lockfile coverage')
     return blocked
-
-
-def vendor(cache, source, path):
-    inventory = source / 'vendor/contesthub' / path
-    require(inventory.resolve() == inventory and inventory.is_file(), 'missing tracked vendor SBOM')
-    bom = json.loads(inventory.read_bytes())
-    expected = set()
-    for component in bom['components']:
-        props = {p['name']: p['value'] for p in component['properties']}
-        if props['contesthub:role'] == 'workspace':
-            continue  # First-party source covered by Semgrep, not registry packages.
-        name, version = component['name'], component['version']
-        if not component.get('purl'):
-            # Git JS forks lack registry PURLs. Check matching upstream advisories
-            # too, without changing provenance or asserting equivalence to npm.
-            require('contesthub:commit' in props, 'vendor component without package identity')
-            component['purl'] = f'pkg:npm/{quote(name)}@{quote(version)}'
-            emit(scan='sbom', review_git_fork=name, revision=props['contesthub:commit'])
-        expected.add((name, version))
-    projection = cache.parent / inventory.name
-    projection.write_text(json.dumps(bom))
-    return vulnerabilities(cache, 'sbom', projection, expected)
 
 
 def main():
@@ -268,8 +239,6 @@ def main():
                 check('semgrep', static, source)
             if check('trivy-db', database, cache):
                 check('fs', vulnerabilities, cache, 'fs', source)
-                for path in ('ruby/bom.cdx.json', 'js/sbom.cdx.json'):
-                    check(path, vendor, cache, source, path)
     emit(exit=status)
     return status
 

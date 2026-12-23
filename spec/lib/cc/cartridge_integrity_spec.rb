@@ -49,7 +49,7 @@ RSpec.describe CC::CartridgeIntegrity do
     expect(File.binread(File.join(@destination, filename))).to eq(payload)
   end
 
-  it "reads both the inline classic quiz and bank from generic CC without a ContestHub manifest" do
+  it "allows a generic CC manifest with unsupported embedded assessments through archive validation" do
     @path = Rails.root.join("spec/fixtures/migration/cc_inline_qti.zip").to_s
     extract
     xml = Nokogiri::XML(File.read(File.join(@destination, "imsmanifest.xml")))
@@ -210,6 +210,15 @@ RSpec.describe CC::CartridgeIntegrity do
   it "rejects an unsupported IMSCC schema version" do
     write_zip(files.merge("imsmanifest.xml" => manifest.sub("1.1.0", "9.0.0")))
     expect { extract }.to raise_error(Canvas::Migration::Error, /version/)
+  end
+
+  it "rejects private links even when escaped in native quiz JSON" do
+    path = "non_cc_assessments/i#{'a' * 32}.json"
+    question = { migration_id: "i#{'b' * 32}", question_type: "essay_question", answers: [],
+                 question_text: '<img src="https://example.org/file?verifier=forbidden">' }
+    payload = JSON.generate(questions: [question]).sub("verifier", '\u0076erifier')
+    write_zip(files.merge(path => payload))
+    expect { extract }.to raise_error(Canvas::Migration::Error, /private data/)
   end
 
   it "disallows DTDs in quiz data" do

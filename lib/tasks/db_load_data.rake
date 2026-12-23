@@ -150,7 +150,6 @@ namespace :db do
   desc "Configure default settings"
   task configure_default_settings: :load_environment do
     Setting.set("support_multiple_account_types", "false")
-    Setting.set("show_opensource_linkback", "true")
   end
 
   desc "generate data"
