@@ -32,13 +32,13 @@
             <title>Preferred Assignment, not a discussion</title>
           </item>
           <item identifier="I_00002" identifierref="Resource5">
-            <title>Discussion not a link</title>
+            <title>Link with an unsupported discussion variant</title>
           </item>
           <item identifier="I_00003" identifierref="Resource7">
             <title>Link to 3, not 4</title>
           </item>
           <item identifier="I_00004" identifierref="Resource10">
-            <title>Discussion 2 not a link</title>
+            <title>Preferred link through an unsupported variant</title>
           </item>
           <item identifier="I_00005" identifierref="Resource11">
             <title>Loop Link</title>
@@ -121,11 +121,11 @@
 
 
     <!--Unsupported pointing to supported-->
-    <resource identifier="Resource8" type="imsdt_xmlv1p3">
-      <topic xmlns="http://www.imsglobal.org/xsd/imsccv1p3/imsdt_v1p3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsccv1p3/imsdt_v1p3 http://www.imsglobal.org/profile/cc/ccv1p3/ccv1p3_imsdt_v1p3.xsd">
-        <title>Discussion 2 you should see</title>
-        <text texttype="text/html">This discussion is pointed to by unsupported variant.</text>
-      </topic>
+    <resource identifier="Resource8" type="imswl_xmlv1p3">
+      <webLink xmlns="http://www.imsglobal.org/xsd/imsccv1p3/imswl_v1p3">
+        <title>Preferred web link</title>
+        <url href="https://example.com/8"/>
+      </webLink>
     </resource>
 
     <resource identifier="Resource9" type="fake_thing">

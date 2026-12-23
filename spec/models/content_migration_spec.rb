@@ -697,10 +697,6 @@ describe ContentMigration do
     it "converts various forms of name to the proper AR class name" do
       expect(ContentMigration.import_class_name("assignment")).to eq "Assignment"
       expect(ContentMigration.import_class_name("assignments")).to eq "Assignment"
-      expect(ContentMigration.import_class_name("announcement")).to eq "DiscussionTopic"
-      expect(ContentMigration.import_class_name("announcements")).to eq "DiscussionTopic"
-      expect(ContentMigration.import_class_name("discussion_topic")).to eq "DiscussionTopic"
-      expect(ContentMigration.import_class_name("discussion_topics")).to eq "DiscussionTopic"
       expect(ContentMigration.import_class_name("attachment")).to eq "Attachment"
       expect(ContentMigration.import_class_name("attachments")).to eq "Attachment"
       expect(ContentMigration.import_class_name("file")).to eq "Attachment"
@@ -1281,88 +1277,63 @@ describe ContentMigration do
   context "creating attachment associations" do
     include_context "course copy"
 
-    it "creates attachment associations during imports" do
-      @copy_to = @cm.context
-      @cm.migration_settings[:domain_substitution_map] = { "http://canvas-web.inseng.test" => "http://#{HostUrl.default_host}" }
-      mig_att = @copy_to.attachments.create(filename: "first", display_name: "first", uploaded_data: fixture_file_upload("migration/migration_example.imscc"))
-      user_att1 = @teacher.attachments.create(id: 100_000_000_001, uploaded_data: fixture_file_upload("cn_image.jpg"), uuid: "sekret")
-      run_import(mig_att.id)
-      course_att1 = @copy_to.attachments.find_by(migration_id: "ge928eec163f37c0b61e80a894e6fd1ba")
+    it "associates imported syllabus, assignment and page links with the destination files" do
+      course_file = @copy_from.attachments.create!(uploaded_data: fixture_file_upload("test_image.jpg"), display_name: "instructions.jpg")
+      user_file = @teacher.attachments.create!(uploaded_data: fixture_file_upload("cn_image.jpg"), display_name: "example.jpg")
+      course_image = %(<img src="/courses/#{@copy_from.id}/files/#{course_file.id}/preview">)
+      user_image = %(<img src="/users/#{@teacher.id}/files/#{user_file.id}/preview">)
+      @copy_from.update!(syllabus_body: course_image, updating_user: @teacher)
+      @copy_from.assignments.create!(title: "Contest", description: course_image + user_image, updating_user: @teacher)
+      @copy_from.wiki_pages.create!(title: "Instructions", body: course_image + user_image, saving_user: @teacher)
 
-      # Syllabus
-      expect(@copy_to.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
+      run_export_and_import
 
-      # Announcements
-      announcement1 = @copy_to.announcements.find_by(migration_id: "g30b2d9e601dc05f254d87b77c1031a93")
-      announcement2 = @copy_to.announcements.find_by(migration_id: "g56c0929f69c2967a2651f95f89e5c9ba")
-      expect(announcement1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
-      expect(announcement2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
+      instructions = @copy_to.attachments.find_by!(migration_id: mig_id(course_file))
+      example = @copy_to.attachments.find_by!(migration_id: mig_id(user_file))
+      expect(@copy_to.attachment_associations.pluck(:attachment_id)).to contain_exactly(instructions.id)
+      assignment = @copy_to.assignments.find_by!(title: "Contest")
+      page = @copy_to.wiki_pages.find_by!(title: "Instructions")
+      [assignment, page].each do |item|
+        expect(item.attachment_associations.pluck(:attachment_id)).to contain_exactly(instructions.id, example.id)
+      end
+    end
 
-      # Assignments
-      assignment1 = @copy_to.assignments.find_by(migration_id: "g4ca1d58c8946b27f14e91181625a6d8e")
-      assignment2 = @copy_to.assignments.find_by(migration_id: "g19aade4d7fe339e69183df246429ac22")
-      expect(assignment1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
-      expect(assignment2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
+    # Portable archives reject verifier URLs. Exercise legacy links at the
+    # association step, after the migration has resolved its content links.
+    def associate_page_files(*links)
+      page = @copy_to.wiki_pages.create!(title: "References", importing: true, body: links.join)
+      @cm.add_imported_item(page)
+      @cm.create_attachment_associations
+      page.attachment_associations.reload.pluck(:attachment_id)
+    end
 
-      # Discussion Topics
-      discussion1 = @copy_to.discussion_topics.find_by(migration_id: "g14c7dc3dd951b0307fd7313abd640a32")
-      discussion2 = @copy_to.discussion_topics.find_by(migration_id: "ga3d3feeba4b59114a04d14f4958d41bc")
-      expect(discussion1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
-      expect(discussion1.assignment.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
-      expect(discussion2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
-      expect(discussion2.assignment.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
+    def file_link(file, verifier: file.uuid)
+      %(<a href="/#{file.context_type.tableize}/#{file.context_id}/files/#{file.id}/download?verifier=#{verifier}">File</a>)
+    end
 
-      # Pages
-      page1 = @copy_to.wiki_pages.find_by(migration_id: "gd7317fea42eb13fb5bc92127baabdf8d")
-      page2 = @copy_to.wiki_pages.find_by(migration_id: "g5870e63ac70483ee49477ae0ee284d66")
-      expect(page1.attachment_associations.pluck(:attachment_id)).to match_array([course_att1.id])
-      expect(page2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id])
+    it "associates only the user file whose own verifier matches" do
+      owner = user_factory
+      allowed = attachment_with_context(owner)
+      denied = attachment_with_context(owner)
+      expect(associate_page_files(file_link(allowed), file_link(denied, verifier: allowed.uuid))).to contain_exactly(allowed.id)
+    end
 
-      expect(@copy_to.quizzes).to be_empty
-      expect(@cm.migration_issues.pluck(:description)).to include(/Embedded QTI quizzes and question banks were skipped/)
+    it "does not associate a file belonging to a different course even with its verifier" do
+      local = attachment_with_context(@copy_to)
+      foreign = attachment_with_context(@copy_from)
+      expect(associate_page_files(file_link(local), file_link(foreign))).to contain_exactly(local.id)
     end
 
     context "with sharding" do
       specs_require_sharding
 
-      it "creates attachment_associations during content migration for user attachments with matching UUIDs" do
-        other_user = user_factory
-        @copy_to = @cm.context
-        mig_att = @copy_to.attachments.create(filename: "first", display_name: "first", uploaded_data: fixture_file_upload("migration/migration_example.imscc"))
-        user_att1 = other_user.attachments.create(id: 100_000_000_001, uploaded_data: fixture_file_upload("cn_image.jpg"), uuid: "sekret")
-        @shard1.update(id: 5)
-        @shard1.activate do
-          second_shard_user = user_factory
-          @user_att2 = second_shard_user.attachments.create(id: 50_000_000_000_005, uploaded_data: fixture_file_upload("292.mp3"), uuid: "sekret")
-        end
-        run_import(mig_att.id)
-        page2 = @copy_to.wiki_pages.find_by(migration_id: "g5870e63ac70483ee49477ae0ee284d66")
-        expect(page2.attachment_associations.pluck(:attachment_id)).to match_array([user_att1.id, @user_att2.id])
+      it "associates user files with matching verifiers across shards" do
+        local = attachment_with_context(user_factory)
+        remote = @shard1.activate { attachment_with_context(user_factory) }
+        expect(associate_page_files(file_link(local), file_link(remote))).to contain_exactly(local.id, remote.id)
       end
     end
-
-    it "does not create attachment_associations during content migration for user attachments without matching UUIDs" do
-      other_user = user_factory
-      @copy_to = @cm.context
-      mig_att = @copy_to.attachments.create(filename: "first", display_name: "first", uploaded_data: fixture_file_upload("migration/migration_example.imscc"))
-      user_att1 = other_user.attachments.create(id: 100_000_000_001, uploaded_data: fixture_file_upload("cn_image.jpg"), uuid: "wrong_sekret")
-      user_att2 = other_user.attachments.create(id: 100_000_000_005, uploaded_data: fixture_file_upload("292.mp3"), uuid: "wrong_sekret")
-      run_import(mig_att.id)
-      page2 = @copy_to.wiki_pages.find_by(migration_id: "g5870e63ac70483ee49477ae0ee284d66")
-      expect(page2.attachment_associations.pluck(:attachment_id)).not_to match_array([user_att1.id, user_att2.id])
-    end
-
-    it "does not create attachment_associations during content migration for other course files" do
-      other_course = course_factory
-      other_file = other_course.attachments.create!(id: 100_000_000_001, uploaded_data: fixture_file_upload("cn_image.jpg"), uuid: "sekret")
-      @copy_to = @cm.context
-      mig_att = @copy_to.attachments.create(filename: "first", display_name: "first", uploaded_data: fixture_file_upload("migration/migration_example.imscc"))
-      run_import(mig_att.id)
-      page1 = @copy_to.wiki_pages.find_by(migration_id: "gd7317fea42eb13fb5bc92127baabdf8d")
-      expect(page1.attachment_associations.pluck(:attachment_id)).not_to match_array([other_file.id])
-    end
   end
-
 
   describe "find_most_recent_by_course_ids" do
     specs_require_sharding

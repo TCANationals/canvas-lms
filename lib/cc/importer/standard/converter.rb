@@ -28,7 +28,7 @@ module CC::Importer::Standard
     include AssignmentConverter
 
     MANIFEST_FILE = "imsmanifest.xml"
-    SUPPORTED_TYPES = /\Aassignment|\Aimswl|\Aimsdt|webcontent|learning-application-resource\z/
+    SUPPORTED_TYPES = /\Aassignment|\Aimswl|webcontent|learning-application-resource\z/
 
     attr_accessor :resources
 

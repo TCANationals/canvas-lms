@@ -746,19 +746,13 @@ describe "Common Cartridge exporting" do
 
       run_export
 
-      # Refresh assignment to get the migration_id that was set during export
-      assignment.reload
-
-      # Verify the exported XML has placeholder, not actual URL
+      # Verify the exported XML has a placeholder, not the original course URL.
       nav_links_xml = @zip_file.read("course_settings/nav_menu_links.xml")
       doc = Nokogiri::XML.parse(nav_links_xml)
       link_node = doc.at_css("navMenuLink[identifier='#{mig_id(link)}']")
 
       expect(link_node).not_to be_nil
-      url_text = link_node.at_css("url").text
-      expect(url_text).to include("$CANVAS_OBJECT_REFERENCE$")
-      expect(url_text).to include("assignments/#{assignment.migration_id}")
-      expect(url_text).not_to include(@course.id.to_s)
+      expect(link_node.at_css("url").text).to eq "$CANVAS_OBJECT_REFERENCE$/assignments/#{mig_id(assignment)}"
     end
 
     it "does not translate external nav_menu_link URLs" do

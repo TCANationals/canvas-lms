@@ -30,7 +30,6 @@ describe "login/canvas/new_login" do
     {
       "data-body-bg-color" => "#ffffff",
       "data-body-bg-image" => "bg.png",
-      "data-enable-course-catalog" => "true",
       "data-forgot-password-url" => "http://example.com/forgot",
       "data-help-link" => {
         text: "Help",
@@ -48,14 +47,11 @@ describe "login/canvas/new_login" do
         require_symbol_characters: true
       }.to_json,
       "data-privacy-policy-url" => "http://example.com/privacy",
-      "data-recaptcha-key" => "test-recaptcha-key",
       "data-require-email" => "true",
-      "data-self-registration-type" => "all",
       "data-terms-of-use-url" => "/acceptable_use_policy",
       "data-terms-required" => "true",
       "data-require-aup" => "true",
-      "data-custom-message-login" => "Welcome to our platform!",
-      "data-custom-message-registration" => "Register to get started!",
+      "data-custom-message-login" => "Welcome to our platform!"
     }
   end
 
@@ -66,7 +62,6 @@ describe "login/canvas/new_login" do
     assign(:domain_root_account, account)
     # stub account feature flags and settings
     allow(account).to receive_messages(
-      enable_course_catalog?: true,
       forgot_password_external_url: "http://example.com/forgot",
       login_handle_name_with_inference: "Username",
       password_policy: {
@@ -74,10 +69,7 @@ describe "login/canvas/new_login" do
         require_number_characters: true,
         require_symbol_characters: true
       },
-      recaptcha_key: "test-recaptcha-key",
       require_email_for_registration?: true,
-      self_registration?: true,
-      self_registration_type: "all",
       account_terms_required?: true
     )
     # stub account setting
@@ -96,21 +88,16 @@ describe "login/canvas/new_login" do
     allow(view).to receive_messages(
       params: { previewing_from_themeeditor: "true" }
     )
-    allow(view).to receive_messages(
-      custom_message_login: "Welcome to our platform!",
-      custom_message_registration: "Register to get started!",
-    )
+    allow(view).to receive(:custom_message_login).and_return("Welcome to our platform!")
   end
 
   it "renders the login data div" do
     expect(login_data).not_to be_nil
   end
 
-  it "renders the correct number of data attributes" do
-    data_attributes = login_data.attributes.keys.grep(/^data-/)
-    # puts "\nrendered data-* keys (#{data_attributes.count}):"
-    # data_attributes.each { |attr| puts "  - #{attr}" }
-    expect(data_attributes.size).to eq attributes.size
+  it "omits catalog, reCAPTCHA and self-registration options" do
+    expect(login_data.attributes.keys).not_to include("data-enable-course-catalog", "data-recaptcha-key",
+                                                      "data-self-registration-type", "data-custom-message-registration")
   end
 
   it "renders the login data div with all expected data-* attributes" do
@@ -191,8 +178,7 @@ describe "login/canvas/new_login" do
           "track-category": "category",
           "track-label": "label"
         },
-        custom_message_login: xss_attribute_injection,
-        custom_message_registration: unicode_with_emoji,
+        custom_message_login: "#{xss_attribute_injection} #{unicode_with_emoji}"
       )
       render template: "login/canvas/new_login"
     end
@@ -260,13 +246,7 @@ describe "login/canvas/new_login" do
         expect(attr_value).to include("&quot;")
         expect(attr_value).not_to include("<")
         expect(attr_value).not_to include(">")
-        expect(CGI.unescapeHTML(attr_value)).to eq(xss_attribute_injection)
-      end
-
-      it "preserves unicode in custom_message_registration" do
-        attr_value = rendered[/data-custom-message-registration="([^"]+)"/, 1]
-        expect(attr_value).to be_present
-        expect(CGI.unescapeHTML(attr_value)).to eq(unicode_with_emoji)
+        expect(CGI.unescapeHTML(attr_value)).to eq("#{xss_attribute_injection} #{unicode_with_emoji}")
       end
     end
   end

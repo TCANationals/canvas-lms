@@ -74,22 +74,16 @@ describe "Standard Common Cartridge importing" do
       expect(a.title).to eq "Cool Assignment"
     end
 
-    it "imports links into the module" do
-      m = @course.context_modules.first
-      url = m.content_tags[2]
-      expect(url).not_to be_nil
-      expect(url.url).to eq "http://www.open2.net/sciencetechnologynature/"
+    it "keeps the assignment and web link in order, without discussion or LTI items" do
+      tags = @course.context_modules.first.content_tags
+      expect(tags.map(&:content_type)).to eq(%w[Assignment ExternalUrl])
+      expect(tags.last.url).to eq "http://www.open2.net/sciencetechnologynature/"
     end
 
     it "marks teacher role content as unpublished" do
-      m = @course.context_modules.first
-
-      # assignment
-      expect(m.content_tags[0].content.workflow_state).to eq "unpublished"
-      # discussion
-      expect(m.content_tags[1].content.workflow_state).to eq "unpublished"
-      # weblink
-      expect(m.content_tags[2].workflow_state).to eq "unpublished"
+      assignment, link = @course.context_modules.first.content_tags
+      expect(assignment.content.workflow_state).to eq "unpublished"
+      expect(link.workflow_state).to eq "unpublished"
     end
 
     it "marks teacher role webcontent as locked and hidden" do
@@ -108,24 +102,20 @@ describe "Standard Common Cartridge importing" do
       expect(@course.assignments.count).to eq 1
     end
 
-    it "ignores non-preferred variant" do
-      expect(@course.discussion_topics.where(migration_id: "Resource2")).not_to be_exists
-      expect(@course.discussion_topics.where(migration_id: "Resource10")).not_to be_exists
-      expect(@course.discussion_topics.count).to eq 2
+    it "keeps the supported link when the preferred discussion is unavailable" do
+      expect(@course.context_modules.first.content_tags[1].url).to eq "https://example.com/2"
     end
 
-    it "references preferred variant in module" do
-      m = @course.context_modules.first
-      expect(m.content_tags[0].content.migration_id).to eq "Resource1"
-      expect(m.content_tags[1].content.migration_id).to eq "Resource3" # also tests "should follow variant chain to end"
-      expect(m.content_tags[2].url).to eq "https://example.com/3" # also tests "should ignore not-supported preferred variant"
-      expect(m.content_tags[3].content.migration_id).to eq "Resource8"
+    it "resolves preferred variants through a chain and skips unsupported alternatives" do
+      tags = @course.context_modules.first.content_tags
+      expect(tags.map(&:content_type)).to eq(%w[Assignment ExternalUrl ExternalUrl ExternalUrl ExternalUrl])
+      expect(tags.first.content.migration_id).to eq "Resource1"
+      expect(tags[2].url).to eq "https://example.com/3"
+      expect(tags[3].url).to eq "https://example.com/8"
     end
 
-    it "does not loop on circular references" do
-      m = @course.context_modules.first
-      expect(m.content_tags[4].url).to match(/loop(1|2)/)
-      # also, the import finished executing. :)
+    it "resolves a circular reference to one of its links" do
+      expect(@course.context_modules.first.content_tags.last.url).to match(%r{\Ahttps://example\.com/loop[12]\z})
     end
   end
 
