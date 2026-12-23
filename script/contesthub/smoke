@@ -76,7 +76,11 @@ timeout 45 docker exec "$name-db" bash -ec 'until pg_isready -h 127.0.0.1 -U pos
   fi
   export CANVAS_LMS_ADMIN_EMAIL=admin@canvas.test CANVAS_LMS_ADMIN_PASSWORD=$(openssl rand -hex 32) CANVAS_LMS_ACCOUNT_NAME=ContestHub
   bundle exec rake db:initial_setup >/tmp/setup.log
-  bundle exec rails runner '\''abort unless Account.default.name == "ContestHub" && User.exists?; Setting.delay.set("contesthub_worker_probe", "completed")'\''
+  bundle exec rails runner '\''
+    abort "Missing initial account or admin" unless Account.default.name == "ContestHub" && User.exists?
+    abort "Missing initial theme" unless BrandConfig.k12_config.present?
+    Setting.delay.set("contesthub_worker_probe", "completed")
+  '\''
 '
 "${app[@]}" -d --name "$name-worker" "$image" bundle exec script/delayed_job run >/dev/null
 "${app[@]}" -d --name "$name-web" "$image" >/dev/null

@@ -22,10 +22,36 @@
 # rubocop:disable Migration/PrimaryKey, Migration/RootAccountId, Rails/CreateTableWithTimestamps
 # rubocop:disable Migration/PolymorphicAssociations
 # rubocop:disable Rails/ThreeStateBooleanColumn
-class InitCanvasDb < ActiveRecord::Migration[7.0]
+class CreateContestHubDatabase < ActiveRecord::Migration[7.0]
   prepend Canvas::ActiveRecord::Migration::DeferForeignKeys
 
   tag :predeploy
+  disable_ddl_transaction!
+
+  def up
+    # Switchman and notification callbacks use separate connections. They
+    # must see the committed schema before any models are initialized.
+    connection.transaction do
+      with_deferred_foreign_keys do
+        create_application_tables
+        create_job_tables
+      end
+      set_replica_identities
+    end
+    connection.transaction { load_initial_data }
+    connection.transaction { create_initial_partitions }
+
+    return unless Rails.env.test?
+
+    non_empty = connection.non_empty_tables
+    raise connection.non_empty_tables_message(non_empty) unless non_empty.empty?
+  end
+
+  def down
+    raise ActiveRecord::IrreversibleMigration
+  end
+
+  private
 
   def create_aua_log_partition(index)
     table_name = :"aua_logs_#{index}"
@@ -38,7 +64,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
     # and can be thrown away if they don't match anything anyway as the log is compacted.
   end
 
-  def up
+  def create_application_tables
     trgm = connection.transaction(requires_new: true) do
       create_extension(:pg_trgm, schema: connection.shard.name, if_not_exists: true)
       # the connection might be in a different schema if it already exists, so re-fetch
@@ -120,7 +146,6 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.string :allowed_services, limit: 255
       t.boolean :show_section_name_as_course_name, default: false
       t.boolean :allow_sis_import, default: false
-      t.string :equella_endpoint, limit: 255
       t.text :settings
       t.string :uuid, limit: 255, index: { unique: true }
       t.string :default_locale, limit: 255
@@ -265,6 +290,12 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index "(sortable_name COLLATE public.\"und-u-kn-true\"), id",
               name: :index_users_on_sortable_name
       t.index :id, where: "workflow_state <> 'deleted'", name: "index_active_users_on_id"
+      t.index "(sortable_name COLLATE public.\"es-u-kn-true\"), id", name: :index_users_on_sortable_name_es
+      search = "(coalesce(lower(name), '') || ' ' || coalesce(lower(short_name), '')) #{trgm}.gin_trgm_ops"
+      t.index search, using: :gin, name: "index_gin_trgm_users_composite_search",
+                      where: "workflow_state IN ('registered', 'pre_registered')"
+      t.index search, using: :gin, name: "index_gin_trgm_users_composite_search_not_deleted",
+                      where: "workflow_state <> 'deleted'"
     end
 
     # most the rest is alphabetical, with a "natural" sort order (so that for example quizzes comes before quiz_submissions)
@@ -306,7 +337,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :is_syllabus, default: false, null: false
 
       t.check_constraint "rule_type IN (#{rule_types})", name: "chk_rule_type_enum"
-      t.check_constraint "workflow_state IN ('active', 'resolved', 'dismissed')", name: "chk_workflow_state_enum"
+      t.check_constraint "workflow_state IN ('active', 'resolved', 'dismissed', 'closed')", name: "chk_workflow_state_enum"
       t.polymorphic_check_constraint :context, %w[wiki_page assignment attachment], sort: false
 
       t.replica_identity_index
@@ -318,6 +349,8 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :active_issue_count
       t.string :workflow_state, default: "initialized", null: false
       t.timestamps
+      t.integer :resolved_issue_count
+      t.integer :closed_issue_count
 
       t.check_constraint "workflow_state IN ('initialized', 'queued', 'in_progress', 'active', 'failed', 'deleted')", name: "chk_workflow_state_enum"
 
@@ -340,6 +373,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.integer :issue_count, default: 0, null: false, index: true
       t.timestamp :resource_updated_at, index: { where: "resource_updated_at IS NOT NULL" }
       t.boolean :is_syllabus, default: false, null: false
+      t.datetime :closed_at, index: { where: "closed_at IS NOT NULL" }
 
       t.check_constraint "workflow_state IN ('queued', 'in_progress', 'completed', 'failed')",
                          name: "chk_workflow_state_enum"
@@ -352,13 +386,14 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
 
     create_table :account_users do |t|
       t.references :account, null: false, foreign_key: true
-      t.references :user, null: false, foreign_key: true
+      t.references :user, null: false, foreign_key: true, index: false
       t.timestamps precision: nil
       t.references :role, null: false, foreign_key: true
       t.string :workflow_state, default: "active", null: false, index: true
       t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
 
       t.replica_identity_index
+      t.index %i[user_id role_id account_id], unique: true
     end
 
     create_table :assessment_question_banks do |t|
@@ -969,6 +1004,9 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :root_account, foreign_key: { to_table: :accounts }
       t.references :asset_map_attachment, index: { where: "asset_map_attachment_id IS NOT NULL" }, foreign_key: { to_table: :attachments }
 
+      t.string :copy_request_key, limit: 128
+      t.index %i[context_type context_id user_id source_course_id copy_request_key],
+              unique: true, where: "copy_request_key IS NOT NULL", name: "index_content_migrations_on_copy_request"
       t.index [:context_id, :id], name: "index_content_migrations_on_context_id_and_id_no_clause"
       t.index [:context_id, :id], where: "workflow_state='queued'"
       t.index [:context_id, :started_at],
@@ -1093,6 +1131,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.replica_identity_index
       t.index [:account_id, :depth], name: "index_course_account_associations_on_account_id_and_depth_id"
       t.index %i[course_id course_section_id account_id], unique: true, name: "index_caa_on_course_id_and_section_id_and_account_id"
+      t.index %i[account_id course_id], where: "course_section_id IS NULL", name: "index_caa_on_account_id_and_course_id_without_section"
     end
 
     create_table :course_score_statistics do |t|
@@ -1165,6 +1204,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :applies_to_submissions, null: false, default: true
       t.boolean :applies_to_final_grade, null: false, default: true
       t.boolean :allow_final_grade_value, null: false, default: true
+      t.string :icon, limit: 10
 
       t.replica_identity_index
     end
@@ -1326,6 +1366,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.index [:course_id, :id]
       t.index [:user_id, :course_section_id],
               name: "index_on_user_id_and_course_section_id"
+      t.index %i[course_id type], name: "index_enrollments_course_id_type"
     end
 
     create_table :error_reports do |t|
@@ -1616,7 +1657,11 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps precision: nil
       t.text :webvtt_content
       t.references :attachment, index: false
+      t.string :workflow_state, null: false, default: "ready", limit: 255
+      t.check_constraint "workflow_state IN ('ready', 'failed', 'processing')", name: "chk_workflow_state_enum"
 
+      t.index %i[media_object_id workflow_state]
+      t.index %i[attachment_id workflow_state], where: "attachment_id IS NOT NULL"
       t.index [:media_object_id, :locale], name: "media_object_id_locale"
       t.index [:attachment_id, :locale], where: "attachment_id IS NOT NULL", unique: true
     end
@@ -1661,6 +1706,27 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.references :error_report, index: false
       t.text :error_message
       t.timestamps precision: nil
+    end
+
+    create_table :nav_menu_links do |t|
+      t.references :context, polymorphic: %i[account course], foreign_key: true, null: false, index: false
+      t.string :label, null: false, limit: 255
+      t.string :url, null: false, limit: 2048
+      t.string :workflow_state, default: "active", null: false, limit: 255
+      t.timestamps
+      t.references :root_account, null: false, foreign_key: { to_table: :accounts }, index: false
+      t.boolean :course_nav, default: false, null: false
+      t.boolean :account_nav, default: false, null: false
+      t.boolean :user_nav, default: false, null: false
+      t.string :migration_id, limit: 255
+
+      t.check_constraint "workflow_state IN ('active', 'deleted')", name: "chk_workflow_state_enum"
+      t.check_constraint "course_nav OR account_nav OR user_nav", name: "chk_at_least_one_nav_type"
+      t.check_constraint "(course_id IS NULL) OR (account_nav = false AND user_nav = false)", name: "chk_course_id_implies_only_course_nav"
+      t.index %i[course_id workflow_state], where: "course_id IS NOT NULL", name: "index_course_id_and_workflow_state"
+      t.index %i[account_id workflow_state course_nav], where: "account_id IS NOT NULL", name: "index_account_id_and_workflow_state"
+      t.index %i[course_id migration_id], where: "migration_id IS NOT NULL", name: "index_nav_menu_links_on_course_id_and_migration_id"
+      t.replica_identity_index
     end
 
     create_table :notifications do |t|
@@ -2395,7 +2461,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.boolean :excused
       t.boolean :graded_anonymously
       t.string :late_policy_status, limit: 16, index: { where: "workflow_state<>'deleted' AND late_policy_status IS NOT NULL" }
-      t.decimal :points_deducted, precision: 6, scale: 2
+      t.decimal :points_deducted, precision: 12, scale: 2
       t.references :grading_period, foreign_key: true, index: { where: "grading_period_id IS NOT NULL" }
       t.bigint :seconds_late_override
       t.string :anonymous_id, limit: 5
@@ -2414,6 +2480,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
                    foreign_key: { to_table: :users, on_delete: :nullify },
                    index: { where: "real_submitter_id IS NOT NULL" }
       t.datetime :posted_comments_at
+      t.string :grading_revision, limit: 32, null: false, default: "0"
 
       t.index [:assignment_id, :submission_type]
       t.index [:user_id, :assignment_id], unique: true
@@ -2582,6 +2649,7 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
       t.timestamps precision: nil
       t.boolean :block_stranded, default: false
       t.boolean :jobs_held, default: false
+      t.references :migrate_from_delayed_jobs_shard, foreign_key: { to_table: :switchman_shards }
 
       t.index [:database_server_id, :name], unique: true
       t.index "(true)",
@@ -2755,6 +2823,26 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
               unique: true
     end
 
+    create_table :document_annotation_contexts do |t|
+      t.references :attachment, null: false, foreign_key: true
+      t.references :submission, null: false, foreign_key: true
+      t.references :root_account, null: false, foreign_key: { to_table: :accounts }
+      t.integer :submission_attempt
+      t.timestamps
+      t.index %i[submission_id attachment_id submission_attempt], unique: true, name: "document_attempt"
+      t.index %i[submission_id attachment_id], unique: true, where: "submission_attempt IS NULL", name: "document_draft"
+    end
+
+    create_table :document_annotations do |t|
+      t.references :document_annotation_context, null: false, foreign_key: { on_delete: :cascade }
+      t.references :user, null: false, foreign_key: true
+      t.integer :page, null: false
+      t.integer :x, null: false
+      t.integer :y, null: false
+      t.text :body, null: false
+      t.timestamps
+    end
+
     unless Rails.env.production?
       # this user is *not* used in production! it's only used to simulate a read-only secondary database in dev/test
 
@@ -2778,8 +2866,410 @@ class InitCanvasDb < ActiveRecord::Migration[7.0]
     !!connection.select_value("SELECT 1 AS one FROM pg_roles WHERE rolname='canvas_readonly_user'")
   end
 
-  def down
-    raise ActiveRecord::IrreversibleMigration
+  def create_job_tables
+    create_table :delayed_jobs do |t|
+      # Allows some jobs to jump to the front of the queue
+      t.integer :priority, default: 0
+      # Provides for retries, but still fail eventually.
+      t.integer :attempts, default: 0
+      # YAML-encoded string of the object that will do work
+      t.text :handler
+      # reason for last failure (See Note below)
+      t.text :last_error
+      # The queue that this job is in
+      t.string :queue, limit: 255, null: false
+      # When to run.
+      # Could be Time.zone.now for immediately, or sometime in the future.
+      t.timestamp :run_at, null: false
+      # Set when a client is working on this object
+      t.timestamp :locked_at
+      # Set when all retries have failed
+      t.timestamp :failed_at
+      # Who is working on this object (if locked)
+      t.string :locked_by, limit: 255, index: { where: "locked_by IS NOT NULL" }
+
+      t.timestamps precision: nil
+
+      t.string :tag, limit: 255, index: true
+      t.integer :max_attempts
+      t.string :strand, limit: 255
+      t.boolean :next_in_strand, default: true, null: false
+      t.bigint :shard_id, index: true
+      t.string :source, limit: 255
+      t.integer :max_concurrent, default: 1, null: false
+      t.timestamp :expires_at
+      t.integer :strand_order_override, default: 0, null: false
+      t.string :singleton, index: { where: "singleton IS NOT NULL AND (locked_by IS NULL OR locked_by = '#{::Delayed::Backend::Base::ON_HOLD_LOCKED_BY}')",
+                                    unique: true,
+                                    name: "index_delayed_jobs_on_singleton_not_running" }
+
+      t.index %i[priority run_at id],
+              where: "queue = 'canvas_queue' AND locked_at IS NULL AND next_in_strand",
+              name: "get_delayed_jobs_index"
+      t.index %i[strand id], name: "index_delayed_jobs_on_strand"
+      t.index %i[run_at tag]
+      t.index               %i[strand strand_order_override id],
+                            where: "strand IS NOT NULL",
+                            name: "next_in_strand_index"
+      t.index %i[strand next_in_strand id],
+              name: "n_strand_index",
+              where: "strand IS NOT NULL"
+      t.index :singleton,
+              where: "singleton IS NOT NULL AND locked_by IS NOT NULL AND locked_by <> '#{::Delayed::Backend::Base::ON_HOLD_LOCKED_BY}'",
+              unique: true,
+              name: "index_delayed_jobs_on_singleton_running"
+    end
+
+    search_path = Shard.current.name
+
+    # use an advisory lock based on the name of the strand, instead of locking the whole table
+    # note that we're using half of the md5, so collisions are possible, but we don't really
+    # care because that would just be the old behavior, whereas for the most part locking will
+    # be much smaller
+    execute(<<~SQL) # rubocop:disable Rails/SquishedSQLHeredocs
+      CREATE FUNCTION #{connection.quote_table_name("half_md5_as_bigint")}(strand varchar) RETURNS bigint AS $$
+        DECLARE
+          strand_md5 bytea;
+        BEGIN
+          strand_md5 := decode(md5(strand), 'hex');
+          RETURN (CAST(get_byte(strand_md5, 0) AS bigint) << 56) +
+                                    (CAST(get_byte(strand_md5, 1) AS bigint) << 48) +
+                                    (CAST(get_byte(strand_md5, 2) AS bigint) << 40) +
+                                    (CAST(get_byte(strand_md5, 3) AS bigint) << 32) +
+                                    (CAST(get_byte(strand_md5, 4) AS bigint) << 24) +
+                                    (get_byte(strand_md5, 5) << 16) +
+                                    (get_byte(strand_md5, 6) << 8) +
+                                     get_byte(strand_md5, 7);
+        END;
+        $$ LANGUAGE plpgsql SET search_path TO #{search_path};
+    SQL
+
+    # create the insert trigger
+    execute(<<~SQL)
+      CREATE FUNCTION #{connection.quote_table_name("delayed_jobs_before_insert_row_tr_fn")} () RETURNS trigger AS $$
+      BEGIN
+        IF NEW.strand IS NOT NULL THEN
+          PERFORM pg_advisory_xact_lock(half_md5_as_bigint(NEW.strand));
+          IF (SELECT COUNT(*) FROM (
+              SELECT 1 FROM delayed_jobs WHERE strand = NEW.strand AND next_in_strand=true LIMIT NEW.max_concurrent
+            ) s) = NEW.max_concurrent THEN
+            NEW.next_in_strand := false;
+          END IF;
+        END IF;
+        IF NEW.singleton IS NOT NULL THEN
+          PERFORM pg_advisory_xact_lock(half_md5_as_bigint(CONCAT('singleton:', NEW.singleton)));
+          -- this condition seems silly, but it forces postgres to use the two partial indexes on singleton,
+          -- rather than doing a seq scan
+          PERFORM 1 FROM delayed_jobs WHERE singleton = NEW.singleton AND (locked_by IS NULL OR locked_by = '#{::Delayed::Backend::Base::ON_HOLD_LOCKED_BY}' OR locked_by <> '#{::Delayed::Backend::Base::ON_HOLD_LOCKED_BY}');
+          IF FOUND THEN
+            NEW.next_in_strand := false;
+          END IF;
+        END IF;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql SET search_path TO #{::Switchman::Shard.current.name};
+    SQL
+    execute("CREATE TRIGGER delayed_jobs_before_insert_row_tr BEFORE INSERT ON #{connection.quote_table_name(Delayed::Job.table_name)} FOR EACH ROW WHEN (NEW.strand IS NOT NULL OR NEW.singleton IS NOT NULL) EXECUTE PROCEDURE #{connection.quote_table_name("delayed_jobs_before_insert_row_tr_fn")}()")
+
+    # create the delete trigger
+    execute(<<~SQL)
+      CREATE FUNCTION #{connection.quote_table_name("delayed_jobs_after_delete_row_tr_fn")} () RETURNS trigger AS $$
+      DECLARE
+        next_strand varchar;
+        running_count integer;
+        should_lock boolean;
+        should_be_precise boolean;
+        update_query varchar;
+        skip_locked varchar;
+        transition boolean;
+      BEGIN
+        IF OLD.strand IS NOT NULL THEN
+          should_lock := true;
+          should_be_precise := OLD.id % (OLD.max_concurrent * 4) = 0;
+
+          IF NOT should_be_precise AND OLD.max_concurrent > 16 THEN
+            running_count := (SELECT COUNT(*) FROM (
+              SELECT 1 as one FROM delayed_jobs WHERE strand = OLD.strand AND next_in_strand = 't' LIMIT OLD.max_concurrent
+            ) subquery_for_count);
+            should_lock := running_count < OLD.max_concurrent;
+          END IF;
+
+          IF should_lock THEN
+            PERFORM pg_advisory_xact_lock(half_md5_as_bigint(OLD.strand));
+          END IF;
+
+          -- note that we don't really care if the row we're deleting has a singleton, or if it even
+          -- matches the row(s) we're going to update. we just need to make sure that whatever
+          -- singleton we grab isn't already running (which is a simple existence check, since
+          -- the unique indexes ensure there is at most one singleton running, and one queued)
+          update_query := 'UPDATE delayed_jobs SET next_in_strand=true WHERE id IN (
+            SELECT id FROM delayed_jobs j2
+              WHERE next_in_strand=false AND
+                j2.strand=$1.strand AND
+                (j2.singleton IS NULL OR NOT EXISTS (SELECT 1 FROM delayed_jobs j3 WHERE j3.singleton=j2.singleton AND j3.id<>j2.id AND (j3.locked_by IS NULL OR j3.locked_by = ''#{::Delayed::Backend::Base::ON_HOLD_LOCKED_BY}'' OR j3.locked_by <> ''#{::Delayed::Backend::Base::ON_HOLD_LOCKED_BY}'')))
+              ORDER BY j2.strand_order_override ASC, j2.id ASC
+              LIMIT ';
+
+          IF should_be_precise THEN
+            running_count := (SELECT COUNT(*) FROM (
+              SELECT 1 FROM delayed_jobs WHERE strand = OLD.strand AND next_in_strand = 't' LIMIT OLD.max_concurrent
+            ) s);
+            IF running_count < OLD.max_concurrent THEN
+              update_query := update_query || '($1.max_concurrent - $2)';
+            ELSE
+              -- we have too many running already; just bail
+              RETURN OLD;
+            END IF;
+          ELSE
+            update_query := update_query || '1';
+
+            -- n-strands don't require precise ordering; we can make this query more performant
+            IF OLD.max_concurrent > 1 THEN
+              skip_locked := ' SKIP LOCKED';
+            END IF;
+          END IF;
+
+          update_query := update_query || ' FOR UPDATE' || COALESCE(skip_locked, '') || ')';
+          EXECUTE update_query USING OLD, running_count;
+        END IF;
+
+        IF OLD.singleton IS NOT NULL THEN
+          PERFORM pg_advisory_xact_lock(half_md5_as_bigint(CONCAT('singleton:', OLD.singleton)));
+
+          transition := EXISTS (SELECT 1 FROM delayed_jobs AS j1 WHERE j1.singleton = OLD.singleton AND j1.strand IS DISTINCT FROM OLD.strand AND locked_by IS NULL);
+
+          IF transition THEN
+            next_strand := (SELECT j1.strand FROM delayed_jobs AS j1 WHERE j1.singleton = OLD.singleton AND j1.strand IS DISTINCT FROM OLD.strand AND locked_by IS NULL AND j1.strand IS NOT NULL LIMIT 1);
+
+            IF next_strand IS NOT NULL THEN
+              -- if the singleton has a new strand defined, we need to lock it to ensure we obey n_strand constraints --
+              IF NOT pg_try_advisory_xact_lock(half_md5_as_bigint(next_strand)) THEN
+                -- a failure to acquire the lock means that another process already has it and will thus handle this singleton --
+                RETURN OLD;
+              END IF;
+            END IF;
+          ELSIF OLD.strand IS NOT NULL THEN
+            -- if there is no transition and there is a strand then we have already handled this singleton in the case above --
+            RETURN OLD;
+          END IF;
+
+          -- handles transitioning a singleton from stranded to not stranded --
+          -- handles transitioning a singleton from unstranded to stranded --
+          -- handles transitioning a singleton from strand A to strand B --
+          -- these transitions are a relatively rare case, so we take a shortcut and --
+          -- only start the next singleton if its strand does not currently have any running jobs --
+          -- if it does, the next stranded job that finishes will start this singleton if it can --
+          UPDATE delayed_jobs SET next_in_strand=true WHERE id IN (
+            SELECT id FROM delayed_jobs j2
+              WHERE next_in_strand=false AND
+                j2.singleton=OLD.singleton AND
+                j2.locked_by IS NULL AND
+                (j2.strand IS NULL OR NOT EXISTS (SELECT 1 FROM delayed_jobs j3 WHERE j3.strand=j2.strand AND j3.id<>j2.id))
+              FOR UPDATE
+            );
+        END IF;
+        RETURN OLD;
+      END;
+      $$ LANGUAGE plpgsql SET search_path TO #{::Switchman::Shard.current.name};
+    SQL
+    execute("CREATE TRIGGER delayed_jobs_after_delete_row_tr AFTER DELETE ON #{connection.quote_table_name(Delayed::Job.table_name)} FOR EACH ROW WHEN ((OLD.strand IS NOT NULL OR OLD.singleton IS NOT NULL) AND OLD.next_in_strand=true) EXECUTE PROCEDURE #{connection.quote_table_name("delayed_jobs_after_delete_row_tr_fn")}()")
+
+    execute(<<~SQL) # rubocop:disable Rails/SquishedSQLHeredocs
+      CREATE FUNCTION #{connection.quote_table_name("delayed_jobs_before_unlock_delete_conflicting_singletons_row_fn")} () RETURNS trigger AS $$
+      BEGIN
+        DELETE FROM delayed_jobs WHERE id<>OLD.id AND singleton=OLD.singleton AND locked_by IS NULL;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql SET search_path TO #{::Switchman::Shard.current.name};
+    SQL
+    execute(<<~SQL) # rubocop:disable Rails/SquishedSQLHeredocs
+      CREATE TRIGGER delayed_jobs_before_unlock_delete_conflicting_singletons_row_tr BEFORE UPDATE ON #{connection.quote_table_name(Delayed::Job.table_name)} FOR EACH ROW WHEN (
+        OLD.singleton IS NOT NULL AND
+        OLD.singleton=NEW.singleton AND
+        OLD.locked_by IS NOT NULL AND
+        NEW.locked_by IS NULL) EXECUTE PROCEDURE #{connection.quote_table_name("delayed_jobs_before_unlock_delete_conflicting_singletons_row_fn")}();
+    SQL
+
+    create_table :failed_jobs do |t|
+      t.integer :priority, default: 0
+      t.integer :attempts, default: 0
+      t.text :handler
+      t.text :last_error
+      t.string :queue, limit: 255
+      t.timestamp :run_at
+      t.timestamp :locked_at
+      t.timestamp :failed_at, index: true
+      t.string :locked_by, limit: 255
+      t.timestamps null: true, precision: nil
+      t.string :tag, limit: 255, index: true
+      t.integer :max_attempts
+      t.string :strand, limit: 255, index: { where: "strand IS NOT NULL" }
+      # This column exists in switchman-inst-jobs, although not in Canvas. For the purposes of this migration, mirror
+      # the lack of a WHERE constraint to mirror switchman-inst-jobs to prevent any surprises later.
+      t.bigint :shard_id, index: true
+      t.bigint :original_job_id
+      t.string :source, limit: 255
+      t.timestamp :expires_at
+      t.integer :strand_order_override, default: 0, null: false
+      t.string :singleton, index: { where: "singleton IS NOT NULL" }
+      t.bigint :requeued_job_id
+    end
+  end
+
+  def set_replica_identities
+    set_replica_identity :access_tokens
+    set_replica_identity :accessibility_course_statistics
+    set_replica_identity :accessibility_issues
+    set_replica_identity :accessibility_resource_scans
+    set_replica_identity :account_users
+    set_replica_identity :accounts
+    set_replica_identity :asset_user_accesses
+    set_replica_identity :auditor_account_user_records
+    set_replica_identity :block_editors
+    set_replica_identity :comment_bank_items
+    set_replica_identity :content_tags
+    set_replica_identity :course_account_associations
+    set_replica_identity :course_sections
+    set_replica_identity :courses
+    set_replica_identity :custom_grade_statuses
+    set_replica_identity :developer_key_account_bindings
+    set_replica_identity :developer_keys
+    set_replica_identity :enrollment_dates_overrides
+    set_replica_identity :enrollment_states
+    set_replica_identity :enrollment_terms
+    set_replica_identity :enrollments
+    set_replica_identity :favorites
+    set_replica_identity :folders
+    set_replica_identity :group_categories
+    set_replica_identity :group_memberships
+    set_replica_identity :groups
+    set_replica_identity :nav_menu_links
+    set_replica_identity :oauth_client_configs
+    set_replica_identity :pseudonyms
+    set_replica_identity :role_overrides
+    set_replica_identity :roles
+    set_replica_identity :rubric_assessment_imports
+    set_replica_identity :rubric_criteria
+    set_replica_identity :rubric_imports
+    set_replica_identity :scheduled_posts
+    set_replica_identity :standard_grade_statuses
+    set_replica_identity :user_account_associations
+    set_replica_identity :users
+    set_replica_identity :wiki_page_lookups
+  end
+
+  def load_initial_data
+    create_dummy_data
+    create_default_shard
+    # all we want in the test env is the dummy root account and the default shard
+    # everything else will get truncated anyway
+    return if Rails.env.test?
+
+    create_k12_theme
+    create_minimalist_theme
+    create_state_theme
+    return unless Shard.current.default?
+
+    ["Pseudonym Suspended After Failed Login", "Access Token Expiring Soon"].each do |name|
+      Canvas::MessageHelper.create_notification(name:, delay_for: 0, category: "Registration", priority: true)
+    end
+  end
+
+  def create_dummy_data
+    # self-referential; so defer constraint checking until the end of the transaction
+    defer_constraints("fk_rails_5de7ad5dec") do
+      Account.create_with(name: "Dummy Root Account", workflow_state: "deleted", root_account_id: 0)
+             .find_or_create_by!(id: 0)
+    end
+    return if Rails.env.test? # all we want in the test env is the dummy root account
+
+    EnrollmentTerm.ensure_dummy_enrollment_term
+    Course.ensure_dummy_course
+  end
+
+  def create_default_shard
+    unless Switchman::Shard.default.is_a?(Switchman::Shard)
+      Switchman::Shard.reset_column_information
+      Switchman::Shard.create!(default: true)
+      Switchman::Shard.default(reload: true)
+    end
+  end
+
+  def create_k12_theme
+    create_theme("K12 Theme", {
+                   "ic-brand-primary" => "#E66135",
+                   "ic-brand-button--primary-bgd" => "#4A90E2",
+                   "ic-link-color" => "#4A90E2",
+                   "ic-brand-global-nav-bgd" => "#4A90E2",
+                   "ic-brand-global-nav-logo-bgd" => "#3B73B4"
+                 })
+  end
+
+  def create_minimalist_theme
+    create_theme("Minimalist Theme", {
+                   "ic-brand-primary" => "#2773e2",
+                   "ic-brand-button--secondary-bgd" => "#4d4d4d",
+                   "ic-link-color" => "#1d6adb",
+                   "ic-brand-global-nav-bgd" => "#f2f2f2",
+                   "ic-brand-global-nav-ic-icon-svg-fill" => "#444444",
+                   "ic-brand-global-nav-menu-item__text-color" => "#444444",
+                   "ic-brand-global-nav-avatar-border" => "#444444",
+                   "ic-brand-global-nav-logo-bgd" => "#4d4d4d",
+                   "ic-brand-watermark-opacity" => "1",
+                   "ic-brand-Login-body-bgd-color" => "#f2f2f2",
+                   "ic-brand-Login-body-bgd-shadow-color" => "#f2f2f2",
+                   "ic-brand-Login-Content-bgd-color" => "#ffffff",
+                   "ic-brand-Login-Content-border-color" => "#efefef",
+                   "ic-brand-Login-Content-label-text-color" => "#444444",
+                   "ic-brand-Login-Content-password-text-color" => "#444444",
+                   "ic-brand-Login-Content-button-bgd" => "#2773e2",
+                   "ic-brand-Login-footer-link-color" => "#2773e2",
+                   "ic-brand-Login-instructure-logo" => "#aaaaaa"
+                 })
+  end
+
+  def create_state_theme
+    create_theme("State U. Theme", {
+                   "ic-brand-primary" => "#d12e2e",
+                   "ic-link-color" => "#b52828",
+                   "ic-brand-global-nav-bgd" => "#262626",
+                   "ic-brand-global-nav-ic-icon-svg-fill" => "#d43c3c",
+                   "ic-brand-global-nav-menu-item__text-color--active" => "#d12e2e",
+                   "ic-brand-global-nav-menu-item__badge-bgd" => "#128812",
+                   "ic-brand-global-nav-logo-bgd" => "#d12e2e",
+                   "ic-brand-watermark-opacity" => "1",
+                   "ic-brand-Login-body-bgd-color" => "#d12e2e",
+                   "ic-brand-Login-body-bgd-shadow-color" => "#d12e2e",
+                   "ic-brand-Login-Content-bgd-color" => "#262626",
+                   "ic-brand-Login-Content-border-color" => "#262626",
+                   "ic-brand-Login-Content-password-text-color" => "#dddddd",
+                   "ic-brand-Login-Content-button-bgd" => "#d12e2e",
+                   "ic-brand-Login-footer-link-color" => "#dddddd",
+                   "ic-brand-Login-footer-link-color-hover" => "#cccccc",
+                   "ic-brand-Login-instructure-logo" => "#cccccc"
+                 })
+  end
+
+  def create_theme(name, variables)
+    bc = BrandConfig.create!(name:, variables:, share: true)
+    bc.save_all_files!
+    SharedBrandConfig.create!(name: bc.name, brand_config_md5: bc.md5)
+  end
+
+  def create_initial_partitions
+    [Auditors::ActiveRecord::AccountUserRecord,
+     Auditors::ActiveRecord::AuthenticationRecord,
+     Auditors::ActiveRecord::CourseRecord,
+     Auditors::ActiveRecord::FeatureFlagRecord,
+     Auditors::ActiveRecord::GradeChangeRecord,
+     Auditors::ActiveRecord::PseudonymRecord].each do |klass|
+      CanvasPartman::PartitionManager.create(klass).create_initial_partitions
+    end
+    CanvasPartman::PartitionManager.create(Message)
+                                   .create_initial_partitions(Messages::Partitioner::PRECREATE_TABLES)
+    Quizzes::QuizSubmissionEventPartitioner.process(in_migration: true)
+    CanvasPartman::PartitionManager.create(SimplyVersioned::Version)
+                                   .create_initial_partitions(SimplyVersioned::Partitioner::PRECREATE_TABLES)
   end
 end
 # rubocop:enable Migration/ChangeColumn, Migration/Execute, Migration/IdColumn

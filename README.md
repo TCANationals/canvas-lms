@@ -129,6 +129,10 @@ section of the matching `config/*.yml.example` for each file. Supply:
   `outgoing_mail.yml` must use the regional SES SMTP endpoint for recovery mail.
   Optional `dynamic_settings.yml` must not contain upstream service credentials.
 
+Start with an **empty PostgreSQL database**. The ContestHub baseline replaces
+the previous migration history; it cannot upgrade an earlier Canvas or fork
+database. Transfer courses using course exports, not a database restore.
+
 Use a private Docker network with PostgreSQL and Redis. Set `IMAGE` to the
 verified local image ID, `NETWORK` to that network and `CONFIG` to the absolute
 configuration directory. Inject first-boot admin credentials from a secret

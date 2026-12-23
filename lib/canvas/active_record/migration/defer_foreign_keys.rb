@@ -20,9 +20,7 @@
 module Canvas
   module ActiveRecord
     module Migration
-      # Prepend this module into your migration to automatically defer
-      # creation of foreign keys until the end of the migration if the table
-      # they reference has not yet been created (and will be later in the migration)
+      # Resolve forward references after all tables exist, before inserting seed rows.
       module DeferForeignKeys
         def self.prepended(klass)
           klass.attr_reader :created_tables, :deferred_foreign_keys
@@ -35,8 +33,8 @@ module Canvas
           super
         end
 
-        def up
-          super
+        def with_deferred_foreign_keys
+          yield
 
           deferred_foreign_keys.each do |table, foreign_key|
             add_foreign_key(table, foreign_key[:to_table], **foreign_key)
