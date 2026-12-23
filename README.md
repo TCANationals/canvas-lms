@@ -90,11 +90,14 @@ scanner images and advisory data with network access; the actual scan containers
 have no network. Treat incomplete coverage as a failed gate.
 
 Keep the source and history scans unfiltered. `script/contesthub/secret-reviews.json`
-records reviewed noncredentials by rationale, whole-file SHA-256 (`dir`) or
+records review decisions by rationale, whole-file SHA-256 (`dir`) or
 immutable commit (`git`), exact scanner path, rule and line numbers, including
 repeated hits. A changed file or new commit requires fresh review. Never add
 a baseline from scan output, paste matched text into logs, or assume that a
-test file or old commit is safe. Unverified findings block release: notify the
+test file or old commit is safe. The owner accepted 59 specific historical
+matches in 38 upstream Canvas commits without determining credential validity.
+That exception does not cover current files or new commits. Other unverified
+findings block release: notify the
 credential owner privately, revoke or rotate exposed credentials and investigate
 use. Preserve Git history. The production build strips only four expired JWT
 examples from a checksum-pinned AWS SDK documentation file before image scanning;
