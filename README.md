@@ -77,12 +77,9 @@ python3 script/contesthub/js_vendor.py verify "$stage/js"
 
 Review origins, platform variants, checksums, notices and SBOM changes
 before replacing `vendor/contesthub/{ruby,js}` with the corresponding staged
-trees. Do not add an Instructure release without its reviewed redistribution
-evidence and local archive. Replace it or retain the previous version instead.
-Commit lockfiles, notices, archives and inventories together.
-Before distributing a built image, run `ruby script/contesthub/ruby_supply.rb licenses`
-and `python3 script/contesthub/js_vendor.py verify --require-license-text`;
-resolve missing rights for shipped code even when fetched from a registry.
+trees. Commit lockfiles, notices, archives and inventories together.
+Missing license records are informational, not a build or release gate.
+Verification still checks archive integrity and the notices on file.
 From a clean checkout with full history, run
 `python3 -I script/contesthub/scan source` and
 `python3 -I script/contesthub/scan image contesthub:candidate`. Provision

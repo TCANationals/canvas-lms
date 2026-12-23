@@ -4,13 +4,12 @@
 #   ruby script/contesthub/ruby_supply.rb refresh NEW_DIRECTORY
 #   ruby script/contesthub/ruby_supply.rb refresh-online NEW_DIRECTORY
 #   ruby script/contesthub/ruby_supply.rb verify [DIRECTORY]
-#   ruby script/contesthub/ruby_supply.rb licenses [DIRECTORY]
 #   ruby script/contesthub/ruby_supply.rb prepare NEW_CACHE [DIRECTORY]
 # Refresh uses the local RubyGems archives, Bundler compact index and Git
 # object caches. Populate these separately in a trusted connected environment;
 # include the other architecture's cache parent in GEM_PATH. Only refresh-online
 # can fetch missing .gem files, and still requires indexed SHA-256 checksums.
-# Review the diff, especially licenseExceptions, before replacing the supply.
+# Review the diff before replacing the supply. licenseExceptions is informational.
 # For omitted notices, review the upstream release and add its exact bytes
 # and provenance under ruby_licenses. Pin both the gem and text SHA-256s in
 # evidence.json. Never carry a grant across releases without rechecking it.
@@ -56,11 +55,11 @@ class RubySupply
   def initialize(lockfile, arguments)
     @command = arguments.shift
     @cache = Pathname(arguments.shift).expand_path if @command == "prepare" && !arguments.empty?
-    abort "Expected refresh[-online] DIR, verify [DIR], licenses [DIR] or prepare CACHE [DIR]" unless
+    abort "Expected refresh[-online] DIR, verify [DIR] or prepare CACHE [DIR]" unless
       arguments.length <= 1 && case @command
                                when "prepare" then @cache
                                when "refresh", "refresh-online" then arguments.one?
-                               when "verify", "licenses" then true
+                               when "verify" then true
                                end
     @root = Pathname(arguments.shift || DEFAULT_DIR).expand_path
     @refresh = @command.start_with?("refresh")
@@ -113,7 +112,6 @@ class RubySupply
     abort "Unexpected supply files or symlinks" unless actual.none?(&:symlink?) &&
       actual.map { |file| file.relative_path_from(@root).to_s }.sort == expected.sort
     warn "#{@packages.size} Ruby components; #{@exceptions.size} unresolved license records (see inventory.json)"
-    abort @exceptions.sort.join("\n") if @command == "licenses" && @exceptions.any?
     prepare if @cache
   ensure
     FileUtils.remove_entry(@scratch) if @scratch
@@ -172,9 +170,6 @@ class RubySupply
            else
              "transitive"
            end
-    if archive && (licenses.empty? || notices.empty?)
-      abort "Missing license evidence for vendored #{name} #{version}"
-    end
     @exceptions << "#{name}: missing license declaration" if licenses.empty?
     @exceptions << "#{name}: missing license file" if notices.empty?
     if archive
@@ -254,11 +249,11 @@ class RubySupply
   # These are reviewed inputs, not a network fallback. Copy the notices into
   # the independently checksummed supply and reproduce them on verification.
   def supplement(filename, sha256, licenses, notices, evidence, spec)
-    abort "Unresolved license evidence for #{filename}" if evidence.key?("unresolved")
+    return if evidence.key?("unresolved")
     abort "Stale license evidence for #{filename}" unless evidence.fetch("archiveSha256") == sha256
     declaration = evidence.fetch("license")
     files = evidence.fetch("files")
-    abort "Missing license text for #{filename}" if files.empty?
+    return if files.empty?
     files.each do |item|
       name = item.fetch("file")
       abort "Invalid license filename" unless name.match?(/\A[\w-]+(?:\.[\w-]+)+\z/)

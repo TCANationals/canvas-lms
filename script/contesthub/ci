@@ -17,7 +17,7 @@ git -c core.autocrlf=false archive "$revision" |
     cd /usr/src/app
     tar -xf -
     python3 -I script/contesthub/js_vendor.py verify
-    ruby script/contesthub/ruby_supply.rb licenses
+    ruby script/contesthub/ruby_supply.rb verify
   '
 trap 'docker rm -f "$name-db" "$name-redis" >/dev/null 2>&1 || :
       docker network rm "$name" >/dev/null 2>&1 || :

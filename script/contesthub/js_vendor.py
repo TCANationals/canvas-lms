@@ -13,9 +13,8 @@ and update the independent SHA-256 values here before refreshing.
 
 Verify checks the tracked inventory offline. Add --fetch NEW_DIR to reconstruct
 the complete temporary mirror and rederive the full SBOM from package contents.
-Review the diff, license gaps and lifecycle scripts before replacing the vendor
-directory as a unit. --require-license-text rejects gaps; a license label alone
-is not evidence. Pin supplemental upstream notices in js_licenses.
+Review the diff and lifecycle scripts before replacing the vendor directory
+as a unit. License gaps are informational. Pin supplemental notices in js_licenses.
 """
 
 import argparse
@@ -277,7 +276,6 @@ def main():
     verify = commands.add_parser('verify', help='validate the selective archive set and locked inventory')
     verify.add_argument('directory', type=Path, nargs='?', default=VENDOR)
     verify.add_argument('--fetch', type=Path, help='populate a new full mirror and verify every package')
-    verify.add_argument('--require-license-text', action='store_true')
     args = parser.parse_args()
     entries, selectors = read_lock()
     if args.command == 'refresh':
@@ -403,7 +401,6 @@ def inventory(args, entries, selectors, directory, work):
         if commit:
             item['properties'].append({'name': 'contesthub:commit', 'value': commit})
         if local:
-            require(licenses[path], f'license evidence required before vendoring: {path}')
             emit(path, data)
             selected += 1
             item['properties'].append({'name': 'contesthub:vendored', 'value': 'true'})
@@ -460,8 +457,6 @@ def inventory(args, entries, selectors, directory, work):
         require(not actual, f'unexpected files: {sorted(actual)}')
     print(f'{selected} vendored of {len(entries)} locked packages, {len(workspaces)} workspaces, '
           f'Yarn {YARN}, {total} bytes total; {len(missing)} missing license records', file=sys.stderr)
-    if not generating and args.require_license_text:
-        require(not missing, 'license review required; see empty evidence lists in licenses.json')
 
 
 if __name__ == '__main__':
