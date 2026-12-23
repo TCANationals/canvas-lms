@@ -5,6 +5,3 @@ set -eu
 (cd vendor/contesthub/js && sha256sum --strict --quiet -c SHA256SUMS)
 yarn install --frozen-lockfile --non-interactive --production=false --ignore-scripts \
   --registry https://registry.npmjs.org
-
-# Apply Canvas patches without running dependency installers or Git hooks.
-node_modules/.bin/patch-package --error-on-fail
