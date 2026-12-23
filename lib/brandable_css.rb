@@ -21,7 +21,6 @@ module BrandableCSS
   APP_ROOT = (defined?(Rails) && Rails.root) || Pathname.pwd
   CONFIG = YAML.load_file(APP_ROOT.join("config/brandable_css.yml")).freeze
   BRANDABLE_VARIABLES = JSON.parse(File.read(APP_ROOT.join(CONFIG["paths"]["brandable_variables_json"]))).freeze
-  MIGRATION_NAME = "RegenerateBrandFilesBasedOnNewDefaults"
 
   VARIABLE_HUMAN_NAMES = {
     "ic-brand-primary" => -> { I18n.t("Primary Brand Color") },
@@ -112,12 +111,6 @@ module BrandableCSS
           config
         end
       end.freeze
-    end
-
-    def migration_version
-      # ActiveRecord usually uses integer timestamps to generate migration versions but any integer
-      # will work, so we just use the result of stripping out the alphabetic characters from the md5
-      @migration_version ||= default_variables_md5.gsub(/[a-z]/, "").to_i
     end
 
     def default_variables_md5

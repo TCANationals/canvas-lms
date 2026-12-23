@@ -18,8 +18,6 @@
 # with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
-require_relative "../../db/migrate/20111111214312_load_initial_data"
-
 describe BrandConfig do
   it "creates an instance with a parent_md5" do
     @bc = BrandConfig.create(variables: { "ic-brand-primary" => "#321" }, parent_md5: "123")
@@ -294,21 +292,6 @@ describe BrandConfig do
 
   it "returns a default config" do
     expect(BrandConfig.default).to be_present
-  end
-
-  it "returns a k12 config" do
-    LoadInitialData.new.create_k12_theme
-    expect(BrandConfig.k12_config).to be_present
-  end
-
-  it "expects md5 to be correct" do
-    what_it_should_be_if_you_have_not_ran_gulp_rev = 937_157_303_960_263_479
-    what_it_should_be_if_you_have = 937_157_303_960_263_479
-    expect(BrandableCSS.migration_version).to eq(what_it_should_be_if_you_have_not_ran_gulp_rev).or eq(what_it_should_be_if_you_have)
-    # if this spec fails, you have probably made a change to app/stylesheets/brandable_variables.json
-    # you will need to update the migration that runs brand_configs and update these md5s that are
-    # with and without running `rake canvas:compile_assets`
-    # See the following migration file for more info: "#{BrandableCSS::MIGRATION_NAME.underscore}_predeploy.rb"
   end
 
   describe "cascade cache invalidation" do
